@@ -16,8 +16,24 @@ settings. It reads no business data and writes nothing (D-G7-03).
 | HLP-006 No Results | `NoResults`, `NoGuides` | Recovery: new search, browse, support |
 | HLP-007 Loading | `loading.tsx` + `*Skeleton` | |
 | HLP-008 Error / Unavailable | `error.tsx`, `ArticleUnavailable`, drawer boundary | Never touches the page behind it |
+| Preview (not in the spec) | `/help-preview`, `/help-preview/[slug]` → `HelpPreviewList`, `HelpPreviewGuide` | Platform **super admin only**, 404 for anyone else. Every guide in every state (DRAFT, IN REVIEW, APPROVED, ARCHIVED too) so a DRAFT is read in the app before it is published. See "Preview" below |
 
-Every page takes `?lang=th|en` (default `th`) and `?from=<screenKey>`.
+Every public page takes `?lang=th|en` (default `th`) and `?from=<screenKey>`. The preview takes `?lang` (guide page) and `?status` (list).
+
+## Preview (super admin)
+
+Added 2026-11-24 to check the Media Workspace manual guides, imported as DRAFT, before anyone publishes them.
+It is a separate surface from the public Help Center on purpose: `/help` and the drawer never show anything
+but PUBLISHED content (D-G6-01), and nothing here widens that.
+
+- Route group `(dashboard)/(application)`, so `proxy.ts` still requires a session (it exempts only `/help` and `/help/*`).
+  The pages call `getSession()` and `notFound()` unless `isSuperAdmin`, the same gate as the Player releases pages.
+- Data comes from Thunder_Core `GET /api/core/v1/help/admin/guides[/{slug}]` through `services/help-admin-api.ts`
+  (server-only, `coreGet`). Core checks app key + user token + super admin again and answers `no-store`. Read only.
+- The body is drawn by `GuideBody`, the component the Help Center and the drawer use, so what is checked here is
+  what a reader sees once published. Media rows (`help_guide_media`) are listed under the body by step, because the
+  body has no image block.
+- It reads from Core only. It does not use `repository.ts` / `content/`, which are still the local pilot data.
 
 ## Public, without a session
 

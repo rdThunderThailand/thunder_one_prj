@@ -22,6 +22,10 @@ const cases: [string, string | null][] = [
   ["/media-workspace/program/create", "media.program-create"],
   [`/media-workspace/program/${uuid}/edit`, "media.program-detail"],
   ["/media-workspace/now-next", "media.now-next"],
+  // Added 2026-11-24: these two pages had no screenKey in screens.ts, so "?" fell back to Workspace-level Help.
+  // The cases lock the new keys in, so the manual guides mapped to them (HOW-017, HOW-018, CON-004) stay reachable.
+  ["/media-workspace/calendar", "media.calendar"],
+  ["/media-workspace/playback-proof", "media.playback-proof"],
   ["/media-workspace/channels", "media.channels"],
   [`/media-workspace/channels/${uuid}/edit`, "media.channel-edit"],
   ["/media-workspace/channel-groups", "media.channel-groups"],
