@@ -35,6 +35,15 @@ but PUBLISHED content (D-G6-01), and nothing here widens that.
   body has no image block.
 - It reads from Core only. It does not use `repository.ts` / `content/`, which are still the local pilot data.
 
+### Publishing from the preview
+
+Added 2026-11-26. A Publish button on the list and on the guide page (super admin only), with a confirmation. It
+calls Core `POST /help/admin/guides/{slug}/publish` through the server action in `actions.ts`, the only write in
+Help. Core enforces the rule (`publish.ts` only decides whether to show the button): a DRAFT Guide, or a
+PUBLISHED one with a DRAFT language; IN REVIEW, APPROVED and ARCHIVED are refused; only DRAFT languages change.
+There is no unpublish. Publishing changes the database only: while the public Help Center still reads the local
+pilot content, ordinary readers of `/help` do not see these Guides. Check: `node src/features/help/publish.check.mts`.
+
 ## Public, without a session
 
 `/help` sits in the `(help)` route group, outside `(dashboard)`, and never calls `getSession()`.
@@ -71,7 +80,8 @@ route; a direct visitor gets "Go to ThunderOne".
 
 ## Not built (by the spec or by missing inputs)
 
-- Authoring, review and publishing UI, and the audit trail (D-G8-02, D-G8-04, AC-014): the spec
+- Authoring, review and unpublishing UI, and an audit trail view (D-G8-02, D-G8-04, AC-014; publishing exists
+  only in the preview, above): the spec
   keeps administration out of end-user Help. Lifecycle fields are modelled; nothing writes them.
 - `USE_CASE_MAPPINGS` is empty: there are no canonical Media Workspace UC IDs in this repo yet.
 - The panel has no language switch: it follows the shell's `<html lang>`. The shell switch is the user's primary

@@ -3,6 +3,8 @@ import { cn } from "@/lib/utils";
 import type { HelpAdminGuideRow } from "../admin-types";
 import type { LifecycleStatus } from "../types";
 import { HelpStatusBadge } from "./HelpStatusBadge";
+import { HelpPublishButton } from "./HelpPublishButton";
+import { canPublish, languagesToPublish } from "../publish";
 
 const STATUSES: LifecycleStatus[] = ["DRAFT", "IN REVIEW", "APPROVED", "PUBLISHED", "ARCHIVED"];
 
@@ -52,6 +54,7 @@ export function HelpPreviewList({ guides, status }: { guides: HelpAdminGuideRow[
                 <th className="px-4 py-2.5 font-semibold">Guide</th>
                 <th className="px-4 py-2.5 font-semibold">Languages</th>
                 <th className="px-4 py-2.5 font-semibold">Updated</th>
+                <th className="px-4 py-2.5 font-semibold">Publish</th>
               </tr>
             </thead>
             <tbody>
@@ -89,6 +92,17 @@ export function HelpPreviewList({ guides, status }: { guides: HelpAdminGuideRow[
                     </ul>
                   </td>
                   <td className="px-4 py-3 align-top text-xs text-muted-foreground">{guide.updated_at.slice(0, 10)}</td>
+                  <td className="px-4 py-3 align-top">
+                    {canPublish(guide) ? (
+                      <HelpPublishButton
+                        slug={guide.public_slug}
+                        name={`${guide.guide_code} · ${guide.public_slug}`}
+                        languages={languagesToPublish(guide).map((l) => l.locale)}
+                      />
+                    ) : (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
