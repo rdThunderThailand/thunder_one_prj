@@ -1,4 +1,4 @@
-# 0132 — ClickUp holds every ticket; GitHub holds code, PRs and releases
+# 0133 — ClickUp holds every ticket; GitHub holds code, PRs and releases
 
 Status: accepted (2026-11-30, owner decision "ClickUp only" after a link audit of ADR 0119). Takes effect
 when phase 1 below is done.
