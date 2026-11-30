@@ -27,7 +27,7 @@ import {
 import { INVENTORY_RESULT_TONE, SESSION_STATUS_TONE } from "../../domain/status-tone";
 import { MyFindings } from "./MyFindings";
 import { MyReportUnexpectedDialog, MyVerifyDialog } from "./MyTaskDialogs";
-import { MyTaskCamera, NotInTask, ScanButton } from "./MyTaskScan";
+import { AlreadyChecked, MyTaskCamera, NotInTask, ScanButton } from "./MyTaskScan";
 import { readAssetQrValue } from "../../domain/asset-qr-reference";
 import { TASK_CLOSED, taskOpen } from "./my-tasks";
 
@@ -41,6 +41,7 @@ export function MyTaskView({ task, assets, findings }: {
   const [reporting, setReporting] = useState<{ identifier?: string } | null>(null);
   const [camera, setCamera] = useState(false);
   const [qrMiss, setQrMiss] = useState<{ code: string; partial: boolean } | null>(null);
+  const [qrChecked, setQrChecked] = useState<SessionAsset | null>(null);
   // Same rule as the admin session page: a searched or scanned code matching exactly one row opens Verify once.
   const url = useListUrlState();
   const q = url.get("q");
@@ -48,20 +49,23 @@ export function MyTaskView({ task, assets, findings }: {
   const open = taskOpen(task.status);
   const settled = open && assets && !url.isPending && q !== dismissedQ;
   const hit = settled ? scanMatch(assets.data, q) : null;
-  const shown = verifying ?? hit;
+  // Only an unchecked asset opens Verify by itself; a checked one shows "Already checked" with Change result.
+  const shown = verifying ?? (hit && !hit.result ? hit : null);
+  const checked = verifying ? null : qrChecked ?? (hit?.result ? hit : null);
   // With a Result filter on, an empty list does not mean the code is outside the task.
   const notInTask = qrMiss ?? (settled && q && !url.get("result") && assets.data.length === 0 ? { code: q, partial: false } : null);
 
   function scanned(code: string) {
     setCamera(false);
     setQrMiss(null);
+    setQrChecked(null);
     // Scanning the same code again opens it again, even after its dialog or card was closed.
     setDismissedQ(undefined);
     const id = readAssetQrValue(code.trim())?.assetId;
     // A barcode, tag or serial goes through the server search; a QR holds the asset id, matched on the loaded rows.
     if (!id) return url.set({ q: code.trim() });
     const row = assets?.data.find((r) => r.assetId === id);
-    if (row) return setVerifying(row);
+    if (row) return row.result ? setQrChecked(row) : setVerifying(row);
     setQrMiss({ code: code.trim(), partial: Boolean(assets && (q || url.get("result") || assets.total > assets.data.length)) });
   }
   const progress = sessionProgress(task.counts);
@@ -163,6 +167,16 @@ export function MyTaskView({ task, assets, findings }: {
         <MyTaskCamera
           onScanned={scanned}
           onClose={() => setCamera(false)}
+        />
+      )}
+      {checked && (
+        <AlreadyChecked
+          row={checked}
+          onChange={() => {
+            setQrChecked(null);
+            setVerifying(checked);
+          }}
+          onDismiss={() => (qrChecked ? setQrChecked(null) : setDismissedQ(q))}
         />
       )}
       {notInTask && (

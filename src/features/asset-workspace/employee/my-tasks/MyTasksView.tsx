@@ -80,15 +80,19 @@ function columns(today: string): ListColumn<SessionRow>[] {
     {
       key: "action",
       header: "Action",
-      render: (row) => (
-        <Button
-          asChild
-          size="sm"
-          variant={taskOpen(row.status) ? "default" : "outline"}
-        >
-          <Link href={myTaskHref(row.id)}>{taskOpen(row.status) ? "Verify" : "View"}</Link>
-        </Button>
-      ),
+      render: (row) => {
+        // A task stays In Progress until the admin completes it; once every asset is checked there is nothing left to verify.
+        const toVerify = taskOpen(row.status) && (row.verifiedCount ?? 0) < (row.expectedCount ?? 0);
+        return (
+          <Button
+            asChild
+            size="sm"
+            variant={toVerify ? "default" : "outline"}
+          >
+            <Link href={myTaskHref(row.id)}>{toVerify ? "Verify" : "View"}</Link>
+          </Button>
+        );
+      },
     },
   ];
 }
