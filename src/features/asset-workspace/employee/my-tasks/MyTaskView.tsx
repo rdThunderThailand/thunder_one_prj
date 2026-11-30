@@ -10,22 +10,25 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ArrowLeftIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/lovable/button";
-import { formatDateTime } from "../../components/asset-profile/ProfileParts";
 import { AssetWorkspaceListPage, type ListColumn } from "../../components/list-page/AssetWorkspaceListPage";
 import { ReportFilterBar } from "../../components/reports/ReportFilterBar";
+import { useListUrlState } from "../../components/list-page/useListUrlState";
 import {
-  FINDING_LABEL,
   SESSION_ASSET_RESULTS,
   bangkokToday,
   dueHint,
+  scanMatch,
   sessionProgress,
   type Findings,
   type SessionAsset,
   type SessionAssets,
   type SessionDetail,
 } from "../../domain/inventory";
-import { FINDING_STATE_TONE, INVENTORY_RESULT_TONE, SESSION_STATUS_TONE } from "../../domain/status-tone";
+import { INVENTORY_RESULT_TONE, SESSION_STATUS_TONE } from "../../domain/status-tone";
+import { MyFindings } from "./MyFindings";
 import { MyReportUnexpectedDialog, MyVerifyDialog } from "./MyTaskDialogs";
+import { AlreadyChecked, MyTaskCamera, NotInTask, ScanButton } from "./MyTaskScan";
+import { readAssetQrValue } from "../../domain/asset-qr-reference";
 import { TASK_CLOSED, taskOpen } from "./my-tasks";
 
 export function MyTaskView({ task, assets, findings }: {
@@ -35,8 +38,36 @@ export function MyTaskView({ task, assets, findings }: {
   findings: Findings | null;
 }) {
   const [verifying, setVerifying] = useState<SessionAsset | null>(null);
-  const [reporting, setReporting] = useState(false);
+  const [reporting, setReporting] = useState<{ identifier?: string } | null>(null);
+  const [camera, setCamera] = useState(false);
+  const [qrMiss, setQrMiss] = useState<{ code: string; partial: boolean } | null>(null);
+  const [qrChecked, setQrChecked] = useState<SessionAsset | null>(null);
+  // Same rule as the admin session page: a searched or scanned code matching exactly one row opens Verify once.
+  const url = useListUrlState();
+  const q = url.get("q");
+  const [dismissedQ, setDismissedQ] = useState<string | undefined>(undefined);
   const open = taskOpen(task.status);
+  const settled = open && assets && !url.isPending && q !== dismissedQ;
+  const hit = settled ? scanMatch(assets.data, q) : null;
+  // Only an unchecked asset opens Verify by itself; a checked one shows "Already checked" with Change result.
+  const shown = verifying ?? (hit && !hit.result ? hit : null);
+  const checked = verifying ? null : qrChecked ?? (hit?.result ? hit : null);
+  // With a Result filter on, an empty list does not mean the code is outside the task.
+  const notInTask = qrMiss ?? (settled && q && !url.get("result") && assets.data.length === 0 ? { code: q, partial: false } : null);
+
+  function scanned(code: string) {
+    setCamera(false);
+    setQrMiss(null);
+    setQrChecked(null);
+    // Scanning the same code again opens it again, even after its dialog or card was closed.
+    setDismissedQ(undefined);
+    const id = readAssetQrValue(code.trim())?.assetId;
+    // A barcode, tag or serial goes through the server search; a QR holds the asset id, matched on the loaded rows.
+    if (!id) return url.set({ q: code.trim() });
+    const row = assets?.data.find((r) => r.assetId === id);
+    if (row) return row.result ? setQrChecked(row) : setVerifying(row);
+    setQrMiss({ code: code.trim(), partial: Boolean(assets && (q || url.get("result") || assets.total > assets.data.length)) });
+  }
   const progress = sessionProgress(task.counts);
   const hint = open ? dueHint(task.dueDate, bangkokToday()) : null;
   const locations = assets?.byLocation.map((l) => ({ id: l.id, name: l.name })) ?? [];
@@ -101,12 +132,15 @@ export function MyTaskView({ task, assets, findings }: {
         subtitle={task.scopeLabel}
         actions={open
           ? (
-              <Button
-                variant="outline"
-                onClick={() => setReporting(true)}
-              >
-                Report Unexpected
-              </Button>
+              <>
+                <ScanButton onClick={() => setCamera(true)} />
+                <Button
+                  variant="outline"
+                  onClick={() => setReporting({})}
+                >
+                  Report Unexpected
+                </Button>
+              </>
             )
           : undefined}
       />
@@ -129,6 +163,30 @@ export function MyTaskView({ task, assets, findings }: {
         </div>
       </Card>
       {!open && <p className="text-sm text-muted-foreground">{TASK_CLOSED}</p>}
+      {open && camera && (
+        <MyTaskCamera
+          onScanned={scanned}
+          onClose={() => setCamera(false)}
+        />
+      )}
+      {checked && (
+        <AlreadyChecked
+          row={checked}
+          onChange={() => {
+            setQrChecked(null);
+            setVerifying(checked);
+          }}
+          onDismiss={() => (qrChecked ? setQrChecked(null) : setDismissedQ(q))}
+        />
+      )}
+      {notInTask && (
+        <NotInTask
+          code={notInTask.code}
+          partial={notInTask.partial}
+          onReport={() => setReporting({ identifier: notInTask.code })}
+          onDismiss={() => (qrMiss ? setQrMiss(null) : setDismissedQ(q))}
+        />
+      )}
 
       <AssetWorkspaceListPage
         embedded
@@ -136,7 +194,7 @@ export function MyTaskView({ task, assets, findings }: {
         filters={(url) => (
           <ReportFilterBar
             url={url}
-            searchPlaceholder="Search tag, name or serial"
+            searchPlaceholder="Scan or search tag, serial, barcode or name"
             selects={[{ key: "result", label: "Result", options: SESSION_ASSET_RESULTS.map((value) => ({ value, label: value })) }]}
           />
         )}
@@ -148,61 +206,30 @@ export function MyTaskView({ task, assets, findings }: {
         emptyBody="Nothing matches, or no assets are assigned to you in this task."
       />
 
-      <section
-        aria-labelledby="my-findings"
-        className="space-y-2"
-      >
-        <h2
-          id="my-findings"
-          className="text-sm font-semibold text-foreground"
-        >
-          My Findings
-        </h2>
-        <Card className="p-4">
-          {findings === null ? (
-            <p className="text-sm text-error">Couldn&apos;t load your findings.</p>
-          ) : findings.data.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No findings. Mismatch, Not Found and Unexpected results show here.</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {findings.data.map((f) => (
-                <li
-                  key={f.id}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm"
-                >
-                  <span className="min-w-40 flex-1 wrap-anywhere">
-                    {f.asset ? `${f.asset.name} (${f.asset.assetTag})` : f.unexpectedIdentifier ?? "—"}
-                  </span>
-                  <span className="text-muted-foreground">{FINDING_LABEL[f.type]}</span>
-                  <span className="text-xs text-muted-foreground">{formatDateTime(f.reportedAt)}</span>
-                  <Badge
-                    variant="pill"
-                    color={FINDING_STATE_TONE[f.resolutionState]}
-                    className="capitalize"
-                  >
-                    {f.resolutionState}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </section>
+      <MyFindings findings={findings} />
 
-      {verifying && (
+      {shown && (
         <MyVerifyDialog
-          key={verifying.snapshotId}
+          key={shown.snapshotId}
           taskId={task.id}
-          row={verifying}
+          row={shown}
           locations={locations}
-          onClose={() => setVerifying(null)}
+          onClose={() => {
+            setVerifying(null);
+            setDismissedQ(q);
+          }}
         />
       )}
       {reporting && (
         <MyReportUnexpectedDialog
           taskId={task.id}
+          identifier={reporting.identifier}
           locations={locations}
-          onClose={() => setReporting(false)}
+          onClose={() => {
+            setReporting(null);
+            setQrMiss(null);
+            setDismissedQ(q);
+          }}
         />
       )}
     </div>

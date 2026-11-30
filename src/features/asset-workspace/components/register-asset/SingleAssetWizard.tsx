@@ -15,6 +15,8 @@ interface WizardProps {
   userId: string;
   initialCategory?: ReferenceItem;
   initialLocation?: ReferenceItem;
+  /** Code from Scan Not Found; fills Asset Tag or Serial Number in a fresh draft. */
+  initialIdentifier?: string;
 }
 
 export function SingleAssetWizard(props: WizardProps) {

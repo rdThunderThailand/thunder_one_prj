@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/lovable/button";
 import { AlertCircleIcon, BoxIcon, CheckCircleIcon, RefreshIcon, WarningTriangleIcon } from "@/components/ui/icons";
 import { ASSET_STATUSES, type AssetStatus } from "../../domain/asset-status";
+import { readAssetQrValue } from "../../domain/asset-qr-reference";
 import type { LookupResult } from "../../services/asset-lookup-contract";
 import { StatusBadge } from "../StatusBadges";
 import type { ScanEntry } from "./ScanAssetInput";
@@ -12,20 +13,6 @@ interface ScanAssetResultProps {
   code: string;
   onClose: () => void;
   onRetry: (entry: ScanEntry) => void;
-}
-
-function UnavailableNextStep({ children, reason }: { children: string; reason: string }) {
-  return (
-    <Button
-      aria-disabled="true"
-      aria-description={reason}
-      title={reason}
-      size="sm"
-      className="cursor-not-allowed opacity-50"
-    >
-      {children}
-    </Button>
-  );
 }
 
 export function ScanAssetResult({ result, code, onClose, onRetry }: ScanAssetResultProps) {
@@ -108,7 +95,20 @@ export function ScanAssetResult({ result, code, onClose, onRetry }: ScanAssetRes
             </Link>
           </Button>
         )}
-        {notFound && <UnavailableNextStep reason="Registration and creator authorization are not available in this increment.">Register New Asset</UnavailableNextStep>}
+        {/* An asset label QR names an asset that already existed, so it is never registered again. */}
+        {notFound && !readAssetQrValue(code.trim()) && (
+          <Button
+            asChild
+            size="sm"
+          >
+            <Link
+              href={`/asset-workspace/assets/register?mode=single&identifier=${encodeURIComponent(code.trim())}`}
+              onClick={onClose}
+            >
+              Register New Asset
+            </Link>
+          </Button>
+        )}
       </div>
     </div>
   );

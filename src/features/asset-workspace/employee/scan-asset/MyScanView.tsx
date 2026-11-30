@@ -111,8 +111,8 @@ export function MyScanView() {
 
   function retry() {
     if (phase.name !== "failed") return;
-    const ambiguous = phase.failure.kind === "ambiguous";
-    restart({ tab: "manual", type: ambiguous ? "asset_tag" : "auto", code: ambiguous ? "" : phase.code });
+    // Try again starts a fresh entry; the failed code stays on the result card the user just left.
+    restart({ tab: "manual", type: phase.failure.kind === "ambiguous" ? "asset_tag" : "auto", code: "" });
   }
 
   return (

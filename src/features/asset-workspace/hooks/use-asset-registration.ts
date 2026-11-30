@@ -7,9 +7,10 @@ import { readRegistrationDraft, removeRegistrationDraft, saveRegistrationDraft }
 import type { RegistrationOptions } from "../services/asset-registration-contract";
 
 export function useAssetRegistration(storageKey: string, options: RegistrationOptions, initialCategory?: ReferenceItem,
-  initialLocation?: ReferenceItem) {
+  initialLocation?: ReferenceItem, initialIdentifier?: string) {
   const [initial] = useState(() => readRegistrationDraft(storageKey));
-  const [state, setState] = useState<RegistrationState>(() => initialRegistrationState(initial.state, options, initialCategory, initialLocation));
+  const [state, setState] = useState<RegistrationState>(() => initialRegistrationState(initial.state, options, initialCategory, initialLocation,
+    initialIdentifier));
   const current = useRef(state);
   const [errors, setErrors] = useState<RegistrationErrors>({});
   const [storageUnavailable, setStorageUnavailable] = useState(initial.unavailable);

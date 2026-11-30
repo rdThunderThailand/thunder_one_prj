@@ -35,7 +35,7 @@ import { RegistrationCategoryDraftChoice, RegistrationCategoryStorageNotice } fr
 import { needsCategoryDraftChoice } from "../../domain/registration-category-prefill";
 import type { ReferenceItem } from "../../services/registration-selector-contract";
 
-export function SingleAssetRegistrationForm({ options: initialOptions, tenantId, userId, onRestart, initialCategory, initialLocation }: { options: RegistrationOptions; tenantId: string; userId: string; onRestart: () => void; initialCategory?: ReferenceItem; initialLocation?: ReferenceItem }) {
+export function SingleAssetRegistrationForm({ options: initialOptions, tenantId, userId, onRestart, initialCategory, initialLocation, initialIdentifier }: { options: RegistrationOptions; tenantId: string; userId: string; onRestart: () => void; initialCategory?: ReferenceItem; initialLocation?: ReferenceItem; initialIdentifier?: string }) {
   const router = useRouter();
   const [recoveryClearFailed, setRecoveryClearFailed] = useState(false);
   const [discarded, setDiscarded] = useState(false);
@@ -48,7 +48,7 @@ export function SingleAssetRegistrationForm({ options: initialOptions, tenantId,
   const { locked } = confirmation;
   const rules = confirmation.options ?? initialOptions;
   const registration = useAssetRegistration(storageKey, rules, confirmation.record ? undefined : initialCategory,
-    confirmation.record ? undefined : initialLocation);
+    confirmation.record ? undefined : initialLocation, confirmation.record ? undefined : initialIdentifier);
   const { state: editableState, errors, patch } = registration;
   const state = confirmation.uncertain && confirmation.record
     ? { ...editableState, step: 4, draft: confirmation.record.draft } : editableState;
