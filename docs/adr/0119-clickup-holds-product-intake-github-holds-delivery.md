@@ -1,8 +1,9 @@
 # 0119 — ClickUp holds product intake up to *promoted*; GitHub Issues hold delivery
 
-Status: superseded by [ADR 0133](0133-clickup-holds-every-ticket-github-holds-code.md) (2026-11-30).
-Accepted 2026-11-20 (owner decisions in a grilling session on repo hygiene after v1.0.0). Decisions 4, 6 and 7
-still hold.
+Status: accepted (2026-11-20, owner decisions in a grilling session on repo hygiene after v1.0.0).
+**Decisions 1–3 and 5, and the milestone clause of decision 7, superseded by
+[ADR 0133](0133-clickup-holds-every-ticket-github-holds-code.md) once its Bug list exists (0133 transition
+phase 1); until then this ADR applies in full.**
 **Workspace:** all (repo process)
 
 ## Context
