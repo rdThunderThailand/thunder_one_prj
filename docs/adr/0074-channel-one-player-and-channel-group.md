@@ -4,6 +4,9 @@ Status: **accepted** (2026-09-12 by the owner, after five review rounds and a ti
 synchronization boundary of ADR 0042; removes Channel Health `Degraded` from ADR 0035; supersedes
 ADR 0039's orientation check for multi-screen Channels only.
 
+The §5 rule that any referencing Publication blocks Group delete is amended by ADR 0132 (2026-11-30): only
+Draft, Active and Scheduled Programs block; a Group that only finished Programs named becomes a Tombstone.
+
 The retained single-screen orientation refusal in §3 is superseded by ADR 0079 (2026-09-29): known Player geometry mismatches require explicit operator confirmation.
 
 Two kinds of statement appear below and are labelled: **Design evidence** — a mockup in

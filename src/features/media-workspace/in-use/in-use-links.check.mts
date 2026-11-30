@@ -14,18 +14,16 @@ import {
 const draft = { id: "p1", name: "Draft promo", status: "draft" };
 assert.deepEqual(programLinks([draft]), [{ href: "/media-workspace/program/p1", label: "Draft promo" }]);
 
-// A Group blocker that is over says so; a live one does not.
+// Only a Draft, Active or Scheduled Program blocks a Group delete; over ones are dropped.
 assert.deepEqual(
   groupDeleteLinks([
     { id: "a", name: "A", status: "cancelled", effective_status: "cancelled" },
     { id: "b", name: "B", status: "active", effective_status: "ended" },
     { id: "c", name: "C", status: "active", effective_status: "active" },
-  ]),
-  [
-    { href: "/media-workspace/program/a", label: "A (Cancelled)" },
-    { href: "/media-workspace/program/b", label: "B (Ended)" },
-    { href: "/media-workspace/program/c", label: "C" },
-  ],
+    { id: "d", name: "D", status: "active", effective_status: "scheduled" },
+    { id: "e", name: "E", status: "draft", effective_status: "draft" },
+  ]).map((link) => link.label),
+  ["C", "D", "E"],
 );
 
 // Trash blockers follow the stored status: cancelled is dropped, active-but-ended is kept.

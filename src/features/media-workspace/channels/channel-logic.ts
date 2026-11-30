@@ -80,7 +80,7 @@ export function formatChannelLastSeen(iso: string | null | undefined, now = Date
   return `Last seen ${Math.floor(hours / 24)}d ago`;
 }
 
-/** ADR 0122 rule 18: history keeps a deleted Channel's name, marked. */
-export function deletedChannelLabel(name: string, deleted: boolean | undefined): string {
+/** ADR 0122 rule 18 and ADR 0132 rule 8: history keeps a deleted Channel's or Group's name, marked. */
+export function deletedTargetLabel(name: string, deleted: boolean | undefined): string {
   return deleted ? `${name} (deleted)` : name;
 }

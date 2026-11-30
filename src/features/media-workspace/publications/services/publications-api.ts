@@ -131,8 +131,20 @@ export async function cancelPublication(id: string): Promise<void> {
 
 export async function duplicatePublication(
   id: string
-): Promise<{ publication_id: string; playlist_id: string | null }> {
+): Promise<{
+  publication_id: string;
+  playlist_id: string | null;
+  /** Deleted Groups the copy did not keep (ADR 0132 rule 6); absent from an older Core. */
+  dropped_groups?: { id: string; name: string }[];
+}> {
   return requestApi("POST", `/media/publications/${id}/duplicate`);
+}
+
+/** The warning for a copy that lost deleted Groups; `null` when nothing was dropped (ADR 0132 rule 6). */
+export function droppedGroupsMessage(droppedGroups: { name: string }[] | undefined): string | null {
+  if (!droppedGroups?.length) return null;
+  const names = droppedGroups.map((group) => group.name).join(", ");
+  return `Group ${names} ถูกลบแล้ว จึงไม่ได้ copy ไปด้วย — เลือกปลายทางใหม่ใน Program นี้`;
 }
 
 export async function savePublicationContent(

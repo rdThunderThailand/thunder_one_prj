@@ -92,8 +92,11 @@ export async function updateChannelGroup(id: string, input: ChannelGroupUpdateIn
   return parseChannelGroup(unwrapData(await requestApi<unknown>("PATCH", `/media/channel-groups/${id}`, input)));
 }
 
-export async function deleteChannelGroup(id: string): Promise<void> {
-  await requestApi<unknown>("DELETE", `/media/channel-groups/${id}`);
+/** `tombstoned` = finished Programs still name the Group, so Core kept the row (ADR 0132). */
+export async function deleteChannelGroup(id: string): Promise<{ mode?: "removed" | "tombstoned" }> {
+  const data = unwrapData(await requestApi<unknown>("DELETE", `/media/channel-groups/${id}`));
+  const mode = (data as { mode?: unknown } | null)?.mode;
+  return { mode: mode === "removed" || mode === "tombstoned" ? mode : undefined };
 }
 
 export async function setChannelGroupMembers(id: string, channelIds: string[]): Promise<ChannelGroup> {
