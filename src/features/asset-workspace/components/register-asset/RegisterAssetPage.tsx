@@ -12,18 +12,20 @@ import { SingleAssetWizard } from "./SingleAssetWizard";
 import { RegistrationCategoryEntry } from "./RegistrationCategoryEntry";
 import { RegistrationLocationEntry } from "./RegistrationLocationEntry";
 
-export function RegisterAssetPage({ single, tenantId, userId, initialCategoryId, initialLocationId, firstData }: {
+export function RegisterAssetPage({ single, tenantId, userId, initialCategoryId, initialLocationId, initialIdentifier, firstData }: {
   single: boolean; tenantId: string; userId: string; initialCategoryId?: string | string[]; initialLocationId?: string | string[];
-  firstData?: RegistrationFirstData;
+  initialIdentifier?: string; firstData?: RegistrationFirstData;
 }) {
   return single ? (
     <RegistrationEntry
       key={initialCategoryId !== undefined ? `${tenantId}:${userId}:category:${JSON.stringify(initialCategoryId)}`
-        : initialLocationId !== undefined ? `${tenantId}:${userId}:location:${JSON.stringify(initialLocationId)}` : `${tenantId}:${userId}`}
+        : initialLocationId !== undefined ? `${tenantId}:${userId}:location:${JSON.stringify(initialLocationId)}`
+          : `${tenantId}:${userId}:identifier:${initialIdentifier ?? ""}`}
       tenantId={tenantId}
       userId={userId}
       initialCategoryId={initialCategoryId}
       initialLocationId={initialLocationId}
+      initialIdentifier={initialIdentifier}
       firstData={firstData}
     />
   ) : (
@@ -35,9 +37,9 @@ export function RegisterAssetPage({ single, tenantId, userId, initialCategoryId,
   );
 }
 
-function RegistrationEntry({ tenantId, userId, initialCategoryId, initialLocationId, firstData }: {
+function RegistrationEntry({ tenantId, userId, initialCategoryId, initialLocationId, initialIdentifier, firstData }: {
   tenantId: string; userId: string; initialCategoryId?: string | string[]; initialLocationId?: string | string[];
-  firstData?: RegistrationFirstData;
+  initialIdentifier?: string; firstData?: RegistrationFirstData;
 }) {
   // Refreshing the route sends new first data; an open form keeps what it started with.
   const [first] = useState(firstData);
@@ -67,7 +69,7 @@ function RegistrationEntry({ tenantId, userId, initialCategoryId, initialLocatio
   if (options && initialLocationId !== undefined) {
     return <RegistrationLocationEntry tenantId={tenantId} userId={userId} locationId={initialLocationId} options={options} />;
   }
-  if (options) return <SingleAssetWizard tenantId={tenantId} userId={userId} options={options} />;
+  if (options) return <SingleAssetWizard tenantId={tenantId} userId={userId} options={options} initialIdentifier={initialIdentifier} />;
   if (error) return <RegistrationRecovery tenantId={tenantId} userId={userId} message={error.message} status={error.status} initialCategoryId={initialCategoryId} />;
   return <RegistrationLoading />;
 }

@@ -87,7 +87,9 @@ function TaskList({ tasks }: { tasks: ListData<SessionRow> | null }) {
               >
                 {task.name}
               </Link>
-              <p className="text-xs text-muted-foreground">{task.scopeLabel}</p>
+              <p className="text-xs text-muted-foreground">
+                {(task.expectedCount ?? 0).toLocaleString()} assigned to you
+              </p>
             </div>
             <div className="flex items-center gap-2 sm:w-44">
               <span className="text-xs whitespace-nowrap tabular-nums">

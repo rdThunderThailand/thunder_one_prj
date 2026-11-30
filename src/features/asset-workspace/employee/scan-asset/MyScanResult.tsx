@@ -147,7 +147,8 @@ export function MyScanFailure({ failure, code, type, onRetry }: {
           rows={[
             ["Identifier", code],
             ["Type", TYPE_LABEL[type]],
-            ["Format", kind === "invalid" ? "Invalid" : "Valid"],
+            // The app only checks length and control characters, so "Readable", not "Valid": the code may still match nothing.
+            ["Format", kind === "invalid" ? "Invalid" : "Readable"],
           ]}
         />
       </Card>

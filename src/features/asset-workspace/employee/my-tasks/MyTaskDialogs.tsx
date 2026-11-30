@@ -68,6 +68,11 @@ export function MyVerifyDialog({ taskId, row, locations, onClose }: {
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const set = <K extends keyof VerifyDraft>(key: K) => (value: VerifyDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  // Picking what is different answers the "Choose what is different" error, so it clears at once.
+  const setActual = <K extends "locationId" | "condition">(key: K) => (value: VerifyDraft[K]) => {
+    set(key)(value);
+    if (fieldError?.field === "actual") setFieldError(null);
+  };
 
   async function save() {
     const checked = verifyInput(row, { ...draft, custody: "" });
@@ -146,7 +151,7 @@ export function MyVerifyDialog({ taskId, row, locations, onClose }: {
             id="my-verify-location"
             label="Actual Location"
             value={draft.locationId}
-            onChange={set("locationId")}
+            onChange={setActual("locationId")}
             sameLabel={`As expected${row.expectedLocation?.name ? ` (${row.expectedLocation.name})` : ""}`}
             options={placeOptions(locations)}
           />
@@ -154,7 +159,7 @@ export function MyVerifyDialog({ taskId, row, locations, onClose }: {
             id="my-verify-condition"
             label="Condition"
             value={draft.condition}
-            onChange={(v) => set("condition")(v as VerifyDraft["condition"])}
+            onChange={(v) => setActual("condition")(v as VerifyDraft["condition"])}
             sameLabel="As expected"
             options={CONDITIONS.map((c) => ({ value: c, label: c }))}
           />
@@ -185,13 +190,15 @@ export function MyVerifyDialog({ taskId, row, locations, onClose }: {
 }
 
 /** Report Unexpected (D3): records a finding only; no asset is registered (AC-016). */
-export function MyReportUnexpectedDialog({ taskId, locations, onClose }: {
+export function MyReportUnexpectedDialog({ taskId, identifier, locations, onClose }: {
   taskId: string;
+  /** A scanned or searched code that is not in the task. */
+  identifier?: string;
   locations: Place[];
   onClose: () => void;
 }) {
   const router = useRouter();
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(identifier?.slice(0, IDENTIFIER_MAX) ?? "");
   const [locationId, setLocationId] = useState("");
   const [note, setNote] = useState("");
   const [touched, setTouched] = useState(false);
@@ -235,7 +242,7 @@ export function MyReportUnexpectedDialog({ taskId, locations, onClose }: {
             Cancel
           </Button>
           <Button
-            disabled={sending}
+            disabled={sending || empty}
             onClick={() => void save()}
           >
             {sending ? "Reporting…" : "Report"}
