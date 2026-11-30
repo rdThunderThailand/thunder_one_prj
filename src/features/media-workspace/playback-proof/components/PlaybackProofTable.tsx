@@ -5,7 +5,7 @@ import { FileImageIcon as FileImage } from "@/components/ui/icons";
 import { LazyVideo } from "@/components/ui/LazyVideo";
 import { Badge } from "@/components/ui/Badge";
 import { isVideoUrl } from "@/lib/media-kind";
-import { deletedChannelLabel } from "../../channels/channel-logic";
+import { deletedTargetLabel } from "../../channels/channel-logic";
 import type { PlaybackProofEntry } from "../playback-proof-api";
 import { FAILURE_LABELS, OUTCOME_BADGES, formatDuration, formatPlayedAt, sourceLabel } from "../playback-proof-view";
 
@@ -100,7 +100,7 @@ export function PlaybackProofTable({
                 <td className="max-w-56 px-4 py-3">
                   {entry.channel?.deleted ? (
                     <span className="block truncate text-ui font-semibold text-muted-foreground">
-                      {deletedChannelLabel(entry.channel.name, true)}
+                      {deletedTargetLabel(entry.channel.name, true)}
                     </span>
                   ) : entry.channel ? (
                     <Link
