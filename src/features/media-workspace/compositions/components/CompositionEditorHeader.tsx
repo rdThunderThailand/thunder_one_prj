@@ -29,7 +29,7 @@ export function CompositionEditorHeader({
   aspectRatio,
   zoneCount,
   hasLayout,
-  hasZoneOverlap,
+  zoneGeometryReason,
   isComplete,
   unboundZoneNames,
   onBack,
@@ -63,8 +63,9 @@ export function CompositionEditorHeader({
   aspectRatio: string;
   zoneCount: number;
   hasLayout: boolean;
-  /** Core refuses overlapping Zones (ADR 0044 §3), so the save is blocked here instead of failing there. */
-  hasZoneOverlap: boolean;
+  /** Core refuses out-of-bounds and overlapping Zones (ADR 0044 §3), so the save is blocked here, naming
+   *  the Zone, instead of failing there. */
+  zoneGeometryReason: string | null;
   isComplete: boolean;
   unboundZoneNames: string[];
   onBack: () => void;
@@ -101,7 +102,7 @@ export function CompositionEditorHeader({
   const saveDisabledReason = !name.trim()
     ? "กรุณากรอกชื่อ Layout"
     : !hasLayout ? "กรุณาเลือก Template หรือ Start blank"
-      : hasZoneOverlap ? "แก้ Zone ที่ซ้อนทับกันก่อนบันทึก" : null;
+      : zoneGeometryReason;
   // ADR 0049 §10 via ADR 0063 §8: the menu item states *how many* Zones are still unbound,
   // which the frames' single button had no room to say.
   const activateDisabledReason = saveDisabledReason
