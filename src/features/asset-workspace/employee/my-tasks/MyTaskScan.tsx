@@ -90,10 +90,14 @@ export function AlreadyChecked({ row, onChange, onDismiss }: {
   );
 }
 
-/** `partial`: the QR names an asset that is not on this page of a longer list, so the tag must be searched instead. */
-export function NotInTask({ code, partial, onReport, onDismiss }: {
+/**
+ * `partial`: the QR names an asset that is not on this page of a longer list, so the tag must be searched instead.
+ * `label`: the code is an asset label link; the person reads the Asset Tag printed on the label instead.
+ */
+export function NotInTask({ code, partial, label, onReport, onDismiss }: {
   code: string;
   partial: boolean;
+  label: boolean;
   onReport: () => void;
   onDismiss: () => void;
 }) {
@@ -111,7 +115,9 @@ export function NotInTask({ code, partial, onReport, onDismiss }: {
         <p className="text-sm wrap-anywhere text-muted-foreground">
           {partial
             ? "Scan the barcode or type the Asset Tag to search all your assets."
-            : `"${code}" is not in your task. If the item is here, report it as unexpected.`}
+            : label
+              ? "The asset on this label is not in your task. If the item is here, report it as unexpected with the Asset Tag printed on the label."
+              : `"${code}" is not in your task. If the item is here, report it as unexpected.`}
         </p>
       </div>
       <div className="flex gap-2">

@@ -16,7 +16,10 @@ export default async function MyTaskPage({
 }) {
   const [{ taskId }, sp] = await Promise.all([params, searchParams]);
   const id = taskId.toLowerCase();
-  const task = UUID.test(id) ? await getMyTask(id) : "not-found";
+  // All three reads go out together; Core limits each to the caller, so the extra two are dropped when the task is not theirs.
+  const [task, assets, findings] = UUID.test(id)
+    ? await Promise.all([getMyTask(id), getMyTaskAssets(id, sp), getMyTaskFindings(id)])
+    : ["not-found" as const, null, null];
   if (task === "not-found") {
     return (
       <div className="p-6">
@@ -34,7 +37,6 @@ export default async function MyTaskPage({
       </div>
     );
   }
-  const [assets, findings] = await Promise.all([getMyTaskAssets(id, sp), getMyTaskFindings(id)]);
   return (
     <MyTaskView
       task={task}
