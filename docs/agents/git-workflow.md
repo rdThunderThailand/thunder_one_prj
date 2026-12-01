@@ -10,12 +10,14 @@ How a change gets from a branch into `dev` and `main`. Why: ADR 0118. Releases a
 | `main` | what production runs (Vercel deploys on merge) | release PRs from `staging`, hotfix PRs |
 | `staging` | the release being checked (Vercel **Staging** deploys on merge) | staging PRs from `dev`, back-merges from `main` |
 | `dev` | default branch, next release | everything else, through PRs |
-| `<type>/<issue#>-<slug>` | one change | one person or one agent run |
+| `<type>/CU-<task id>-<slug>` | one change | one person or one agent run |
 | `hotfix/vX.Y.Z-<slug>` | a fix for `main`, cut from `origin/main` | one person or one agent run |
 | `release/vX.Y.Z` | the version bump before a release | the person or agent preparing the release |
 
 - `<type>` is a conventional-commit type: `feat fix refactor test docs chore build ci perf style`.
-- Leave out `<issue#>-` when there is no issue. No tool or agent name in a branch name (`codex/`, `claude/`).
+- Leave out `CU-<task id>-` when there is no ClickUp task (`Ticket: N/A`). Until ADR 0133 phase 2, a PR for a
+  still-open GitHub issue uses `<type>/<issue#>-<slug>`. No tool or agent name in a branch name (`codex/`,
+  `claude/`).
 - A release goes `dev → staging → main` (ENV-01, decision ข, 2026-11-24); the steps are in `docs/agents/versioning.md`.
 - Check the current branch before every commit; the checkout may have moved.
 
@@ -25,10 +27,11 @@ How a change gets from a branch into `dev` and `main`. Why: ADR 0118. Releases a
 2. PR title = conventional commit: `fix(media-workspace): open Publish menu on first click`. Into `dev` it
    becomes the squash commit, so write it as one. A hotfix adds its version: `fix(media-workspace): … (v1.0.1)`.
    Release PRs keep their own title (`docs/agents/versioning.md`).
-3. Body from `.github/pull_request_template.md`. A PR from a ClickUp task carries `Ticket: <task url>` and
-   `CU-<id>`.
-4. Issue references: `Closes #N` only works on a PR into `dev` (the default branch). A hotfix PR into `main`
-   says `Refs #N`; its back-merge PR says `Closes #N`. Use `Refs #N` when QA must retest before closing.
+3. Body from `.github/pull_request_template.md`, carrying `Ticket: <task url>` and `CU-<id>`, or `Ticket: N/A`
+   for a change with no task. Whoever marks it ready moves its task to `review` by hand
+   (`docs/agents/issue-tracker.md`).
+4. No `Closes #N`: tickets live in ClickUp (ADR 0133). Until phase 2 moves them, a PR for a still-open GitHub
+   issue keeps `Closes #N` into `dev`, or `Refs #N` for a hotfix into `main`, whose back-merge says `Closes #N`.
 5. Add the `ws:*` label of each Workspace it touches.
 6. Draft until verified on the layer the user uses.
 

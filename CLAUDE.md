@@ -4,11 +4,11 @@
 
 ### Issue tracker
 
-ClickUp (space *Product: ThunderOne*) for intake up to *promoted*; GitHub Issues (`gh` CLI) for delivery (ADR 0119). See `docs/agents/issue-tracker.md`.
+ClickUp (space *Product: ThunderOne*) holds every ticket; GitHub holds code, PRs and releases (ADR 0133). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-Default canonical vocabulary, plus `ws:*` Workspace labels. See `docs/agents/triage-labels.md`.
+Retired with GitHub issues; `ws:*` Workspace labels on PRs. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
@@ -20,7 +20,7 @@ One SemVer for the whole app in `package.json` (`1.0.0` onward per ADR 0115); MA
 
 ### Git workflow
 
-Squash into `dev`; `main` (release, hotfix) and back-merges take merge commits only; branch `<type>/<issue#>-<slug>` (ADR 0118). See `docs/agents/git-workflow.md`.
+Squash into `dev`; `main` (release, hotfix) and back-merges take merge commits only; branch `<type>/CU-<task id>-<slug>` (ADR 0118, 0133). See `docs/agents/git-workflow.md`.
 
 ### Docs SOP
 
