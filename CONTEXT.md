@@ -181,6 +181,10 @@ _Avoid_: Screen (ambiguous between Channel and Media Device), Player (as a synon
 The one Media Device that drives a Channel. Only a Media Device whose registration has been completed by its first contact with the platform (`registry_status = active`) can be picked as a Player; a Device that has never connected is shown as unavailable rather than hidden, as is one already reserved by another Active Channel. The word is scoped to "the Device of this Channel" — outside that sentence the entity is still a Media Device.
 _Avoid_: Screen, Device (ambiguous across contexts)
 
+**Channel Capture**:
+A still image of what a Channel's Player drew in its display area at one moment, taken by the Player itself. Only the Player of an Active Channel provides one, and a Channel shows only the latest image from its current Player. It shows what the Player drew, not that the physical display was on or seen, so it is never called confirmation that content aired. It answers "what is the Channel showing now", not "what aired": that is Playback Proof (`docs/adr/0134-channel-capture-shows-the-latest-player-image.md`).
+_Avoid_: Screenshot (as the domain term), Screen Capture (Screen is ambiguous), Snapshot (that is the Publication snapshot), proof of display
+
 **Output Kind**:
 What kind of output the Player drives: `screen`, `tv`, or `kiosk` (`audio` is reserved and not offered until the player supports audio-only playback). It is the first choice in the create wizard and decides which Display Configuration fields apply; `tv` and `kiosk` currently behave exactly like `screen` and differ only in label. It replaces Channel Category, which never drove any behaviour.
 _Avoid_: Channel Category, Channel Type, Device Type
