@@ -101,9 +101,10 @@ Numbered 0133 because 0132 is taken by a Group tombstone ADR prepared in paralle
 1. *(Dropped: amendment items 1–2.)* ~~**Bug list:** create the Bug list in **03 — Quality & Release** and its
    task template from `.github/ISSUE_TEMPLATE/bug.md`; map the triage labels to statuses or tags. *This ADR
    takes effect here.*~~
-2. **Move open issues:** the agent lists every open GitHub issue with the ClickUp task it would create; after
-   the owner approves that list once, it creates each task (body plus a link to the issue) and closes the
-   issue with a comment linking the task. Closed issues stay in GitHub.
+2. *(Done 2026-12-01: six of the eight open issues moved; #236 and #464 were already done and closed as
+   completed, with no task.)* **Move open issues:** the agent lists every open GitHub issue with the ClickUp
+   task it would create; after the owner approves that list once, it creates each task (body plus a link to
+   the issue) and closes the issue with a comment linking the task. Closed issues stay in GitHub.
 3. *(Done in PR #510, with the amendment.)* **Point GitHub at ClickUp:**
    `.github/ISSUE_TEMPLATE/config.yml` sets `blank_issues_enabled: false` and a contact link to ClickUp; remove
    `bug.md` and `from-clickup.md`.
@@ -144,11 +145,12 @@ Quality & Release**.
 2. **Phases 3 and 4 land with this amendment; phase 1 is dropped.** This ADR takes effect when the change
    carrying the amendment (PR #510) merges into `dev`. That change also updates `docs/agents/issue-tracker.md`,
    `triage-labels.md`, `git-workflow.md`, `versioning.md` and `docs-sop.md`, `.github/pull_request_template.md`
-   and `CLAUDE.md`, and points GitHub at ClickUp: `.github/ISSUE_TEMPLATE/config.yml` disables blank issues and
-   links to the space, and `bug.md` and `from-clickup.md` are removed. `/triage`, `/wayfinder` and the triage
+   and `CLAUDE.md`, and points GitHub at ClickUp: `.github/ISSUE_TEMPLATE/config.yml` sets
+   `blank_issues_enabled: false` (which GitHub ignores, see Consequences) and links to the space, and `bug.md` and `from-clickup.md` are removed. `/triage`, `/wayfinder` and the triage
    labels are retired: the skill hooks leave `issue-tracker.md`, and a skill that needs a GitHub tracker stops
-   and asks. Phase 2 follows as its own change. Until phase 2, a PR for a still-open GitHub issue keeps
-   `Closes #N` and the `<type>/<issue#>-<slug>` branch, and says `Ticket: #N (GitHub, until phase 2)`. Plans
+   and asks. Phase 2 follows as its own change. ~~Until phase 2, a PR for a still-open GitHub issue keeps
+   `Closes #N` and the `<type>/<issue#>-<slug>` branch, and says `Ticket: #N (GitHub, until phase 2)`.~~
+   *(Ended: phase 2 done 2026-12-01, no GitHub issue is open.)* Plans
    are history in general, not only the two that phase 4 names.
 3. **Decision 4's table is replaced by this one.**
 
@@ -195,6 +197,8 @@ Quality & Release**.
   before the docs can merge.
 - **One subtask per shipped PR on the release card.** Several ClickUp writes per release that repeat the
   comment on each task; it can come once the Doc settles the Release field and traceability.
+- **Turn off Issues in the repo settings** (owner decision after PR #510 merged). It is the only real block on
+  new issues, but it hides every closed issue that ADRs, PRs and commits link to as `#N`.
 
 ### Consequences
 
@@ -209,6 +213,10 @@ Quality & Release**.
   and URL (`docs/agents/issue-tracker.md`).
 - **The draft DoD's item 1 ("PR ถูกลิงก์ผ่าน GitHub") needs the integration (#432).** Until it is connected, the
   `Ticket:` line is the link.
+- **GitHub still accepts new issues.** With no issue template left, GitHub ignores `blank_issues_enabled:
+  false`: after PR #510 merged, GraphQL `isBlankIssuesEnabled` stays `true` while the contact link is live
+  (2026-12-01). `gh issue create` never went through the templates either. "No new GitHub issues" is a rule in
+  the repo docs, not a block; the contact link only points people to ClickUp.
 
 ### Open
 
