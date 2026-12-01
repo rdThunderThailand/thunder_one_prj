@@ -1,7 +1,7 @@
 /** Run: node src/features/media-workspace/channels/channel-logic.check.mts */
 import assert from "node:assert/strict";
 import {
-  deletedChannelLabel,
+  deletedTargetLabel,
   channelStatus,
   channelTypeKey,
   channelTypeLabel,
@@ -190,8 +190,8 @@ assert.equal(
   "Last seen 1m ago",
 );
 
-assert.equal(deletedChannelLabel("Lobby", true), "Lobby (deleted)");
-assert.equal(deletedChannelLabel("Lobby", false), "Lobby");
-assert.equal(deletedChannelLabel("Lobby", undefined), "Lobby");
+assert.equal(deletedTargetLabel("Lobby", true), "Lobby (deleted)");
+assert.equal(deletedTargetLabel("Lobby", false), "Lobby");
+assert.equal(deletedTargetLabel("Lobby", undefined), "Lobby");
 
 console.log("channel-logic.check.mts — all assertions passed");

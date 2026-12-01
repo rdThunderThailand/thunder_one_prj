@@ -5,6 +5,8 @@ Status: accepted (2026-11-26, owner decisions in a grilling session on #479).
 **Extends:** ADR 0126 (adds `in-use` to `RefusalReason`; picks up its "Not chosen" fix path) and
 ADR 0114 (a `[content]` refusal gets the `no-content` fix).
 **Amends:** ADR 0127 (the editor lifecycle keeps the `reason` of a failed save, §6 below).
+**Amended by:** ADR 0132 (Channel Group delete: Ended and Cancelled Programs no longer block, so the
+lead line and `groupDeleteLinks` change).
 **Relates to:** GitHub #479 (this decision), #460; ADR 0120/0121 (what holds a Playlist); ADR 0122
 (Channel delete refusals); ADR 0123 (failure stays inline).
 
@@ -164,6 +166,8 @@ These facts shape the decision:
   - The fix is a Core rule change, proposed in the plan's Core draft issue: only Programs that have
     not ended should block, as for Channels.
   - When Core ships it, the Group read adds `display_status: "not_ended"`, so the links match again.
+    *Superseded by ADR 0132 rule 9:* the frontend filters on `effective_status`, the same test Core
+    uses, not on `display_status`.
 - **Follow-ups:**
   - Batch Trash reports only a count.
   - The Player-change refusal names Programs, but its line does not show them.

@@ -19,7 +19,7 @@ import { publicationDrift, type DriftFinding } from "../publication-drift";
 import type { PlaylistDetail, PublicationDetail, PublicationSchedule } from "../types";
 import { classifyApiError, type ClassifiedError } from "@/lib/api/api-error";
 import { NoAccess } from "@/components/ui/NoAccess";
-import { deletedChannelLabel } from "../../channels/channel-logic";
+import { deletedTargetLabel } from "../../channels/channel-logic";
 import { DeliveryProgress } from "./DeliveryProgress";
 import { formatDmy, WEEKDAYS } from "../schedule";
 import { describeSchedule, scheduleEdges } from "../schedule-airing";
@@ -521,7 +521,7 @@ export function PublicationDetailPage({ id }: { id: string }) {
                   <tr key={idx} className="border-t border-border">
                     <td className="py-2.5 pr-3 font-medium text-foreground">
                       {target.name
-                        ? deletedChannelLabel(target.name, target.target_type === "channel" && target.deleted)
+                        ? deletedTargetLabel(target.name, target.target_type !== "device" && target.deleted)
                         : target.device_id ?? target.channel_id ?? "—"}
                     </td>
                     <td className="py-2.5 text-right text-muted-foreground">

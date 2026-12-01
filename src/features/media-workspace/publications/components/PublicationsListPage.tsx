@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { FileTextIcon as FileText, PlusIcon, UploadIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { NoAccess } from "@/components/ui/NoAccess";
@@ -26,6 +27,7 @@ import { fetchChannelGroupOptions, fetchChannels } from "../../channels/services
 import {
   cancelPublication,
   deletePublication,
+  droppedGroupsMessage,
   duplicatePublication,
   fetchPublicationsPage,
   fetchTags,
@@ -174,6 +176,8 @@ export function PublicationsListPage() {
       item,
       async () => {
         const res = await duplicatePublication(item.id);
+        const dropped = droppedGroupsMessage(res.dropped_groups);
+        if (dropped) toast.warning(dropped);
         router.push(`/media-workspace/program/create?id=${res.publication_id}`);
       },
       "ทำสำเนาไม่สำเร็จ",

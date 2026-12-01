@@ -226,6 +226,7 @@ export type PublicationTarget = {
   name?: string | null;
   /** Channel targets only (ADR 0122 rule 17); absent from a Core that predates it. */
   status?: string | null;
+  /** Channel and Group targets (ADR 0122 rule 17, ADR 0132 rule 8); absent from an older Core. */
   deleted?: boolean;
 };
 

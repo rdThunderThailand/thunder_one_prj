@@ -1,4 +1,4 @@
-import { deletedChannelLabel } from "../channels/channel-logic.ts";
+import { deletedTargetLabel } from "../channels/channel-logic.ts";
 import type { FailureReason, PlaybackProofEntry } from "./playback-proof-api.ts";
 
 export const FAILURE_LABELS: Record<FailureReason, string> = {
@@ -61,7 +61,7 @@ export function relatedLinks(entry: PlaybackProofEntry): RelatedLink[] {
     entry.channel
       ? {
           label: "Channel",
-          name: deletedChannelLabel(entry.channel.name, entry.channel.deleted),
+          name: deletedTargetLabel(entry.channel.name, entry.channel.deleted),
           href: entry.channel.deleted ? null : `/media-workspace/channels?channel=${entry.channel.id}`,
         }
       : { label: "Channel", name: entry.device.name ?? "Media Device", href: null, note: "Not in a Channel when it played" },
