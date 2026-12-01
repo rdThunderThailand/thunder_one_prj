@@ -4,7 +4,6 @@ import { z } from "zod";
 import { reportAuth, reportGet } from "../../services/asset-reports-api";
 import { assetListQueryString, type AssetListQuery } from "../../services/assets-list-query";
 import { assetListSchema, type AssetListData } from "../../services/assets-list-types";
-import { choicesFrom } from "./my-assets-query";
 
 const base = (tenantId: string) => `/tenants/${tenantId}/asset-workspace/me/assets`;
 
@@ -20,12 +19,6 @@ async function readList(query: AssetListQuery): Promise<AssetListData | null> {
 /** A page of the caller's assets; `null` = Core failed or the response was unexpected. */
 export function getMyAssets(query: AssetListQuery) {
   return readList(query);
-}
-
-/** Category / Location filter choices from the assets the caller holds. */
-export async function getMyAssetChoices() {
-  const all = await readList({ page: 1, pageSize: 200, sort: "created_at" });
-  return all && choicesFrom(all.rows);
 }
 
 const reference = z.object({ id: z.string(), name: z.string().nullable() });

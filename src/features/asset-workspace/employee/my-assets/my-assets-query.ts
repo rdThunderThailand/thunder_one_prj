@@ -9,7 +9,7 @@ export const MY_ASSET_TABS = [
   { key: "in-maintenance", label: "In Maintenance" },
 ] as const;
 
-const TAB_STATUS: Record<string, AssetStatus | undefined> = { assigned: "Assigned", "in-maintenance": "In Maintenance" };
+export const TAB_STATUS: Record<string, AssetStatus | undefined> = { assigned: "Assigned", "in-maintenance": "In Maintenance" };
 
 /** Keys the page reads from its URL; custody is forced by Core, so it is never read or sent. */
 const URL_KEYS = ["q", "category_id", "location_id", "condition", "page", "pageSize"] as const;
