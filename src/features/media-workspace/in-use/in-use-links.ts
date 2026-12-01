@@ -6,7 +6,7 @@ export type InUseLink = { href: string; label: string };
 /** Each screen's own short line, shown above the links in place of Core's names (ADR 0130 §3). */
 export const IN_USE_LEAD: Record<"playlistTrash" | "groupDelete" | "channel" | "templateZone", string> = {
   playlistTrash: "ย้ายลงถังไม่ได้ — Playlist นี้ถูกใช้อยู่ใน Program ด้านล่าง กรุณา End Program ที่ Active และลบ Program ที่เป็น Draft ก่อน",
-  groupDelete: "ลบ Group นี้ไม่ได้ เพราะยังถูกใช้ใน Program ด้านล่าง (Program ที่ Ended แล้วจะยังนับอยู่)",
+  groupDelete: "ลบ Group นี้ไม่ได้ เพราะยังมี Program ด้านล่างใช้อยู่ — End Program ที่ Active หรือ Scheduled และเอา Group ออกจาก Draft หรือลบ Draft ก่อน",
   channel: "ยังมี Program ด้านล่างใช้ Channel นี้อยู่ กรุณายกเลิกหรือย้าย Program เหล่านี้ก่อน",
   templateZone: "ลบ Zone ไม่ได้ — Template นี้ยังถูกใช้ใน Layout ด้านล่าง กรุณาเอา Zone นี้ออกจาก Layout เหล่านั้นก่อน",
 };
@@ -16,16 +16,15 @@ export function programLinks(rows: { id: string; name: string }[]): InUseLink[] 
   return rows.map((row) => ({ href: `/media-workspace/program/${row.id}`, label: row.name }));
 }
 
-/** Core counts Programs that are over as Group blockers, so their link says so. */
+/** Only Programs the operator can still act on block a Group delete (ADR 0132 rule 9). */
 export function groupDeleteLinks(
   rows: { id: string; name: string; status: string; effective_status?: string }[],
 ): InUseLink[] {
   return programLinks(
-    rows.map((row) => {
-      if (row.status === "cancelled") return { id: row.id, name: `${row.name} (Cancelled)` };
-      if (row.effective_status === "ended") return { id: row.id, name: `${row.name} (Ended)` };
-      return row;
-    }),
+    rows.filter(
+      (row) =>
+        row.status === "draft" || row.effective_status === "active" || row.effective_status === "scheduled",
+    ),
   );
 }
 

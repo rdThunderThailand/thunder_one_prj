@@ -11,9 +11,11 @@ import {
   rectsOverlap,
   referencePixels,
   fitCanvasSize,
+  invalidZoneIndexes,
   roundPercent,
   sameRatio,
   validateZones,
+  zoneGeometryReason,
 } from "./geometry.ts";
 
 const full = { x: 0, y: 0, width: 100, height: 100 };
@@ -46,6 +48,14 @@ assert.deepEqual(validateZones([{ x: 60, y: 0, width: 50, height: 50 }]), [
 assert.deepEqual(validateZones([full, left]).filter((e) => e.kind === "overlap"), [
   { kind: "overlap", a: 0, b: 1 },
 ]);
+
+// The Save reason names the Zone (CU-14ynqxzk7py: an over-the-edge Main reached Core as a
+// generic refusal). A partial Zone that stays inside the frame is fine — no fill-the-canvas rule.
+assert.equal(zoneGeometryReason([{ x: 0, y: 35.104, width: 57.778, height: 35.104, name: "Main" }]), null);
+assert.match(zoneGeometryReason([{ x: 60, y: 0, width: 50, height: 50, name: "Main" }]) ?? "", /Zone “Main” เกินขอบ Canvas/);
+assert.match(zoneGeometryReason([{ ...full, name: "A" }, { ...left, name: "B" }]) ?? "", /Zone “A” กับ Zone “B” ซ้อนทับกัน/);
+assert.match(zoneGeometryReason([{ x: 60, y: 0, width: 50, height: 50 }]) ?? "", /Zone “1”/);
+assert.deepEqual([...invalidZoneIndexes([left, { x: 60, y: 0, width: 50, height: 50 }])], [1]);
 
 // Three equal columns must land on exactly 100, not 99.999999999999 — this is the reason
 // the module compares thousandths rather than floats.

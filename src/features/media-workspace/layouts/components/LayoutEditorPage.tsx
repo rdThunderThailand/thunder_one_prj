@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { LayoutInformationCard } from "@/features/media-workspace/compositions/components/LayoutInformationCard";
 import { classifyApiError, type ClassifiedError } from "@/lib/api/api-error";
 import { useEditorLifecycle } from "../../editor-lifecycle/useEditorLifecycle";
-import { deriveAspectRatio, parseResolution, sameRatio, validateZones } from "../geometry";
+import { deriveAspectRatio, parseResolution, sameRatio, zoneGeometryReason } from "../geometry";
 import { fetchLayout, upsertLayout } from "../services/layouts-api";
 import { DEFAULT_ASPECT_RATIO, DEFAULT_BACKGROUND, DEFAULT_RESOLUTION, type LayoutDraft, type LayoutZone } from "../types";
 import { LayoutCanvas } from "./LayoutCanvas";
@@ -90,7 +90,6 @@ export function LayoutEditorPage({ layoutId }: { layoutId?: string | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layoutId]);
 
-  const geometryErrors = validateZones(draft.zones);
   const selectedZone = selectedIndex !== null ? (draft.zones[selectedIndex] ?? null) : null;
 
   /** Item 6: a same-ratio resolution change (e.g. 1920x1080 → 3840x2160) applies silently.
@@ -158,13 +157,7 @@ export function LayoutEditorPage({ layoutId }: { layoutId?: string | null }) {
   }
 
   const saveDisabledReason =
-    geometryErrors.length > 0
-      ? geometryErrors.some((e) => e.kind === "overlap")
-        ? "แก้ Zone ที่ซ้อนทับกันก่อนบันทึก"
-        : "ตรวจสอบ Zone ให้ถูกต้องก่อนบันทึก"
-      : !draft.name.trim()
-        ? "กรุณากรอกชื่อ Layout"
-        : null;
+    zoneGeometryReason(draft.zones) ?? (!draft.name.trim() ? "กรุณากรอกชื่อ Layout" : null);
 
   // Full-bleed like the Lovable reference (ADR 0077 focus shell): the negative margin cancels
   // the dashboard <main> padding so header, toolbar and columns run edge to edge.
