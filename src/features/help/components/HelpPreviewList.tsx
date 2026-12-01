@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { HelpAdminGuideRow } from "../admin-types";
-import type { LifecycleStatus } from "../types";
+import { titleWithCode, type LifecycleStatus } from "../types";
 import { HelpStatusBadge } from "./HelpStatusBadge";
 import { HelpPublishButton } from "./HelpPublishButton";
 import { canPublish, languagesToPublish } from "../publish";
@@ -11,7 +11,8 @@ const STATUSES: LifecycleStatus[] = ["DRAFT", "IN REVIEW", "APPROVED", "PUBLISHE
 const FILTER_LINK = "inline-flex h-8 items-center rounded-lg border px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function titleIn(guide: HelpAdminGuideRow, locale: "th-TH" | "en-US"): string {
-  return guide.locales.find((l) => l.locale === locale)?.title ?? "—";
+  const title = guide.locales.find((l) => l.locale === locale)?.title;
+  return title === undefined ? "—" : titleWithCode(guide.manual_code, title);
 }
 
 /** Every Guide in every lifecycle state, so a DRAFT can be opened and read before it is published. Super admin only. */

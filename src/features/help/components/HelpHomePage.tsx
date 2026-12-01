@@ -9,8 +9,9 @@ import { cn } from "@/lib/utils";
 import { CONTENT_TYPE_HINT, CONTENT_TYPE_LABEL, WORKSPACE_LABEL, guideCount, t } from "../copy";
 import { guideHref, helpHref } from "../navigation";
 import { localeHrefs, type HelpParams } from "../params";
-import { facets, helpData, recommendedGuides, searchGuides, type GuideCard } from "../repository";
-import type { Locale } from "../types";
+import { facets, recommendedGuides, searchGuides, type GuideCard } from "../repository";
+import { getHelpContent } from "../services/help-content";
+import { titleWithCode, type Locale } from "../types";
 import { ContentTypeIcon } from "./GuideMeta";
 import { HelpPageShell, HiddenContext } from "./HelpPageShell";
 import { CONTENT_TYPE_ART, HERO_BG, HERO_ILLUSTRATION, HOME_WORKSPACES, guideArt } from "./help-art";
@@ -22,8 +23,9 @@ const POPULAR_SEARCHES: Record<Locale, string[]> = {
 };
 
 /** HLP-001 — entries for Search, Workspace, Content Type and Recommended Guides (F01, AC-016). Layout and art: FigJam Home. */
-export function HelpHomePage({ params }: { params: HelpParams }) {
+export async function HelpHomePage({ params }: { params: HelpParams }) {
   const { locale, from } = params;
+  const { data: helpData } = await getHelpContent();
   const f = facets(helpData, locale);
   const recommended = recommendedGuides(helpData, locale);
   const workspaceCount = new Map(f.workspaces.map((w) => [w.key, w.count]));
@@ -182,7 +184,7 @@ function RecommendedCard({ card, locale, from }: { card: GuideCard; locale: Loca
         )}
         <span className="mt-1 flex items-start gap-1">
           <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-foreground group-hover:text-primary" lang={card.shownLocale}>
-            {card.title}
+            {titleWithCode(card.manualCode, card.title)}
           </span>
           <ChevronRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary" />
         </span>

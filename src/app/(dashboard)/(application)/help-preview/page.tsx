@@ -8,8 +8,9 @@ import type { LifecycleStatus } from "@/features/help/types";
 const STATUSES: LifecycleStatus[] = ["DRAFT", "IN REVIEW", "APPROVED", "PUBLISHED", "ARCHIVED"];
 
 // Platform super admin only, same gate as the Player releases pages: anyone else gets a 404, so the
-// route does not even reveal that it exists. Core checks the role again on its side. The public Help
-// Center (/help) is a different surface and never shows anything but PUBLISHED guides.
+// route does not even reveal that it exists. Core checks the role again on its side. This page lists every
+// state with its status; the Help Center (/help) shows a super admin the same Guides, minus ARCHIVED, as a
+// reader would see them.
 export default async function HelpPreviewPage({ searchParams }: { searchParams: Promise<{ status?: string | string[] }> }) {
   const session = await getSession();
   if (session === "forbidden" || !session.isSuperAdmin) notFound();

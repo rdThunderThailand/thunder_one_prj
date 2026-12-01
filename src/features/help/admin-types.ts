@@ -18,6 +18,8 @@ export interface HelpAdminLocaleSummary {
 
 export interface HelpAdminGuideRow {
   guide_code: string;
+  /** null for a Guide without one; absent from a Core that does not send it yet. */
+  manual_code?: string | null;
   public_slug: string;
   content_type: ContentType;
   lifecycle_status: LifecycleStatus;
@@ -26,12 +28,24 @@ export interface HelpAdminGuideRow {
   locales: HelpAdminLocaleSummary[];
 }
 
+/** `help_guide_media.details`: the text shown under a screenshot, already in the language of its locale. */
+export interface HelpMediaDetails {
+  menu_path: string;
+  /** `no` matches the numbered circle drawn on the image. */
+  highlights: { no: number; label: string }[];
+  /** false = a supplementary image. */
+  required: boolean;
+  notice?: string;
+}
+
 export interface HelpAdminMedia {
   kind: "thumbnail" | "step_image" | "video";
   step_index: number | null;
   url: string;
   alt_text: string;
   sort_order: number;
+  /** null for a row without it; absent from a Core that does not send it yet. */
+  details?: HelpMediaDetails | null;
 }
 
 export interface HelpAdminLocale extends HelpAdminLocaleSummary {
@@ -53,6 +67,7 @@ export interface HelpAdminContextMapping {
 
 export interface HelpAdminRelated {
   guide_code: string;
+  manual_code?: string | null;
   public_slug: string;
   lifecycle_status: LifecycleStatus;
   relationship_type: "RELATED" | "TROUBLESHOOTING";

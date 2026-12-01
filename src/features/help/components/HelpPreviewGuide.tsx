@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { CoreLocale, HelpAdminGuide } from "../admin-types";
-import type { GuideBlock } from "../types";
+import { titleWithCode, type GuideBlock } from "../types";
 import { GuideBody } from "./GuideBody";
-import { HelpPreviewMedia } from "./HelpPreviewMedia";
+import { HelpPreviewMedia, HelpPreviewStepImages } from "./HelpPreviewMedia";
 import { HelpStatusBadge } from "./HelpStatusBadge";
 
 const LANGS: { lang: "th" | "en"; locale: CoreLocale; label: string }[] = [
@@ -24,11 +24,16 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 /**
  * One Guide in any lifecycle state. The body is drawn by GuideBody, the same component the public Help
- * Center and the drawer use, so what is checked here is what a reader will see once it is published.
+ * Center and the drawer use, so the text checked here is what a reader will see once it is published.
+ * Public content has no step screenshots: only a super admin sees them, here and in /help.
  */
 export function HelpPreviewGuide({ guide, lang }: { guide: HelpAdminGuide; lang: "th" | "en" }) {
   const wanted = LANGS.find((l) => l.lang === lang) ?? LANGS[0];
   const edition = guide.locales.find((l) => l.locale === wanted.locale) ?? null;
+  const body = (edition?.body ?? []) as GuideBlock[];
+  const media = edition?.media ?? [];
+  const stepCount = body.reduce((count, b) => count + (b.type === "steps" ? b.items.length : 0), 0);
+  const otherMedia = media.filter((m) => !(m.kind === "step_image" && m.step_index !== null && m.step_index < stepCount));
 
   return (
     <div className="grid gap-4">
@@ -68,7 +73,7 @@ export function HelpPreviewGuide({ guide, lang }: { guide: HelpAdminGuide; lang:
       ) : (
         <>
           <div className="grid gap-1">
-            <h1 className="text-xl font-extrabold tracking-tight">{edition.title}</h1>
+            <h1 className="text-xl font-extrabold tracking-tight">{titleWithCode(guide.manual_code, edition.title)}</h1>
             <p className="text-sm text-muted-foreground">{edition.summary}</p>
             <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <HelpStatusBadge status={edition.publication_status} />
@@ -77,11 +82,24 @@ export function HelpPreviewGuide({ guide, lang }: { guide: HelpAdminGuide; lang:
             </p>
           </div>
           <article className="rounded-xl border border-border-subtle bg-card p-5">
-            <GuideBody body={edition.body as GuideBlock[]} />
+            <GuideBody
+              body={body}
+              afterStep={(stepIndex) => (
+                <HelpPreviewStepImages
+                  images={media.filter((m) => m.kind === "step_image" && m.step_index === stepIndex)}
+                  locale={wanted.lang}
+                />
+              )}
+            />
           </article>
-          <Section title="Media">
-            <HelpPreviewMedia media={edition.media} />
-          </Section>
+          {(media.length === 0 || otherMedia.length > 0) && (
+            <Section title="Media">
+              <HelpPreviewMedia
+                media={otherMedia}
+                locale={wanted.lang}
+              />
+            </Section>
+          )}
         </>
       )}
 
@@ -113,7 +131,7 @@ export function HelpPreviewGuide({ guide, lang }: { guide: HelpAdminGuide; lang:
                   href={`/help-preview/${r.public_slug}?lang=${wanted.lang}`}
                   className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {r.guide_code} · {r.public_slug}
+                  {titleWithCode(r.manual_code, `${r.guide_code} · ${r.public_slug}`)}
                 </Link>
                 <HelpStatusBadge status={r.lifecycle_status} />
                 <span className="text-xs text-muted-foreground">{r.relationship_type}</span>

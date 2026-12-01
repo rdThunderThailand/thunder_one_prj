@@ -11,6 +11,7 @@ import {
   CONTENT_TYPES,
   DEFAULT_LOCALE,
   LOCALES,
+  titleWithCode,
   type ContentType,
   type ContextMapping,
   type Guide,
@@ -93,6 +94,8 @@ export interface GuideCard {
   shownLocale: Locale;
   /** False when the requested locale is not published, so the card is showing another language (AC-010). */
   inRequestedLocale: boolean;
+  manualCode?: string | null;
+  /** Without the manual code; show it through `titleWithCode`. */
   title: string;
   summary: string;
   updatedAt: string;
@@ -111,6 +114,7 @@ export function cardFor(data: HelpData, guide: Guide, locale: Locale): GuideCard
     workspaces: guideWorkspaces(data, guide.guideId),
     shownLocale: shown,
     inRequestedLocale: shown === locale,
+    manualCode: guide.manualCode,
     title: content.title,
     summary: content.summary,
     updatedAt: content.updatedAt,
@@ -148,7 +152,7 @@ export function deliverGuide(data: HelpData, slug: string, locale: Locale): Guid
   if (available.length === 0) return { kind: "unavailable" };
   if (!available.includes(locale)) {
     const other = guide.locales[available[0]] as GuideLocale;
-    return { kind: "locale-unavailable", guide, requested: locale, available, otherTitle: other.title };
+    return { kind: "locale-unavailable", guide, requested: locale, available, otherTitle: titleWithCode(guide.manualCode, other.title) };
   }
   return { kind: "ok", guide, content: guide.locales[locale] as GuideLocale, locale, available };
 }

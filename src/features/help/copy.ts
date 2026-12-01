@@ -143,6 +143,7 @@ const COPY = {
   viewStatusPage: { th: "ดูหน้าสถานะ", en: "View status page" },
   statusPage: { th: "หน้าสถานะ ThunderOne", en: "ThunderOne Status Page" },
   statusPageText: { th: "สถานะระบบแบบเรียลไทม์", en: "Real-time system status" },
+  supplementaryImage: { th: "ภาพเสริม", en: "Supplementary image" },
 } satisfies Record<string, Record<Locale, string>>;
 
 export type CopyKey = keyof typeof COPY;

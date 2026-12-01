@@ -23,17 +23,30 @@ Every public page takes `?lang=th|en` (default `th`) and `?from=<screenKey>`. Th
 ## Preview (super admin)
 
 Added 2026-11-24 to check the Media Workspace manual guides, imported as DRAFT, before anyone publishes them.
-It is a separate surface from the public Help Center on purpose: `/help` and the drawer never show anything
-but PUBLISHED content (D-G6-01), and nothing here widens that.
+Readers of `/help` and the drawer only ever get PUBLISHED content (D-G6-01).
+
+Added 2026-11-26: a signed-in platform super admin also reads the database Guides on `/help` itself (home,
+browse, search, article), every state except ARCHIVED, with a banner saying so. This is an exception to
+D-G6-01 for that one role. `services/help-content.ts` decides per request: Core's admin read answers only a
+super admin; without a session, for anyone else, or when Core fails, the public content is used.
+It reads everything in one call (`GET /help/admin/guides?include=detail`). A Core without that parameter returns
+the short list; then each Guide is read on its own (slow). No DRAFT content is kept between requests.
+`admin-preview.ts` marks that private copy as published so `repository.ts` keeps its rules unchanged
+(`node src/features/help/admin-preview.check.mts`). The drawer still reads the public content.
 
 - Route group `(dashboard)/(application)`, so `proxy.ts` still requires a session (it exempts only `/help` and `/help/*`).
   The pages call `getSession()` and `notFound()` unless `isSuperAdmin`, the same gate as the Player releases pages.
 - Data comes from Thunder_Core `GET /api/core/v1/help/admin/guides[/{slug}]` through `services/help-admin-api.ts`
   (server-only, `coreGet`). Core checks app key + user token + super admin again and answers `no-store`. Read only.
-- The body is drawn by `GuideBody`, the component the Help Center and the drawer use, so what is checked here is
-  what a reader sees once published. Media rows (`help_guide_media`) are listed under the body by step, because the
-  body has no image block.
-- It reads from Core only. It does not use `repository.ts` / `content/`, which are still the local pilot data.
+- The body is drawn by `GuideBody`, the component the Help Center and the drawer use, so the text checked here is
+  what a reader sees once published. Screenshots (`help_guide_media`) sit under the text of their step
+  (`step_index`, from 0), for super admins only because the public content has no image block. Each shows its `details` underneath when the
+  row has them: menu path with a supplementary-image tag, title, numbered highlights and notice. Thumbnail, videos and
+  screenshots that match no step are listed in a Media section under the body.
+- A Guide with a manual code (`manual_code` from Core) shows it before the title everywhere, as
+  `MEDIA-HOW-001 · <title>` (`titleWithCode`). Display only: links use the slug, search does not match the code.
+  The public pilot content has no codes, so only Guides read from the database show one.
+- `/help-preview` reads from Core only. Public content is still the local pilot data in `content/`.
 
 ### Publishing from the preview
 

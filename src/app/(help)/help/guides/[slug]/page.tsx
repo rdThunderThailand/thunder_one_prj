@@ -11,7 +11,7 @@ interface Props {
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
   const { locale } = readHelpParams(await searchParams, await getAppLocale());
-  return { title: articleTitle(slug, locale) ?? "Article not available" };
+  return { title: (await articleTitle(slug, locale)) ?? "Article not available" };
 }
 
 export default async function HelpArticleRoute({ params, searchParams }: Props) {
