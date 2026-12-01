@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { ExpandIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
-import { fitCanvasSize, parseAspectRatio, parseResolution, referencePixels, roundPercent, validateZones } from "../geometry";
+import { fitCanvasSize, parseAspectRatio, parseResolution, referencePixels, roundPercent, invalidZoneIndexes, zoneGeometryReason } from "../geometry";
 import type { LayoutZone } from "../types";
 import { computeNextRect, snapDelta, snapTargets, type SnapHandle as Handle } from "../zone-snap";
 
@@ -102,10 +102,8 @@ export function LayoutCanvas({
     ? fitCanvasSize(viewportSize.width, viewportSize.height, ratioW, ratioH)
     : null;
   const resolution = referenceResolution ? parseResolution(referenceResolution) : null;
-  const errors = validateZones(zones);
-  const overlapping = new Set(
-    errors.flatMap((e) => (e.kind === "overlap" ? [e.a, e.b] : []))
-  );
+  const invalid = invalidZoneIndexes(zones);
+  const geometryReason = zones.length > 0 ? zoneGeometryReason(zones) : null;
 
   const startDrag = (index: number, handle: Handle) => (e: React.PointerEvent) => {
     e.stopPropagation();
@@ -209,7 +207,7 @@ export function LayoutCanvas({
             className={`absolute border-2 transition-[box-shadow,border-color] ${zone.id && lockedZoneIds.has(zone.id) ? "cursor-default" : "cursor-move"} ${
               selectedIndex === index ? "z-10 border-primary ring-2 ring-primary/30" : "border-primary-foreground/35 hover:border-primary/70"
             } ${selectedIndex !== index && !(zone.id && zonePreviews[zone.id]) ? "border-dashed" : ""} ${
-              overlapping.has(index) ? "outline outline-2 outline-error" : ""
+              invalid.has(index) ? "outline outline-2 outline-error" : ""
             }`}
             style={{
               left: `${zone.x}%`,
@@ -264,9 +262,9 @@ export function LayoutCanvas({
         </div>
       )}
 
-      {overlapping.size > 0 && (
+      {geometryReason && (
         <p className="text-sm text-error">
-          Zone ซ้อนทับกัน กรุณาปรับขนาดหรือตำแหน่งใหม่
+          {geometryReason}
         </p>
       )}
     </div>

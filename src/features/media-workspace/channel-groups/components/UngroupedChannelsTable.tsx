@@ -79,7 +79,6 @@ export function UngroupedChannelsTable({
   selectedChannelId,
   onSelectionChange,
   onSelect,
-  onCreateGroup,
   onGroupChanged,
 }: {
   channels: ChannelListItem[];
@@ -88,7 +87,6 @@ export function UngroupedChannelsTable({
   selectedChannelId: string | null;
   onSelectionChange: (next: Set<string>) => void;
   onSelect: (channel: ChannelListItem) => void;
-  onCreateGroup: () => void;
   onGroupChanged: (group: ChannelGroup) => void;
 }) {
   const toggle = (id: string) => {
@@ -104,16 +102,13 @@ export function UngroupedChannelsTable({
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3 rounded-lg bg-accent px-4 py-3 text-sm">
+      <div className="flex items-center gap-3 rounded-lg bg-accent px-4 py-3 text-sm">
         <span className="flex items-center gap-2 text-primary">
           <InfoIcon className="h-4 w-4 shrink-0" />
           {selected.size > 0
             ? `${selected.size} channel(s) selected.`
             : "These channels are not assigned to any group yet."}
         </span>
-        <Button type="button" onClick={onCreateGroup} className="shrink-0">
-          Create Group
-        </Button>
       </div>
 
       <div className="mt-3 overflow-x-auto">

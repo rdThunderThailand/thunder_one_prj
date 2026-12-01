@@ -70,7 +70,9 @@ const fixtures: [string, Expect][] = [
   ["Invalid input: this playlist belongs to a publication and cannot be deleted on its own", { kind: "rejected", has: "ลบที่ Program แทน" }],
   // media_layout_upsert: B
   ["Invalid input: zones 1 and 3 overlap", { kind: "rejected", has: "Zone ลำดับที่ 1 และ 3 ซ้อนทับกัน" }],
-  ["Invalid input: a layout needs at least one zone", { kind: "rejected", has: "ต้องมีอย่างน้อย 1 Zone" }],
+  ["Invalid input: zone 1 is out of bounds", { kind: "rejected", has: "Zone ลำดับที่ 1 เกินขอบ Canvas" }],
+  ["Invalid input: zone 2 must have positive width and height", { kind: "rejected", has: "Zone ลำดับที่ 2 ต้องมีความกว้าง" }],
+  ["Invalid input: a layout needs at least one zone",{ kind: "rejected", has: "ต้องมีอย่างน้อย 1 Zone" }],
   // Same set as the links' read (ADR 0130): `composition_zones` rows of the deleted Zones.
   ["Invalid input: zone is used by composition(s) Lobby, Menu", { kind: "rejected", reason: "in-use", has: "ยังถูกใช้ใน: Lobby, Menu" }],
   // media_composition_set_zones: what_holds_a_playlist.sql
