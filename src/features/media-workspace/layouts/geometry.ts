@@ -66,6 +66,31 @@ export function validateZones(zones: ZoneRect[]): GeometryError[] {
   return errors;
 }
 
+/** Why Save is off, naming the Zone: the first `validateZones` error as one Thai sentence. Both
+ *  editors share it so a Zone over the edge is caught before Core refuses it. */
+export function zoneGeometryReason(zones: (ZoneRect & { name?: string })[]): string | null {
+  const [error] = validateZones(zones);
+  if (!error) return null;
+  const label = (index: number) => `Zone “${zones[index]?.name || index + 1}”`;
+  switch (error.kind) {
+    case "no-zones":
+      return "เพิ่ม Zone อย่างน้อย 1 Zone ก่อนบันทึก";
+    case "non-positive":
+      return `${label(error.index)} ต้องมีความกว้างและความสูงมากกว่า 0`;
+    case "out-of-bounds":
+      return `${label(error.index)} เกินขอบ Canvas — ย่อหรือเลื่อน Zone ให้อยู่ในกรอบก่อนบันทึก`;
+    case "overlap":
+      return `${label(error.a)} กับ ${label(error.b)} ซ้อนทับกัน — ปรับขนาดหรือตำแหน่งก่อนบันทึก`;
+  }
+}
+
+/** Indexes of every Zone with a geometry error, for the canvas's red outline. */
+export function invalidZoneIndexes(zones: ZoneRect[]): Set<number> {
+  return new Set(
+    validateZones(zones).flatMap((e) => (e.kind === "overlap" ? [e.a, e.b] : e.kind === "no-zones" ? [] : [e.index]))
+  );
+}
+
 /** Keeps a dragged or typed rectangle inside the frame instead of rejecting it: the editor
  *  clamps while the pointer moves and only blocks the save. */
 export function clampRect(rect: ZoneRect): ZoneRect {
