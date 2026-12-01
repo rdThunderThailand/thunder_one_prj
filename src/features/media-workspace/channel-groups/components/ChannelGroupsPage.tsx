@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { NoAccess } from "@/components/ui/NoAccess";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
@@ -74,7 +75,19 @@ export function ChannelGroupsPage() {
           : "flex h-full flex-col gap-5"
       }
     >
-      <PageHeader title="Channel Groups" subtitle="Organize channels into groups for easier management and synchronized content." titleInTopbar />
+      <PageHeader
+        title="Channel Groups"
+        subtitle="Organize channels into groups for easier management and synchronized content."
+        titleInTopbar
+        actions={
+          <Button
+            type="button"
+            onClick={() => setCreating(true)}
+          >
+            Create Group
+          </Button>
+        }
+      />
       <ChannelGroupsSummaryTiles groups={groups} channels={channels} />
 
       {error && groups === null ? (
@@ -119,7 +132,6 @@ export function ChannelGroupsPage() {
                     setSelectedId(null);
                     setSelectedUngroupedId(channel.id);
                   }}
-                  onCreateGroup={() => setCreating(true)}
                   onGroupChanged={handleGroupChanged}
                 />
               </TabsContent>
