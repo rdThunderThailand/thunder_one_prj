@@ -1,3 +1,4 @@
+# GitHub ignores this while the folder holds no issue template (ADR 0133); kept so it applies if one is added.
 blank_issues_enabled: false
 contact_links:
   - name: Tickets live in ClickUp

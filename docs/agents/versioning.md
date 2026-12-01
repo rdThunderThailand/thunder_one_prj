@@ -97,15 +97,13 @@ Two PRs per hotfix.
 1. Branch `hotfix/vX.Y.Z-<slug>` from **`origin/main`**, never from `dev` (a `dev` branch carries
    unreleased commits into `main`).
 2. The fix and the PATCH bump of `package.json` go in **one** PR → `main`, titled
-   `fix(scope): … (vX.Y.Z)` and carrying `Ticket:` for its task (`Refs #N` only for a GitHub issue still
-   open before ADR 0133 phase 2; a PR into `main` does not close issues). Draft until
-   verified on the layer the user uses. Owner merges with a **merge commit** (ADR 0118: `main` takes merge
+   `fix(scope): … (vX.Y.Z)` and carrying `Ticket:` for its task. Draft until verified on the layer the
+   user uses. Owner merges with a **merge commit** (ADR 0118: `main` takes merge
    commits only).
 3. Publish exactly as step 5 above (tag, GitHub Release, release batch). A hotfix is not a
    promotion: its Release title has no `#N`.
 4. **Back-merge PR `main → staging`**, then **`main → dev`**, right away, **merge commit**. Once
-   `main → staging` merges, propose the `qa` batch for the hotfix's task (`docs/agents/issue-tracker.md`);
-   a GitHub issue still open before ADR 0133 phase 2 gets `Closes #N` on the `main → dev` back-merge.
+   `main → staging` merges, propose the `qa` batch for the hotfix's task (`docs/agents/issue-tracker.md`).
    If `dev` already has a release-prep bump, `package.json` conflicts: keep `dev`'s version.
 
 ## Counting releases

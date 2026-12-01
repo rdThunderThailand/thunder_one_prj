@@ -8,7 +8,8 @@ this file covers only what touches the repo. Labels: `docs/agents/triage-labels.
 
 Every ticket is a task in ClickUp space **Product: ThunderOne**: ideas, customer requests, product decisions,
 priority, sprints, delivery status and bugs. GitHub holds code, PRs and releases only; no new GitHub issues are
-opened, and GitHub's New issue page links to ClickUp. Pace holds no ThunderOne tickets.
+opened, and GitHub's New issue page links to ClickUp. GitHub does not block new issues (ADR 0133), so this
+rule holds only because agents follow it. Pace holds no ThunderOne tickets.
 
 Where things go (the space layout and the Doc as of 2026-12-01; the Doc wins):
 
@@ -28,8 +29,6 @@ them, a bug task an agent files also carries the app version (`vX.Y.Z`), tenant,
 - The PR body carries `Ticket: <task url>` and `CU-<task id>`; the branch is `<type>/CU-<task id>-<slug>`
   (`docs/agents/git-workflow.md`). A PR that fixes a `BUG —` subtask names the subtask.
 - A change with no task (typo, dependency bump) says `Ticket: N/A` and uses `<type>/<slug>`.
-- Until ADR 0133 phase 2 moves the open GitHub issues to ClickUp, a PR for one of them keeps `Closes #N` and the
-  `<type>/<issue#>-<slug>` branch, and says `Ticket: #N (GitHub, until phase 2)`.
 - ClickUp's GitHub integration is not connected (#432). Until it is, the `Ticket:` URL is the link; `CU-<id>`
   starts linking automatically once the owner connects it.
 
@@ -56,7 +55,7 @@ change) once; the person named confirms once, then the agent applies it.
 
 - ClickUp: the ClickUp connector, only through the batches above or for a change a person asks for by name.
   Reading a task is fine at any time.
-- GitHub: the `gh` CLI for PRs, releases, and the GitHub issues still open until phase 2.
+- GitHub: the `gh` CLI for PRs and releases. Closed issues stay readable as history.
 
 ## Skills that expect a GitHub issue tracker
 

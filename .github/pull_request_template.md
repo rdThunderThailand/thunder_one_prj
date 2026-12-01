@@ -3,7 +3,6 @@
 ## 📝 รายละเอียด (Description)
 - What and **why**
 - Ticket: <ClickUp task url or N/A>   CU-<task id>
-<!-- GitHub issue still open before ADR 0133 phase 2: Ticket: #N (GitHub, until phase 2) + Closes #N / Refs #N -->
 
 ## 🛠 สิ่งที่แก้ไข/เพิ่มเติม (Changes)
 - [x] …
