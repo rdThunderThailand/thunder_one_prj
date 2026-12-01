@@ -1,7 +1,8 @@
 # 0118 — Squash into `dev`; `main` takes merge commits only
 
 Status: accepted (2026-11-20, owner decisions in a grilling session on repo hygiene after v1.0.0; revised the
-same day after review).
+same day after review). **§3 and the rules that rely on `Closes #N` amended by
+[ADR 0133](0133-clickup-holds-every-ticket-github-holds-code.md) once it takes effect.**
 **Workspace:** all (repo process)
 
 ## Context

@@ -70,7 +70,7 @@ export function ReviewChecklist({
               {conflict.name} ({conflict.priority})
             </Link>
           ))}
-          {offlineNames.length ? <Warning text={`Device offline: ${offlineNames.join(", ")}`} /> : <Pass text="No device issues" />}
+          {offlineNames.length ? <Warning text={`Device offline: ${offlineNames.join(", ")} — จะเริ่มเล่นเมื่อกลับมาออนไลน์`} /> : <Pass text="No device issues" />}
           {geometry.unfitting.length > 0 && <Warning text={`Layout shape mismatch: ${geometry.unfitting.join(", ")}`} />}
           {geometry.unprofiled.length > 0 && <Warning text={`Screen size unknown: ${geometry.unprofiled.join(", ")}`} />}
         </div>
