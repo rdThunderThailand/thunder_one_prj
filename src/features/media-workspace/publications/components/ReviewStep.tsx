@@ -18,6 +18,7 @@ import { priorities, publicationTypes } from "../mock-data";
 import { formatDmy, getDayTimelinePlacement, WEEKDAYS } from "../schedule";
 import { describeSchedule, scheduleEdges } from "../schedule-airing";
 import { draftToSchedule, isDraftValid } from "../schedule-preset";
+import { reachedChannels } from "../target-picker";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import { usePlaylistPreview } from "../hooks/usePlaylistPreview";
 import { usePublicationStagePreview } from "../hooks/usePublicationStagePreview";
@@ -49,7 +50,6 @@ export function ReviewStep({ channels, assets, conflicts, checkingConflicts, con
   const { preview, loading: previewLoading } = usePublicationStagePreview(assets);
   const isPlaylist = basicInfo.publicationType === "playlist";
   const { playlist, coverAssetId, durationLabel } = usePlaylistPreview(playlistId, isPlaylist);
-  const selectedChannels = toChannelItems(channels).filter((channel) => channelIds.includes(channel.id));
   const geometry = useMemo(() => summarizeGeometryFit(channels, channelIds, aspectRatio), [channels, channelIds, aspectRatio]);
   const geometryStatus: EligibilityStatus =
     fitCheckFailed || !aspectRatio || !channelIds.length || geometry.unprofiled.length ? "unknown" : geometry.unfitting.length ? "fail" : "pass";
@@ -232,7 +232,7 @@ export function ReviewStep({ channels, assets, conflicts, checkingConflicts, con
             conflictsError={conflictsError}
             geometry={geometry}
             geometryStatus={geometryStatus}
-            offlineNames={selectedChannels.filter((channel) => channel.status === "offline").map((channel) => channel.name)}
+            offlineNames={toChannelItems(reachedChannels(channels, { channelIds, groupIds })).filter((channel) => channel.status === "offline").map((channel) => channel.name)}
           />
         </div>
       </div>
