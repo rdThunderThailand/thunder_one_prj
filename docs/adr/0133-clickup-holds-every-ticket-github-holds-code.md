@@ -1,8 +1,8 @@
 # 0133 — ClickUp holds every ticket; GitHub holds code, PRs and releases
 
 Status: accepted (2026-11-30, owner decision "ClickUp only" after a link audit of ADR 0119; revised the same
-day after review; amended 2026-12-01, see the end). **Takes effect when the change carrying the amendment and
-transition phases 3 and 4 merges into `dev` (amendment item 2); until then ADR 0119 applies unchanged.**
+day after review; amended 2026-12-01, see the end). **Takes effect when PR #510 (the amendment with transition
+phases 3 and 4) merges into `dev` (amendment item 2); until then ADR 0119 applies unchanged.**
 **Workspace:** all (repo process)
 
 Supersedes [ADR 0119](0119-clickup-holds-product-intake-github-holds-delivery.md) decisions 1–3 and 5
@@ -104,10 +104,10 @@ Numbered 0133 because 0132 is taken by a Group tombstone ADR prepared in paralle
 2. **Move open issues:** the agent lists every open GitHub issue with the ClickUp task it would create; after
    the owner approves that list once, it creates each task (body plus a link to the issue) and closes the
    issue with a comment linking the task. Closed issues stay in GitHub.
-3. *(Done in the change that carries the amendment.)* **Point GitHub at ClickUp:**
+3. *(Done in PR #510, with the amendment.)* **Point GitHub at ClickUp:**
    `.github/ISSUE_TEMPLATE/config.yml` sets `blank_issues_enabled: false` and a contact link to ClickUp; remove
    `bug.md` and `from-clickup.md`.
-4. *(Done in the change that carries the amendment.)* **Update the docs and tools** that cite ADR 0119,
+4. *(Done in PR #510, with the amendment.)* **Update the docs and tools** that cite ADR 0119,
    `Closes #N` or `gh issue`:
    `docs/agents/issue-tracker.md` (including the `/triage` and `/wayfinder` hooks),
    `docs/agents/triage-labels.md`, `docs/agents/versioning.md`, `docs/agents/git-workflow.md` (branch name,
@@ -142,7 +142,7 @@ Quality & Release**.
    subtask names the subtask in `Ticket:`; no batch moves the parent card, which moves by hand per the Doc.
    This also reverses ADR 0119's rejected option "Every bug through ClickUp first".
 2. **Phases 3 and 4 land with this amendment; phase 1 is dropped.** This ADR takes effect when the change
-   carrying the amendment merges into `dev`. That change also updates `docs/agents/issue-tracker.md`,
+   carrying the amendment (PR #510) merges into `dev`. That change also updates `docs/agents/issue-tracker.md`,
    `triage-labels.md`, `git-workflow.md`, `versioning.md` and `docs-sop.md`, `.github/pull_request_template.md`
    and `CLAUDE.md`, and points GitHub at ClickUp: `.github/ISSUE_TEMPLATE/config.yml` disables blank issues and
    links to the space, and `bug.md` and `from-clickup.md` are removed. `/triage`, `/wayfinder` and the triage
@@ -204,7 +204,7 @@ Quality & Release**.
   subtask per feature instead.)
 - **Bug fields the repo template required are not in the Doc's minimum:** app version (`vX.Y.Z`), tenant,
   browser / OS / device, time (ICT), URL and the Known-gaps check (`.github/ISSUE_TEMPLATE/bug.md`, removed by
-  this change). The owner files a change task for these fields in the **ThunderOne Development Standards**
+  PR #510). The owner files a change task for these fields in the **ThunderOne Development Standards**
   list. Until the Doc adds them, a bug task an agent files also carries the app version, tenant, time (ICT)
   and URL (`docs/agents/issue-tracker.md`).
 - **The draft DoD's item 1 ("PR ถูกลิงก์ผ่าน GitHub") needs the integration (#432).** Until it is connected, the
