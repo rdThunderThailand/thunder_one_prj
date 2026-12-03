@@ -14,6 +14,9 @@ export const env = {
   helpSupportPhone: process.env.NEXT_PUBLIC_HELP_SUPPORT_PHONE ?? "",
   helpSupportHours: process.env.NEXT_PUBLIC_HELP_SUPPORT_HOURS ?? "",
   helpStatusUrl: process.env.NEXT_PUBLIC_HELP_STATUS_URL ?? "",
+  // shortcut: Production hides Asset Workspace until Core main serves /v2/asset-workspace (set in
+  // next.config.ts from VERCEL_TARGET_ENV) — delete this flag and its gates once that Core release ships.
+  assetWorkspaceMvp: process.env.ASSET_WORKSPACE_MVP === "1",
   // Public Mapbox token (pk.…) for Assets on Map; unset shows "Map unavailable".
   mapboxToken: process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "",
 } as const;

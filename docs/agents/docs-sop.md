@@ -31,7 +31,7 @@ the source of truth; personal skills and agent settings point here rather than r
   were removed from git with this SOP; history keeps them. The five that ADRs cite moved to
   `docs/media-workspace/player/` and `docs/adr/legacy/`; older docs that cite one of the others link to it
   at commit `65ea04da` on GitHub. Never `git add -f` a file there. Anything that must outlive the session
-  goes into an ADR, a plan or an issue.
+  goes into an ADR, a plan or a ClickUp task (an agent asks before writing to ClickUp).
 
 ## Repo root and agent folders
 
@@ -68,7 +68,8 @@ The PR template carries this as one line ("Docs: … or N/A"); the reviewer chec
 Part of the release sequence in `docs/agents/versioning.md`:
 
 - Release-prep PR: `package.json`; a **Stable Workspaces** row if this release makes one stable.
-- Publish step: tag, GitHub Release with the Thai release note (grouped by `ws:*`), ClickUp comments.
+- Publish step: tag, GitHub Release with the Thai release note (grouped by `ws:*`), the release batch in
+  ClickUp (`docs/agents/issue-tracker.md`).
 - No `docs/record-*` PR.
 
 ## Per Workspace that becomes stable
@@ -80,4 +81,4 @@ Part of the release sequence in `docs/agents/versioning.md`:
 ## Per session (agents)
 
 - Write `.docs/SESSIONLOG-<topic>-<date>.md` locally when the session touched code.
-- Move anything a teammate needs into an ADR, plan, issue or PR before ending.
+- Move anything a teammate needs into an ADR, plan, ClickUp task (ask first) or PR before ending.

@@ -64,7 +64,10 @@ Two PRs per release. Merge methods follow ADR 0118.
    this release makes one stable. Draft, Thai or English as the owner picks. Squash. Owner merges.
 3. **Staging PR `dev → staging`**, merge commit. Once Vercel's Staging deploy succeeds, open the
    Staging URL and check the pages the release touches. Fix on `dev` and repeat if anything fails.
-   Release PR **`staging → main`** (below) only after staging has been checked.
+   Once it merges and the Staging deploy of the merge succeeds, propose the `qa` batch
+   (`docs/agents/issue-tracker.md`) for the PRs it carries (before the merge:
+   `git log origin/staging..origin/dev --first-parent --oneline`). Release PR **`staging → main`**
+   (below) only after staging has been checked.
 4. **Release PR `staging → main`**, Draft. Title as above; `#N` is the promotion count (see below).
    Body per `.github/pull_request_template.md`, with:
    - the previous release and tag, and the commit / PR count since;
@@ -82,8 +85,9 @@ Two PRs per release. Merge methods follow ADR 0118.
    git fetch origin && git tag -a vX.Y.Z <merge-commit> -m "release vX.Y.Z (#N)" && git push origin vX.Y.Z
    gh release create vX.Y.Z --verify-tag --title "vX.Y.Z (#N)" --notes-file <release-note.md>
    ```
-   then a comment "ออกใน vX.Y.Z" on each ClickUp task linked (`Ticket:` / `CU-<id>`) from the shipped
-   PRs (ADR 0119). Close the version's milestone if one was used for planning.
+   then the release batch in `docs/agents/issue-tracker.md`, under the same approval: the release card
+   the owner names → `released`, with one comment listing each shipped PR and its task (`Ticket:` /
+   `CU-<id>`), and a comment "ออกใน vX.Y.Z" on each shipped task (ADR 0133).
 6. Diff between releases: `git log vA..vB --first-parent --oneline`.
 
 ## Hotfix sequence (straight to `main`)
@@ -93,13 +97,14 @@ Two PRs per hotfix.
 1. Branch `hotfix/vX.Y.Z-<slug>` from **`origin/main`**, never from `dev` (a `dev` branch carries
    unreleased commits into `main`).
 2. The fix and the PATCH bump of `package.json` go in **one** PR → `main`, titled
-   `fix(scope): … (vX.Y.Z)` and saying `Refs #N` (a PR into `main` does not close issues). Draft until
-   verified on the layer the user uses. Owner merges with a **merge commit** (ADR 0118: `main` takes merge
+   `fix(scope): … (vX.Y.Z)` and carrying `Ticket:` for its task. Draft until verified on the layer the
+   user uses. Owner merges with a **merge commit** (ADR 0118: `main` takes merge
    commits only).
-3. Publish exactly as step 5 above (tag, GitHub Release, ClickUp comments). A hotfix is not a
+3. Publish exactly as step 5 above (tag, GitHub Release, release batch). A hotfix is not a
    promotion: its Release title has no `#N`.
-4. **Back-merge PR `main → staging`**, then **`main → dev`**, right away, **merge commit**, carrying `Closes #N` for the hotfix's
-   issues. If `dev` already has a release-prep bump, `package.json` conflicts: keep `dev`'s version.
+4. **Back-merge PR `main → staging`**, then **`main → dev`**, right away, **merge commit**. Once
+   `main → staging` merges, propose the `qa` batch for the hotfix's task (`docs/agents/issue-tracker.md`).
+   If `dev` already has a release-prep bump, `package.json` conflicts: keep `dev`'s version.
 
 ## Counting releases
 

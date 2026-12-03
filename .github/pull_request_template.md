@@ -3,7 +3,6 @@
 ## 📝 รายละเอียด (Description)
 - What and **why**
 - Ticket: <ClickUp task url or N/A>   CU-<task id>
-- Closes #<issue> / Refs #<issue>
 
 ## 🛠 สิ่งที่แก้ไข/เพิ่มเติม (Changes)
 - [x] …
