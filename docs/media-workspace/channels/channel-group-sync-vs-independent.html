@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Channel Group · Synchronized vs Independent</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+Thai:wght@400;600&family=Noto+Serif+Thai:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-soft:    #5a6580;
+      --color-rule:    rgba(45,49,66,0.12);
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', 'Noto Sans Thai', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif Thai', serif;
+      --font-mono:     'Geist Mono', 'Noto Sans Thai', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1160px; margin: 0 auto; min-width: 0; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500;
+      letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400; letter-spacing: -0.02em; line-height: 1.25; margin-bottom: 1.5rem;
+    }
+    h2 { font-family: var(--font-serif); font-weight: 400; font-size: 1.4rem; margin: 2.5rem 0 1rem; }
+    svg { width: 100%; min-width: 1120px; display: block; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; background: #fff;
+            border: 1px solid var(--color-rule); border-radius: 6px; }
+    th, td { text-align: left; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--color-rule); vertical-align: top; }
+    th { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-muted); font-weight: 500; }
+    td code { font-family: var(--font-mono); font-size: 0.78rem; color: var(--color-muted); }
+    .src { font-family: var(--font-mono); font-size: 0.72rem; color: var(--color-soft); white-space: nowrap; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Flowchart · Media Workspace · Channel Group</p>
+    <h1>Program หนึ่งตัวผ่าน guard อะไรบ้าง แล้วแยกทาง synchronized กับ independent ตรงไหน</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1120 920" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="channel-group-sync-vs-independent-title channel-group-sync-vs-independent-desc">
+        <title id="channel-group-sync-vs-independent-title">Channel Group: synchronized vs independent activation</title>
+        <desc id="channel-group-sync-vs-independent-desc">Flowchart of a Program activation that expands its targets, refuses inactive Channels and incomplete synchronized Groups, then lets independent Channels switch when ready while synchronized Group members wait at a barrier and switch together at one activate_at time.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- ===== Arrows (drawn before nodes) ===== -->
+        <line x1="560" y1="88" x2="560" y2="126" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="560" y1="188" x2="560" y2="218" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- G1 yes -->
+        <line x1="560" y1="300" x2="560" y2="338" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="568" y="312" width="28" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="582" y="321" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">YES</text>
+        <!-- G1 no -->
+        <line x1="680" y1="260" x2="838" y2="260" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="746" y="240" width="28" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="760" y="249" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NO</text>
+        <!-- G2 yes -->
+        <line x1="560" y1="420" x2="560" y2="458" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="568" y="432" width="28" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="582" y="441" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">YES</text>
+        <!-- G2 no -->
+        <line x1="680" y1="380" x2="838" y2="380" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="746" y="360" width="28" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="760" y="369" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NO</text>
+        <!-- G3 independent -->
+        <path d="M440,500 H308 Q300,500 300,508 V598" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="336" y="480" width="68" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="370" y="489" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">INDEPENDENT</text>
+        <!-- G3 synchronized (accent path) -->
+        <path d="M680,500 H832 Q840,500 840,508 V598" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <rect x="724" y="480" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="760" y="489" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SYNCHRONIZED</text>
+        <!-- Barrier -> switch -->
+        <line x1="840" y1="696" x2="840" y2="742" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="848" y="708" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="884" y="717" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ACTIVATE_AT</text>
+
+        <!-- Annotation leaders -->
+        <line x1="332" y1="260" x2="436" y2="260" stroke="#5a6580" stroke-width="0.8" stroke-dasharray="3,3"/>
+        <line x1="332" y1="380" x2="436" y2="380" stroke="#5a6580" stroke-width="0.8" stroke-dasharray="3,3"/>
+        <text x="324" y="256" fill="#4f5d75" font-size="13" font-style="italic" font-family="'Instrument Serif', 'Noto Serif Thai', serif" text-anchor="end">เช็คทุกครั้ง รวม republish</text>
+        <text x="324" y="272" fill="#4f5d75" font-size="13" font-style="italic" font-family="'Instrument Serif', 'Noto Serif Thai', serif" text-anchor="end">และ Publish Changes</text>
+        <text x="324" y="376" fill="#4f5d75" font-size="13" font-style="italic" font-family="'Instrument Serif', 'Noto Serif Thai', serif" text-anchor="end">เฉพาะ activation แรก — เคย air แล้ว</text>
+        <text x="324" y="392" fill="#4f5d75" font-size="13" font-style="italic" font-family="'Instrument Serif', 'Noto Serif Thai', serif" text-anchor="end">(มี snapshot) ได้แค่ warning</text>
+
+        <!-- ===== Nodes ===== -->
+        <!-- Start -->
+        <rect x="420" y="40" width="280" height="48" rx="20" fill="#f5f5f5"/>
+        <rect x="420" y="40" width="280" height="48" rx="20" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="560" y="62" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans Thai', sans-serif" text-anchor="middle">Activate · Republish · Publish Changes</text>
+        <text x="560" y="77" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">media_publication_activate</text>
+
+        <!-- Expand intent -->
+        <rect x="360" y="128" width="400" height="60" rx="6" fill="#f5f5f5"/>
+        <rect x="360" y="128" width="400" height="60" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="368" y="134" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="386" y="143" fill="rgba(45,49,66,0.8)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">STEP</text>
+        <text x="560" y="158" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans Thai', sans-serif" text-anchor="middle">กระจาย intent เป็นชุด Channel เดียว</text>
+        <text x="560" y="175" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'Noto Sans Thai', monospace" text-anchor="middle">channel + device + group → freeze snapshot_group_members</text>
+
+        <!-- G1 diamond -->
+        <polygon points="560,220 680,260 560,300 440,260" fill="#f5f5f5"/>
+        <polygon points="560,220 680,260 560,300 440,260" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="560" y="259" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', 'Noto Sans Thai', sans-serif" text-anchor="middle">Channel ทุกตัว active?</text>
+        <text x="560" y="274" fill="#4f5d75" font-size="8" font-family="'Geist Mono', 'Noto Sans Thai', monospace" text-anchor="middle">ทั้งตรง + ผ่าน Group</text>
+
+        <!-- G2 diamond -->
+        <polygon points="560,340 680,380 560,420 440,380" fill="#f5f5f5"/>
+        <polygon points="560,340 680,380 560,420 440,380" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="560" y="379" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', 'Noto Sans Thai', sans-serif" text-anchor="middle">Sync Group ครบทุกตัว?</text>
+        <text x="560" y="394" fill="#4f5d75" font-size="8" font-family="'Geist Mono', 'Noto Sans Thai', monospace" text-anchor="middle">+ ไม่ยิง device ตรง</text>
+
+        <!-- G3 diamond -->
+        <polygon points="560,460 680,500 560,540 440,500" fill="#f5f5f5"/>
+        <polygon points="560,460 680,500 560,540 440,500" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="560" y="497" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', 'Noto Sans Thai', sans-serif" text-anchor="middle">Channel นี้อยู่ใน</text>
+        <text x="560" y="512" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', 'Noto Sans Thai', sans-serif" text-anchor="middle">synchronized Group?</text>
+
+        <!-- Refuse -->
+        <rect x="840" y="228" width="248" height="184" rx="6" fill="#f5f5f5"/>
+        <rect x="840" y="228" width="248" height="184" rx="6" fill="rgba(45,49,66,0.04)" stroke="#2d3142" stroke-width="1" stroke-dasharray="5,4"/>
+        <rect x="848" y="234" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="866" y="243" fill="rgba(45,49,66,0.8)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">STOP</text>
+        <text x="964" y="276" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans Thai', sans-serif" text-anchor="middle">Refused · Program ไม่ activate</text>
+        <text x="856" y="304" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'Noto Sans Thai', monospace">0099 · มี Channel ไม่ active</text>
+        <text x="856" y="320" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'Noto Sans Thai', monospace">(Draft / Inactive) ระบุชื่อ</text>
+        <text x="856" y="352" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'Noto Sans Thai', monospace">0074 · sync group target</text>
+        <text x="856" y="368" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'Noto Sans Thai', monospace">is incomplete — ขาดสมาชิก</text>
+        <text x="856" y="390" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'Noto Sans Thai', monospace">0074 · device ตรงที่อยู่ใน sync</text>
+
+        <!-- Independent -->
+        <rect x="120" y="600" width="360" height="96" rx="6" fill="#f5f5f5"/>
+        <rect x="120" y="600" width="360" height="96" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="128" y="606" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="146" y="615" fill="rgba(45,49,66,0.8)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">STEP</text>
+        <text x="300" y="640" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans Thai', sans-serif" text-anchor="middle">Independent · สลับเมื่อพร้อม</text>
+        <text x="300" y="660" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'Noto Sans Thai', monospace" text-anchor="middle">แต่ละ Player โหลดเสร็จก็เล่นเลย ไม่รอกัน</text>
+        <text x="300" y="676" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'Noto Sans Thai', monospace" text-anchor="middle">shuffle / resume ทำงานแยกต่อเครื่อง</text>
+
+        <!-- Barrier (focal) -->
+        <rect x="640" y="600" width="400" height="96" rx="6" fill="#f5f5f5"/>
+        <rect x="640" y="600" width="400" height="96" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <rect x="648" y="606" width="52" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.45)" stroke-width="0.8"/>
+        <text x="674" y="615" fill="#bf4520" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">BARRIER</text>
+        <text x="840" y="640" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans Thai', sans-serif" text-anchor="middle">Activation barrier ต่อ (Job × Group)</text>
+        <text x="840" y="660" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'Noto Sans Thai', monospace" text-anchor="middle">เปิดเมื่อสมาชิกตัวแรก poll · รอทุกตัว delivered</text>
+        <text x="840" y="676" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'Noto Sans Thai', monospace" text-anchor="middle">ข้าม failed / offline ≥ 5 นาที · deadline 10 นาที</text>
+
+        <!-- Switch together -->
+        <rect x="640" y="744" width="400" height="88" rx="6" fill="#f5f5f5"/>
+        <rect x="640" y="744" width="400" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="648" y="750" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="666" y="759" fill="rgba(45,49,66,0.8)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">STEP</text>
+        <text x="840" y="782" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans Thai', sans-serif" text-anchor="middle">ทุกจอสลับพร้อมกันที่ activate_at</text>
+        <text x="840" y="801" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'Noto Sans Thai', monospace" text-anchor="middle">= now + 15s เขียนครั้งเดียว · phase จาก loop_anchor_at</text>
+        <text x="840" y="817" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'Noto Sans Thai', monospace" text-anchor="middle">shuffle → sequential · resume → first</text>
+
+        <!-- ===== Legend ===== -->
+        <line x1="30" y1="864" x2="1090" y2="864" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="30" y="890" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="110" y="880" width="28" height="14" rx="7" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="146" y="890" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">trigger</text>
+        <rect x="230" y="880" width="28" height="14" rx="3" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="266" y="890" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">step</text>
+        <polygon points="364,880 378,887 364,894 350,887" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="386" y="890" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">guard / decision</text>
+        <rect x="520" y="880" width="28" height="14" rx="3" fill="rgba(45,49,66,0.04)" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="556" y="890" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">refusal</text>
+        <rect x="650" y="880" width="28" height="14" rx="3" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="686" y="890" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">synchronized only</text>
+      </svg>
+    </div>
+
+    <h2>Guard ฝั่งสมาชิกกลุ่ม (ไม่ได้อยู่ใน flow ข้างบน)</h2>
+    <table>
+      <thead><tr><th>กติกา</th><th>บังคับที่</th><th>ที่มา</th></tr></thead>
+      <tbody>
+        <tr><td>1 Channel อยู่ใน synchronized Group ได้ <b>กลุ่มเดียว</b> · independent กี่กลุ่มก็ได้</td><td>partial unique index <code>channel_group_members_one_sync</code></td><td class="src">ADR 0074 §5</td></tr>
+        <tr><td>เปลี่ยนกลุ่ม independent → synchronized ถ้ามีสมาชิกติด sync กลุ่มอื่น ถูกปฏิเสธทั้งก้อน</td><td>FK <code>ON UPDATE CASCADE</code> ชน index เดียวกัน</td><td class="src">ADR 0074 §5</td></tr>
+        <tr><td>เพิ่มเข้ากลุ่มได้เฉพาะ Channel ที่ active</td><td><code>media_channel_groups_set_members</code>, <code>media_channel_set_groups</code></td><td class="src">ADR 0099 §2</td></tr>
+        <tr><td>Channel ที่อยู่ในกลุ่ม deactivate ไม่ได้</td><td><code>media_channel_deactivate</code></td><td class="src">ADR 0099 §3</td></tr>
+        <tr><td>Disable กลุ่ม = ซ่อนจาก target picker เท่านั้น สมาชิกยังเล่นและ sync ต่อ</td><td><code>channel_groups.status</code></td><td class="src">ADR 0074 §5</td></tr>
+        <tr><td>ลบกลุ่ม: มี Program Draft / Active / Scheduled อ้างอยู่ → block · เหลือแต่ Program ที่จบแล้ว → Tombstone · ไม่มีใครอ้าง → ลบจริง</td><td><code>group_blocking_publication_rows</code>, <code>channel_group_lock</code></td><td class="src">ADR 0132</td></tr>
+        <tr><td>Group เป็น intent ไม่ใช่ live target: เพิ่ม Channel เข้ากลุ่มทีหลัง จะไม่ได้ content จนกว่าจะ republish (detail โชว์ drift +CH / −CH)</td><td><code>publication_snapshot_group_members</code></td><td class="src">ADR 0074 §6</td></tr>
+        <tr><td>หลายจอบนเครื่องเดียว = multi-screen Channel ไม่ใช่ sync group</td><td><code>display_config</code></td><td class="src">ADR 0074 §3</td></tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>
