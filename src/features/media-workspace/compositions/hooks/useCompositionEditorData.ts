@@ -31,6 +31,8 @@ export function useCompositionEditorData() {
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [playlists, setPlaylists] = useState<PlaylistListItem[]>([]);
   const [folders, setFolders] = useState<ContentFolder[]>([]);
+  /** Media folders, for the Insert to Zone folder filter; `folders` are the Composition folders. */
+  const [assetFolders, setAssetFolders] = useState<ContentFolder[]>([]);
   const [playlistDurations, setPlaylistDurations] = useState<Record<string, number | undefined>>({});
   const [previews, setPreviews] = useState<Record<string, string | undefined>>({});
   const [previewThumbnails, setPreviewThumbnails] = useState<Record<string, string | undefined>>({});
@@ -78,8 +80,8 @@ export function useCompositionEditorData() {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([fetchLayouts(), fetchMediaAssets().catch(() => []), fetchPlaylists(), fetchContentFolders("composition").catch(() => [])])
-      .then(([allLayouts, allAssets, allPlaylists, allFolders]) => {
+    Promise.all([fetchLayouts(), fetchMediaAssets().catch(() => []), fetchPlaylists(), fetchContentFolders("composition").catch(() => []), fetchContentFolders("asset").catch(() => [])])
+      .then(([allLayouts, allAssets, allPlaylists, allFolders, allAssetFolders]) => {
         if (!alive) return;
         // Merge, never replace: the editor may already have added the Composition's own inline
         // layout (not in this Template list). Replacing raced it away when the Composition loaded
@@ -89,6 +91,7 @@ export function useCompositionEditorData() {
         setAssets(allAssets);
         setPlaylists(allPlaylists);
         setFolders(allFolders);
+        setAssetFolders(allAssetFolders);
         setPlaylistDurations(Object.fromEntries(allPlaylists.map((p) => [p.id, p.total_duration_seconds] as const)));
         // The cover seeds every row's canvas thumbnail up front; a Zone actually bound to a
         // Playlist reads its full detail on demand (loadCompositionDraft on open, or
@@ -124,7 +127,7 @@ export function useCompositionEditorData() {
 
   return {
     layouts, setLayouts,
-    assets, playlists, folders,
+    assets, playlists, folders, assetFolders,
     playlistDurations, previews, previewThumbnails,
     playlistPreviewAssetIds, playlistItemsById, playlistPlaybackById,
     absorbPlaylistDetails, hydratePlaylist,

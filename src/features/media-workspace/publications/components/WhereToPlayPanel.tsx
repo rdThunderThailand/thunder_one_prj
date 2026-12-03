@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { ChannelsStep, type ChannelsStepProps } from "./ChannelsStep";
 import { GroupsStep } from "./GroupsStep";
+import { SplitSyncGroupNotice } from "./SplitSyncGroupNotice";
+import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 
 type TabId = "screens" | "channels" | "groups";
 
@@ -19,6 +21,8 @@ const TABS: { id: TabId; label: string; enabled: boolean }[] = [
  *  are independent intents (ADR 0074 §6). */
 export function WhereToPlayPanel(props: ChannelsStepProps) {
   const [tab, setTab] = useState<TabId>("channels");
+  const channelIds = usePublicationDraftStore((s) => s.channelIds);
+  const groupIds = usePublicationDraftStore((s) => s.groupIds);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -44,6 +48,10 @@ export function WhereToPlayPanel(props: ChannelsStepProps) {
       </div>
 
       {tab === "groups" ? <GroupsStep /> : <ChannelsStep {...props} />}
+      <SplitSyncGroupNotice
+        channels={props.channels ?? []}
+        selection={{ channelIds, groupIds }}
+      />
     </div>
   );
 }

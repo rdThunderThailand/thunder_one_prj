@@ -25,6 +25,7 @@ import { usePublicationStagePreview } from "../hooks/usePublicationStagePreview"
 import { ProgramSummaryRail } from "./ProgramSummaryRail";
 import { ReviewChecklist } from "./ReviewChecklist";
 import { ReviewTargets } from "./ReviewTargets";
+import { SplitSyncGroupNotice } from "./SplitSyncGroupNotice";
 
 export interface ReviewStepProps {
   channels: ChannelListItem[];
@@ -233,6 +234,10 @@ export function ReviewStep({ channels, assets, conflicts, checkingConflicts, con
             geometry={geometry}
             geometryStatus={geometryStatus}
             offlineNames={toChannelItems(reachedChannels(channels, { channelIds, groupIds })).filter((channel) => channel.status === "offline").map((channel) => channel.name)}
+          />
+          <SplitSyncGroupNotice
+            channels={channels}
+            selection={{ channelIds, groupIds }}
           />
         </div>
       </div>
