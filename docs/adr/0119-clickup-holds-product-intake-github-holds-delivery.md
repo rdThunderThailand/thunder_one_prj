@@ -1,6 +1,11 @@
 # 0119 — ClickUp holds product intake up to *promoted*; GitHub Issues hold delivery
 
 Status: accepted (2026-11-20, owner decisions in a grilling session on repo hygiene after v1.0.0).
+**Decisions 1–3 and 5, the milestone clause of decision 7, the rejected options "ClickUp only" and "Every bug
+through ClickUp first", and the Consequences on *done at promoted* and the release comment are superseded by
+[ADR 0133](0133-clickup-holds-every-ticket-github-holds-code.md) when PR #510, which carries its 2026-12-01
+amendment, merges into `dev`; at the same point decision 6 keeps only the `ws:*` labels on PRs. Until then this ADR
+applies in full.**
 **Workspace:** all (repo process)
 
 ## Context

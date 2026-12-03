@@ -1,1 +1,6 @@
-blank_issues_enabled: true
+# GitHub ignores this while the folder holds no issue template (ADR 0133); kept so it applies if one is added.
+blank_issues_enabled: false
+contact_links:
+  - name: Tickets live in ClickUp
+    url: https://app.clickup.com/3803720/v/o/s/90167678266
+    about: Ideas, requests and bugs go to the ClickUp space Product ThunderOne (ADR 0133). This repo takes PRs only.

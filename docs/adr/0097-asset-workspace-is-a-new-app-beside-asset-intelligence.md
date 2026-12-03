@@ -59,14 +59,34 @@ Routes must be fixed now: Help `screenKey`s, nav config and every later screen h
    - Asset Admin — Overview · Asset Management (Assets, Assignments, Inventory) · Asset Structure
      (Categories, Locations) · Management (Lifecycle & Warranty, Reports, Settings) — 9 items.
    - Manager — Overview, Assets, Assignments, Inventory, Reports — 5 items.
-   - Employee — My Assets — 1 item; `/my-assets` is the Employee's entry point.
+   - Employee — My Assets pinned, then My Tasks, Scan Asset, Home (inert until each ships);
+     `/my-assets` is the Employee's entry point.
    - Hiding a nav item is never authorization (Spec §6.3): every page and action checks permission
-     on the server. Phase 1 defaults the role to `asset_admin`; real role wiring is Phase 6.
+     on the server.
+   - Amended 2026-11-16 (employee Shell): `config/asset-workspace-access.ts` resolves the role, role
+     code first (`employee_asset` → employee, `manager_assets` → manager; then role type
+     super_admin / company_admin / department_admin → Asset Admin; no role at all → Asset Admin; anything
+     else → no access). Admin and manager pages live in the `(admin)` route group, employee pages in
+     `(employee)`; each group's layout calls `requireAssetWorkspacePortal` (`config/asset-workspace-guard.ts`,
+     like `requireCeoAccess`), which sends the other portal's roles to their portal and everyone else to
+     their landing page. URLs are unchanged.
 5. **Feature flag** `NEXT_PUBLIC_ASSET_WORKSPACE_MVP`: `"1"` turns the App on; any other value or
    unset turns it off — every `/asset-workspace` route returns Not Found and the App is absent from
    the App Switcher and the Workspaces catalog. Set only in local and dev; production leaves it unset.
    It is build-time (`NEXT_PUBLIC_*`), so flipping it needs a redeploy. The flag stays until the
    release gate (QA + UAT + Release Owner Go), even though the Spec is Ready for Development.
+   - Amended 2026-11-26 (flag removed, senior's request after the App was merged into `dev`): the flag
+     and its checks in `src/proxy.ts`, `src/config/apps.tsx`, `src/features/workspaces/catalog.ts` and
+     `src/config/env.ts` are gone. The App now always exists; who can open it is decided by the
+     per-tenant App switch (`requireAppAccess` in the App layout, Core `enabled_workspaces`). The owner
+     tenant and platform super admins see every App, so they see Asset Workspace wherever this code
+     is deployed.
+   - Amended 2026-12-03 (release v1.3.0): the gates are back for **Production only**. Core `main`
+     has no `/v2/asset-workspace` API yet, so the App would open on prod and fail every read.
+     `next.config.ts` sets `ASSET_WORKSPACE_MVP` from `VERCEL_TARGET_ENV` at build time: `"0"` on a
+     Vercel Production build, `"1"` everywhere else (preview, the Staging custom environment, local),
+     so no Vercel setting changes. Remove the flag and its gates in the release that follows the Core
+     release carrying the Asset Workspace API.
 6. **Release cut-over** (implemented at release, in `next.config.ts`, all `permanent: true`; specific
    rules before the catch-all, as with ADR 0081). Paths are relative to each base:
 

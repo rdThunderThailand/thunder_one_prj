@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ArrowLeftIcon } from "@/components/ui/icons";
 import {
@@ -19,6 +20,7 @@ import { ErrorState } from "@/components/ui/EmptyState";
 import {
   cancelPublication,
   deletePublication,
+  droppedGroupsMessage,
   duplicatePublication,
 } from "../services/publications-api";
 import { useLeaveGuard } from "../../editor-lifecycle/useLeaveGuard";
@@ -125,7 +127,11 @@ export function PublicationEditPage({ id }: { id: string }) {
   };
   const duplicate = () =>
     duplicatePublication(id)
-      .then((copy) => router.push(`${PROGRAM_HREF}/${copy.publication_id}/edit`))
+      .then((copy) => {
+        const dropped = droppedGroupsMessage(copy.dropped_groups);
+        if (dropped) toast.warning(dropped);
+        router.push(`${PROGRAM_HREF}/${copy.publication_id}/edit`);
+      })
       .catch(() => setActionError("Duplicate failed. Try again."));
   const confirmPublish = () =>
     (isDraft ? edit.saveDraft(true) : edit.publishChanges()).then((failed) => {

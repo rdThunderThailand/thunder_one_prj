@@ -221,6 +221,17 @@ export const CORE_REFUSAL_RULES: readonly RefusalRule[] = [
   },
   {
     prefix: "Invalid input: ",
+    match: /^zone (\d+) is out of bounds/,
+    build: (found) =>
+      rejected(`บันทึกไม่ได้ — Zone ลำดับที่ ${found[1]} เกินขอบ Canvas กรุณาย่อหรือเลื่อน Zone ให้อยู่ในกรอบ`),
+  },
+  {
+    prefix: "Invalid input: ",
+    match: /^zone (\d+) must have positive width and height/,
+    build: (found) => rejected(`บันทึกไม่ได้ — Zone ลำดับที่ ${found[1]} ต้องมีความกว้างและความสูงมากกว่า 0`),
+  },
+  {
+    prefix: "Invalid input: ",
     match: /^a layout needs at least one zone/,
     build: () => rejected("บันทึกไม่ได้ — ต้องมีอย่างน้อย 1 Zone"),
   },

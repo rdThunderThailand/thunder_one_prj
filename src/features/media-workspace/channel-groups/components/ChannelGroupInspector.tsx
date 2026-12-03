@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -64,7 +65,8 @@ export function ChannelGroupInspector({
     setBusy(true);
     setError(null);
     try {
-      await deleteChannelGroup(group.id);
+      const { mode } = await deleteChannelGroup(group.id);
+      toast.success(mode === "tombstoned" ? "ลบ Group แล้ว — Program เก่าที่เคยใช้ Group นี้ยังแสดงชื่อไว้" : "ลบ Group แล้ว");
       setConfirmingDelete(false);
       onDeleted();
     } catch (caught) {
