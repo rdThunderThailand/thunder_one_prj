@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.join(__dirname),
   },
+  // Inlined at build time into server, proxy and client code (src/config/env.ts). Only a Vercel
+  // Production build hides Asset Workspace; preview, the Staging custom environment and local keep it.
+  env: {
+    ASSET_WORKSPACE_MVP: (process.env.VERCEL_TARGET_ENV ?? process.env.VERCEL_ENV) === "production" ? "0" : "1",
+  },
   experimental: {
     // Turbopack's dev filesystem cache is on by default since Next 16.1 and
     // has no size cap or eviction, so `.next/dev/cache` grows unbounded over
