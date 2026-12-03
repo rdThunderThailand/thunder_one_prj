@@ -7,6 +7,8 @@ ADR 0039's orientation check for multi-screen Channels only.
 The §5 rule that any referencing Publication blocks Group delete is amended by ADR 0132 (2026-11-30): only
 Draft, Active and Scheduled Programs block; a Group that only finished Programs named becomes a Tombstone.
 
+§5's incomplete-synchronized-Group refusal is lifted by amendment 1 (2026-12-03, interim A-lite).
+
 The retained single-screen orientation refusal in §3 is superseded by ADR 0079 (2026-09-29): known Player geometry mismatches require explicit operator confirmation.
 
 Two kinds of statement appear below and are labelled: **Design evidence** — a mockup in
@@ -194,6 +196,44 @@ destroyed. The confirmation lists the referencing Publications; the operator mus
 Group in every one of them** first — cancelling a Publication does not help, because cancel only
 changes its status and leaves `publication_targets` rows in place. A Group with no references is deleted after confirmation and its members become
 ungrouped.
+
+#### Amendment 1 (2026-12-03, interim A-lite)
+
+ClickUp `14ynqxzkrdd` ("Time Sync across Players with different Layouts and media files"). The PO
+approved A-lite on 2026-12-03, and the owner chose it over B2 (two Groups) the same day.
+
+- **Decision.** First activation no longer refuses a Program that reaches part of a synchronized
+  Group (Core: `media_publication_activate` loses the incomplete-Group refusal). ThunderOne warns
+  before publish instead, in the Create wizard and on the Edit page (Publish Changes dialog included).
+  The warning is advisory and never disables Publish.
+- **Operator obligations.** Screens in the Group stay in phase only if (1) the Programs share an exact
+  start date-time or `daily_start`, never "start now"; (2) the loop length is the same (for Layouts,
+  every Zone of every Layout in the Group has the same loop length, until the Player bug below is
+  fixed); (3) no other Program plays on
+  those Channels in that window.
+- **No barrier for a direct Channel target.** `publication_snapshot_group_members` is written only
+  for `target_type = 'group'`, so split Programs switch when each Player is ready, then phase-lock
+  through the shared `loop_anchor_at` and loop length.
+- **Unchanged.** The direct-`device` refusal and ADR 0099's "these channels are not active" still hold.
+  The incomplete branch of `syncGroupMessage` stays in the frontend until Core `main` ships the change.
+- **`group_warnings`.** `media_publication_get.group_warnings` now returns a non-empty `missing` for
+  split Programs for their whole life. No frontend reader uses it today.
+- **Evidence and its limits.** Core `media_job_poll` derives phase from `loop_anchor_at` and
+  `loop_duration`, with the Group playing no part. A real-screen test on develop (2026-12-03, three
+  Players, two synchronized Groups, two Programs with the same start and a 30 s loop, one-clip
+  Playlists at equal priority) held `sync_phase_error_ms` between −28 and −51 ms over 10 minutes, and
+  filmed screens differed by 0–3 frames (an upper bound, filmed through remote desktop). **Layouts, same
+  rig (2026-12-03 16:15–16:40):** two different Layouts, `main` Zone 30 s and `side` Zone 20 s in both.
+  Server data was correct (per-Zone loops 30 and 20), but on the Player whose Layout had `side` as its
+  first Zone, the 30 s `main` clip restarted every 20 s, while the other Layout (first Zone `main`) was
+  fine; the heartbeat reported that Layout's loop as 20 s, so its `sync_phase_error_ms` (0 right after the
+  switch, then up to 106 ms) does not reflect the cut. After the Layout ended, all three fell back to
+  the 30 s Playlists within two minutes at −8 to −64 ms (heartbeat only; no recording).
+  Likely a Player bug that applies the first Zone's loop to every Zone: ClickUp `14ynqxzmb7t`, parked
+  by the owner. Hence the stricter Layout obligation above (untested as a workaround). **Not tested:**
+  a direct Channel target inside one Group, a late joiner. Overlap behaviour is a code reading only.
+- **Long-term path.** Option C: one Program with base content plus per-Channel overrides and one
+  barrier. A-lite is interim.
 
 ### 6. A Group is stored intent, expanded into a frozen snapshot at activation
 

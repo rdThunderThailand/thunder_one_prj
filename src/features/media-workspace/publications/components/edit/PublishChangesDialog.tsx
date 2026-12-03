@@ -10,7 +10,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/Dialog";
+import type { ChannelListItem } from "../../../channels/types";
+import type { TargetSelection } from "../../target-picker";
 import type { ScheduleConflict } from "../../types";
+import { SplitSyncGroupNotice } from "../SplitSyncGroupNotice";
 
 type ConflictState = { status: "checking" } | { status: "failed" } | { status: "done"; list: ScheduleConflict[] };
 
@@ -19,6 +22,8 @@ function ConfirmBody({
   checkConflicts,
   removedTargets,
   contentNotes,
+  channels,
+  selection,
   publishError,
   busy,
   onCancel,
@@ -28,6 +33,8 @@ function ConfirmBody({
   checkConflicts: () => Promise<ScheduleConflict[]>;
   removedTargets: string[];
   contentNotes: string[];
+  channels: readonly ChannelListItem[];
+  selection: TargetSelection;
   publishError: string | null;
   busy: boolean;
   onCancel: () => void;
@@ -76,6 +83,10 @@ function ConfirmBody({
             {note}
           </p>
         ))}
+        <SplitSyncGroupNotice
+          channels={channels}
+          selection={selection}
+        />
         {conflicts.status === "checking" && (
           <p className="text-muted-foreground">Checking schedule conflicts…</p>
         )}
@@ -135,6 +146,8 @@ export function PublishChangesDialog({
   checkConflicts: () => Promise<ScheduleConflict[]>;
   removedTargets: string[];
   contentNotes: string[];
+  channels: readonly ChannelListItem[];
+  selection: TargetSelection;
   publishError: string | null;
   busy: boolean;
   onConfirm: () => void;
