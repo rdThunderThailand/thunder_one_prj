@@ -31,6 +31,8 @@ export function ManageChannelsModal({
     <CreateGroupChannelsModal
       channels={channels}
       selectedIds={new Set(group.members.map((member) => member.id))}
+      groupId={group.id}
+      playbackMode={group.playback_mode}
       description={`Add or remove channels from ${group.name}.`}
       selectedTitle="Channels in This Group"
       selectedEmptyMessage="No channels are currently in this group."
