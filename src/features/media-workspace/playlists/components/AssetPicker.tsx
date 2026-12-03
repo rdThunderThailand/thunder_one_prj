@@ -5,6 +5,9 @@ import { MediaThumb } from "@/components/ui/MediaThumb";
 import { SearchIcon } from "@/components/ui/icons";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import type { ContentFolder, MediaAsset, Tag } from "@/types/domain";
+import { FolderFilter } from "../../content-library/FolderFilter";
+import { folderPath } from "../../content-library/folder-tree";
+import { pickerFolderMatcher, selectionSpansFolders } from "../../publications/picker-folder";
 import { formatDuration } from "../duration";
 import { useSeenIds } from "../use-seen-ids";
 import { Select, inputClasses } from "./form";
@@ -43,16 +46,20 @@ export function AssetPicker({
   filters: AssetPickerFilters;
   onFiltersChange: (patch: Partial<AssetPickerFilters>) => void;
 }) {
+  // "" is the drawer's stored "all folders"; a folder includes everything nested under it.
+  const folderKey = filters.folderId || "all";
+  const showFolderPath = folders != null && selectionSpansFolders(folderKey, folders);
   const filtered = useMemo(() => {
     const needle = filters.query.trim().toLowerCase();
+    const inFolder = pickerFolderMatcher(folderKey, folders ?? []);
     return assets.filter((a) => {
       if (filters.kind && a.kind !== filters.kind) return false;
-      if (filters.folderId && (a.folder_id ?? "") !== filters.folderId) return false;
+      if (!inFolder(a.folder_id)) return false;
       if (filters.tagId && !(a.tags ?? []).some((t) => t.id === filters.tagId)) return false;
       if (!needle) return true;
       return (a.title ?? a.file?.original_filename ?? "").toLowerCase().includes(needle);
     });
-  }, [assets, filters]);
+  }, [assets, filters, folderKey, folders]);
 
   // Only rows that have scrolled near the viewport are signed — a 500-asset library would
   // otherwise queue five slow batches before the first thumbnail paints.
@@ -71,15 +78,16 @@ export function AssetPicker({
             className={`${inputClasses} pl-9`}
           />
         </div>
+        {folders && (
+          <FolderFilter
+            folders={folders}
+            items={assets}
+            value={folderKey}
+            onChange={(next) => onFiltersChange({ folderId: next === "all" ? "" : next })}
+          />
+        )}
         <div className="grid grid-cols-2 gap-3">
           <Select value={filters.kind} options={KIND_OPTIONS} onChange={(e) => onFiltersChange({ kind: e.target.value })} />
-          {folders && (
-            <Select
-              value={filters.folderId}
-              options={[{ value: "", label: "All Folders" }, ...folders.map((f) => ({ value: f.id, label: f.name }))]}
-              onChange={(e) => onFiltersChange({ folderId: e.target.value })}
-            />
-          )}
           {tags && (
             <Select
               value={filters.tagId}
@@ -134,6 +142,7 @@ export function AssetPicker({
                   <span className="block truncate text-sm font-medium text-foreground">{label}</span>
                   <span className="mt-1 block text-xs text-muted-foreground">
                     {asset.kind ?? "file"}{asset.duration_seconds != null ? ` · ${formatDuration(asset.duration_seconds)}` : ""}
+                    {showFolderPath && ` · ${folderPath(folders ?? [], asset.folder_id)}`}
                   </span>
                 </span>
               </button>
