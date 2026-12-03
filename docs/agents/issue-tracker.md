@@ -1,83 +1,65 @@
-# Issue tracker: ClickUp for intake, GitHub for delivery
+# Issue tracker: ClickUp holds every ticket
 
-Why: ADR 0119. Labels and milestones: `docs/agents/triage-labels.md`.
+Why: ADR 0133 (amended 2026-12-01), which supersedes most of ADR 0119. Card rules (statuses, DoR / DoD, owner
+fields, what a bug must carry) live in the ClickUp Doc *ThunderOne Development Standards* (doc `3m2j8-160256`);
+this file covers only what touches the repo. Labels: `docs/agents/triage-labels.md`.
 
 ## Where a ticket lives
 
-| Kind of work | Starts in | Moves to |
+Every ticket is a task in ClickUp space **Product: ThunderOne**: ideas, customer requests, product decisions,
+priority, sprints, delivery status and bugs. GitHub holds code, PRs and releases only; no new GitHub issues are
+opened, and GitHub's New issue page links to ClickUp. GitHub does not block new issues (ADR 0133), so this
+rule holds only because agents follow it. Pace holds no ThunderOne tickets.
+
+Where things go (the space layout and the Doc as of 2026-12-01; the Doc wins):
+
+| Kind of work | Where |
+|---|---|
+| Idea, customer request, product decision | **00 — Idea Inbox** (Raw Capture, Idea Backlog, Customer Requests) |
+| Planned work | the Product's list in **01 — Product Backlog**, pulled into a Sprint list in **02 — Sprints** |
+| Bug found while testing a Sprint card | a subtask `BUG — <symptom>` under that card |
+| Bug found on prod, or not from a Sprint card | a task of type **Bug** in its Product's list, status `backlog` |
+| Release | a task per release in **03 — Quality & Release → Releases** (names open, ADR 0133) |
+
+What a bug task must carry: the Doc's page **Bug / Issue Reporting** (page `3m2j8-242376`). Until the Doc adds
+them, a bug task an agent files also carries the app version (`vX.Y.Z`), tenant, time (ICT) and URL (ADR 0133).
+
+## Linking a PR to its task
+
+- The PR body carries `Ticket: <task url>` and `CU-<task id>`; the branch is `<type>/CU-<task id>-<slug>`
+  (`docs/agents/git-workflow.md`). A PR that fixes a `BUG —` subtask names the subtask.
+- A change with no task (typo, dependency bump) says `Ticket: N/A` and uses `<type>/<slug>`.
+- ClickUp's GitHub integration is not connected (#432). Until it is, the `Ticket:` URL is the link; `CU-<id>`
+  starts linking automatically once the owner connects it.
+
+## Moving a task
+
+An agent never writes to ClickUp on its own. At each event below it shows the batch (the tasks and the exact
+change) once; the person named confirms once, then the agent applies it.
+
+| When | Batch an agent proposes | Who confirms |
 |---|---|---|
-| Idea, customer request, product decision | ClickUp space **Product: ThunderOne** (Raw Capture / Customer Requests) | GitHub issue when the task reaches **promoted** |
-| Bug or request from a customer, PO, sales | ClickUp **Raw Capture** | GitHub issue after triage, if it needs code |
-| Bug found by QA (UAT or regression) | GitHub issue, directly (`.github/ISSUE_TEMPLATE/bug.md`) | — |
-| Engineering work with no product question (refactor, CI, docs) | GitHub issue | — |
+| the staging PR (`dev → staging`) merges, or a hotfix's `main → staging` back-merge merges | the tasks of the PRs it carries → `qa`, each with a comment: its PR links and how to check the change on Staging | the owner, with that PR |
+| the release reaches production (publish step in `docs/agents/versioning.md`) | the release card → `released`, with one comment listing each shipped PR and its task; a comment "ออกใน vX.Y.Z" on each shipped task | the owner, with the tag |
 
-ClickUp gets no delivery list or delivery statuses; a task is done at *promoted*. Pace holds no
-ThunderOne tickets.
-
-## Promoting a ClickUp task
-
-1. Open a GitHub issue with `.github/ISSUE_TEMPLATE/from-clickup.md`; its first line is
-   `ClickUp: <task url>`.
-2. Paste the issue URL into the ClickUp task (comment or Linked Doc field), then set it to *promoted*.
-3. PRs for the issue carry `Ticket: <task url>` and `CU-<task id>` in the body.
-
-## Closing the loop
-
-- A PR closes its issue with `Closes #N` only when it merges into the default branch, `dev`. A hotfix PR
-  targets `main`, so it says `Refs #N`, and the back-merge PR (`main → dev`) carries `Closes #N`.
-- Use `Refs #N` everywhere when QA must retest on prod before the issue closes; close it by hand with a comment
-  naming the retest once it passes.
-- At release, the publish step in `docs/agents/versioning.md` comments "ออกใน vX.Y.Z" on every ClickUp task
-  linked from the shipped PRs.
+- No batch sets `review`: the person who marks a PR ready moves its task to `review` by hand, per the Doc.
+- A batch moves a task only forward: `qa` from `backlog`, `ready`, `in progress` or `review`. A task in
+  `blocked`, or already further on, is listed, not moved.
+- `done` is set by a person as the Doc says (its DoD page is a draft; ADR 0133 Open); for a bug, by QA after
+  the retest on Staging. No agent moves a task to `done`, and the release batch changes no work task's status.
+  A task that fails QA goes back to `in progress` by hand.
+- Which release card: the agent lists the shipped PRs with their tasks and the owner names the card (release
+  card names are open in ADR 0133).
 
 ## Tools
 
-- GitHub: the `gh` CLI for every operation.
-- ClickUp: the ClickUp connector. Creating, updating or commenting on a task is outward-facing; an agent asks
-  first unless the step is part of an approved release publish.
-- ClickUp's GitHub integration is not connected yet (2026-11-20). Until it is, the `Ticket:` URL is the link;
-  `CU-<id>` starts linking automatically once the owner connects it.
+- ClickUp: the ClickUp connector, only through the batches above or for a change a person asks for by name.
+  Reading a task is fine at any time.
+- GitHub: the `gh` CLI for PRs and releases. Closed issues stay readable as history.
 
-<!-- Skill hooks below: read by the engineering skills (/triage, /wayfinder, …). Same text as before ADR 0119. -->
+## Skills that expect a GitHub issue tracker
 
-## Conventions
-
-- **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
-- **Read an issue**: `gh issue view <number> --comments`, filtering comments by `jq` and also fetching labels.
-- **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
-- **Comment on an issue**: `gh issue comment <number> --body "..."`
-- **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
-- **Close**: `gh issue close <number> --comment "..."`
-
-Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
-
-## Pull requests as a triage surface
-
-**PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
-
-When set to `yes`, PRs run through the same labels and states as issues, using the `gh pr` equivalents:
-
-- **Read a PR**: `gh pr view <number> --comments` and `gh pr diff <number>` for the diff.
-- **List external PRs for triage**: `gh pr list --state open --json number,title,body,labels,author,authorAssociation,comments` then keep only `authorAssociation` of `CONTRIBUTOR`, `FIRST_TIME_CONTRIBUTOR`, or `NONE` (drop `OWNER`/`MEMBER`/`COLLABORATOR`).
-- **Comment / label / close**: `gh pr comment`, `gh pr edit --add-label`/`--remove-label`, `gh pr close`.
-
-GitHub shares one number space across issues and PRs, so a bare `#42` may be either: resolve with `gh pr view 42` and fall back to `gh issue view 42`.
-
-## When a skill says "publish to the issue tracker"
-
-Create a GitHub issue. Skills never write to ClickUp; ClickUp changes are a person's step or an approved release step.
-
-## When a skill says "fetch the relevant ticket"
-
-Run `gh issue view <number> --comments`.
-
-## Wayfinding operations
-
-Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
-
-- **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body. `gh issue create --label wayfinder:map`.
-- **Child ticket**: an issue linked to the map as a GitHub sub-issue (`gh api` on the sub-issues endpoint). Where sub-issues aren't enabled, add the child to a task list in the map body and put `Part of #<map>` at the top of the child body. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.
-- **Blocking**: GitHub's **native issue dependencies**, the canonical, UI-visible representation. Add an edge with `gh api --method POST repos/<owner>/<repo>/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`, where `<blocker-db-id>` is the blocker's numeric **database id** (`gh api repos/<owner>/<repo>/issues/<n> --jq .id`, _not_ the `#number` or `node_id`). GitHub reports `issue_dependencies_summary.blocked_by` (open blockers only, the live gate). Where dependencies aren't available, fall back to a `Blocked by: #<n>, #<n>` line at the top of the child body. A ticket is unblocked when every blocker is closed.
-- **Frontier query**: list the map's open children (`gh issue list --state open`, scoped to the map's sub-issues / task list), drop any with an open blocker (`issue_dependencies_summary.blocked_by > 0`, or an open issue in the `Blocked by` line) or an assignee; first in map order wins.
-- **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
-- **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then append a context pointer (gist + link) to the map's Decisions-so-far.
+`/triage`, `/wayfinder`, triage labels and any skill step that says "publish to the issue tracker" are retired
+for this repo (ADR 0133 amendment). Such a skill stops and asks the user instead of creating, labelling or
+closing a GitHub issue. When a skill says "fetch the relevant ticket", take the task from the PR's `Ticket:` line,
+or ask for the link, and read it with the connector.

@@ -81,6 +81,12 @@ Routes must be fixed now: Help `screenKey`s, nav config and every later screen h
      per-tenant App switch (`requireAppAccess` in the App layout, Core `enabled_workspaces`). The owner
      tenant and platform super admins see every App, so they see Asset Workspace wherever this code
      is deployed.
+   - Amended 2026-12-03 (release v1.3.0): the gates are back for **Production only**. Core `main`
+     has no `/v2/asset-workspace` API yet, so the App would open on prod and fail every read.
+     `next.config.ts` sets `ASSET_WORKSPACE_MVP` from `VERCEL_TARGET_ENV` at build time: `"0"` on a
+     Vercel Production build, `"1"` everywhere else (preview, the Staging custom environment, local),
+     so no Vercel setting changes. Remove the flag and its gates in the release that follows the Core
+     release carrying the Asset Workspace API.
 6. **Release cut-over** (implemented at release, in `next.config.ts`, all `permanent: true`; specific
    rules before the catch-all, as with ADR 0081). Paths are relative to each base:
 
