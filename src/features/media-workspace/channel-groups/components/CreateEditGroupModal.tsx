@@ -199,6 +199,8 @@ export function CreateEditGroupModal({
         <CreateGroupChannelsModal
           channels={channels}
           selectedIds={selectedChannelIds}
+          groupId={null}
+          playbackMode={mode}
           onClose={() => setManagingChannels(false)}
           onSave={(selected) => {
             setSelectedChannelIds(selected);
