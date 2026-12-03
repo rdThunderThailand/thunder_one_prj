@@ -27,6 +27,13 @@ export function pickerFolderCounts(
   return counts;
 }
 
+/** Whether a selection can hold items from more than one folder, so each row should name its own. */
+export function selectionSpansFolders(selection: PickerFolder, folders: ContentFolder[]): boolean {
+  if (selection === "all") return true;
+  if (selection === "uncategorized") return false;
+  return folders.some((folder) => folder.parent_id === selection);
+}
+
 /** Depth-first, siblings by name, so nested folders render under their parent. */
 export function flattenFolders(folders: ContentFolder[]): { folder: ContentFolder; depth: number }[] {
   const byParent = foldersByParent(folders);
