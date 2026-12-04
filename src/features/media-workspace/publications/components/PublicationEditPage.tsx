@@ -33,6 +33,7 @@ import { PublishErrorFix } from "./PublishErrorFix";
 import { useProgramEdit } from "../hooks/useProgramEdit";
 import { publicationDrift } from "../publication-drift";
 import { safeReturnTo } from "../return-to";
+import { selectionFromTargets } from "../target-picker";
 import { programEditSubtitle } from "../program-edit";
 import { computeEligibility, strictWireSchedule } from "../publish-eligibility";
 import { nowIn } from "../schedule-preset";
@@ -300,6 +301,8 @@ export function PublicationEditPage({ id }: { id: string }) {
         checkConflicts={edit.checkConflicts}
         removedTargets={isDraft ? [] : edit.removedTargets}
         contentNotes={isDraft ? [] : contentNotes}
+        channels={edit.channels}
+        selection={selectionFromTargets(state.targets)}
         publishError={failure?.part === "publish" ? failure.message : null}
         busy={busy}
         onConfirm={confirmPublish}

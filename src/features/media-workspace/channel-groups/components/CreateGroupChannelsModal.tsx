@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { MonitorIcon, SearchIcon } from "@/components/ui/icons";
 import type { ChannelListItem } from "../../channels/types";
+import { blockingSyncGroup, otherGroups } from "../channel-groups-logic";
+import type { PlaybackMode } from "../types";
 
 function matchesSearch(channel: ChannelListItem, query: string): boolean {
   const value = query.trim().toLowerCase();
@@ -14,17 +16,30 @@ function matchesSearch(channel: ChannelListItem, query: string): boolean {
 function ChannelRow({
   channel,
   checked,
+  groupId,
+  playbackMode,
   onChange,
 }: {
   channel: ChannelListItem;
   checked: boolean;
+  groupId: string | null;
+  playbackMode: PlaybackMode;
   onChange: () => void;
 }) {
+  const inOtherGroups = otherGroups(channel, groupId);
+  const blockedBy = blockingSyncGroup(channel, groupId, playbackMode);
+  // A blocked Channel that is already ticked stays removable.
+  const isDisabled = blockedBy !== null && !checked;
   return (
-    <label className="flex cursor-pointer items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0 hover:bg-muted">
+    <label
+      className={`flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0 ${
+        isDisabled ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-muted"
+      }`}
+    >
       <input
         type="checkbox"
         checked={checked}
+        disabled={isDisabled}
         onChange={onChange}
         className="h-4 w-4 rounded border-border text-primary focus:ring-ring/30"
       />
@@ -32,6 +47,15 @@ function ChannelRow({
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-foreground">{channel.name}</p>
         <p className="truncate text-xs text-muted-foreground">{channel.location?.name ?? "Unassigned"}</p>
+        {blockedBy ? (
+          <p className="truncate text-xs text-warning">Already in synchronized group {blockedBy.name}</p>
+        ) : (
+          inOtherGroups.length > 0 && (
+            <p className="truncate text-xs text-muted-foreground">
+              Also in {inOtherGroups.map((g) => g.name).join(", ")}
+            </p>
+          )
+        )}
       </div>
       <span className={`shrink-0 text-xs ${channel.health === "online" ? "text-success" : "text-muted-foreground"}`}>
         {channel.health ?? "No player"}
@@ -43,6 +67,8 @@ function ChannelRow({
 export function CreateGroupChannelsModal({
   channels,
   selectedIds,
+  groupId,
+  playbackMode,
   title = "Manage Channels",
   description = "Choose the channels to add to this group.",
   selectedTitle = "Channels to Add",
@@ -53,6 +79,9 @@ export function CreateGroupChannelsModal({
 }: {
   channels: ChannelListItem[];
   selectedIds: Set<string>;
+  /** `null` while creating a Group. */
+  groupId: string | null;
+  playbackMode: PlaybackMode;
   title?: string;
   description?: string;
   selectedTitle?: string;
@@ -132,7 +161,7 @@ export function CreateGroupChannelsModal({
             />
           </label>
           <div className="mt-3 max-h-80 overflow-y-auto rounded-lg border border-border">
-            {available.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No available channels.</p> : available.map((channel) => <ChannelRow key={channel.id} channel={channel} checked={false} onChange={() => toggle(channel.id)} />)}
+            {available.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No available channels.</p> : available.map((channel) => <ChannelRow key={channel.id} channel={channel} checked={false} groupId={groupId} playbackMode={playbackMode} onChange={() => toggle(channel.id)} />)}
           </div>
         </section>
 
@@ -152,7 +181,7 @@ export function CreateGroupChannelsModal({
             />
           </label>
           <div className="mt-3 max-h-80 overflow-y-auto rounded-lg border border-primary/30 bg-card">
-            {selected.length === 0 ? <p className="p-4 text-sm text-muted-foreground">{selectedEmptyMessage}</p> : selected.map((channel) => <ChannelRow key={channel.id} channel={channel} checked onChange={() => toggle(channel.id)} />)}
+            {selected.length === 0 ? <p className="p-4 text-sm text-muted-foreground">{selectedEmptyMessage}</p> : selected.map((channel) => <ChannelRow key={channel.id} channel={channel} checked groupId={groupId} playbackMode={playbackMode} onChange={() => toggle(channel.id)} />)}
           </div>
         </section>
       </div>

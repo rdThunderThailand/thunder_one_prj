@@ -7,15 +7,20 @@ export function foldersByParent(folders: readonly ContentFolder[]): ReadonlyMap<
   return result;
 }
 
-export function folderPath(folders: readonly ContentFolder[], folderId?: string | null): string {
-  if (!folderId) return "Uncategorized";
+/** The folder and its ancestors, root first; empty when the id is unknown. */
+export function folderTrail(folders: readonly ContentFolder[], folderId: string): ContentFolder[] {
   const byId = new Map(folders.map((folder) => [folder.id, folder]));
-  const names: string[] = [];
+  const trail: ContentFolder[] = [];
   let current = byId.get(folderId);
   while (current) {
-    names.unshift(current.name);
+    trail.unshift(current);
     current = current.parent_id ? byId.get(current.parent_id) : undefined;
   }
+  return trail;
+}
+
+export function folderPath(folders: readonly ContentFolder[], folderId?: string | null): string {
+  const names = folderId ? folderTrail(folders, folderId).map((folder) => folder.name) : [];
   return names.length ? names.join(" / ") : "Uncategorized";
 }
 

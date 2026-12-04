@@ -1,5 +1,5 @@
-import type { ChannelListItem } from "../channels/types";
-import type { ChannelGroup } from "./types";
+import type { ChannelGroupSummary, ChannelListItem } from "../channels/types";
+import type { ChannelGroup, PlaybackMode } from "./types";
 
 export function summarizeGroups(groups: ChannelGroup[]) {
   return {
@@ -15,6 +15,22 @@ export function isUngrouped(channel: ChannelListItem): boolean {
 
 export function ungroupedChannels(channels: ChannelListItem[]): ChannelListItem[] {
   return channels.filter(isUngrouped);
+}
+
+/** Groups other than the one being edited (`null` = a Group not created yet). */
+export function otherGroups(channel: ChannelListItem, groupId: string | null): ChannelGroupSummary[] {
+  return (channel.groups ?? []).filter((g) => g.id !== groupId);
+}
+
+/** ADR 0074 §5: a Channel may sit in many Groups but in at most one synchronized Group, so
+ *  only a synchronized Group is blocked — by the other synchronized Group the Channel is in. */
+export function blockingSyncGroup(
+  channel: ChannelListItem,
+  groupId: string | null,
+  mode: PlaybackMode
+): ChannelGroupSummary | null {
+  if (mode !== "synchronized") return null;
+  return otherGroups(channel, groupId).find((g) => g.playback_mode === "synchronized") ?? null;
 }
 
 export function channelsInGroupsCount(channels: ChannelListItem[]): number {

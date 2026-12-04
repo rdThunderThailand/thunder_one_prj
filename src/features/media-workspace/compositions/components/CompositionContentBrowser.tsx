@@ -5,16 +5,21 @@ import { MediaThumb } from "@/components/ui/MediaThumb";
 import { Input } from "@/components/ui/Input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/lovable/alert-dialog";
-import type { MediaAsset } from "@/types/domain";
+import type { ContentFolder, MediaAsset } from "@/types/domain";
+import { FolderFilter } from "@/features/media-workspace/content-library/FolderFilter";
+import { folderPath } from "@/features/media-workspace/content-library/folder-tree";
+import { pickerFolderMatcher, selectionSpansFolders, type PickerFolder } from "@/features/media-workspace/publications/picker-folder";
 import type { PlaylistListItem } from "@/features/media-workspace/playlists";
 import { formatDuration } from "@/features/media-workspace/playlists";
 import { appendPickedAssets, type ZoneBindingDraft } from "../zone-bindings";
 
-export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, playlists, previews, playlistPreviews, onChange }: {
+export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, assetFolders, playlists, previews, playlistPreviews, onChange }: {
   binding: ZoneBindingDraft | null;
   /** e.g. "A · Header" — already formatted by the page, which owns the zone index/letter. */
   selectedZoneLabel: string | null;
   assets: MediaAsset[];
+  /** Media folders for the folder filter (subtree-inclusive, like the Playlist editor's drawer). */
+  assetFolders: ContentFolder[];
   playlists: PlaylistListItem[];
   previews: Record<string, string | undefined>;
   playlistPreviews: Record<string, { url?: string; thumbnailUrl?: string }>;
@@ -23,17 +28,18 @@ export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, 
   const [tab, setTab] = useState<"media" | "playlists">("media");
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("");
-  const [folder, setFolder] = useState("");
+  const [folder, setFolder] = useState<PickerFolder>("all");
   const [pendingAsset, setPendingAsset] = useState<{ id: string; isImage: boolean } | null>(null);
   const items = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (tab === "playlists") return playlists.filter((item) => !query || item.name.toLowerCase().includes(query));
+    const inFolder = pickerFolderMatcher(folder, assetFolders);
     return assets.filter((item) => {
       const label = item.title ?? item.file?.original_filename ?? "";
-      return (!query || label.toLowerCase().includes(query)) && (!kind || item.kind === kind) && (!folder || (item.folder_id ?? "uncategorized") === folder);
+      return (!query || label.toLowerCase().includes(query)) && (!kind || item.kind === kind) && inFolder(item.folder_id);
     });
-  }, [assets, folder, kind, playlists, search, tab]);
-  const folders = [...new Set(assets.map((asset) => asset.folder_id ?? "uncategorized"))];
+  }, [assetFolders, assets, folder, kind, playlists, search, tab]);
+  const showFolderPath = selectionSpansFolders(folder, assetFolders) && assetFolders.length > 0;
 
   return (
     <section className="flex min-h-0 flex-col border-r border-border bg-card">
@@ -52,10 +58,10 @@ export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, 
       <div className="space-y-2 border-b border-border p-3">
         <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${tab}…`} className="h-8 py-1 text-xs md:text-xs" />
         {tab === "media" && (
-          <div className="grid grid-cols-2 gap-2">
-            <select aria-label="Media type" value={kind} onChange={(event) => setKind(event.target.value)} className="h-8 rounded-md border border-border bg-card px-2 text-xs"><option value="">All types</option><option value="image">Images</option><option value="video">Videos</option></select>
-            <select aria-label="Media folder" value={folder} onChange={(event) => setFolder(event.target.value)} className="h-8 rounded-md border border-border bg-card px-2 text-xs"><option value="">All folders</option>{folders.map((id) => <option key={id} value={id}>{id === "uncategorized" ? "Uncategorized" : "Folder"}</option>)}</select>
-          </div>
+          <>
+            <FolderFilter folders={assetFolders} items={assets} value={folder} onChange={setFolder} compact />
+            <select aria-label="Media type" value={kind} onChange={(event) => setKind(event.target.value)} className="h-8 w-full rounded-md border border-border bg-card px-2 text-xs"><option value="">All types</option><option value="image">Images</option><option value="video">Videos</option></select>
+          </>
         )}
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-3">
@@ -67,7 +73,7 @@ export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, 
           const url = playlist ? playlistPreviews[playlist.id]?.url : asset ? previews[asset.id] : undefined;
           const caption = playlist
             ? `Playlist · ${playlist.total_duration_seconds == null ? "—" : formatDuration(playlist.total_duration_seconds)}`
-            : `${asset?.kind === "video" ? "Video" : "Image"}${asset?.duration_seconds == null ? "" : ` · ${formatDuration(asset.duration_seconds)}`}`;
+            : `${asset?.kind === "video" ? "Video" : "Image"}${asset?.duration_seconds == null ? "" : ` · ${formatDuration(asset.duration_seconds)}`}${showFolderPath ? ` · ${folderPath(assetFolders, asset?.folder_id)}` : ""}`;
           return (
             <button
               key={item.id}

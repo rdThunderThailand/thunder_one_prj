@@ -29,6 +29,7 @@ import {
   type TargetSelection,
 } from "../../target-picker";
 import type { PublicationTarget } from "../../types";
+import { SplitSyncGroupNotice } from "../SplitSyncGroupNotice";
 import { TargetFacet } from "./TargetFacet";
 import { SelectedTargetPanel } from "./SelectedTargetPanel";
 
@@ -244,6 +245,12 @@ export function ChangeTargetModal({
                   : { ...s, channelIds: toggleId(s.channelIds, id) },
               );
             }}
+          />
+        </div>
+        <div className="empty:hidden px-6 pt-4">
+          <SplitSyncGroupNotice
+            channels={allChannels}
+            selection={selection}
           />
         </div>
         <DialogFooter className="border-t border-border px-6 py-4">

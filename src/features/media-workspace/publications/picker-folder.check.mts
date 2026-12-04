@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { flattenFolders, pickerFolderCounts, pickerFolderMatcher } from "./picker-folder.ts";
+import { flattenFolders, pickerFolderCounts, pickerFolderMatcher, selectionSpansFolders } from "./picker-folder.ts";
 
 const folders = [
   { id: "corp", parent_id: null, name: "Corporate" },
@@ -13,4 +13,5 @@ assert.equal(pickerFolderMatcher("corp", folders)("corp-hr"), true);
 assert.equal(pickerFolderMatcher("corp-hr", folders)("corp"), false);
 assert.equal(pickerFolderMatcher("uncategorized", folders)(undefined), true);
 assert.deepEqual(flattenFolders(folders).map(({ folder, depth }) => `${depth}:${folder.id}`), ["0:corp", "1:corp-hr", "0:promo"]);
+assert.deepEqual(["all", "corp", "corp-hr", "uncategorized"].map((key) => selectionSpansFolders(key, folders)), [true, true, false, false]);
 console.log("picker-folder ok");

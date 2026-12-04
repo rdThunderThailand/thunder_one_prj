@@ -352,6 +352,7 @@ export function CompositionEditorPage({
           binding={view.binding ?? null}
           selectedZoneLabel={selectedZoneLabel}
           assets={data.assets}
+          assetFolders={data.assetFolders}
           playlists={data.playlists}
           previews={data.previews}
           playlistPreviews={preview.playlistPreviews}

@@ -1,6 +1,14 @@
 /** Run: node src/features/media-workspace/channel-groups/channel-groups-logic.check.mts */
 import assert from "node:assert/strict";
-import { channelsById, channelsInGroupsCount, memberHealthCounts, summarizeGroups, ungroupedChannels } from "./channel-groups-logic.ts";
+import {
+  blockingSyncGroup,
+  channelsById,
+  channelsInGroupsCount,
+  memberHealthCounts,
+  otherGroups,
+  summarizeGroups,
+  ungroupedChannels,
+} from "./channel-groups-logic.ts";
 
 const groups = [
   { id: "g1", status: "active" } as never,
@@ -29,3 +37,18 @@ const byId = channelsById([
 assert.deepEqual(memberHealthCounts(group, byId), { online: 1, offline: 1, warning: 1 });
 
 console.log("channel-groups-logic.check.mts — all assertions passed");
+
+// ADR 0074 §5: other Groups are shown, only another synchronized Group blocks a synchronized one.
+const inTwo = {
+  id: "c9",
+  groups: [
+    { id: "sync-a", name: "Sync A", playback_mode: "synchronized" },
+    { id: "ind-b", name: "Ind B", playback_mode: "independent" },
+  ],
+} as never;
+assert.deepEqual(otherGroups(inTwo, "ind-b").map((g) => g.id), ["sync-a"]);
+assert.deepEqual(otherGroups({ id: "c0" } as never, null), []);
+assert.equal(blockingSyncGroup(inTwo, null, "independent"), null);
+assert.equal(blockingSyncGroup(inTwo, null, "synchronized")?.id, "sync-a");
+assert.equal(blockingSyncGroup(inTwo, "sync-a", "synchronized"), null);
+assert.equal(blockingSyncGroup(inTwo, "sync-c", "synchronized")?.id, "sync-a");
