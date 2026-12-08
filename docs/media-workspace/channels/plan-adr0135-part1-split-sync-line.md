@@ -8,7 +8,7 @@
 | 1. Logic + check | ✅ | Zone lengths compared in whole seconds (matches the text) | |
 | 2. Notice component + 4 call sites | ✅ | | |
 | 3. Checks (check script, tsc, lint) | ✅ 2026-12-08 | | |
-| 4. Browser on develop (zz-b2 fixture) | 🔄 | Wizard W1–W6 ✅. Edit page E1–E4 not run: zz-b2-LL and LL30 are Ended, so the page is read-only | An Active or Scheduled zz-b2 Layout Program for E1–E4, then Draft PR into `dev`, then delete zz-b2 (R0) |
+| 4. Browser on develop (zz-b2 fixture) | ✅ 2026-12-08 | Wizard W1–W6 and Edit E1–E4 pass. Edit ran on a Scheduled Playlist Program with the Layout staged, unsaved; a Program published as a Layout was not tried (same `content` prop) | Owner review of PR #532, then delete zz-b2 (R0) |
 
 **Goal:** Replace the A-lite split-sync warning box with one neutral line naming the left-out
 screens, and add one warning for a Layout whose Zones differ in length on a synchronized Group.
