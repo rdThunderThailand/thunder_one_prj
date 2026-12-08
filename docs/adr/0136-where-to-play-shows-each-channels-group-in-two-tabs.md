@@ -97,3 +97,31 @@ keep the two tabs instead, and removed the Screens tab.
    draft's `publication_targets` rows hold `target_type = 'group'` or `'channel'` as decided.
 5. A draft saved with channel picks covering a whole Group reopens unchanged.
 6. Hover states and tooltips are present.
+
+## Amendment — Change target (2026-12-08, ClickUp `14ynqxzn6d4`)
+
+Decision 8 left `ChangeTargetModal` (Program Edit → Change Target) on the old picker. The owner
+decided, on a before/after mock, how it takes decisions 1–7:
+
+1. **Keep the modal's own frame.** The Type / Location / Status filters, the Selected Target panel and
+   the Target Summary stay. The rules (promote, demote, "ผ่านกลุ่ม", the Part 1 line with
+   "เลือกครบกลุ่ม", the three-state Group checkbox with ▾ members) and their copy are the wizard's.
+   The Selected Target panel stands in for the chips: a whole-Group row reads
+   "ทั้งกลุ่ม X · N channels".
+2. **The Group filter is a fourth filter group**, beside Type / Location / Status: All Groups, each
+   active Group, Not in a group, each with its count. It is not the wizard's drop-down, because this
+   modal already filters in that column.
+3. **Two tabs**, Channels and Channel Groups, with the wizard's counts and their tooltips. The disabled
+   Locations tab goes; the Location filter covers it.
+4. Device targets still pass through untouched, and a Program's saved targets open as saved: no
+   promote on load.
+5. **Publish Changes lists only Targets the Program stops reaching.** A saved Channel that a promote
+   folds into a Group is still reached through that Group, so "Will remove" leaves it out. If the
+   Channel list fails to load, the dialog lists it anyway: over-reporting beats hiding a removal.
+
+Rejected: putting the wizard's `ChannelsStep` / `GroupsStep` into the modal as they are. They read the
+draft store, so they would need decoupling first, and the modal would lose its filters and the
+Selected Target panel.
+
+Acceptance: the six checks above, run in Change Target; after Publish Changes the Program's
+`publication_targets` hold `target_type = 'group'` for a Group ticked whole.

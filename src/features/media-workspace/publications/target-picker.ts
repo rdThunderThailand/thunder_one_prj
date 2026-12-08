@@ -72,3 +72,14 @@ export function facetCounts<T extends string>(values: readonly T[]): Map<T, numb
   for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
   return counts;
 }
+
+/** Group facet of Change Target: one option per Group (a Channel in two Groups counts in both, 0 allowed), then "Not in a group". */
+export function groupFacetOptions(
+  channels: readonly ChannelListItem[],
+  groups: readonly { id: string; name: string }[],
+): { key: string; label: string; count: number }[] {
+  return [
+    ...groups.map((g) => ({ key: g.id, label: g.name, count: channels.filter((c) => c.groups?.some((x) => x.id === g.id)).length })),
+    { key: "none", label: "Not in a group", count: channels.filter((c) => (c.groups ?? []).length === 0).length },
+  ];
+}
