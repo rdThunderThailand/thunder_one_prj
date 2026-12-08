@@ -1,7 +1,7 @@
 # 0136 — Where to Play shows each Channel's Group, in two tabs
 
 Status: proposed (2026-12-08, owner decisions on a clickable prototype; ClickUp `14ynqxzn5yu`,
-a follow-up of the A-lite card `14ynqxzkrdd`)
+a subtask of the ADR 0135 card `14ynqxzmc74`)
 **Workspace:** media
 **Relates to:** ADR 0074 §5 amendment 1 and §6 (Group intent), ADR 0135 Part 1 (the split line).
 No Core or data change.

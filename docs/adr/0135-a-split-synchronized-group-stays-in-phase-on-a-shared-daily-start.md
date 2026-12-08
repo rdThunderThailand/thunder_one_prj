@@ -1,7 +1,7 @@
 # 0135 — A split synchronized Group stays in phase on a shared daily start
 
-Status: proposed (2026-12-03, ClickUp `14ynqxzmc74`, a subtask of the A-lite card `14ynqxzkrdd`;
-rewritten 2026-12-04, see History)
+Status: proposed (2026-12-03, ClickUp `14ynqxzmc74`, a follow-up of the A-lite card `14ynqxzkrdd`;
+rewritten 2026-12-04, see History; Part 1 is `14ynqxzn61y`, Part 2 is `14ynqxzn620`)
 **Workspace:** media
 **Amends:** ADR 0074 §5 amendment 1: operator obligation (1) and the warning text. ADR 0043 is
 unchanged. On acceptance the same PR adds a pointer to 0074 and updates `CONTEXT.md` (Synchronized
