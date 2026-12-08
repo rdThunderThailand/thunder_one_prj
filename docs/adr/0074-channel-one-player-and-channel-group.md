@@ -8,6 +8,7 @@ The §5 rule that any referencing Publication blocks Group delete is amended by 
 Draft, Active and Scheduled Programs block; a Group that only finished Programs named becomes a Tombstone.
 
 §5's incomplete-synchronized-Group refusal is lifted by amendment 1 (2026-12-03, interim A-lite).
+Amendment 1's operator obligation (1) and its warning are amended by ADR 0135 (2026-12-08).
 
 The retained single-screen orientation refusal in §3 is superseded by ADR 0079 (2026-09-29): known Player geometry mismatches require explicit operator confirmation.
 
@@ -234,6 +235,10 @@ approved A-lite on 2026-12-03, and the owner chose it over B2 (two Groups) the s
   a direct Channel target inside one Group, a late joiner. Overlap behaviour is a code reading only.
 - **Long-term path.** Option C: one Program with base content plus per-Channel overrides and one
   barrier. A-lite is interim.
+- **Amended by ADR 0135** (2026-12-08). Obligation (1) becomes a shared start time of day: a split
+  Group stays in phase on today's `daily_start` anchor (ADR 0043), so the start date and "start now"
+  do not matter for daily Programs. The warning becomes a neutral line naming the left-out screens,
+  plus a warning for a Layout with unequal Zones until `14ynqxzmb7t` is fixed. No Core change.
 
 ### 6. A Group is stored intent, expanded into a frozen snapshot at activation
 
