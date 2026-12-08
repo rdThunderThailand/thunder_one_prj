@@ -1,6 +1,6 @@
 # 0135 — A split synchronized Group stays in phase on a shared daily start
 
-Status: accepted (2026-12-08, owner review of #530; Part 2's contract is still open, see Gate).
+Status: accepted (2026-12-08, owner review of #530; Part 2 contract settled 2026-12-08, owner grilling).
 Proposed 2026-12-03, rewritten 2026-12-04, see History. ClickUp `14ynqxzmc74`, a follow-up of the
 A-lite card `14ynqxzkrdd`; Part 1 is `14ynqxzn61y`, Part 2 is `14ynqxzn620`.
 **Workspace:** media
@@ -94,23 +94,119 @@ that a general user can read, and a warning only where screens would actually dr
    synchronized Group and the two differ in loop length (any Zone) or start time of day, or either
    is "Continuous". It names only what differs, in plain words, for example: "Program นี้ยาว 30 วิ
    แต่ จอ1, จอ2 ในกลุ่มซิงค์ SRC Main Pylon เล่น Promo A ยาว 45 วิ ในช่วงเดียวกัน จอจะเล่นไม่ตรงจังหวะ".
-   Advisory: Publish stays enabled. It needs a new Core read RPC; see Part 2 contract.
+   Advisory: Publish stays enabled. Core extends `media_schedule_conflicts`; see Part 2 contract.
 5. **Order.** Part 1 ships first, ThunderOne alone. Part 2 is built after its contract is grilled
    and recorded here.
 
 ## Gate
 
 Part 1: none before `accepted` beyond the owner's review; nothing changes on the Players or in Core.
-Part 2: its contract below is settled and recorded in this ADR before it is built.
+Part 2: contract settled 2026-12-08 (below).
 
-## Part 2 contract (open)
+## Part 2 contract
 
-The RPC returns, for each other member of the Group and each Zone, the effective loop length and
-start time of day in this Program's window, after the merge and Layout-winner rules of
-`media_job_poll`. Open: what "this Program's window" is for an open-ended Schedule; what to show
-when the other members disagree among themselves; whether a start time that differs by a whole
-number of loops still warns; whether Change target and Publish Changes call it too. An
-operator-set loop length on the Group was rejected: it goes stale and adds a setting.
+Settled in an owner grilling on 2026-12-08 (ClickUp `14ynqxzn620`). An operator-set loop length on
+the Group was rejected: it goes stale and adds a setting.
+
+**Core.** `media_schedule_conflicts` adds four fields to each row it returns. Its signature, its
+overlap test and its existing fields stay as they are:
+
+- `zones`: `[{ loop_duration_ms }]`, taken from the newest Job's snapshot and summed per Zone, the way
+  `media_job_poll` sums them. A flat Program has one Zone.
+- `recurrence` and `timezone`: the stored Schedule.
+- `device_ids`: the requested devices the returned Program reaches (the devices behind `screens`).
+
+**ThunderOne: when.** A loop length changes after publishing whenever a Program takes a new snapshot
+of an edited Playlist or Layout: through Re-publish on the Program page, Publish Changes on the Edit
+page, or `Publish ▾ → Publish Changes` in the Playlist or Layout editor (ADR 0078). The check runs
+where the conflict check runs today (ScheduleStep and Review in the wizard, Publish Changes on the
+Edit page), on the same trigger, and also when Re-publish's confirm step opens ("ยืนยันเผยแพร่ซ้ำ?",
+ADR 0049 §7), which runs no conflict check today. The editor path gets a neutral line instead (Editor
+path, below).
+ScheduleStep shows one count line that points to Review, as it does for conflicts; Review and Publish
+Changes show the lines; Re-publish shows them in the drift card, under its confirm buttons.
+
+**ThunderOne: which Programs.** The first call is the conflict check as it runs today: the Programs
+on this Program's own screens. When this Program reaches a synchronized Group only in part, a second
+call passes the devices of the Group's other members that have a Player. At Re-publish ThunderOne
+makes both calls with the stored Schedule and targets, and shows no conflict list. For each
+synchronized Group this Program reaches, and each returned Program that reaches a member of it,
+ThunderOne works out which members each of the two plays on, from `device_ids` (both calls together)
+and the row's flags:
+
+- On a member both reach, this Program loses it when it would be suppressed (`would_be_suppressed`)
+  and keeps it when it would suppress the other (`would_suppress`). At equal priority this Program
+  keeps it when either is a Layout, because it becomes the latest-activated Publication, which wins
+  alone. ThunderOne reads that from `blocks` or from this Program's own kind: Core takes this
+  Program's kind from the stored row, which a new Program does not have yet.
+- Two flat Programs of equal priority merge on a member both reach (this Program is flat, the
+  priorities are equal and `blocks` is false). ThunderOne skips that pair: the overlap warning
+  (ADR 0068) already names it, and on a split Group the merged loop always differs from a member that
+  plays one of them alone.
+- Otherwise the pair is compared when each of the two plays on at least one member of the Group. A
+  whole-Group pick needs only the first call for this: with Program B on member 3 at a higher
+  priority, this Program on the whole Group plays on members 1–2 and B on member 3.
+
+**Own lengths.** This Program's per-Zone lengths come from `compositionZoneDurations` over the stage
+of its current content (a Playlist's stage has one Zone): the stage Review already previews in the
+wizard, and `loadProgramStage` elsewhere (ScheduleStep; the Edit page, as `useLayoutZoneDurations`
+loads it, extended to Playlists; the Program page when Re-publish's confirm step opens). An item with
+no duration counts as 0, as the snapshot counts it. On both sides, Zones of 0 s are dropped, as Part 1
+drops them. When a side has no Zone left, or this Program's stage is still loading or failed, lengths
+are not compared; start time and "Continuous" still are. When this Program's own Zones differ, Part
+1's unequal-Zone warning covers it, and Part 2 does not compare lengths either.
+
+**Editor path.** `Publish ▾ → Publish Changes` in the Playlist or Layout editor re-publishes every
+affected Program in one click. Its confirm dialog (ADR 0078 §8; not the read-only "Used by" list)
+shows one neutral line per affected Program that reaches a synchronized Group in part, styled like
+Part 1's line: "Promo A อยู่ในกลุ่มซิงค์ SRC Main Pylon แค่บางจอ — ถ้าความยาวเปลี่ยน จอในกลุ่มนี้อาจ
+เล่นไม่ตรงจังหวะ". It says a split Program may drift, not whether it will. ThunderOne only: the dialog
+loads the Channel list and each affected Program's targets (`fetchPublication`), then reuses
+`selectionFromTargets` and `splitSyncGroups`. If a load fails it shows nothing. Publish Changes stays
+enabled. A whole-Group Program that loses some members to a partial one (the whole-Group case above)
+gets no line there.
+
+1. **"At the same time"** means what the conflict check means by overlap: date ranges, daily windows
+   and days of the week. An open-ended Schedule overlaps everything after its start. There is no
+   horizon. When either Schedule has no recurrence ("One-time only", "Continuous") or the timezones
+   differ, the check compares date ranges only, so a "One-time only" 08:00–10:00 and an "Every day"
+   18:00–20:00 on the same day count as overlapping. Accepted: the conflict warning already has the
+   same false positive.
+2. **Pairs only.** Each returned Program is compared with this Program as if nothing else played on
+   the Group's members: a third Program that wins a member from either of them, or merges with one,
+   is not taken into account. So a Program suppressed on its members may still show a line.
+3. **A mismatch** is any one of the following:
+   - Across every Zone left on both sides, the lengths are not all one value.
+   - The timezones differ, even where both starts fall at the same instant: rare, and daylight saving
+     moves the offset.
+   - The start times of day differ (the start of the Daily Time Range, or of a "One-time only" Time
+     Range, in the Schedule's timezone), unless lengths are compared, all one value, and the
+     difference is a whole number of loops, computed in ms.
+   - Either Schedule is "Continuous" (`scheduleToDraft`). This includes two "Continuous" Schedules
+     whose starts differ by whole loops, which stay in phase (Context): warning there is deliberate,
+     for a preset no split Group uses.
+4. **One line per mismatching Program.** It names the members that Program plays on, by Channel name
+   (mapping `device_ids` through each Channel's Player, as Part 1 does; not `screens`, which holds
+   device names), and its Group, and only what differs. A Program on two split Groups reads "จอ1, จอ2
+   ในกลุ่มซิงค์ A และ จอ5 ในกลุ่มซิงค์ B". Programs that match are not named. Past three lines, the
+   rest become "และอีก N Program".
+5. **Copy.** Lengths are formatted as Part 1 formats them: "N วิ" under 60 s, otherwise
+   `formatDuration` from `playlists/duration.ts`. A Layout's distinct lengths are joined with " / ".
+   - "Program นี้ยาว 30 วิ แต่ จอ1, จอ2 ในกลุ่มซิงค์ SRC Main Pylon เล่น Promo A ยาว 45 วิ
+     ในช่วงเดียวกัน จอจะเล่นไม่ตรงจังหวะ"
+   - "Program นี้เริ่ม 08:00 แต่ จอ1, จอ2 ในกลุ่มซิงค์ SRC Main Pylon เล่น Promo A ที่เริ่ม 09:30
+     ในช่วงเดียวกัน จอจะเล่นไม่ตรงจังหวะ"
+   - When both differ: "Program นี้ยาว 30 วิ เริ่ม 08:00 แต่ … เล่น Promo A ยาว 45 วิ เริ่ม 09:30 …"
+   - Timezones differ: each start carries its timezone, "เริ่ม 08:00 (Asia/Bangkok) … เริ่ม 08:00
+     (Asia/Tokyo)".
+   - "Continuous": "Program นี้ตั้งเวลาแบบ Continuous แต่ …" or "… เล่น Promo A ที่ตั้งเวลาแบบ
+     Continuous …"
+6. **Failure.** If a call the check needs fails (the second call, or either call at Re-publish), the
+   screen shows "ตรวจสอบจังหวะการเล่นของจอในกลุ่มซิงค์ไม่สำเร็จ — เผยแพร่ได้ตามปกติ", styled like
+   the conflict-check failure. A Core without the new fields shows nothing. Publish stays enabled in
+   every case.
+7. **Order.** One card, three PRs: this contract (docs), the Core migration on develop (with
+   `public/swagger-core-v1-one.json` updated for `/media/publications/conflicts`), then ThunderOne.
 
 ## Rejected alternatives
 
@@ -150,11 +246,26 @@ operator-set loop length on the Group was rejected: it goes stale and adds a set
   synchronized member, whole-Group picks included.
 - **Fix `14ynqxzmb7t` on the Players before Part 1.** Needs a Player release on every screen; the
   owner deferred the fix on 2026-12-03. The warning costs ThunderOne only and goes away with the fix.
+- **Simulate what each member plays over time** (`effective_segments` plus a loop per segment). It
+  gets merges and the Layout winner exactly right. But it needs a horizon for open-ended Schedules
+  (the calendar stops at 31 days) and a large RPC, and the merge case it adds was already warned as
+  an overlap.
+- **Nothing on the editor's Publish Changes** (2026-12-08 review). It is the path ADR 0078 built for
+  sending an edited Playlist to air, so a gap there misses the most common way a length changes.
+- **The full check on the editor's Publish Changes.** Several Programs re-publish at once and may share
+  the content, so comparing one side's new length with the other's old one warns falsely; handling
+  that costs more than it catches while no split Program exists.
+- **A new Core read RPC** beside `media_schedule_conflicts`. It gives the same answer but needs a new
+  route, new grants, and overlap code kept in step with the conflict check.
+- **A button that applies the other Program's start time** (2026-12-08). It fixes only the start-time
+  case, it moves the airtime the operator chose, and it has no single answer when several Programs
+  differ. Upgrade path if start-time mismatches turn out to be common: ThunderOne only, since the
+  contract already carries the data.
 
 ## Consequences
 
 - Part 1 changes nothing on the Players, in Core or in stored data; it ships with ThunderOne alone.
-  Part 2 adds one Core read RPC and no write.
+  Part 2 adds four fields to `media_schedule_conflicts` and no write.
 - Between Part 1 and Part 2 ThunderOne states no rule: the line names the split and nothing warns
   when a second Program has a different length or start. The schedule-conflicts warning still
   catches overlap on the same Channel.
@@ -170,6 +281,9 @@ operator-set loop length on the Group was rejected: it goes stale and adds a set
   Windows Player code, not seen on screens.
 - Player bug `14ynqxzmb7t` still forces equal Zone lengths until the Player fixes it; Part 1 warns on
   a Layout with unequal Zones on a synchronized Group until then, and Part 2 compares every Zone.
+- Publish Changes from the Playlist or Layout editor (ADR 0078) gets the neutral line, not the check:
+  the operator learns that a split Program may drift, not that it will. Upgrade path: the full check
+  there, once split Programs are common, using both sides' new lengths where they share the content.
 
 ## Acceptance check
 
@@ -186,7 +300,26 @@ operator-set loop length on the Group was rejected: it goes stale and adds a set
    today on member 3 instead returns the same anchor.
 3. **Screens (QA on Staging):** the same setup on real Players with equal loops; filmed screens agree
    within a few frames.
-4. **Part 2:** written with its contract.
+4. **Part 2 (develop):** on a split synchronized Group, Program B (30 s, Every day 08:00) on member 3,
+   while Promo A (45 s, Every day 08:00) airs on members 1–2.
+   - ScheduleStep shows the count line; Review and Publish Changes show the length line, naming
+     members 1–2.
+   - B at 60 s, starting 09:00, against A at 60 s, starting 08:00, shows nothing.
+   - A set to "Continuous" shows the Continuous line.
+   - B at a higher priority than A, with A on the whole Group, still shows the length line (A keeps
+     members 1–2).
+   - With B already on member 3 at a higher priority, A (45 s) published to the whole Group shows the
+     length line naming member 3, from the first call alone.
+   - A's Playlist grows to 60 s and A is re-published: its confirm step shows the length line against
+     B on member 3. The same change sent from the Playlist editor's Publish Changes shows the neutral
+     line naming A; a Playlist whose Programs all reach whole Groups shows none there.
+   - Publish stays enabled throughout.
+   - Core: for a Layout Program, `zones` equal the per-Zone sums of its newest snapshot, which
+     `media_job_poll` serves.
+   - ThunderOne `*.check.mts`: which members each plays on (lose, keep, a Layout at equal priority,
+     a merge skipped, a whole-Group pick), 0 s Zones dropped, the whole-loop exception, differing
+     timezones, an unknown own length, "และอีก N Program", the failure line, and a Core without the
+     new fields (nothing shown).
 
 ## History
 
@@ -203,3 +336,8 @@ operator-set loop length on the Group was rejected: it goes stale and adds a set
   Later the same day: Part 1 also warns on a Layout with unequal Zones on a synchronized Group,
   because the rewrite had dropped the only place ThunderOne stated the rule that `14ynqxzmb7t` needs.
   Accepted after the owner's review of #530; pointer added to ADR 0074 and `CONTEXT.md` updated.
+  Later the same day, an owner grilling settles the Part 2 contract: extend
+  `media_schedule_conflicts`, compare each overlapping Program on the other members, also at
+  Re-publish, no start-time button yet; then a review tightened the skip rule. A second review
+  added the whole-Group case and one source for this Program's lengths; for the editor path the
+  owner chose a neutral line over leaving it unchecked.
