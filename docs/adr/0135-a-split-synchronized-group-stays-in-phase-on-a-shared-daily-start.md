@@ -1,7 +1,8 @@
 # 0135 — A split synchronized Group stays in phase on a shared daily start
 
-Status: proposed (2026-12-03, ClickUp `14ynqxzmc74`, a follow-up of the A-lite card `14ynqxzkrdd`;
-rewritten 2026-12-04, see History; Part 1 is `14ynqxzn61y`, Part 2 is `14ynqxzn620`)
+Status: accepted (2026-12-08, owner review of #530; Part 2's contract is still open, see Gate).
+Proposed 2026-12-03, rewritten 2026-12-04, see History. ClickUp `14ynqxzmc74`, a follow-up of the
+A-lite card `14ynqxzkrdd`; Part 1 is `14ynqxzn61y`, Part 2 is `14ynqxzn620`.
 **Workspace:** media
 **Amends:** ADR 0074 §5 amendment 1: operator obligation (1) and the warning text. ADR 0043 is
 unchanged. On acceptance the same PR adds a pointer to 0074 and updates `CONTEXT.md` (Synchronized
@@ -201,3 +202,4 @@ operator-set loop length on the Group was rejected: it goes stale and adds a set
   length or start (Part 2, needs a Core read RPC); Part 1 first, then grill Part 2's contract.
   Later the same day: Part 1 also warns on a Layout with unequal Zones on a synchronized Group,
   because the rewrite had dropped the only place ThunderOne stated the rule that `14ynqxzmb7t` needs.
+  Accepted after the owner's review of #530; pointer added to ADR 0074 and `CONTEXT.md` updated.
