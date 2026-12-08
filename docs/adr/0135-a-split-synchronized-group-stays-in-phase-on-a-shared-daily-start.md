@@ -81,9 +81,10 @@ that a general user can read, and a warning only where screens would actually dr
    - "Zone ใน Layout นี้ยาวไม่เท่ากัน (main 30 วิ · side 20 วิ) บนจอในกลุ่มซิงค์ SRC Main Pylon
      ทุก Zone จะวนตามความยาวของ Zone เดียว บาง Zone จะเล่นไม่จบ"
 
-   The lengths come from `compositionZoneDurations` (`content-info.ts`), which How to Play (step 3)
-   and Review already compute; the Edit page loads the Layout preview as `ProgramPreviewButton` does. Equal
-   Zones, a playlist Program, or no synchronized Group show nothing; Publish stays enabled. It
+   The lengths come from `compositionZoneDurations` (`content-info.ts`), which How to Play
+   (step 3) and Review already compute; the Edit page loads the Layout preview as
+   `ProgramPreviewButton` does. Equal Zones, a playlist Program, or no synchronized Group show
+   nothing; Publish stays enabled. It
    replaces "(ถ้าเป็น Layout: ทุก Zone ในทุก Layout ต้องยาวเท่ากัน)" in the A-lite notice, the only
    place ThunderOne stated the rule, which showed on split picks only. It is removed once the Player
    fix for `14ynqxzmb7t` reaches the Players.
