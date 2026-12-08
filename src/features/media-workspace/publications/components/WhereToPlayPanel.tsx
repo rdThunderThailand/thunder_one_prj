@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { ZoneDuration } from "../content-info";
 import { ChannelsStep, type ChannelsStepProps } from "./ChannelsStep";
 import { GroupsStep } from "./GroupsStep";
 import { SplitSyncGroupNotice } from "./SplitSyncGroupNotice";
@@ -19,7 +20,7 @@ const TABS: { id: TabId; label: string; enabled: boolean }[] = [
  *  Channel Groups are both reachable; ChannelsStep still shows saved Group intent as removable
  *  chips above its own list, since a Channel picked directly and one reached through a Group
  *  are independent intents (ADR 0074 §6). */
-export function WhereToPlayPanel(props: ChannelsStepProps) {
+export function WhereToPlayPanel({ zones, ...props }: ChannelsStepProps & { zones?: readonly ZoneDuration[] | null }) {
   const [tab, setTab] = useState<TabId>("channels");
   const channelIds = usePublicationDraftStore((s) => s.channelIds);
   const groupIds = usePublicationDraftStore((s) => s.groupIds);
@@ -51,6 +52,7 @@ export function WhereToPlayPanel(props: ChannelsStepProps) {
       <SplitSyncGroupNotice
         channels={props.channels ?? []}
         selection={{ channelIds, groupIds }}
+        zones={zones}
       />
     </div>
   );

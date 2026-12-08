@@ -28,8 +28,10 @@ import {
   toggleId,
   type TargetSelection,
 } from "../../target-picker";
+import type { ProgramContent } from "../../program-edit";
 import type { PublicationTarget } from "../../types";
 import { SplitSyncGroupNotice } from "../SplitSyncGroupNotice";
+import { useLayoutZoneDurations } from "./useLayoutZoneDurations";
 import { TargetFacet } from "./TargetFacet";
 import { SelectedTargetPanel } from "./SelectedTargetPanel";
 
@@ -51,11 +53,13 @@ const NO_FILTERS: Filters = { search: "", type: "all", status: "all", locationId
 
 /** Frame 07 "Change Target": stages Channel / Group picks locally; Apply replaces `targets` in one patch. */
 export function ChangeTargetModal({
+  content,
   targets,
   channels: allChannels,
   onClose,
   onApply,
 }: {
+  content: ProgramContent;
   targets: PublicationTarget[];
   channels: ChannelListItem[];
   onClose: () => void;
@@ -67,6 +71,7 @@ export function ChangeTargetModal({
   const [groups, setGroups] = useState<ChannelGroup[] | null>(null);
   const [groupsError, setGroupsError] = useState(false);
   const [groupSearch, setGroupSearch] = useState("");
+  const layoutZones = useLayoutZoneDurations(content);
 
   useEffect(() => {
     let alive = true;
@@ -251,6 +256,7 @@ export function ChangeTargetModal({
           <SplitSyncGroupNotice
             channels={allChannels}
             selection={selection}
+            zones={layoutZones}
           />
         </div>
         <DialogFooter className="border-t border-border px-6 py-4">
