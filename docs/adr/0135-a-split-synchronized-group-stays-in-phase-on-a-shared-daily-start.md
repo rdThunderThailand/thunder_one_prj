@@ -63,8 +63,8 @@ that a general user can read, and a warning only where screens would actually dr
    Programs that follow one another on the whole Group (06:00–12:00, then 12:00–22:00) need nothing:
    every member moves to the same Schedule and the same anchor. Different start times are in phase
    only when they differ by a whole number of loops; nothing in ThunderOne explains that case.
-3. **Part 1, the split line.** In ThunderOne the A-lite notice (`splitSyncGroupText` and
-   `SPLIT_SYNC_OBLIGATIONS` in `src/features/media-workspace/publications/split-sync-groups.ts`,
+3. **Part 1, the split line and the unequal-Zone warning.** In ThunderOne the A-lite notice
+   (`splitSyncGroupText` and `SPLIT_SYNC_OBLIGATIONS` in `src/features/media-workspace/publications/split-sync-groups.ts`,
    rendered by `WhereToPlayPanel`, `ReviewStep`, `ChangeTargetModal` and `PublishChangesDialog`) is
    replaced by one neutral line, not in the warning colour, shown only when a target reaches part of
    a synchronized Group:
@@ -73,6 +73,20 @@ that a general user can read, and a warning only where screens would actually dr
    A target that covers the whole Group, or no synchronized Group, shows nothing. The line names the
    left-out screens so the operator can add them or plan their Program; it does not warn. Overlap
    keeps the existing schedule-conflicts warning. Publish is never disabled. No Core or Player change.
+
+   Part 1 also carries one warning, in the warning colour, for a certain drift: the Program is a
+   Layout whose Zones differ in loop length, and a target Channel is in a synchronized Group (whole
+   or split). There the Player bug `14ynqxzmb7t` loops every Zone on one Zone's length, so some
+   Zones are cut. It lists the lengths, for example:
+   - "Zone ใน Layout นี้ยาวไม่เท่ากัน (main 30 วิ · side 20 วิ) บนจอในกลุ่มซิงค์ SRC Main Pylon
+     ทุก Zone จะวนตามความยาวของ Zone เดียว บาง Zone จะเล่นไม่จบ"
+
+   The lengths come from `compositionZoneDurations` (`content-info.ts`), which How to Play (step 3)
+   and Review already compute; the Edit page loads the Layout preview as `ProgramPreviewButton` does. Equal
+   Zones, a playlist Program, or no synchronized Group show nothing; Publish stays enabled. It
+   replaces "(ถ้าเป็น Layout: ทุก Zone ในทุก Layout ต้องยาวเท่ากัน)" in the A-lite notice, the only
+   place ThunderOne stated the rule, which showed on split picks only. It is removed once the Player
+   fix for `14ynqxzmb7t` reaches the Players.
 4. **Part 2, the mismatch warning.** A warning, in the warning colour, when the Program being
    published would air at the same time as another Program on other members of the same
    synchronized Group and the two differ in loop length (any Zone) or start time of day, or either
@@ -129,6 +143,11 @@ operator-set loop length on the Group was rejected: it goes stale and adds a set
   00:00") are not how a general user thinks about a screen.
 - **A warning-coloured box at the first split pick.** Nothing is out of phase until a second Program
   airs on the other members; a warning there trains the operator to ignore it.
+- **Say nothing about unequal Zones until the Player is fixed** (2026-12-08 draft). Part 1 would drop
+  the only place ThunderOne states the rule, while the Player bug `14ynqxzmb7t` cuts Zones on every
+  synchronized member, whole-Group picks included.
+- **Fix `14ynqxzmb7t` on the Players before Part 1.** Needs a Player release on every screen; the
+  owner deferred the fix on 2026-12-03. The warning costs ThunderOne only and goes away with the fix.
 
 ## Consequences
 
@@ -147,15 +166,17 @@ operator-set loop length on the Group was rejected: it goes stale and adds a set
   member takes it on its own next poll, so unless L divides 86 400 s the members can disagree for up
   to about one poll after midnight (the 55 s Program on production jumps 50 s). Read from the
   Windows Player code, not seen on screens.
-- Player bug `14ynqxzmb7t` still forces equal Zone lengths until the Player fixes it; Part 2
-  compares every Zone.
+- Player bug `14ynqxzmb7t` still forces equal Zone lengths until the Player fixes it; Part 1 warns on
+  a Layout with unequal Zones on a synchronized Group until then, and Part 2 compares every Zone.
 
 ## Acceptance check
 
 1. **Part 1, ThunderOne (develop):** picking part of a synchronized Group shows the neutral line,
    naming the Group and the left-out screens, in the wizard's Where to play, Review, Change target
    and Publish Changes; the whole Group or a Channel outside synchronized Groups shows nothing; no
-   warning-coloured box appears; Publish stays enabled.
+   warning-coloured box appears for the split; Publish stays enabled. A Layout Program with Zones of
+   30 s and 20 s on a whole synchronized Group shows the unequal-Zone warning with both lengths, in
+   the same four places; equal Zones, or no synchronized Group, show none.
 2. **The rule (develop, poll):** on a split synchronized Group, Program A "Every day" 08:00–20:00
    starting yesterday on members 1–2, Program B "Every day" 08:00–20:00 starting today on member 3:
    `media_job_poll` returns today 08:00 +07:00 as `loop_anchor_at` for every member, which is
@@ -177,3 +198,5 @@ operator-set loop length on the Group was rejected: it goes stale and adds a set
 - 2026-12-08: owner: no warning at the first pick, a neutral line naming the left-out screens
   instead (Part 1); a warning only when a Program would air alongside another with a different
   length or start (Part 2, needs a Core read RPC); Part 1 first, then grill Part 2's contract.
+  Later the same day: Part 1 also warns on a Layout with unequal Zones on a synchronized Group,
+  because the rewrite had dropped the only place ThunderOne stated the rule that `14ynqxzmb7t` needs.
