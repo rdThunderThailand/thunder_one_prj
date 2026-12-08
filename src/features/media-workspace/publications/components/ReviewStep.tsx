@@ -238,6 +238,7 @@ export function ReviewStep({ channels, assets, conflicts, checkingConflicts, con
           <SplitSyncGroupNotice
             channels={channels}
             selection={{ channelIds, groupIds }}
+            zones={layoutZones}
           />
         </div>
       </div>

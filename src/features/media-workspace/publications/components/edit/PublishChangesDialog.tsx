@@ -13,11 +13,14 @@ import {
 import type { ChannelListItem } from "../../../channels/types";
 import type { TargetSelection } from "../../target-picker";
 import type { ScheduleConflict } from "../../types";
+import type { ProgramContent } from "../../program-edit";
 import { SplitSyncGroupNotice } from "../SplitSyncGroupNotice";
+import { useLayoutZoneDurations } from "./useLayoutZoneDurations";
 
 type ConflictState = { status: "checking" } | { status: "failed" } | { status: "done"; list: ScheduleConflict[] };
 
 function ConfirmBody({
+  content,
   isFirstPublish,
   checkConflicts,
   removedTargets,
@@ -29,6 +32,7 @@ function ConfirmBody({
   onCancel,
   onConfirm,
 }: {
+  content: ProgramContent;
   isFirstPublish: boolean;
   checkConflicts: () => Promise<ScheduleConflict[]>;
   removedTargets: string[];
@@ -41,6 +45,7 @@ function ConfirmBody({
   onConfirm: () => void;
 }) {
   const [conflicts, setConflicts] = useState<ConflictState>({ status: "checking" });
+  const layoutZones = useLayoutZoneDurations(content);
 
   useEffect(() => {
     let alive = true;
@@ -86,6 +91,7 @@ function ConfirmBody({
         <SplitSyncGroupNotice
           channels={channels}
           selection={selection}
+          zones={layoutZones}
         />
         {conflicts.status === "checking" && (
           <p className="text-muted-foreground">Checking schedule conflicts…</p>
@@ -142,6 +148,7 @@ export function PublishChangesDialog({
 }: {
   open: boolean;
   onClose: () => void;
+  content: ProgramContent;
   isFirstPublish: boolean;
   checkConflicts: () => Promise<ScheduleConflict[]>;
   removedTargets: string[];
