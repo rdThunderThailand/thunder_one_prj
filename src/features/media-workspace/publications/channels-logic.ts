@@ -34,6 +34,7 @@ export function toChannelItems(channels: ChannelListItem[]): ChannelItem[] {
       // A Player-less Channel has no liveness to report and reads offline.
       status: channel.player?.health ?? "offline",
       resolution: channel.expected_resolution ?? undefined,
+      groups: channel.groups,
     }));
 }
 
@@ -52,6 +53,13 @@ export function selectedGroupItems(
 export function filterBySearch(channels: ChannelItem[], search: string): ChannelItem[] {
   const term = search.trim().toLowerCase();
   return channels.filter((c) => c.name.toLowerCase().includes(term));
+}
+
+/** The Group filter of the Channels tab: "" = All groups, "none" = Not in a group, else a Group id. */
+export function filterByGroup(channels: ChannelItem[], groupFilter: string): ChannelItem[] {
+  if (groupFilter === "") return channels;
+  if (groupFilter === "none") return channels.filter((c) => (c.groups ?? []).length === 0);
+  return channels.filter((c) => c.groups?.some((g) => g.id === groupFilter));
 }
 
 export function computeCategoryCounts(
