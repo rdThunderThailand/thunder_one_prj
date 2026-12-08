@@ -1,6 +1,8 @@
 // R&D placeholder data for the Create Publication wizard — no backend exists yet.
 // Replace with real data fetching once the `campaigns`/`publications` services are implemented.
 
+import type { ChannelGroupSummary } from "../channels/types";
+
 export type PublicationTypeId = "image" | "video" | "playlist" | "html" | "dynamic" | "composition";
 
 export interface PublicationTypeOption {
@@ -82,6 +84,7 @@ export interface ChannelItem {
   subLabel: string;
   status: ChannelStatus;
   resolution?: string;
+  groups?: ChannelGroupSummary[];
 }
 
 export const delayUnits = ["seconds", "minutes", "hours"];
