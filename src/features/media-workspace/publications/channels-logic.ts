@@ -56,8 +56,8 @@ export function filterBySearch(channels: ChannelItem[], search: string): Channel
 }
 
 /** The Group filter of the Channels tab: "" = All groups, "none" = Not in a group, else a Group id. */
-export function filterByGroup(channels: ChannelItem[], groupFilter: string): ChannelItem[] {
-  if (groupFilter === "") return channels;
+export function filterByGroup<T extends { groups?: readonly { id: string }[] }>(channels: readonly T[], groupFilter: string): T[] {
+  if (groupFilter === "") return [...channels];
   if (groupFilter === "none") return channels.filter((c) => (c.groups ?? []).length === 0);
   return channels.filter((c) => c.groups?.some((g) => g.id === groupFilter));
 }
