@@ -6,14 +6,15 @@ import type { ProgramContent } from "../../program-edit";
 import { loadProgramStage } from "./load-program-stage";
 
 /**
- * A Layout Program's per-Zone lengths for the split-sync warning (ADR 0135 Decision 3). Fetches once on
- * mount, so call it only from surfaces that mount when opened. Null while loading, on error, or for a Playlist.
+ * A Program's per-Zone lengths for the split-sync warnings (ADR 0135). A Playlist has one Zone. Fetches
+ * once on mount, so call it only from surfaces that mount when opened. `undefined` while loading; null on
+ * error, for a Program with nothing previewable (video / image), or when not needed. `isNeeded` false skips the fetch (read once, on mount).
  */
-export function useLayoutZoneDurations(content: ProgramContent): ZoneDuration[] | null {
-  const [zones, setZones] = useState<ZoneDuration[] | null>(null);
+export function useProgramZoneDurations(content: ProgramContent, isNeeded = true): ZoneDuration[] | null | undefined {
+  const [zones, setZones] = useState<ZoneDuration[] | null | undefined>(isNeeded ? undefined : null);
 
   useEffect(() => {
-    if (content.type !== "composition") return;
+    if (!isNeeded) return;
     let alive = true;
     loadProgramStage(content)
       .then(({ preview, assets }) => {

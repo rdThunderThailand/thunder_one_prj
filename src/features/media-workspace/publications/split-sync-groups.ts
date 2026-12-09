@@ -61,9 +61,12 @@ export function unequalZoneSyncWarning(
   return names.size > 0 ? { groupNames: [...names].sort((a, b) => a.localeCompare(b)), zones: played } : null;
 }
 
+/** "30 วิ" under a minute, otherwise HH:MM:SS. */
+export function formatZoneSeconds(seconds: number): string {
+  return seconds < 60 ? `${Math.round(seconds)} วิ` : formatDuration(seconds);
+}
+
 export function unequalZoneText(w: UnequalZoneWarning): string {
-  const zones = w.zones
-    .map((zone) => `${zone.name} ${zone.seconds < 60 ? `${Math.round(zone.seconds)} วิ` : formatDuration(zone.seconds)}`)
-    .join(" · ");
+  const zones = w.zones.map((zone) => `${zone.name} ${formatZoneSeconds(zone.seconds)}`).join(" · ");
   return `Zone ใน Layout นี้ยาวไม่เท่ากัน (${zones}) บนจอในกลุ่มซิงค์ ${w.groupNames.join(", ")} ทุก Zone จะวนตามความยาวของ Zone เดียว บาง Zone จะเล่นไม่จบ`;
 }

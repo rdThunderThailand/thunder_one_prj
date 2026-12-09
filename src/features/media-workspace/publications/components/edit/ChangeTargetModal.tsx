@@ -29,7 +29,7 @@ import type { PublicationTarget } from "../../types";
 import { GroupPickList } from "../GroupPickList";
 import { SplitSyncGroupNotice } from "../SplitSyncGroupNotice";
 import { ChangeTargetChannels, NO_CHANNEL_FILTERS } from "./ChangeTargetChannels";
-import { useLayoutZoneDurations } from "./useLayoutZoneDurations";
+import { useProgramZoneDurations } from "./useProgramZoneDurations";
 import { SelectedTargetPanel } from "./SelectedTargetPanel";
 
 /** Frame 07 "Change Target" (ADR 0136 amendment): the wizard's two tabs, Channels and Channel Groups, staged
@@ -53,7 +53,8 @@ export function ChangeTargetModal({
   const [groupsError, setGroupsError] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [filters, setFilters] = useState(NO_CHANNEL_FILTERS);
-  const layoutZones = useLayoutZoneDurations(content);
+  // Only the unequal-Zone warning reads it here, and a Playlist has one Zone: skip that fetch.
+  const layoutZones = useProgramZoneDurations(content, content.type === "composition");
 
   useEffect(() => {
     let alive = true;
