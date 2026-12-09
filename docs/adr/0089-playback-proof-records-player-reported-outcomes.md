@@ -117,3 +117,11 @@ Facts established before deciding (2026-10-08, Thunder_Core `origin/develop` and
   the Player team says what a 0-second play means.
 - The device FK still cascades; tracked as rdThunderThailand/Thunder_Core#181, decided together with retention
   (there is no purge on `playback_logs` and none is added here).
+
+## Amendment — kept days only (2026-12-09)
+
+Core ADR 0036 keeps raw `playback_logs` rows for 45 Bangkok days behind a daily rollup, so §7 changes on
+the page: the default is Yesterday (v1.3.2), a custom range starts no earlier than today − 45 and spans at
+most 46 days, and a link whose `from` is older is clamped to that day. The page says detailed play records
+are kept for 45 days. The server still accepts 92 days; a server-side clamp is out of scope (Core plan
+`docs/media/plan-playback-retention.md`, phase 6).
