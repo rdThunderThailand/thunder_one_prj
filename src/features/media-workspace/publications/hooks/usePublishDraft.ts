@@ -29,7 +29,7 @@ import { validateStep } from "../step-validation";
 import { classifyApiError, UserFacingError, scheduleEndedMessage, type ClassifiedError, type PublishCause } from "@/lib/api/api-error";
 import { formatDmy } from "../schedule";
 import type { MediaAsset, Priority, PublicationSchedule, ScheduleConflict, Tag } from "../types";
-import { runSyncPhaseCheck, type SyncPhaseRows } from "../sync-phase";
+import { reachesSyncGroup, runSyncPhaseCheck, type SyncPhaseRows } from "../sync-phase";
 import { DraftSaveError, draftSavePolicy, requireCompleteDraftSave, type DraftPersistResult } from "../draft-save-policy";
 
 export function usePublishDraft() {
@@ -175,7 +175,7 @@ export function usePublishDraft() {
     const timer = setTimeout(() => {
       setCheckingConflicts(true);
       // A new round: earlier phase lines are stale until it answers.
-      setSyncPhase({ status: "checking" });
+      setSyncPhase({ status: "idle" });
       const payload = JSON.parse(scheduleKey) as PublicationSchedule;
       checkScheduleConflicts({
         publication_id: publicationId,
@@ -200,6 +200,7 @@ export function usePublishDraft() {
               priority: basicInfo.priorityId as Priority,
               isLayout: basicInfo.publicationType === "composition",
             };
+            if (reachesSyncGroup(channels, self.selection)) setSyncPhase({ status: "checking" });
             runSyncPhaseCheck(self, res, checkScheduleConflicts)
               .then((rows) => {
                 if (!cancelled) setSyncPhase({ status: "done", self, rows });

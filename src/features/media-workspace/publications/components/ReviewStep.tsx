@@ -18,7 +18,7 @@ import { priorities, publicationTypes } from "../mock-data";
 import { formatDmy, getDayTimelinePlacement, WEEKDAYS } from "../schedule";
 import { describeSchedule, scheduleEdges } from "../schedule-airing";
 import { draftToSchedule, isDraftValid } from "../schedule-preset";
-import { syncPhaseLines, syncPhaseMismatches, type SyncPhaseRows } from "../sync-phase";
+import { syncPhaseView, type SyncPhaseRows } from "../sync-phase";
 import { reachedChannels } from "../target-picker";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import { usePlaylistPreview } from "../hooks/usePlaylistPreview";
@@ -78,7 +78,7 @@ export function ReviewStep({ channels, assets, conflicts, checkingConflicts, con
   // A Playlist is one Zone; loose media has no loop length, so its length stays unknown for the phase check.
   const stageZones = preview && branch !== "media" ? compositionZoneDurations(preview, Object.fromEntries(assets.map((asset) => [asset.id, asset]))) : null;
   const layoutZones = isComposition ? stageZones : null;
-  const phaseLines = syncPhase.status === "failed" ? "failed" : syncPhase.status === "done" ? syncPhaseLines(syncPhaseMismatches(syncPhase.self, stageZones?.map((zone) => zone.seconds) ?? null, syncPhase.rows)) : [];
+  const phaseLines = syncPhaseView(syncPhase, previewLoading && branch !== "media" ? undefined : (stageZones?.map((zone) => zone.seconds) ?? null));
   const longestZoneSeconds = Math.max(0, ...(layoutZones ?? []).map((zone) => zone.seconds));
   const type = publicationTypes.find((item) => item.id === basicInfo.publicationType)?.label ?? "—";
   const priority = priorities.find((item) => item.id === basicInfo.priorityId)?.label ?? "—";

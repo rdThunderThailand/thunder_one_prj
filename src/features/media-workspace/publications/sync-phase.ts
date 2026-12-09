@@ -26,6 +26,7 @@ export type SyncPhaseRows =
   | { status: "done"; self: SyncPhaseSelf; rows: ScheduleConflict[] };
 
 export const SYNC_PHASE_FAILED = "ตรวจสอบจังหวะการเล่นของจอในกลุ่มซิงค์ไม่สำเร็จ — เผยแพร่ได้ตามปกติ";
+export const SYNC_PHASE_CHECKING = "กำลังตรวจสอบจังหวะการเล่นของจอในกลุ่มซิงค์…";
 
 const MAX_LINES = 3;
 
@@ -48,6 +49,11 @@ function syncGroups(channels: readonly ChannelListItem[]): Map<string, SyncGroup
 
 const byName = (a: string, b: string) => a.localeCompare(b);
 
+/** Whether `selection` reaches any member of a synchronized Group: only then is there a check to run. */
+export function reachesSyncGroup(channels: readonly ChannelListItem[], selection: TargetSelection): boolean {
+  return reachedChannels(channels, selection).some((c) => (c.groups ?? []).some((g) => g.playback_mode === "synchronized"));
+}
+
 /** Players of synchronized-Group members `selection` leaves out, for Groups it reaches in part. */
 export function syncPhaseOtherDeviceIds(channels: readonly ChannelListItem[], selection: TargetSelection): string[] {
   const reached = new Set(reachedChannels(channels, selection).map((c) => c.id));
@@ -69,8 +75,8 @@ export async function runSyncPhaseCheck(
   firstCall: ScheduleConflict[] | null,
   check: typeof checkScheduleConflicts,
 ): Promise<ScheduleConflict[]> {
+  if (!reachesSyncGroup(self.channels, self.selection)) return [];
   const reached = reachedChannels(self.channels, self.selection);
-  if (!reached.some((c) => (c.groups ?? []).some((g) => g.playback_mode === "synchronized"))) return [];
 
   const ask = (deviceIds: string[]) =>
     check({
@@ -197,6 +203,21 @@ export function syncPhaseLines(mismatches: readonly SyncPhaseMismatch[]): string
     return `Program นี้${m.selfDesc} แต่ ${placements} เล่น ${m.name} ${m.showLength ? "" : "ที่"}${m.otherDesc} ในช่วงเดียวกัน จอจะเล่นไม่ตรงจังหวะ`;
   });
   return mismatches.length > MAX_LINES ? [...lines, `และอีก ${mismatches.length - MAX_LINES} Program`] : lines;
+}
+
+/**
+ * What a surface shows for a check: its lines, "checking" while the calls or this Program's own
+ * lengths (`undefined` = still loading) are pending, or "failed". Rows with no own length to wait
+ * for show at once.
+ */
+export function syncPhaseView(
+  state: SyncPhaseRows,
+  ownZoneSeconds: readonly number[] | null | undefined,
+): string[] | "checking" | "failed" {
+  if (state.status === "failed" || state.status === "checking") return state.status;
+  if (state.status === "idle") return [];
+  if (state.rows.length > 0 && ownZoneSeconds === undefined) return "checking";
+  return syncPhaseLines(syncPhaseMismatches(state.self, ownZoneSeconds ?? null, state.rows));
 }
 
 export function syncSplitNeutralLine(programName: string, groupNames: readonly string[]): string {

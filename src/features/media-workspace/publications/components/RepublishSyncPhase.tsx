@@ -5,7 +5,7 @@ import { fetchChannels } from "../../channels/services/channels-api";
 import { compositionZoneDurations } from "../content-info";
 import { detailToEditState } from "../program-edit";
 import { checkScheduleConflicts } from "../services/publications-api";
-import { runSyncPhaseCheck, type SyncPhaseRows } from "../sync-phase";
+import { reachesSyncGroup, runSyncPhaseCheck, type SyncPhaseRows } from "../sync-phase";
 import { selectionFromTargets } from "../target-picker";
 import type { PublicationDetail } from "../types";
 import { loadProgramStage } from "./edit/load-program-stage";
@@ -29,8 +29,8 @@ export function RepublishSyncPhase({ detail }: { detail: PublicationDetail }) {
         compositionZoneDurations(preview, Object.fromEntries(assets.map((asset) => [asset.id, asset]))).map((zone) => zone.seconds),
       )
       .catch(() => null);
-    Promise.all([fetchChannels(), zones])
-      .then(([channels, zoneSeconds]) => {
+    fetchChannels()
+      .then((channels) => {
         const self = {
           publicationId: detail.id,
           channels,
@@ -39,7 +39,9 @@ export function RepublishSyncPhase({ detail }: { detail: PublicationDetail }) {
           priority: detail.priority,
           isLayout: detail.publication_type === "composition",
         };
-        return runSyncPhaseCheck(self, null, checkScheduleConflicts).then((rows) => {
+        // Say it is checking as soon as the Channels show a synchronized Group; the stage keeps loading meanwhile.
+        if (alive && reachesSyncGroup(channels, self.selection)) setState({ phase: { status: "checking" }, zoneSeconds: null });
+        return Promise.all([runSyncPhaseCheck(self, null, checkScheduleConflicts), zones]).then(([rows, zoneSeconds]) => {
           if (alive) setState({ phase: { status: "done", self, rows }, zoneSeconds });
         });
       })

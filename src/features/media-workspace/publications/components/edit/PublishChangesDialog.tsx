@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/Dialog";
 import type { ChannelListItem } from "../../../channels/types";
 import { checkScheduleConflicts } from "../../services/publications-api";
-import { runSyncPhaseCheck, type SyncPhaseRows } from "../../sync-phase";
+import { reachesSyncGroup, runSyncPhaseCheck, type SyncPhaseRows } from "../../sync-phase";
 import type { TargetSelection } from "../../target-picker";
 import type { Priority, PublicationSchedule, ScheduleConflict } from "../../types";
 import type { ProgramContent } from "../../program-edit";
@@ -66,6 +66,7 @@ function ConfirmBody({
         if (!schedule) return undefined;
         // After the conflict list, so a failed first call shows its own line and no second one.
         const self = { publicationId, channels, selection, schedule, priority, isLayout: content.type === "composition" };
+        if (reachesSyncGroup(channels, selection)) setPhase({ status: "checking" });
         return runSyncPhaseCheck(self, list, checkScheduleConflicts)
           .then((rows) => {
             if (alive) setPhase({ status: "done", self, rows });
@@ -136,7 +137,7 @@ function ConfirmBody({
         )}
         <SyncPhaseNotice
           state={phase}
-          zoneSeconds={layoutZones?.map((zone) => zone.seconds) ?? null}
+          zoneSeconds={layoutZones === undefined ? undefined : (layoutZones?.map((zone) => zone.seconds) ?? null)}
         />
         {publishError && (
           <p

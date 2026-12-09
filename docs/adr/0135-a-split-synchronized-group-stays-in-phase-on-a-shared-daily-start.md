@@ -149,8 +149,8 @@ and the row's flags:
 
 **Own lengths.** This Program's per-Zone lengths come from `compositionZoneDurations` over the stage
 of its current content (a Playlist's stage has one Zone): the stage Review already previews in the
-wizard, and `loadProgramStage` elsewhere (ScheduleStep; the Edit page, as `useLayoutZoneDurations`
-loads it, extended to Playlists; the Program page when Re-publish's confirm step opens). An item with
+wizard and Step 3 already preview, and `loadProgramStage` elsewhere (the Edit page, as
+`useProgramZoneDurations` loads it; the Program page when Re-publish's confirm step opens). An item with
 no duration counts as 0, as the snapshot counts it. On both sides, Zones of 0 s are dropped, as Part 1
 drops them. When a side has no Zone left, or this Program's stage is still loading or failed, lengths
 are not compared; start time and "Continuous" still are. When this Program's own Zones differ, Part
@@ -203,8 +203,10 @@ gets no line there.
      Continuous …"
 6. **Failure.** If a call the check needs fails (the second call, or either call at Re-publish), the
    screen shows "ตรวจสอบจังหวะการเล่นของจอในกลุ่มซิงค์ไม่สำเร็จ — เผยแพร่ได้ตามปกติ", styled like
-   the conflict-check failure. A Core without the new fields shows nothing. Publish stays enabled in
-   every case.
+   the conflict-check failure. A Core without the new fields shows nothing. While the calls or this
+   Program's stage are pending, Review, the Edit page and Re-publish show a muted
+   "กำลังตรวจสอบจังหวะการเล่นของจอในกลุ่มซิงค์…" (only when the pick reaches a synchronized Group;
+   ScheduleStep's count line just waits). Publish stays enabled in every case.
 7. **Order.** One card, three PRs: this contract (docs), the Core migration on develop (with
    `public/swagger-core-v1-one.json` updated for `/media/publications/conflicts`), then ThunderOne.
 

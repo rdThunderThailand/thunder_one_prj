@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import type { ChannelListItem } from "../channels/types/index.ts";
 import {
+  reachesSyncGroup,
   runSyncPhaseCheck,
   syncPhaseLines,
   syncPhaseMismatches,
   syncPhaseOtherDeviceIds,
+  syncPhaseView,
   syncSplitNeutralLine,
   type SyncPhaseSelf,
 } from "./sync-phase.ts";
@@ -144,5 +146,16 @@ assert.equal(
   syncSplitNeutralLine("Promo A", ["SRC Main Pylon"]),
   "Promo A อยู่ในกลุ่มซิงค์ SRC Main Pylon แค่บางจอ — ถ้าความยาวเปลี่ยน จอในกลุ่มนี้อาจเล่นไม่ตรงจังหวะ",
 );
+
+// 15. What a surface shows while waiting.
+const done = { status: "done" as const, self: self(), rows: [row()] };
+assert.equal(syncPhaseView({ status: "checking" }, [30]), "checking");
+assert.equal(syncPhaseView({ status: "failed" }, [30]), "failed");
+assert.deepEqual(syncPhaseView({ status: "idle" }, [30]), []);
+assert.equal(syncPhaseView(done, undefined), "checking");
+assert.equal((syncPhaseView(done, [30]) as string[]).length, 1);
+assert.deepEqual(syncPhaseView({ ...done, rows: [] }, undefined), []);
+assert.equal(reachesSyncGroup(channels, { channelIds: ["c3"], groupIds: [] }), true);
+assert.equal(reachesSyncGroup(indep, { channelIds: ["c3"], groupIds: [] }), false);
 
 console.log("sync-phase.check OK");
