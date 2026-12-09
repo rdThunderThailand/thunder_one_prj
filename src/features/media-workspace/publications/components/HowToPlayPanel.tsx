@@ -109,7 +109,7 @@ function PlaylistHowTo({ playlistId, onPlaylistChanged }: { playlistId: string |
       <PlaylistPatternControl playlistId={playlistId} onPlaylistChanged={onPlaylistChanged} />
       <ReadOnlyField label="Repeat" value={repeat} />
       <div className="grid grid-cols-2 gap-3">
-        <ReadOnlyField label="Transition" value={playback.defaultTransition ?? "fade"} capitalize />
+        <ReadOnlyField label="Transition" value={playback.defaultTransition ?? "cut"} capitalize />
         <ReadOnlyField label="Duration" value={`${playback.transitionDuration ?? 1} sec`} />
       </div>
 
