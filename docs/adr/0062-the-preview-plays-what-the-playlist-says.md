@@ -1,6 +1,6 @@
 # The preview plays what the Playlist says
 
-**Status:** accepted · **Date:** 2026-09-04 · §5 timing superseded by ADR 0094 (a fade adds no time)
+**Status:** accepted · **Date:** 2026-09-04 · §5 timing superseded by ADR 0094 (a fade adds no time) · §5 kind fallback amended 2026-12-09 (v1.3.3: `cut`)
 **Supersedes:** ADR 0061 §7 (play mode, repeat, start-from and transition are stated, not played)
 **Constrained by:** ADR 0051 §2 (one code path), ADR 0051 §4 (every frame a pure function of one `t`)
 **Issue:** #42
@@ -138,13 +138,18 @@ no caller left and a second implementation of the rule is the thing §1 exists t
 
 A transition resolves in two steps, both of which the implementation must read the same way:
 
-- **kind** — item `transition` → Playlist `defaultTransition` → `"fade"`
+- **kind** — item `transition` → Playlist `defaultTransition` → `"cut"` (was `"fade"`; see the amendment below)
 - **length** — item `transitionDurationSeconds` → Playlist `transitionDuration` → `1`, and `0` for
   a `cut` whatever the numbers say
 
 The kind's fallback is what makes §5's blast radius as wide as it is: an item with no `transition` of
 its own inherits `fade`, and a Playlist with no `defaultTransition` still lands on `fade`, so almost
 every Playlist pays transition time.
+
+> **Amended 2026-12-09 (hotfix v1.3.3).** The kind's last fallback and a new Playlist's
+> `defaultTransition` are now `cut`, matching the database default of `playlist_items.transition`.
+> Playlists already saved with `default_transition: fade`, and items stored as `fade`, keep it: no
+> backfill. Choosing `fade` still works exactly as this section describes.
 The per-item override is a real field (`playlists/types/index.ts:94`), edited per item
 (`PlaylistPropertiesPane.tsx:110`) and round-tripped from the backend (`draft-from-detail.ts:27`);
 `duration.ts:37` read only the Playlist default, and that defect does not survive into

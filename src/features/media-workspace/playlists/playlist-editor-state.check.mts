@@ -25,6 +25,7 @@ assert.deepEqual(empty.items, []);
 assert.equal(empty.name, "");
 assert.equal(empty.playback.playMode, "sequential");
 assert.equal(defaultPlayback().transitionDuration, 1);
+assert.equal(defaultPlayback().defaultTransition, "cut"); // ADR 0062 §5, amended v1.3.3
 
 // appendItems: appends in selection order, repeats allowed (ADR 0103), video → null / image →
 // default duration, every row gets its own key.

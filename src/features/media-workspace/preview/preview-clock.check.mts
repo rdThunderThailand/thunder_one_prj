@@ -1,13 +1,24 @@
 import assert from "node:assert/strict";
 import { previewFrameAt, zoneSchedule } from "./preview-clock.ts";
 
-// Two items, default transition (fade/1s), repeat: loop. ADR 0094: fades add no time, so the cycle
+// No transition set anywhere falls back to cut (ADR 0062 §5, amended v1.3.3): nothing to cross-fade.
+const unsetSchedule = zoneSchedule(
+  [
+    { mediaAssetId: "a", durationSeconds: 10 },
+    { mediaAssetId: "b", durationSeconds: 10 },
+  ],
+  { playMode: "sequential", repeat: "loop" },
+  "zone-cut",
+);
+assert.deepEqual(unsetSchedule.fades, [0, 0]);
+
+// Two items, Playlist default fade (1s), repeat: loop. ADR 0094: fades add no time, so the cycle
 // is media-only — the loop_duration the device receives. fades = [1, 1]; totalSeconds = 10 + 10.
 const loopItems = [
   { mediaAssetId: "a", durationSeconds: 10 },
   { mediaAssetId: "b", durationSeconds: 10 },
 ];
-const loopSchedule = zoneSchedule(loopItems, { playMode: "sequential", repeat: "loop" }, "zone-loop");
+const loopSchedule = zoneSchedule(loopItems, { playMode: "sequential", repeat: "loop", defaultTransition: "fade" }, "zone-loop");
 assert.deepEqual(loopSchedule.order, [0, 1]);
 assert.deepEqual(loopSchedule.starts, [0, 10]);
 assert.deepEqual(loopSchedule.fades, [1, 1]);
@@ -50,12 +61,12 @@ assert.equal(ended.itemIndex, 1);
 assert.equal(ended.offsetSeconds, 10);
 assert.equal(previewFrameAt(onceSchedule, loopItems, 19.9).ended, false);
 
-// "cut" is 0 regardless of any stored transitionDurationSeconds.
+// A per-item "cut" is 0 regardless of any stored transitionDurationSeconds, even under a fade default.
 const cutItems = [
   { mediaAssetId: "a", durationSeconds: 10 },
   { mediaAssetId: "b", durationSeconds: 10, transition: "cut", transitionDurationSeconds: 5 },
 ];
-const cutSchedule = zoneSchedule(cutItems, { repeat: "loop" }, "zone-cut");
+const cutSchedule = zoneSchedule(cutItems, { repeat: "loop", defaultTransition: "fade" }, "zone-cut");
 assert.deepEqual(cutSchedule.fades, [1, 0]);
 assert.equal(cutSchedule.totalSeconds, 20);
 const atCut = previewFrameAt(cutSchedule, cutItems, 10);
@@ -65,7 +76,7 @@ assert.equal(atCut.itemIndex, 1);
 // A fade longer than its item is capped at the item, as the player clamps it.
 const longFade = zoneSchedule(
   [{ mediaAssetId: "a", durationSeconds: 10 }, { mediaAssetId: "b", durationSeconds: 2, transitionDurationSeconds: 5 }],
-  { repeat: "loop" },
+  { repeat: "loop", defaultTransition: "fade" },
   "zone-long",
 );
 assert.deepEqual(longFade.fades, [1, 2]);
