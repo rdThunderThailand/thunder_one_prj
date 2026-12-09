@@ -2,6 +2,8 @@
 
 Status: accepted (2026-09-29, owner). Extends ADR 0053 (re-publish RPC) and ADR 0045 (snapshot
 materialization). Amends ADR 0013 (Playlist editor "Save Draft" button).
+**Amended by:** ADR 0049 amendment of 2026-12-09 (level three for flat Playlist Programs) closes the
+"Unpublished changes" detection left out of scope below, for flat Programs.
 
 ## Context
 
@@ -139,3 +141,6 @@ The facts that shape the decision:
   acceptable at current tenant sizes (tens of Programs). If it gets slow, move it to a background job.
 - Out of scope: an "Unpublished changes" badge, which needs Playlist-side drift detection in the backend,
   and Publish Changes from the Playlists list page.
+  The detection, for flat Programs, arrived with the ADR 0049 amendment of 2026-12-09 (level three
+  for flat Playlist Programs): the Program page shows the re-publish card; the Playlists list still
+  shows no badge.
