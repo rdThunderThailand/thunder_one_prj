@@ -167,7 +167,7 @@ export function ReviewStep({ channels, assets, conflicts, checkingConflicts, con
               <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
                 <Row label="Play Order" value={playback?.playMode === "shuffle" ? "Shuffle" : "Play in Order"} />
                 <Row label="Repeat" value={playback?.repeat === "once" ? "Play Once" : "Repeat All"} />
-                <Row label="Transition" value={`${playback?.defaultTransition ?? "Fade"} (${playback?.transitionDuration ?? 1} sec)`} />
+                <Row label="Transition" value={`${playback?.defaultTransition ?? "Cut"} (${playback?.transitionDuration ?? 1} sec)`} />
                 <Row label="Audio" value={`${playback?.audioEnabled === false ? "Off" : "On"} (${playback?.defaultVolume ?? 100}%)`} />
                 <Row label="Priority" value={priority} />
               </div>

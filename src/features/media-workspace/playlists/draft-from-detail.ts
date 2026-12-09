@@ -25,7 +25,7 @@ function detailToDraftItems(items: PlaylistItem[]): DraftItem[] {
       title: item.title,
       ...(item.file_deleted ? { fileDeleted: true } : {}),
       durationSeconds: item.duration_seconds ?? null,
-      transition: item.transition === "cut" ? ("cut" as const) : ("fade" as const),
+      transition: item.transition === "fade" ? ("fade" as const) : ("cut" as const),
       ...(item.transition_duration_seconds != null
         ? { transitionDurationSeconds: item.transition_duration_seconds }
         : {}),

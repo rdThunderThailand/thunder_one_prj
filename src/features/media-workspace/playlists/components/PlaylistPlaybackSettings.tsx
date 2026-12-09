@@ -45,7 +45,7 @@ export function PlaylistPlaybackSettings({
         </Field>
         <Field label="Default Transition">
           <Select
-            value={playback.defaultTransition ?? "fade"}
+            value={playback.defaultTransition ?? "cut"}
             options={asOptions(TRANSITIONS)}
             onChange={(e) => onPlayback({ defaultTransition: e.target.value as PlaylistPlayback["defaultTransition"] })}
           />
