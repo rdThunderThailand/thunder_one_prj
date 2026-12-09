@@ -85,7 +85,7 @@ export function readPlaybackProofUrl(params: URLSearchParams, today: string): Pl
   };
 }
 
-/** Defaults (last 7 days, everything, page 1) stay out of the URL so the bare route is the default view. */
+/** Defaults (yesterday, everything, page 1) stay out of the URL so the bare route is the default view. */
 export function writePlaybackProofUrl(state: PlaybackProofUrlState): URLSearchParams {
   const params = writeChannelScope(state.scope, new URLSearchParams());
   if (state.range.kind === "custom") {
