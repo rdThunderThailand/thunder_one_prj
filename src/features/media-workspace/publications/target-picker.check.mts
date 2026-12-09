@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import type { ChannelListItem } from "../channels/types/index.ts";
+import { filterByGroup } from "./channels-logic.ts";
 import {
   facetCounts,
+  groupFacetOptions,
   reachedChannels,
   selectionFromTargets,
   targetableChannels,
@@ -55,4 +57,16 @@ const lifecycles: Pick<ChannelListItem, "id" | "lifecycle">[] = [
   { id: "new", lifecycle: "draft" },
 ];
 assert.deepEqual(targetableChannels(lifecycles as ChannelListItem[]).map((c) => c.id), ["on"]);
+
+// Group facet: a Channel in two Groups counts once per Group, an empty Group is listed, "none" ends it.
+const grouped: ChannelListItem[] = [channel("a", null), channel("b", null, ["g1", "g2"]), channel("c", null, ["g1"])];
+assert.deepEqual(groupFacetOptions(grouped, [{ id: "g1", name: "G1" }, { id: "g2", name: "G2" }, { id: "g3", name: "G3" }]), [
+  { key: "g1", label: "G1", count: 2 },
+  { key: "g2", label: "G2", count: 1 },
+  { key: "g3", label: "G3", count: 0 },
+  { key: "none", label: "Not in a group", count: 1 },
+]);
+assert.deepEqual(filterByGroup(grouped, "").map((c) => c.id), ["a", "b", "c"]);
+assert.deepEqual(filterByGroup(grouped, "none").map((c) => c.id), ["a"]);
+assert.deepEqual(filterByGroup(grouped, "g1").map((c) => c.id), ["b", "c"]);
 console.log("target-picker ok");

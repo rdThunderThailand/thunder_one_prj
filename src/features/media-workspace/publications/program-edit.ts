@@ -156,13 +156,22 @@ function targetKey(target: PublicationTarget): string {
   return `${target.target_type}:${target.channel_id ?? target.device_id ?? target.group_id ?? ""}`;
 }
 
-/** Labels of stored Targets the edit dropped — a Group counts once, by name (ADR 0080 confirm modal). */
+/** Labels of stored Targets the edit dropped — a Group counts once, by name (ADR 0080 confirm modal).
+ *  A Channel an edited Group still reaches is not dropped: a promote folds it into the Group (ADR 0136). */
 export function removedTargetLabels(
   stored: PublicationTarget[],
   edited: PublicationTarget[],
+  channels: Pick<ChannelLike, "id" | "groups">[],
 ): string[] {
   const kept = new Set(edited.map(targetKey));
-  return stored.filter((t) => !kept.has(targetKey(t))).map((t) => t.name || targetKey(t));
+  const groupIds = new Set(edited.filter((t) => t.target_type === "group").map((t) => t.group_id));
+  const reached = new Set(
+    channels.filter((c) => c.groups?.some((g) => groupIds.has(g.id))).map((c) => c.id),
+  );
+  return stored
+    .filter((t) => !kept.has(targetKey(t)))
+    .filter((t) => !(t.target_type === "channel" && t.channel_id && reached.has(t.channel_id)))
+    .map((t) => t.name || targetKey(t));
 }
 
 type ChannelLike = {

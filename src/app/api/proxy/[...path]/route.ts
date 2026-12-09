@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { env } from "@/config/env";
 import { selectedTenantHeader } from "@/lib/core/tenant-selection";
 import { getSession } from "@/features/auth/services/get-session";
+import { getCoreVersionStatus } from "@/lib/core/core-version";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,8 @@ async function handle(request: Request, ctx: RouteCtx): Promise<NextResponse> {
     return NextResponse.json({
       coreApiUrl: env.coreApiUrl,
       hasKey: Boolean(env.coreApiKey),
+      // Report-only: a too-old or unknown Core version never blocks requests (core-version.ts).
+      coreVersion: await getCoreVersionStatus({ coreApiUrl: env.coreApiUrl, minVersion: env.coreMinVersion }),
     });
   }
 

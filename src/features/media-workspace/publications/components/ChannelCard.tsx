@@ -1,4 +1,5 @@
 import type { ChannelCategoryId, ChannelItem, ChannelStatus } from "../mock-data";
+import { GroupModeTag, PickBox } from "./GroupPickParts";
 
 const categoryLabel: Record<ChannelCategoryId, string> = {
   dooh: "DOOH",
@@ -23,36 +24,50 @@ const statusLabel: Record<ChannelStatus, string> = {
 export function ChannelCard({
   channel,
   selected,
+  viaGroupName,
   onToggle,
 }: {
   channel: ChannelItem;
   selected: boolean;
+  /** Set when a whole-Group pick reaches this Channel: the row shows "ผ่านกลุ่ม" (ADR 0136). */
+  viaGroupName?: string;
   onToggle: () => void;
 }) {
+  const viaTitle = `เลือกมาจากทั้งกลุ่ม ${viaGroupName} · เอาติ๊กออก = แยกจอนี้ออกจากกลุ่ม`;
   return (
     <button
       type="button"
       onClick={onToggle}
-      className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors ${
-        selected ? "border-primary/30 bg-accent ring-1 ring-primary" : "border-border hover:border-border"
+      className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 ${
+        selected ? "border-primary/30 bg-accent ring-1 ring-primary" : "border-border hover:bg-muted"
       }`}
     >
-      <span
-        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 ${
-          selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"
-        }`}
-      >
-        {selected && (
-          <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none">
-            <path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        )}
-      </span>
+      <PickBox
+        checked={selected}
+        title={viaGroupName ? viaTitle : selected ? "เอาจอนี้ออก" : "เลือกจอนี้"}
+      />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-foreground">{channel.name}</p>
-        <p className="truncate text-xs text-muted-foreground">{channel.subLabel}</p>
+        <div className="flex min-w-0 items-center gap-1.5">
+          {channel.groups?.map((group) => (
+            <GroupModeTag
+              key={group.id}
+              mode={group.playback_mode}
+              label={group.playback_mode === "synchronized" ? `${group.name} · Sync` : group.name}
+            />
+          ))}
+          <p className="truncate text-xs text-muted-foreground">{channel.subLabel}</p>
+        </div>
       </div>
       <div className="flex shrink-0 items-center gap-2 text-xs">
+        {viaGroupName && (
+          <span
+            title={viaTitle}
+            className="text-ui font-medium text-primary"
+          >
+            ผ่านกลุ่ม
+          </span>
+        )}
         <span className="flex items-center gap-1.5 text-muted-foreground">
           <span className={`h-1.5 w-1.5 rounded-full ${statusDot[channel.status]}`} />
           <span className="sr-only">{statusLabel[channel.status]}</span>

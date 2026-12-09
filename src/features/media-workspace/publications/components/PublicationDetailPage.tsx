@@ -21,6 +21,7 @@ import { classifyApiError, type ClassifiedError } from "@/lib/api/api-error";
 import { NoAccess } from "@/components/ui/NoAccess";
 import { deletedTargetLabel } from "../../channels/channel-logic";
 import { DeliveryProgress } from "./DeliveryProgress";
+import { RepublishSyncPhase } from "./RepublishSyncPhase";
 import { formatDmy, WEEKDAYS } from "../schedule";
 import { describeSchedule, scheduleEdges } from "../schedule-airing";
 import { publicationPreviewTarget } from "@/features/media-workspace/preview/publication-preview-target";
@@ -370,6 +371,7 @@ export function PublicationDetailPage({ id }: { id: string }) {
               </Button>
             )}
           </div>
+          {republishConfirming && <RepublishSyncPhase detail={detail} />}
         </Card>
       )}
 

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { WEEKDAYS } from "../schedule";
 import { describeSchedule } from "../schedule-airing";
 import { draftToSchedule, scheduleToDraft, todayIn, validateDraftNow } from "../schedule-preset";
+import { SYNC_PHASE_FAILED, syncPhaseMismatches, type SyncPhaseRows } from "../sync-phase";
 import type { ScheduleConflict } from "../types";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import { EditScheduleModal } from "./edit/EditScheduleModal";
@@ -14,6 +15,10 @@ export interface ScheduleStepProps {
   checkingConflicts?: boolean;
   conflictsError?: string | null;
   showErrors?: boolean;
+  /** ADR 0135 Part 2; absent = nothing shown. */
+  syncPhase?: SyncPhaseRows;
+  /** This Program's Zone lengths from the step's stage preview; null while unknown. */
+  ownZoneSeconds?: readonly number[] | null;
 }
 
 /** Frame 3 "2. When to Play" box: a read-only summary of the draft's schedule. The preset list,
@@ -24,6 +29,8 @@ export function ScheduleStep({
   checkingConflicts = false,
   conflictsError = null,
   showErrors = false,
+  syncPhase = { status: "idle" },
+  ownZoneSeconds = null,
 }: ScheduleStepProps) {
   const schedule = usePublicationDraftStore((s) => s.schedule);
   const setSchedule = usePublicationDraftStore((s) => s.setSchedule);
@@ -38,6 +45,11 @@ export function ScheduleStep({
   const days = summary?.days.length
     ? WEEKDAYS.filter((day) => summary.days.includes(day.value)).map((day) => day.label).join(", ")
     : null;
+
+  const phaseCount =
+    syncPhase.status === "done"
+      ? syncPhaseMismatches(syncPhase.self, ownZoneSeconds, syncPhase.rows).length
+      : 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -79,6 +91,13 @@ export function ScheduleStep({
             : `พบ ${conflicts.length} publication ที่ priority ทับซ้อน — ดูรายละเอียดในขั้นตอน Review`}
         </div>
       )}
+
+      {phaseCount > 0 && (
+        <div className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-xs text-warning">
+          {`พบ ${phaseCount} Program ที่ทำให้จอในกลุ่มซิงค์เล่นไม่ตรงจังหวะ — ดูรายละเอียดในขั้นตอน Review`}
+        </div>
+      )}
+      {syncPhase.status === "failed" && <p className="text-sm text-muted-foreground">{SYNC_PHASE_FAILED}</p>}
 
       {editing && (
         <EditScheduleModal

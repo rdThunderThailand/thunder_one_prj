@@ -29,6 +29,7 @@ import { validateStep } from "../step-validation";
 import { classifyApiError, UserFacingError, scheduleEndedMessage, type ClassifiedError, type PublishCause } from "@/lib/api/api-error";
 import { formatDmy } from "../schedule";
 import type { MediaAsset, Priority, PublicationSchedule, ScheduleConflict, Tag } from "../types";
+import { reachesSyncGroup, runSyncPhaseCheck, type SyncPhaseRows } from "../sync-phase";
 import { DraftSaveError, draftSavePolicy, requireCompleteDraftSave, type DraftPersistResult } from "../draft-save-policy";
 
 export function usePublishDraft() {
@@ -57,6 +58,8 @@ export function usePublishDraft() {
   const [conflicts, setConflicts] = useState<ScheduleConflict[]>([]);
   const [checkingConflicts, setCheckingConflicts] = useState(false);
   const [conflictsError, setConflictsError] = useState<string | null>(null);
+  // ADR 0135 Part 2: advisory only, so it never feeds `eligibility`.
+  const [syncPhase, setSyncPhase] = useState<SyncPhaseRows>({ status: "idle" });
   // Named distinctly from `conflicts` above — that's schedule/channel overlap
   // (media_schedule_conflicts). This is the draft revision optimistic-lock
   // conflict (docs/adr/0003), a different domain entirely.
@@ -160,6 +163,7 @@ export function usePublishDraft() {
           setConflicts([]);
           setCheckingConflicts(false);
           setConflictsError(null);
+          setSyncPhase({ status: "idle" });
         }
       }, 0);
       return () => {
@@ -170,6 +174,8 @@ export function usePublishDraft() {
 
     const timer = setTimeout(() => {
       setCheckingConflicts(true);
+      // A new round: earlier phase lines are stale until it answers.
+      setSyncPhase({ status: "idle" });
       const payload = JSON.parse(scheduleKey) as PublicationSchedule;
       checkScheduleConflicts({
         publication_id: publicationId,
@@ -186,10 +192,27 @@ export function usePublishDraft() {
             setConflicts(res);
             setCheckingConflicts(false);
             setConflictsError(null);
+            const self = {
+              publicationId,
+              channels,
+              selection: { channelIds, groupIds },
+              schedule: payload,
+              priority: basicInfo.priorityId as Priority,
+              isLayout: basicInfo.publicationType === "composition",
+            };
+            if (reachesSyncGroup(channels, self.selection)) setSyncPhase({ status: "checking" });
+            runSyncPhaseCheck(self, res, checkScheduleConflicts)
+              .then((rows) => {
+                if (!cancelled) setSyncPhase({ status: "done", self, rows });
+              })
+              .catch(() => {
+                if (!cancelled) setSyncPhase({ status: "failed" });
+              });
           }
         })
         .catch((err) => {
           if (!cancelled) {
+            setSyncPhase({ status: "idle" });
             setConflicts([]);
             setCheckingConflicts(false);
             setConflictsError(classifyApiError(err, "Failed to check schedule conflicts.").message);
@@ -210,6 +233,7 @@ export function usePublishDraft() {
     groupNamesById,
     scheduleKey,
     basicInfo.priorityId,
+    basicInfo.publicationType,
   ]);
 
   /**
@@ -394,6 +418,7 @@ export function usePublishDraft() {
     conflictsError,
     revisionConflict,
     setRevisionConflict,
+    syncPhase,
     saveDraft,
     publishNow,
     canPublish,

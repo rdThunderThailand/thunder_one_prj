@@ -15,7 +15,7 @@ import {
   removedTargetLabels,
   targetDeviceIds,
 } from "./program-edit.ts";
-import type { PublicationDetail } from "./types";
+import type { PublicationDetail, PublicationTarget } from "./types";
 
 const detail = {
   id: "p1",
@@ -65,8 +65,22 @@ assert.deepEqual(imageBody.items, [{ media_asset_id: "m1", duration_seconds: 10,
 assert.equal("playlist_id" in imageBody, false);
 
 // 4. removed targets: a Group counts once by name; unchanged targets do not
-assert.deepEqual(removedTargetLabels(base.targets, base.targets.slice(0, 1)), ["Lobby group"]);
-assert.deepEqual(removedTargetLabels(base.targets, base.targets), []);
+assert.deepEqual(removedTargetLabels(base.targets, base.targets.slice(0, 1), []), ["Lobby group"]);
+assert.deepEqual(removedTargetLabels(base.targets, base.targets, []), []);
+
+// 4b. a promote folds Channels into their Group: still reached, so not removed (ADR 0136)
+const channelTarget = (id: string): PublicationTarget => ({ target_type: "channel", channel_id: id, name: id });
+const [s01, s03, s04] = ["s1", "s3", "s4"].map(channelTarget);
+const g34: PublicationTarget = { target_type: "group", group_id: "g34", name: "3-4" };
+const members = [
+  { id: "s1", groups: [] },
+  { id: "s3", groups: [{ id: "g34" }] },
+  { id: "s4", groups: [{ id: "g34" }] },
+];
+assert.deepEqual(removedTargetLabels([s01, s03, s04], [s01, g34], members), []);
+assert.deepEqual(removedTargetLabels([s01, s03, s04], [g34], members), ["s1"]);
+// Without membership (lookup failed) the dialog over-reports rather than hides a removal.
+assert.deepEqual(removedTargetLabels([s01, s03, s04], [s01, g34], []), ["s3", "s4"]);
 
 // 6. a published Program without a schedule cannot be sent
 assert.throws(() => buildUpdatePublishedBody({ ...base, schedule: null }, 1));

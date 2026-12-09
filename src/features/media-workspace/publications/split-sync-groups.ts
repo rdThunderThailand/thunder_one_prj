@@ -1,4 +1,6 @@
 import type { ChannelListItem } from "../channels/types/index.ts";
+import type { ZoneDuration } from "./content-info.ts";
+import { formatDuration } from "../playlists/duration.ts";
 import { reachedChannels, type TargetSelection } from "./target-picker.ts";
 
 export type SplitSyncGroup = { groupId: string; groupName: string; reached: string[]; missing: string[] };
@@ -32,8 +34,39 @@ export function splitSyncGroups(channels: readonly ChannelListItem[], selection:
 }
 
 export function splitSyncGroupText(split: SplitSyncGroup): string {
-  return `กลุ่มซิงค์ ${split.groupName}: Program นี้เล่นแค่ ${split.reached.join(", ")} ไม่รวม ${split.missing.join(", ")}`;
+  return `อยู่ในกลุ่มซิงค์ ${split.groupName} · ไม่รวม ${split.missing.join(", ")}`;
 }
 
-export const SPLIT_SYNC_OBLIGATIONS =
-  "จอในกลุ่มจะยังเล่นตรงจังหวะกันก็ต่อเมื่อ Program ของจอที่เหลือเริ่มเวลาเดียวกันเป๊ะ (ไม่ใช้ \"เริ่มทันที\") ความยาว loop เท่ากัน (ถ้าเป็น Layout: ทุก Zone ในทุก Layout ต้องยาวเท่ากัน) และไม่มี Program อื่นซ้อนบนจอชุดนี้ในช่วงเวลานั้น ตอนเริ่มเล่นแต่ละชุดจะสลับเนื้อหาไม่พร้อมกัน แล้วค่อยเข้าจังหวะเดียวกัน";
+export type UnequalZoneWarning = { groupNames: string[]; zones: ZoneDuration[] };
+
+/**
+ * ADR 0135 Decision 3: a Layout whose Zones differ in length on a synchronized Group. Every Zone loops
+ * to one Zone's length, so some never finish. A Zone with no media (0 s) is ignored.
+ */
+export function unequalZoneSyncWarning(
+  channels: readonly ChannelListItem[],
+  selection: TargetSelection,
+  zones: readonly ZoneDuration[] | null | undefined,
+): UnequalZoneWarning | null {
+  const played = (zones ?? []).filter((zone) => zone.seconds > 0);
+  // Compare whole seconds, as the text shows them: a sub-second gap cuts nothing a viewer sees.
+  if (played.length < 2 || played.every((zone) => Math.round(zone.seconds) === Math.round(played[0].seconds))) return null;
+
+  const names = new Set<string>();
+  for (const channel of reachedChannels(channels, selection)) {
+    for (const group of channel.groups ?? []) {
+      if (group.playback_mode === "synchronized") names.add(group.name);
+    }
+  }
+  return names.size > 0 ? { groupNames: [...names].sort((a, b) => a.localeCompare(b)), zones: played } : null;
+}
+
+/** "30 วิ" under a minute, otherwise HH:MM:SS. */
+export function formatZoneSeconds(seconds: number): string {
+  return seconds < 60 ? `${Math.round(seconds)} วิ` : formatDuration(seconds);
+}
+
+export function unequalZoneText(w: UnequalZoneWarning): string {
+  const zones = w.zones.map((zone) => `${zone.name} ${formatZoneSeconds(zone.seconds)}`).join(" · ");
+  return `Zone ใน Layout นี้ยาวไม่เท่ากัน (${zones}) บนจอในกลุ่มซิงค์ ${w.groupNames.join(", ")} ทุก Zone จะวนตามความยาวของ Zone เดียว บาง Zone จะเล่นไม่จบ`;
+}
