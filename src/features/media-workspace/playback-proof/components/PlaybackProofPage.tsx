@@ -27,10 +27,10 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 export function PlaybackProofPage() {
   const searchParams = useSearchParams();
-  const [state, setState] = useState<PlaybackProofUrlState>(() => readPlaybackProofUrl(searchParams));
+  const [today] = useState(todayYmd);
+  const [state, setState] = useState<PlaybackProofUrlState>(() => readPlaybackProofUrl(searchParams, today));
   // The box shows keystrokes at once; `state.q` (and the request) follows after a pause.
   const [search, setSearch] = useState(state.q);
-  const [today] = useState(todayYmd);
   const [loaded, setLoaded] = useState<{ key: string; data: PlaybackProofResponse } | null>(null);
   const [failed, setFailed] = useState<{ key: string; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -45,7 +45,7 @@ export function PlaybackProofPage() {
   const key = `${qs}|${from}`;
 
   useListUrlState(qs, () => {
-    const next = readPlaybackProofUrl(new URLSearchParams(window.location.search));
+    const next = readPlaybackProofUrl(new URLSearchParams(window.location.search), today);
     setState(next);
     setSearch(next.q);
   });
@@ -150,7 +150,7 @@ export function PlaybackProofPage() {
         </p>
       )}
       <p className="rounded-lg bg-muted px-4 py-3 text-xs text-muted-foreground">
-        Only what Players report appears here. A screen that was off reports nothing, so it shows no entries rather than failures.
+        Only what Players report appears here. A screen that was off reports nothing, so it shows no entries rather than failures. Detailed play records are kept for 45 days.
       </p>
       <section className="overflow-hidden rounded-xl border border-border bg-card shadow-panel">
         {error && <ErrorState description={error} />}
