@@ -6,6 +6,7 @@ import { CheckCircleIcon, WarningTriangleIcon } from "@/components/ui/icons";
 import type { ScheduleConflict } from "../types";
 import type { EligibilityCheck, EligibilityStatus } from "../publish-eligibility";
 import { summarizePriorityConflicts } from "../publish-eligibility";
+import { SYNC_PHASE_FAILED } from "../sync-phase";
 
 const ROWS: { id: EligibilityCheck["id"]; label: string }[] = [
   { id: "content", label: "Content is ready to play" },
@@ -23,6 +24,7 @@ export function ReviewChecklist({
   geometry,
   geometryStatus,
   offlineNames,
+  syncPhaseLines,
 }: {
   checks: EligibilityCheck[];
   conflicts: ScheduleConflict[];
@@ -31,6 +33,8 @@ export function ReviewChecklist({
   geometry: { unfitting: string[]; unprofiled: string[] };
   geometryStatus: EligibilityStatus;
   offlineNames: string[];
+  /** ADR 0135 Part 2 lines, or "failed" when the phase check could not run. */
+  syncPhaseLines: string[] | "failed";
 }) {
   const priority = summarizePriorityConflicts(conflicts);
 
@@ -70,6 +74,11 @@ export function ReviewChecklist({
               {conflict.name} ({conflict.priority})
             </Link>
           ))}
+          {syncPhaseLines === "failed" ? (
+            <p className="pl-6 text-sm text-muted-foreground">{SYNC_PHASE_FAILED}</p>
+          ) : (
+            syncPhaseLines.map((line) => <Warning key={line} text={line} />)
+          )}
           {offlineNames.length ? <Warning text={`Device offline: ${offlineNames.join(", ")} — จะเริ่มเล่นเมื่อกลับมาออนไลน์`} /> : <Pass text="No device issues" />}
           {geometry.unfitting.length > 0 && <Warning text={`Layout shape mismatch: ${geometry.unfitting.join(", ")}`} />}
           {geometry.unprofiled.length > 0 && <Warning text={`Screen size unknown: ${geometry.unprofiled.join(", ")}`} />}

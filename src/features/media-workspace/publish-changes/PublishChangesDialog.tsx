@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/Dialog";
 import { CheckIcon } from "@/components/ui/icons";
 import { classifyApiError } from "@/lib/api/api-error";
+import { AffectedSyncSplitNotice } from "./AffectedSyncSplitNotice";
 import type { AffectedProgram, PublishChangesResult } from "./publish-changes-api";
 
 type Phase =
@@ -95,6 +96,7 @@ export function PublishChangesDialog({
                 </li>
               ))}
             </ul>
+            {onConfirm && <AffectedSyncSplitNotice programs={programs} />}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onClose}>
                 {onConfirm ? "Cancel" : "Close"}

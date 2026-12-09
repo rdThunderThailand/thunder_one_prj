@@ -18,6 +18,7 @@ import { priorities, publicationTypes } from "../mock-data";
 import { formatDmy, getDayTimelinePlacement, WEEKDAYS } from "../schedule";
 import { describeSchedule, scheduleEdges } from "../schedule-airing";
 import { draftToSchedule, isDraftValid } from "../schedule-preset";
+import { syncPhaseLines, syncPhaseMismatches, type SyncPhaseRows } from "../sync-phase";
 import { reachedChannels } from "../target-picker";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import { usePlaylistPreview } from "../hooks/usePlaylistPreview";
@@ -36,10 +37,11 @@ export interface ReviewStepProps {
   eligibilityChecks: EligibilityCheck[];
   aspectRatio: string | null;
   fitCheckFailed: boolean;
+  syncPhase: SyncPhaseRows;
   onEditProgram: () => void;
 }
 
-export function ReviewStep({ channels, assets, conflicts, checkingConflicts, conflictsError, eligibilityChecks, aspectRatio, fitCheckFailed, onEditProgram }: ReviewStepProps) {
+export function ReviewStep({ channels, assets, conflicts, checkingConflicts, conflictsError, eligibilityChecks, aspectRatio, fitCheckFailed, syncPhase, onEditProgram }: ReviewStepProps) {
   const basicInfo = usePublicationDraftStore((state) => state.basicInfo);
   const assetItems = usePublicationDraftStore((state) => state.assetItems);
   const playlistId = usePublicationDraftStore((state) => state.playlistId);
@@ -48,7 +50,7 @@ export function ReviewStep({ channels, assets, conflicts, checkingConflicts, con
   const groupIds = usePublicationDraftStore((state) => state.groupIds);
   const groupNamesById = usePublicationDraftStore((state) => state.groupNamesById);
   const schedule = usePublicationDraftStore((state) => state.schedule);
-  const { preview, loading: previewLoading } = usePublicationStagePreview(assets);
+  const { preview, branch, loading: previewLoading } = usePublicationStagePreview(assets);
   const isPlaylist = basicInfo.publicationType === "playlist";
   const { playlist, coverAssetId, durationLabel } = usePlaylistPreview(playlistId, isPlaylist);
   const geometry = useMemo(() => summarizeGeometryFit(channels, channelIds, aspectRatio), [channels, channelIds, aspectRatio]);
@@ -73,7 +75,10 @@ export function ReviewStep({ channels, assets, conflicts, checkingConflicts, con
         ? preview?.contentName ?? (compositionId ? "Selected Layout" : "—")
         : selectedAsset?.file?.original_filename ?? selectedAsset?.title ?? "—";
   // A Layout is described by its own geometry and zones, not by whichever asset gives the thumbnail (#199).
-  const layoutZones = isComposition && preview ? compositionZoneDurations(preview, Object.fromEntries(assets.map((asset) => [asset.id, asset]))) : null;
+  // A Playlist is one Zone; loose media has no loop length, so its length stays unknown for the phase check.
+  const stageZones = preview && branch !== "media" ? compositionZoneDurations(preview, Object.fromEntries(assets.map((asset) => [asset.id, asset]))) : null;
+  const layoutZones = isComposition ? stageZones : null;
+  const phaseLines = syncPhase.status === "failed" ? "failed" : syncPhase.status === "done" ? syncPhaseLines(syncPhaseMismatches(syncPhase.self, stageZones?.map((zone) => zone.seconds) ?? null, syncPhase.rows)) : [];
   const longestZoneSeconds = Math.max(0, ...(layoutZones ?? []).map((zone) => zone.seconds));
   const type = publicationTypes.find((item) => item.id === basicInfo.publicationType)?.label ?? "—";
   const priority = priorities.find((item) => item.id === basicInfo.priorityId)?.label ?? "—";
@@ -233,6 +238,7 @@ export function ReviewStep({ channels, assets, conflicts, checkingConflicts, con
             conflictsError={conflictsError}
             geometry={geometry}
             geometryStatus={geometryStatus}
+            syncPhaseLines={phaseLines}
             offlineNames={toChannelItems(reachedChannels(channels, { channelIds, groupIds })).filter((channel) => channel.status === "offline").map((channel) => channel.name)}
           />
           <SplitSyncGroupNotice
