@@ -6,10 +6,12 @@ import { formatAirtime, formatBytes, formatDuration, formatPlayedAt, relatedLink
 const today = "2026-10-08";
 const read = (qs: string) => readPlaybackProofUrl(new URLSearchParams(qs));
 
-// Bare route = last 7 days, everything, page 1 — and it writes back to an empty query.
+// Bare route = yesterday, everything, page 1 — and it writes back to an empty query.
 const bare = read("");
-assert.deepEqual(bare.range, { kind: "preset", preset: "7d" });
+assert.deepEqual(bare.range, { kind: "preset", preset: "yesterday" });
 assert.equal(writePlaybackProofUrl(bare).toString(), "");
+// Last 7 days is no longer the default, so it stays in the URL.
+assert.equal(writePlaybackProofUrl(read("range=7d")).toString(), "range=7d");
 
 // Presets → Bangkok-midnight bounds; the end is exclusive (midnight after the last day).
 assert.deepEqual(rangeBounds({ kind: "preset", preset: "7d" }, today), { from: "2026-10-02T00:00:00+07:00", to: "2026-10-09T00:00:00+07:00" });
@@ -21,9 +23,9 @@ assert.deepEqual(rangeBounds({ kind: "preset", preset: "30d" }, today), { from: 
 assert.equal(isValidCustomRange("2026-07-09", "2026-10-08"), true);
 assert.equal(isValidCustomRange("2026-07-08", "2026-10-08"), false);
 assert.equal(isValidCustomRange("2026-10-08", "2026-10-07"), false);
-assert.deepEqual(read("from=2026-07-08&to=2026-10-08").range, { kind: "preset", preset: "7d" });
-assert.deepEqual(read("from=2026-02-30&to=2026-03-01").range, { kind: "preset", preset: "7d" });
-assert.deepEqual(read("range=bogus").range, { kind: "preset", preset: "7d" });
+assert.deepEqual(read("from=2026-07-08&to=2026-10-08").range, { kind: "preset", preset: "yesterday" });
+assert.deepEqual(read("from=2026-02-30&to=2026-03-01").range, { kind: "preset", preset: "yesterday" });
+assert.deepEqual(read("range=bogus").range, { kind: "preset", preset: "yesterday" });
 
 // Round trip of every filter.
 const full = read("from=2026-09-01&to=2026-09-30&group=g1&program=unattributed&q=promo&page=3");

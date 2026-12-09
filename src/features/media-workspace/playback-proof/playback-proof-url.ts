@@ -15,7 +15,8 @@ export type PlaybackProofUrlState = {
 };
 
 export const MAX_RANGE_DAYS = 92;
-const DEFAULT_PRESET: RangePreset = "7d";
+// One day, not seven: the KPIs read every row in the range and 7 days of a busy tenant pass the 8 s API timeout (Core ADR 0036).
+const DEFAULT_PRESET: RangePreset = "yesterday";
 export const DEFAULT_RANGE: DateRange = { kind: "preset", preset: DEFAULT_PRESET };
 
 // ponytail: fixed +07:00 like the Calendar — Asia/Bangkok has no DST (ADR 0085 §2).
