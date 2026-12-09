@@ -17,7 +17,7 @@ export type EditorState = { name: string; items: DraftItem[]; playback: Playlist
 export const DEFAULT_IMAGE_DURATION_SECONDS = 10;
 
 export function defaultPlayback(): PlaylistPlayback {
-  return { playMode: "sequential", repeat: "loop", startFrom: "first", defaultTransition: "fade", transitionDuration: 1 };
+  return { playMode: "sequential", repeat: "loop", startFrom: "first", defaultTransition: "cut", transitionDuration: 1 };
 }
 
 export function emptyEditorState(): EditorState {
@@ -96,7 +96,7 @@ export function appendItems(
     kind: a.kind,
     durationSeconds:
       a.kind === "video" ? null : (playback.defaultImageDuration ?? DEFAULT_IMAGE_DURATION_SECONDS),
-    transition: playback.defaultTransition ?? "fade",
+    transition: playback.defaultTransition ?? "cut",
   }));
   return additions.length ? [...items, ...additions] : items;
 }
