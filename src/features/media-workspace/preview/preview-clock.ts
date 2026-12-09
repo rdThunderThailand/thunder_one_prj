@@ -61,10 +61,10 @@ export type ZonePreviewFrame = {
 
 const duration = (item: PlaybackPreviewItem) => Math.max(0, item.durationSeconds ?? 0);
 
-/** ADR 0062 §5: kind falls back item → Playlist default → "fade"; length falls back item → Playlist
+/** ADR 0062 §5: kind falls back item → Playlist default → "cut"; length falls back item → Playlist
  *  default → 1s, and a "cut" is always 0 regardless of any stored number. */
 function transitionLength(item: PlaybackPreviewItem, playback: PlaybackPreviewSettings | undefined): number {
-  const kind = item.transition ?? playback?.defaultTransition ?? "fade";
+  const kind = item.transition ?? playback?.defaultTransition ?? "cut";
   if (kind === "cut") return 0;
   return Math.max(0, item.transitionDurationSeconds ?? playback?.transitionDurationSeconds ?? 1);
 }
