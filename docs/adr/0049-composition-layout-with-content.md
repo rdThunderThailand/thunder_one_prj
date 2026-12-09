@@ -499,9 +499,9 @@ The owner decided (2026-12-09):
    - `playlists.updated_at <=` the snapshot's `created_at` → the Playlist has not been written since
      (every revision bump also moves `updated_at`), so write the live revision without comparing.
    - Otherwise compare the snapshot's items (`publication_snapshot_items`: asset, order, duration,
-     transition, fit) and the implicit Zone's `playback` with what activation would write from the
-     live Playlist now. Match → write the live revision (no card). Mismatch → write `0` (revisions
-     start at 1, so `0` never equals a live one; the card shows).
+     transition, fit, background colour) and the implicit Zone's `playback` with what activation
+     would write from the live Playlist now. Match → write the live revision (no card). Mismatch →
+     write `0` (revisions start at 1, so `0` never equals a live one; the card shows).
    - `transition_duration_seconds` is not compared: activation's formula for it changed after
      August, so an old snapshot can differ from today's output with no edit at all. On develop every
      Program that differs this way is already not live, so this guards production. The migration
