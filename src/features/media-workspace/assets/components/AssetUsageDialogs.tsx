@@ -129,7 +129,7 @@ function DeleteBody({ items, onClose, onDone }: { items: AssetRef[]; onClose: ()
     <>
       <AlertDialogHeader>
         <AlertDialogTitle>Permanent delete?</AlertDialogTitle>
-        <AlertDialogDescription>{itemsText(items)} will be permanently deleted and cannot be recovered. Any broadcast history stays in Playback Proof.</AlertDialogDescription>
+        <AlertDialogDescription>{itemsText(items)} will be permanently deleted and cannot be recovered. Playback Proof keeps its broadcast history for 45 days.</AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
