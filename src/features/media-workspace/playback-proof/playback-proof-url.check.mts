@@ -4,7 +4,7 @@ import type { PlaybackProofEntry } from "./playback-proof-api.ts";
 import { formatAirtime, formatBytes, formatDuration, formatPlayedAt, relatedLinks, sourceLabel } from "./playback-proof-view.ts";
 
 const today = "2026-10-08";
-const read = (qs: string) => readPlaybackProofUrl(new URLSearchParams(qs));
+const read = (qs: string) => readPlaybackProofUrl(new URLSearchParams(qs), today);
 
 // Bare route = yesterday, everything, page 1 — and it writes back to an empty query.
 const bare = read("");
@@ -19,12 +19,16 @@ assert.deepEqual(rangeBounds({ kind: "preset", preset: "today" }, today), { from
 assert.deepEqual(rangeBounds({ kind: "preset", preset: "yesterday" }, today), { from: "2026-10-07T00:00:00+07:00", to: "2026-10-08T00:00:00+07:00" });
 assert.deepEqual(rangeBounds({ kind: "preset", preset: "30d" }, today), { from: "2026-09-09T00:00:00+07:00", to: "2026-10-09T00:00:00+07:00" });
 
-// Custom range: 92 inclusive days is the limit; backwards, 93 days, or a bad date fall back to the default.
-assert.equal(isValidCustomRange("2026-07-09", "2026-10-08"), true);
-assert.equal(isValidCustomRange("2026-07-08", "2026-10-08"), false);
-assert.equal(isValidCustomRange("2026-10-08", "2026-10-07"), false);
-assert.deepEqual(read("from=2026-07-08&to=2026-10-08").range, { kind: "preset", preset: "yesterday" });
-assert.deepEqual(read("from=2026-02-30&to=2026-03-01").range, { kind: "preset", preset: "yesterday" });
+// Custom range: kept days only (today − 45 = 2026-08-24, so 46 inclusive days); backwards or a bad date fall back to the default.
+assert.equal(isValidCustomRange("2026-08-24", "2026-10-08", today), true);
+assert.equal(isValidCustomRange("2026-08-23", "2026-10-08", today), false);
+assert.equal(isValidCustomRange("2026-10-08", "2026-10-07", today), false);
+assert.deepEqual(read("from=2026-10-08&to=2026-10-07").range, { kind: "preset", preset: "yesterday" });
+assert.deepEqual(read("from=2026-09-30&to=2026-02-30").range, { kind: "preset", preset: "yesterday" });
+assert.deepEqual(read("from=bogus&to=2026-10-01").range, { kind: "preset", preset: "yesterday" });
+// An old bookmark is clamped to the kept days, not emptied; a range wholly before them falls back to the default.
+assert.deepEqual(read("from=2026-07-08&to=2026-10-08").range, { kind: "custom", from: "2026-08-24", to: "2026-10-08" });
+assert.deepEqual(read("from=2026-07-08&to=2026-08-23").range, { kind: "preset", preset: "yesterday" });
 assert.deepEqual(read("range=bogus").range, { kind: "preset", preset: "yesterday" });
 
 // Round trip of every filter.

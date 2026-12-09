@@ -26,7 +26,7 @@ export function UsagePanel({ assetId }: { assetId: string }) {
         {current && current.coverOf.length > 0 && (
           <p className="text-ui text-muted-foreground">Cover of {current.coverOf.map((playlist) => playlist.name).join(", ")}.</p>
         )}
-        {current?.history && <p className="text-ui text-muted-foreground">Has broadcast history — kept for Playback Proof.</p>}
+        {current?.history && <p className="text-ui text-muted-foreground">Has broadcast history — Playback Proof keeps the last 45 days.</p>}
       </div>
     </section>
   );
