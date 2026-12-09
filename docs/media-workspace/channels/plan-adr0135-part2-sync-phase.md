@@ -10,7 +10,7 @@
 | 3. Edit page Publish Changes | ✅ 2026-12-08 | | |
 | 4. Re-publish confirm + editor neutral line | ✅ 2026-12-08 | | |
 | 5. Checks (check script, tsc, lint) | ✅ 2026-12-08 | 40 checks, tsc, eslint clean | |
-| 6. Browser on develop | ✅ 2026-12-08 | W1–W6, E1, R1 (Layout Program), P1, P2 pass on `zz-n620-*`. Lines appear ~4 s after Review / the Re-publish confirm opens (stage + 3 calls, local dev server); nothing shows meanwhile | Owner review, then delete `zz-n620-*` (R0) |
+| 6. Browser on develop | ✅ 2026-12-09 | W1–W6, E1, R1 (Layout Program), P1, P2 pass on `zz-n620-*`. A muted "กำลังตรวจสอบ…" line shows while the check runs, then the lines replace it: Review ~3.3 s, Edit ~0.5 s, Re-publish ~2 s (local dev server) | Owner review, then delete `zz-n620-*` (R0) |
 
 **Changed from the plan while building:**
 - ScheduleStep is rendered by `ProgramStep`, not `CreatePublicationPage`; `syncPhase` goes through
