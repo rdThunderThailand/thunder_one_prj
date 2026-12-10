@@ -5,6 +5,7 @@ import { classifyApiError } from "@/lib/api/api-error";
 import { permanentlyDeletePlaylist, restorePlaylist } from "@/lib/api/media-api";
 import { useConfirmDialog } from "../content-library/useConfirmDialog";
 import { deletePlaylist } from "./services/playlists-api";
+import { permanentDeleteRefusalMessage } from "./trash-refusal";
 import type { PlaylistListItem } from "./types";
 
 /** Selection + Trash batch actions for PlaylistsListPage (extracted for the 300-line rule). */
@@ -65,15 +66,15 @@ export function useTrashBatch({ inTrash, trashed, reload, onError }: {
     });
     if (!confirmed) return;
     setEmptyTrashBusy(true);
-    const action = mode === "trash" ? deletePlaylist : mode === "restore" ? restorePlaylist : permanentlyDeletePlaylist;
-    const results = await Promise.allSettled(ids.map((id) => action(id)));
-    const failed = results.filter(
-      (result) =>
-        result.status === "rejected" ||
-        (result.status === "fulfilled" && typeof result.value === "object" && result.value !== null && "deleted" in result.value && !result.value.deleted),
-    ).length;
+    if (mode === "delete") {
+      const message = permanentDeleteRefusalMessage(await Promise.allSettled(ids.map((id) => permanentlyDeletePlaylist(id))));
+      if (message) onError(message);
+    } else {
+      const action = mode === "trash" ? deletePlaylist : restorePlaylist;
+      const failed = (await Promise.allSettled(ids.map((id) => action(id)))).filter((result) => result.status === "rejected").length;
+      if (failed) onError(`${failed} playlist${failed === 1 ? "" : "s"} could not be updated.`);
+    }
     setSelectedIds(new Set());
-    if (failed) onError(`${failed} playlist${failed === 1 ? "" : "s"} could not be updated.`);
     await reload();
     setEmptyTrashBusy(false);
   };

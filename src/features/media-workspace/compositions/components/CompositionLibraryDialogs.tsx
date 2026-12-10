@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/Dialog";
+import { UserFacingError } from "@/lib/api/api-error";
 import type { ContentFolder } from "@/types/domain";
 import type { CompositionLibraryAction } from "../library-actions";
 import {
@@ -62,7 +63,10 @@ export function CompositionLibraryDialogs({
       }
       if (action === "delete-forever") {
         const result = await permanentlyDeleteComposition(target.id);
-        if (!result.deleted) throw new Error(`Delete blocked by: ${result.blockers.join(", ")}`);
+        // Core's blockers are publications / snapshots: either way a Program has aired this Layout.
+        if (!result.deleted) {
+          throw new UserFacingError(`ลบถาวร "${target.name}" ไม่ได้ เพราะเคยใช้ใน Program ที่เผยแพร่แล้ว ระบบเก็บไว้เป็นประวัติ`);
+        }
       }
       onDone();
     } catch (error) {
