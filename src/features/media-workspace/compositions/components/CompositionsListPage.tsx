@@ -22,6 +22,7 @@ import type { CompositionLibraryAction } from "../library-actions";
 import { DEFAULT_STATE, readListState, writeListState, type ListFilters, type SortKey } from "../list-url-state";
 import { fetchCompositionLibrary, permanentlyDeleteComposition, restoreComposition, setCompositionStatus, trashComposition } from "../services/compositions-api";
 import type { CompositionLibraryItem, CompositionLibraryPage } from "../types";
+import { permanentDeleteRefusalMessage } from "@/features/media-workspace/playlists/trash-refusal";
 import { CompositionLibraryDialogs, type CompositionDialogAction } from "./CompositionLibraryDialogs";
 import { LayoutTemplatePicker } from "@/features/media-workspace/layouts/components/LayoutTemplatePicker";
 import { TagsRail } from "@/features/media-workspace/content-library/TagsRail";
@@ -179,13 +180,21 @@ export function CompositionsListPage() {
     const verb = mode === "trash" ? "Move" : mode === "restore" ? "Recover" : "Permanently delete";
     const confirmed = await confirm({
       title: `${verb} ${targets.length} layout${targets.length === 1 ? "" : "s"}?`,
-      description: mode === "delete" ? "This cannot be undone." : mode === "trash" ? `You can recover ${targets.length === 1 ? "it" : "them"} from Trash.` : "Layouts whose name is taken will be renamed.",
+      description: mode === "delete" ? `This cannot be undone. Play history keeps the name${targets.length === 1 ? "" : "s"}.` : mode === "trash" ? `You can recover ${targets.length === 1 ? "it" : "them"} from Trash.` : "Layouts whose name is taken will be renamed.",
       confirmLabel: verb,
       isDestructive: mode !== "restore",
     });
     if (!confirmed) return;
     setBatchBusy(true);
-    const action = mode === "trash" ? trashComposition : mode === "restore" ? restoreComposition : permanentlyDeleteComposition;
+    if (mode === "delete") {
+      const deletions = await Promise.allSettled(targets.map((id) => permanentlyDeleteComposition(id)));
+      setSelectedIds(new Set());
+      setActionError(permanentDeleteRefusalMessage(deletions, "layout"));
+      reload();
+      setBatchBusy(false);
+      return;
+    }
+    const action = mode === "trash" ? trashComposition : restoreComposition;
     const results = await Promise.allSettled(targets.map((id) => action(id)));
     const failed = results.filter(
       (result) =>
@@ -193,7 +202,8 @@ export function CompositionsListPage() {
         (result.status === "fulfilled" &&
           typeof result.value === "object" &&
           result.value !== null &&
-          (("trashed" in result.value && !result.value.trashed) || ("deleted" in result.value && !result.value.deleted))),
+          "trashed" in result.value &&
+          !result.value.trashed),
     ).length;
     setSelectedIds(new Set());
     if (mode === "restore") {

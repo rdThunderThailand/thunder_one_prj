@@ -86,7 +86,7 @@ export function PlaylistsListDialogs({
         className="mt-3 text-sm text-error"
       />
     )}
-    {action === "permanent-delete" && <p>Permanently delete &ldquo;{target?.name}&rdquo;? This cannot be undone.</p>}
+    {action === "permanent-delete" && <p>Permanently delete &ldquo;{target?.name}&rdquo;? This cannot be undone. Play history keeps the name.</p>}
       <DialogFooter>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
         <Button type="button" disabled={busy} onClick={() => void submit()} className={destructive ? "bg-error hover:bg-error" : ""}>

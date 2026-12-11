@@ -77,8 +77,8 @@ export function relatedLinks(entry: PlaybackProofEntry): RelatedLink[] {
     links.push({
       label: SOURCE_LABELS[source.type],
       name: source.name ?? SOURCE_LABELS[source.type],
-      href: source.in_trash || isGone ? null : `${base}/${source.id}`,
-      note: isGone ? "No longer exists" : source.in_trash ? "In Trash" : "May have changed since it aired",
+      href: source.in_trash || source.deleted || isGone ? null : `${base}/${source.id}`,
+      note: isGone ? "No longer exists" : source.deleted ? "Deleted" : source.in_trash ? "In Trash" : "May have changed since it aired",
     });
   }
   links.push({
