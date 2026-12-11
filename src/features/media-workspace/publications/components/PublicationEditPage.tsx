@@ -108,12 +108,19 @@ export function PublicationEditPage({ id }: { id: string }) {
       ? failure.message
       : undefined;
 
+  // Drift is about the published content; after a swap here it says nothing about the new one.
+  const isPublishedContent =
+    state.content.playlistId === (detail.playlist?.id ?? null) &&
+    state.content.compositionId === (detail.composition?.id ?? null);
+  const drift = isPublishedContent ? publicationDrift(detail) : [];
   const contentNotes =
     state.content.type === "composition"
-      ? publicationDrift(detail).length > 0
+      ? drift.length > 0
         ? ["The Layout has newer content than the published version; publishing picks it up."]
         : []
-      : ["The Playlist may have newer content than the published version; publishing picks up its current content."];
+      : drift.some((finding) => finding.level === "playlist")
+        ? ["The Playlist may have newer content than the published version; publishing picks up its current content."]
+        : [];
 
   const goBack = () => {
     setLeaveTo(null);

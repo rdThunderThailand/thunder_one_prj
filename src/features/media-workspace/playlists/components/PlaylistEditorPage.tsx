@@ -1,20 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { fetchMediaAssets } from "@/lib/api/media-api";
 import type { MediaAsset } from "@/types/domain";
 import type { ZonePreviewFrame } from "@/features/media-workspace/preview/preview-clock";
 import { PlaylistPreviewModal } from "@/features/media-workspace/preview/PlaylistPreviewModal";
 import { draftItemToPreview, playlistPreviewStage } from "@/features/media-workspace/preview/playlist-preview";
+import type { AddPlacement } from "../add-placement";
+import { useUndoShortcuts } from "../use-undo-shortcuts";
 import { useUndoableState } from "../use-undoable-state";
 import { usePlaylistPreviewHandoff } from "../use-playlist-preview-handoff";
 import {
-  appendItems,
+  addItems,
   duplicateItem,
   emptyEditorState,
   moveItem,
+  replaceItem,
   savedStateLabel,
   type EditorState,
 } from "../playlist-editor-state";
@@ -31,8 +34,6 @@ import { PublishChangesDialog } from "@/features/media-workspace/publish-changes
 import { publishChanges } from "@/features/media-workspace/publish-changes/publish-changes-api";
 import type { PublishPrep } from "@/features/media-workspace/publish-changes/PublishPrepDialog";
 import { useAffectedPrograms } from "@/features/media-workspace/publish-changes/useAffectedPrograms";
-import { useShortcutPlatform } from "@/components/layout/ShortcutPlatform";
-import { isModShortcut, isTypingTarget } from "@/lib/keyboard-shortcut";
 
 const LIST_PATH = "/media-workspace/playlists";
 
@@ -47,31 +48,22 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [nowPlayingItemId, setNowPlayingItemId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // The row the drawer is replacing; null = the drawer adds. Kept on close so its title does not flip while sliding out.
+  const [replaceKey, setReplaceKey] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [propTab, setPropTab] = useState<"item" | "playlist">("item");
   const [seekRequest, setSeekRequest] = useState<{ seconds: number; id: number } | null>(null);
 
-  const row = usePlaylistEditorRow({ playlistId, history, info, setInfo });
+  // The first save of a new Playlist moves the URL to /<id>, but Back still mounts the create page (no
+  // `playlistId`); the URL it comes back on names the row to load.
+  const pathname = usePathname();
+  const [urlId] = useState(() => (pathname === `${LIST_PATH}/create` ? null : pathname.split("/").pop()));
+  const row = usePlaylistEditorRow({ playlistId: playlistId ?? urlId, history, info, setInfo });
   const affected = useAffectedPrograms("playlists", row.serverId);
   const [publishDialog, setPublishDialog] = useState<"changes" | "list" | null>(null);
 
-  // Undo ⌘Z / Ctrl+Z; redo ⇧⌘Z on Apple, Ctrl+Y or Ctrl+Shift+Z elsewhere (lib/keyboard-shortcut).
-  const shortcutPlatform = useShortcutPlatform();
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (isTypingTarget(event.target)) return;
-      const redo =
-        isModShortcut(event, "z", shortcutPlatform, { shift: true }) ||
-        (shortcutPlatform === "other" && isModShortcut(event, "y", shortcutPlatform));
-      const undo = !redo && isModShortcut(event, "z", shortcutPlatform);
-      if (!redo && !undo) return;
-      event.preventDefault();
-      if (redo) history.redo();
-      else history.undo();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [history, shortcutPlatform]);
+  useUndoShortcuts(history);
 
   useEffect(() => {
     let alive = true;
@@ -98,8 +90,22 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
   };
   const duplicate = (key: string) => history.commit((s) => ({ ...s, items: duplicateItem(s.items, key) }));
 
-  const addAssets = (picked: MediaAsset[]) =>
-    history.commit((s) => ({ ...s, items: appendItems(s.items, picked, s.playback) }));
+  const replaceIndex = present.items.findIndex((i) => i.key === replaceKey);
+  const replacing =
+    replaceKey && replaceIndex >= 0
+      ? { key: replaceKey, position: replaceIndex + 1, title: present.items[replaceIndex].title ?? "Untitled" }
+      : null;
+  const addAssets = (picked: MediaAsset[], placement: AddPlacement | null) =>
+    history.commit((s) => ({
+      ...s,
+      items: replacing
+        ? replaceItem(s.items, replacing.key, picked[0], s.playback)
+        : addItems(s.items, picked, s.playback, placement),
+    }));
+  const openDrawer = (key: string | null) => {
+    setReplaceKey(key);
+    setDrawerOpen(true);
+  };
 
   const selectItem = (key: string) => {
     setSelectedItemId(key);
@@ -126,6 +132,13 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
   );
 
   const goBack = () => row.requestLeave(LIST_PATH);
+  // Save Draft = put it away for later: back to the list. The panes are inert meanwhile, so no edit made
+  // during the save is lost by leaving; a failed save stays here with its error.
+  const saveDraftAndLeave = async (name?: string) => {
+    setLeaving(true);
+    if (await row.save(false, name)) router.push(LIST_PATH);
+    else setLeaving(false);
+  };
 
   if (row.loading) return <p className="p-6 text-sm text-muted-foreground">กำลังโหลด...</p>;
   if (row.loadError) {
@@ -188,7 +201,7 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
         onPublishChanges={() => { affected.reload(); setPublishDialog("changes"); }}
         onShowPrograms={() => { affected.reload(); setPublishDialog("list"); }}
         onSave={(name) => void row.save(true, name)}
-        onSaveDraft={(name) => void row.save(false, name)}
+        onSaveDraft={(name) => void saveDraftAndLeave(name)}
       />
 
       {publishDialog && (
@@ -209,7 +222,7 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
       )}
       {row.conflict && <RevisionConflictCard message={row.conflict} onReload={row.reloadFromServer} />}
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-[300px_minmax(0,1fr)_290px] xl:overflow-hidden">
+      <div inert={leaving} className="grid min-h-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-[300px_minmax(0,1fr)_290px] xl:overflow-hidden">
         <PlaylistItemsPane
           items={present.items}
           playback={present.playback}
@@ -220,8 +233,9 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
           onMove={(from, to) => history.commit((s) => ({ ...s, items: moveItem(s.items, from, to) }))}
           onRemove={removeItem}
           onDuplicate={duplicate}
+          onReplace={openDrawer}
           onSeek={(seconds) => setSeekRequest((current) => ({ seconds, id: (current?.id ?? 0) + 1 }))}
-          onAddItem={() => setDrawerOpen(true)}
+          onAddItem={() => openDrawer(null)}
         />
 
         <div className="flex min-h-0 flex-col rounded-xl border border-border bg-card p-3 shadow-panel xl:overflow-y-auto">
@@ -271,6 +285,8 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
         loading={assetsLoading}
         onAdd={addAssets}
         onClose={() => setDrawerOpen(false)}
+        replacing={replacing}
+        itemTitles={present.items.map((i) => i.title ?? assets.find((a) => a.id === i.mediaAssetId)?.title ?? "Untitled")}
       />
     </div>
   );

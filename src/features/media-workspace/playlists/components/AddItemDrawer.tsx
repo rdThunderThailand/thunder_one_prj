@@ -15,6 +15,8 @@ import {
 import type { PlaylistListItem } from "@/features/media-workspace/playlists";
 import { fetchContentFolders, fetchTags } from "@/lib/api/media-api";
 import type { ContentFolder, MediaAsset, Tag } from "@/types/domain";
+import { parsePlacement, type AddPlacement, type AddPlacementDraft } from "../add-placement";
+import { AddItemPlacement } from "./AddItemPlacement";
 import { AssetPicker } from "./AssetPicker";
 
 type PickerFilters = {
@@ -42,19 +44,27 @@ export function AddItemDrawer({
   playlists = [],
   playlistPreviews = {},
   onSelectPlaylist,
+  replacing = null,
+  itemTitles = [],
 }: {
   open: boolean;
   assets: MediaAsset[];
   loading: boolean;
-  onAdd: (assets: MediaAsset[]) => void;
+  /** `placement` is null unless the user opened Advanced: add once, at the end. */
+  onAdd: (assets: MediaAsset[], placement: AddPlacement | null) => void;
   onClose: () => void;
   purpose?: "playlist" | "layout";
   side?: "left" | "right";
   playlists?: PlaylistListItem[];
   playlistPreviews?: Record<string, { url?: string; thumbnailUrl?: string }>;
   onSelectPlaylist?: (playlist: PlaylistListItem) => void;
+  /** The row whose media is being swapped: one pick only, and `onAdd` gets that one asset. */
+  replacing?: { position: number; title: string } | null;
+  /** The Playlist's rows in order, to name the ones around the chosen position. */
+  itemTitles?: string[];
 }) {
   const [staged, setStaged] = useState<string[]>([]);
+  const [placementDraft, setPlacementDraft] = useState<AddPlacementDraft | null>(null);
   const [source, setSource] = useState<"media" | "playlists">("media");
   const [playlistId, setPlaylistId] = useState<string | null>(null);
   const [playlistQuery, setPlaylistQuery] = useState("");
@@ -78,15 +88,24 @@ export function AddItemDrawer({
   }, [hasOpened]);
 
   const toggle = (asset: MediaAsset) =>
-    setStaged((s) => (s.includes(asset.id) ? s.filter((id) => id !== asset.id) : [...s, asset.id]));
+    setStaged((s) => {
+      if (s.includes(asset.id)) return s.filter((id) => id !== asset.id);
+      return replacing ? [asset.id] : [...s, asset.id];
+    });
 
   // Only the staged selection is dropped on close — keeping it would pre-tick assets the
   // commit just added. The filters around it are the part worth remembering.
   const close = () => {
     setStaged([]);
+    setPlacementDraft(null);
     setPlaylistId(null);
     onClose();
   };
+
+  const isLayout = purpose === "layout";
+  const canPlace = !isLayout && !replacing;
+  const placement = placementDraft && parsePlacement(placementDraft, itemTitles.length);
+  const addCount = staged.length * (placement?.quantity ?? 1);
 
   const commit = () => {
     if (source === "playlists") {
@@ -97,11 +116,9 @@ export function AddItemDrawer({
     }
     const byId = new Map(assets.map((a) => [a.id, a]));
     // Selection order, not list order (guideline: "adds them all in one action").
-    onAdd(staged.map((id) => byId.get(id)).filter((a): a is MediaAsset => !!a));
+    onAdd(staged.map((id) => byId.get(id)).filter((a): a is MediaAsset => !!a), placement);
     close();
   };
-
-  const isLayout = purpose === "layout";
 
   if (!hasOpened) return null;
 
@@ -114,10 +131,15 @@ export function AddItemDrawer({
       >
         <SheetHeader className="border-b border-border p-5 pr-12">
           <SheetTitle className="text-base">
-            {isLayout ? "Pick Media Asset" : "Add Item"}
+            {isLayout ? "Pick Media Asset" : replacing ? "Replace Media" : "Add Item"}
           </SheetTitle>
           <SheetDescription>
-            {isLayout ? "Select media to insert into this Zone." : "เลือก media ที่จะเพิ่มลง Playlist"} ·{" "}
+            {isLayout
+              ? "Select media to insert into this Zone."
+              : replacing
+                ? `เลือก media ที่จะมาแทนลำดับที่ ${replacing.position}: ${replacing.title}`
+                : "เลือก media ที่จะเพิ่มลง Playlist"}{" "}
+            ·{" "}
             <Link href="/media-workspace/assets/upload" target="_blank" className="text-primary hover:underline">Upload new media ↗</Link>
           </SheetDescription>
         </SheetHeader>
@@ -159,6 +181,10 @@ export function AddItemDrawer({
           )}
         </div>
 
+        {canPlace && (
+          <AddItemPlacement titles={itemTitles} pickedCount={staged.length} draft={placementDraft} onDraft={setPlacementDraft} />
+        )}
+
         <div className="flex items-center justify-between gap-3 border-t border-border p-4">
           <span className="text-sm text-muted-foreground">
             {source === "playlists" ? (playlistId ? "1 playlist selected" : "No playlist selected") : `${staged.length} ${isLayout ? "assets" : "items"} selected`}
@@ -172,8 +198,8 @@ export function AddItemDrawer({
             <Button variant="outline" onClick={close}>
               Cancel
             </Button>
-            <Button onClick={commit} disabled={source === "playlists" ? !playlistId : staged.length === 0}>
-              {source === "playlists" ? "Add Playlist" : `Add ${staged.length} ${isLayout ? (staged.length === 1 ? "Asset" : "Assets") : (staged.length === 1 ? "Item" : "Items")}`}
+            <Button onClick={commit} disabled={source === "playlists" ? !playlistId : staged.length === 0 || (placementDraft !== null && !placement)}>
+              {replacing ? "Replace" : source === "playlists" ? "Add Playlist" : `Add ${addCount} ${isLayout ? (addCount === 1 ? "Asset" : "Assets") : (addCount === 1 ? "Item" : "Items")}`}
             </Button>
           </div>
         </div>
