@@ -9,6 +9,7 @@ import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import type { MediaAsset } from "@/types/domain";
 import { formatDuration } from "../duration";
 import { itemStartSeconds, totalItemsDurationSeconds } from "../playlist-editor-state";
+import { useRowDrag } from "../use-row-drag";
 import { inputClasses } from "./form";
 import type { DraftItem, PlaylistPlayback } from "../types";
 
@@ -42,8 +43,6 @@ export function PlaylistItemsPane({
   onAddItem: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const [draggedId, setDraggedId] = useState<string | null>(null);
-  const [dropId, setDropId] = useState<string | null>(null);
   const previews = usePreviewUrls(useMemo(() => [...new Set(items.map((i) => i.mediaAssetId))], [items]));
   const indexByKey = useMemo(() => new Map(items.map((item, index) => [item.key, index])), [items]);
   const assetById = useMemo(() => Object.fromEntries(assets.map((a) => [a.id, a])), [assets]);
@@ -54,12 +53,12 @@ export function PlaylistItemsPane({
   const visible = needle
     ? items.filter((i) => (i.title ?? assetById[i.mediaAssetId]?.title ?? "").toLowerCase().includes(needle))
     : items;
-  const moveDraggedTo = (targetId: string) => {
-    if (!draggedId || draggedId === targetId) return;
-    const from = indexByKey.get(draggedId);
-    const to = indexByKey.get(targetId);
-    if (from !== undefined && to !== undefined) onMove(from, to);
-  };
+  // The drag counts the rows on screen, which a search may have narrowed.
+  const { listRef, onPointerDown } = useRowDrag((from, to) => {
+    const fromIndex = indexByKey.get(visible[from]?.key);
+    const toIndex = indexByKey.get(visible[to]?.key);
+    if (fromIndex !== undefined && toIndex !== undefined) onMove(fromIndex, toIndex);
+  });
 
   return (
     <div className="flex h-[32rem] min-h-0 flex-col rounded-xl border border-border bg-card p-5 shadow-panel xl:h-full">
@@ -91,7 +90,7 @@ export function PlaylistItemsPane({
           ยังไม่มี item — กด Add Item เพื่อเริ่ม
         </p>
       ) : (
-        <ul className="min-h-0 flex-1 overflow-y-auto pr-1">
+        <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto pr-1">
           {visible.map((item) => {
             const index = indexByKey.get(item.key) ?? 0;
             const asset = assetById[item.mediaAssetId];
@@ -102,27 +101,14 @@ export function PlaylistItemsPane({
             return (
               <li
                 key={item.key}
-                draggable
                 onClick={() => onSelect(item.key)}
-                onDragStart={() => setDraggedId(item.key)}
-                onDragEnter={() => setDropId(item.key)}
-                onDragOver={(event) => event.preventDefault()}
-                onDragEnd={() => { setDraggedId(null); setDropId(null); }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  moveDraggedTo(item.key);
-                  setDraggedId(null);
-                  setDropId(null);
-                }}
-                className={`mb-1 flex cursor-grab items-center gap-2 rounded-lg p-2 transition-colors active:cursor-grabbing ${
+                onPointerDown={onPointerDown}
+                onDragStart={(event) => event.preventDefault()}
+                className={`mb-1 flex cursor-grab select-none items-center gap-2 rounded-lg p-2 transition-colors data-dragging:relative data-dragging:z-10 data-dragging:cursor-grabbing data-dragging:bg-card data-dragging:shadow-float data-dragging:ring-1 data-dragging:ring-primary/40 ${
                   isSelected ? "bg-accent" : "hover:bg-muted hover:shadow-sm"
-                } ${
-                  dropId === item.key && draggedId !== item.key
-                    ? "ring-2 ring-primary/30"
-                    : ""
                 }`}
               >
-                <span className="w-4 text-xs text-muted-foreground" aria-hidden="true">::</span>
+                <span data-drag-handle className="w-4 touch-none self-stretch content-center text-xs text-muted-foreground" aria-hidden="true">::</span>
                 <span className="w-4 text-xs text-muted-foreground">{index + 1}</span>
                 <MediaThumb url={previews.urls[item.mediaAssetId]} kind={item.kind ?? asset?.kind} alt={label} className="h-9 w-12" />
                 <span className="min-w-0 flex-1">
