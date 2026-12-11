@@ -31,7 +31,7 @@ export function OutputMappingTable({
               <td className="px-3 py-2">
                 <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                   <MonitorIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                  Display {screen.index + 1}
+                  Display {screen.index}
                 </span>
               </td>
               <td className="px-3 py-2">

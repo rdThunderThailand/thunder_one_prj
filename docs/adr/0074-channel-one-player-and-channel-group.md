@@ -12,6 +12,9 @@ Amendment 1's operator obligation (1) and its warning are amended by ADR 0135 (2
 
 The retained single-screen orientation refusal in §3 is superseded by ADR 0079 (2026-09-29): known Player geometry mismatches require explicit operator confirmation.
 
+§3's lower bound for a Channel's resolution is 10 per side, not 100 (2026-12-11): LED walls report
+sizes such as `256x78` and could not be given a Channel. The Authoring Reference Resolution keeps 100.
+
 Two kinds of statement appear below and are labelled: **Design evidence** — a mockup in
 `docs/media-workspace/channels/v2/design/` shows it, and the mockup wins on layout and wording; **Rationale** — a
 data-model or rule decision the mockups do not show, and this ADR wins. Do not read a design label as
