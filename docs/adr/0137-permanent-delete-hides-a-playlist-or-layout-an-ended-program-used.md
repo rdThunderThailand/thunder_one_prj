@@ -36,8 +36,8 @@ Two more facts shape the decision:
 
 - A single row's Permanent delete is enabled only when `publication_count === 0`, and Empty Trash
   skips every other Playlist without saying so. Only a batch delete reaches the refusal message.
-- The two Trash guards differ. A Playlist is held by a Program whose *stored* status is `draft` or
-  `active`; a Layout by one that is a draft or whose *effective* status is `scheduled` or `active`.
+- The two Trash guards differ (until ADR 0120's amendment of 2026-12-11). A Playlist is held by a
+  Program whose *stored* status is `draft` or `active`; a Layout by one that is a draft or whose *effective* status is `scheduled` or `active`.
 
 ## Decision
 
@@ -87,6 +87,4 @@ Two more facts shape the decision:
 
 ## Not decided here
 
-- A Playlist whose Program ended by date but is still stored `active` cannot be moved to Trash at all.
-  ADR 0121 leaves that case alone, and so does this one.
 - `media_playlist_upsert` and `media_playlist_set_items` do not refuse a Playlist in Trash.
