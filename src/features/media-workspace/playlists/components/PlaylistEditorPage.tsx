@@ -84,9 +84,9 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
       ...s,
       items: s.items.map((i) => (i.key === key ? { ...i, ...patch } : i)),
     }));
-  const removeItem = (key: string) => {
-    history.commit((s) => ({ ...s, items: s.items.filter((i) => i.key !== key) }));
-    setSelectedItemId((current) => (current === key ? null : current));
+  const removeItems = (keys: string[]) => {
+    history.commit((s) => ({ ...s, items: s.items.filter((i) => !keys.includes(i.key)) }));
+    setSelectedItemId((current) => (current && keys.includes(current) ? null : current));
   };
   const duplicate = (key: string) => history.commit((s) => ({ ...s, items: duplicateItem(s.items, key) }));
 
@@ -231,7 +231,7 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
           nowPlayingId={nowPlayingItemId}
           onSelect={selectItem}
           onMove={(from, to) => history.commit((s) => ({ ...s, items: moveItem(s.items, from, to) }))}
-          onRemove={removeItem}
+          onRemove={removeItems}
           onDuplicate={duplicate}
           onReplace={openDrawer}
           onSeek={(seconds) => setSeekRequest((current) => ({ seconds, id: (current?.id ?? 0) + 1 }))}
@@ -262,7 +262,7 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
           info={info}
           playback={present.playback}
           onItemPatch={(patch) => selectedItem && patchItem(selectedItem.key, patch)}
-          onItemRemove={() => selectedItem && removeItem(selectedItem.key)}
+          onItemRemove={() => selectedItem && removeItems([selectedItem.key])}
           onInfoChange={(patch) => setInfo((c) => ({ ...c, ...patch }))}
         />
       </div>
