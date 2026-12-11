@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { Badge } from "@/components/ui/Badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/lovable/dropdown-menu";
-import { ChevronDownIcon, ClipboardIcon, EyeIcon, MoreIcon, PlusIcon, SearchIcon, TrashIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, ClipboardIcon, EyeIcon, MoreIcon, PlusIcon, SearchIcon, TransferIcon, TrashIcon } from "@/components/ui/icons";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import type { MediaAsset } from "@/types/domain";
 import { formatDuration } from "../duration";
@@ -23,6 +23,7 @@ export function PlaylistItemsPane({
   onMove,
   onRemove,
   onDuplicate,
+  onReplace,
   onSeek,
   onAddItem,
 }: {
@@ -36,6 +37,7 @@ export function PlaylistItemsPane({
   onMove: (from: number, to: number) => void;
   onRemove: (key: string) => void;
   onDuplicate: (key: string) => void;
+  onReplace: (key: string) => void;
   onSeek: (seconds: number) => void;
   onAddItem: () => void;
 }) {
@@ -141,6 +143,7 @@ export function PlaylistItemsPane({
                     onSelect(item.key);
                     onSeek(startSeconds[index] ?? 0);
                   }}
+                  onReplace={() => onReplace(item.key)}
                   onDuplicate={() => onDuplicate(item.key)}
                   onMoveUp={() => onMove(index, index - 1)}
                   onMoveDown={() => onMove(index, index + 1)}
@@ -173,6 +176,7 @@ function ItemActions({
   canMoveUp,
   canMoveDown,
   onPreview,
+  onReplace,
   onDuplicate,
   onMoveUp,
   onMoveDown,
@@ -182,6 +186,7 @@ function ItemActions({
   canMoveUp: boolean;
   canMoveDown: boolean;
   onPreview: () => void;
+  onReplace: () => void;
   onDuplicate: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
@@ -205,8 +210,8 @@ function ItemActions({
           <DropdownMenuItem onSelect={onPreview}>
             <EyeIcon className="h-4 w-4" /> Preview
           </DropdownMenuItem>
-          <DropdownMenuItem disabled>
-            <SearchIcon className="h-4 w-4" /> Replace
+          <DropdownMenuItem onSelect={onReplace}>
+            <TransferIcon className="h-4 w-4" /> Replace Media
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onDuplicate}>
             <ClipboardIcon className="h-4 w-4" /> Duplicate

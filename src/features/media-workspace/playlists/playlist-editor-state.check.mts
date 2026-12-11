@@ -6,6 +6,7 @@ import {
   emptyEditorState,
   itemStartSeconds,
   moveItem,
+  replaceItem,
   totalItemsDurationSeconds,
 } from "./playlist-editor-state.ts";
 import type { DraftItem } from "./types";
@@ -45,6 +46,25 @@ assert.equal(duped[2].durationSeconds, 7);
 assert.equal(duped[2].notes, "x");
 assert.notEqual(duped[2].key, "k-b");
 assert.equal(duplicateItem(items, "missing"), items);
+
+// replaceItem: only the chosen row changes, even when its asset repeats; overrides stay, the deleted-file mark goes.
+const repeated = duplicateItem(
+  items.map((i) => (i.key === "k-b" ? { ...i, kind: "image" as const, durationSeconds: 7, notes: "x", fileDeleted: true } : i)),
+  "k-b",
+);
+const replaced = replaceItem(repeated, "k-b", { id: "new", title: "New", kind: "image" }, pb);
+assert.deepEqual(replaced.map((i) => i.mediaAssetId), ["a", "new", "b", "c", "d"]);
+assert.deepEqual(replaced.map((i) => i.key), repeated.map((i) => i.key));
+assert.equal(replaced[1].durationSeconds, 7); // image → image
+assert.equal(replaced[1].notes, "x");
+assert.equal(replaced[1].title, "New");
+assert.equal(replaced[1].fileDeleted, undefined);
+assert.equal(replaced[2], repeated[2]);
+const toVideo = replaceItem(repeated, "k-b", { id: "clip", kind: "video" }, pb);
+assert.equal(toVideo[1].durationSeconds, null);
+assert.equal(replaceItem(toVideo, "k-b", { id: "pic", kind: "image" }, pb)[1].durationSeconds, 10);
+assert.deepEqual(replaceItem(items, "missing", { id: "new" }, pb), items);
+
 assert.deepEqual(itemStartSeconds([
   { key: "k-a", mediaAssetId: "asset-a", durationSeconds: 10, transition: "cut" },
   { key: "k-b", mediaAssetId: "asset-b", durationSeconds: null, transition: "cut" },

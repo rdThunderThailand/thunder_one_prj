@@ -80,13 +80,15 @@ export function itemStartSeconds(items: DraftItem[], assets: MediaAsset[], playb
   return starts;
 }
 
+type PickedAsset = { id: string; title?: string; kind?: "video" | "image" };
+
 /** #35: assets picked in the Add Item drawer land at the end, in selection order. An asset
  *  already in the Playlist is added again — repeats are allowed (ADR 0103). A video's per-item
  *  duration starts `null` (inherit the clip length); an image starts from the playlist's
  *  default image duration. */
 export function appendItems(
   items: DraftItem[],
-  picked: { id: string; title?: string; kind?: "video" | "image" }[],
+  picked: PickedAsset[],
   playback: PlaylistPlayback,
 ): DraftItem[] {
   const additions = picked.map((a): DraftItem => ({
@@ -94,11 +96,37 @@ export function appendItems(
     mediaAssetId: a.id,
     title: a.title,
     kind: a.kind,
-    durationSeconds:
-      a.kind === "video" ? null : (playback.defaultImageDuration ?? DEFAULT_IMAGE_DURATION_SECONDS),
+    durationSeconds: startDuration(a, playback),
     transition: playback.defaultTransition ?? "cut",
   }));
   return additions.length ? [...items, ...additions] : items;
+}
+
+function startDuration(asset: PickedAsset, playback: PlaylistPlayback): number | null {
+  return asset.kind === "video" ? null : (playback.defaultImageDuration ?? DEFAULT_IMAGE_DURATION_SECONDS);
+}
+
+/** Puts another asset in one row, same position and key. The row keeps its overrides; only image → image
+ *  keeps the duration, since a duration set for one clip would cut or stretch another. */
+export function replaceItem(
+  items: DraftItem[],
+  key: string,
+  asset: PickedAsset,
+  playback: PlaylistPlayback,
+): DraftItem[] {
+  return items.map((item) =>
+    item.key === key
+      ? {
+          ...item,
+          mediaAssetId: asset.id,
+          title: asset.title,
+          kind: asset.kind,
+          fileDeleted: undefined,
+          durationSeconds:
+            item.kind === "image" && asset.kind === "image" ? item.durationSeconds : startDuration(asset, playback),
+        }
+      : item,
+  );
 }
 
 /** The row's copy, with all its overrides, lands right after it under a new key. */
