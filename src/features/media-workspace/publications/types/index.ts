@@ -192,8 +192,8 @@ export type PublicationDetail = {
   playlist?: { id: string; name: string } | null;
   /** Set only for publication_type = 'composition' (ADR 0049 §5, §12). */
   composition?: { id: string; name: string; status: string } | null;
-  /** Recorded-vs-live revisions of the airing snapshot; null for a flat Publication and for
-   *  one never activated. Compare with `publicationDrift` (ADR 0049 §11). */
+  /** Recorded-vs-live revisions of the airing snapshot; null for a Publication that is not live
+   *  and for a flat one with nothing recorded. Compare with `publicationDrift` (ADR 0049 §11). */
   drift_check?: PublicationDriftCheck | null;
   tags: string[];
   created_at?: string;
