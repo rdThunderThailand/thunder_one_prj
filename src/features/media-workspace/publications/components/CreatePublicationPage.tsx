@@ -179,6 +179,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
     conflicts,
     checkingConflicts,
     conflictsError,
+    syncPhase,
     revisionConflict,
     setRevisionConflict,
     publishNow,
@@ -467,6 +468,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
           conflicts={conflicts}
           checkingConflicts={checkingConflicts}
           conflictsError={conflictsError}
+          syncPhase={syncPhase}
           showFieldErrors={showFieldErrors}
         />
       )}
@@ -481,6 +483,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
           eligibilityChecks={eligibilityChecks}
           aspectRatio={layoutAspectRatio}
           fitCheckFailed={fitCheckFailed}
+          syncPhase={syncPhase}
           onEditProgram={() => setStep(3)}
         />
       )}

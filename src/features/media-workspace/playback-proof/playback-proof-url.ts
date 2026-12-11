@@ -14,7 +14,9 @@ export type PlaybackProofUrlState = {
   page: number;
 };
 
-export const MAX_RANGE_DAYS = 92;
+// Core purges raw rows older than 45 Bangkok days (Core ADR 0036); today − 45 is the oldest whole day left.
+export const KEEP_DAYS = 45;
+export const MAX_RANGE_DAYS = KEEP_DAYS + 1;
 // One day, not seven: the KPIs read every row in the range and 7 days of a busy tenant pass the 8 s API timeout (Core ADR 0036).
 const DEFAULT_PRESET: RangePreset = "yesterday";
 export const DEFAULT_RANGE: DateRange = { kind: "preset", preset: DEFAULT_PRESET };
@@ -44,17 +46,24 @@ export function rangeBounds(range: DateRange, today: string): { from: string; to
   return { from: `${days.from}T00:00:00${OFFSET}`, to: `${shiftYmd(days.to, 1)}T00:00:00${OFFSET}` };
 }
 
-/** A custom range is valid when both days parse, run forwards, and span at most 92 days (ADR 0089 §7). */
-export function isValidCustomRange(from: string, to: string): boolean {
-  if (!isYmd(from) || !isYmd(to)) return false;
+/** The oldest day Playback Proof still has detailed rows for. */
+export const earliestDay = (today: string) => shiftYmd(today, -KEEP_DAYS);
+
+/** A custom range is valid when both days parse, run forwards, start on a kept day and span at most 46 days. */
+export function isValidCustomRange(from: string, to: string, today: string): boolean {
+  if (!isYmd(from) || !isYmd(to) || from < earliestDay(today)) return false;
   const span = daysBetween(from, to);
   return span >= 0 && span + 1 <= MAX_RANGE_DAYS;
 }
 
-function readRange(params: URLSearchParams): DateRange {
+function readRange(params: URLSearchParams, today: string): DateRange {
   const from = params.get("from");
   const to = params.get("to");
-  if (from && to) return isValidCustomRange(from, to) ? { kind: "custom", from, to } : DEFAULT_RANGE;
+  if (from && to) {
+    // An old bookmark opens on the days still kept instead of an empty table.
+    const kept = isYmd(from) && from < earliestDay(today) ? earliestDay(today) : from;
+    return isValidCustomRange(kept, to, today) ? { kind: "custom", from: kept, to } : DEFAULT_RANGE;
+  }
   const preset = params.get("range");
   return RANGE_PRESETS.includes(preset as RangePreset) ? { kind: "preset", preset: preset as RangePreset } : DEFAULT_RANGE;
 }
@@ -65,10 +74,10 @@ function readProgram(params: URLSearchParams): ProgramFilter {
   return program === "unattributed" ? { kind: "unattributed" } : { kind: "program", id: program };
 }
 
-export function readPlaybackProofUrl(params: URLSearchParams): PlaybackProofUrlState {
+export function readPlaybackProofUrl(params: URLSearchParams, today: string): PlaybackProofUrlState {
   const page = Number(params.get("page"));
   return {
-    range: readRange(params),
+    range: readRange(params, today),
     scope: readChannelScope(params),
     program: readProgram(params),
     q: params.get("q") ?? "",
@@ -76,7 +85,7 @@ export function readPlaybackProofUrl(params: URLSearchParams): PlaybackProofUrlS
   };
 }
 
-/** Defaults (last 7 days, everything, page 1) stay out of the URL so the bare route is the default view. */
+/** Defaults (yesterday, everything, page 1) stay out of the URL so the bare route is the default view. */
 export function writePlaybackProofUrl(state: PlaybackProofUrlState): URLSearchParams {
   const params = writeChannelScope(state.scope, new URLSearchParams());
   if (state.range.kind === "custom") {

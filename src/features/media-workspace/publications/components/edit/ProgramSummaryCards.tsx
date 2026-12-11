@@ -99,6 +99,7 @@ export function TargetCard({
       </div>
       {picking && (
         <ChangeTargetModal
+          content={state.content}
           targets={targets}
           channels={channels}
           onClose={() => setPicking(false)}

@@ -10,7 +10,7 @@ import { ChannelScopePicker } from "../../channels/components/ChannelScopePicker
 import type { ChannelScope } from "../../channels/channel-scope";
 import { fetchPublications } from "../../publications/services/publications-api";
 import type { ProgramFilter } from "../playback-proof-api";
-import { isValidCustomRange, MAX_RANGE_DAYS, RANGE_PRESETS, rangeDays, type DateRange, type RangePreset } from "../playback-proof-url";
+import { earliestDay, isValidCustomRange, RANGE_PRESETS, rangeDays, type DateRange, type RangePreset } from "../playback-proof-url";
 
 const PRESET_LABELS: Record<RangePreset, string> = { today: "Today", yesterday: "Yesterday", "7d": "Last 7 days", "30d": "Last 30 days" };
 const CUSTOM = "custom";
@@ -20,7 +20,7 @@ const UNATTRIBUTED = "unattributed";
 function RangePicker({ range, today, onChange }: { range: DateRange; today: string; onChange: (range: DateRange) => void }) {
   const [draft, setDraft] = useState(() => rangeDays(range, today));
   const [isCustom, setIsCustom] = useState(range.kind === "custom");
-  const isValid = isValidCustomRange(draft.from, draft.to);
+  const isValid = isValidCustomRange(draft.from, draft.to, today);
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -61,6 +61,7 @@ function RangePicker({ range, today, onChange }: { range: DateRange; today: stri
             aria-label="From"
             className="h-9 w-36 py-1"
             value={draft.from}
+            min={earliestDay(today)}
             max={today}
             onChange={(event) => setDraft((current) => ({ ...current, from: event.target.value }))}
           />
@@ -70,13 +71,14 @@ function RangePicker({ range, today, onChange }: { range: DateRange; today: stri
             aria-label="To"
             className="h-9 w-36 py-1"
             value={draft.to}
+            min={earliestDay(today)}
             max={today}
             onChange={(event) => setDraft((current) => ({ ...current, to: event.target.value }))}
           />
           <Button
             size="sm"
             disabled={!isValid}
-            title={isValid ? undefined : `Pick a start on or before the end, at most ${MAX_RANGE_DAYS} days`}
+            title={isValid ? undefined : `Pick days from ${earliestDay(today)} to today, the start on or before the end`}
             onClick={() => onChange({ kind: "custom", from: draft.from, to: draft.to })}
           >
             Apply

@@ -7,9 +7,12 @@ import type { MediaAsset, ScheduleConflict } from "../types";
 import type { ChannelListItem } from "../../channels/types";
 import { priorities } from "../mock-data";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
+import { compositionZoneDurations } from "../content-info";
+import { usePublicationStagePreview } from "../hooks/usePublicationStagePreview";
 import { HowToPlayPanel } from "./HowToPlayPanel";
 import { ProgramSummaryRail } from "./ProgramSummaryRail";
 import { ScheduleStep } from "./ScheduleStep";
+import type { SyncPhaseRows } from "../sync-phase";
 import { WhereToPlayPanel } from "./WhereToPlayPanel";
 
 export interface ProgramStepProps {
@@ -22,6 +25,7 @@ export interface ProgramStepProps {
   conflicts: ScheduleConflict[];
   checkingConflicts: boolean;
   conflictsError: string | null;
+  syncPhase: SyncPhaseRows;
   showFieldErrors: boolean;
 }
 
@@ -35,10 +39,19 @@ export function ProgramStep({
   conflicts,
   checkingConflicts,
   conflictsError,
+  syncPhase,
   showFieldErrors,
 }: ProgramStepProps) {
   // Bumped when How to Play changes the Playlist's or Layout's playback, so the rail reloads its preview (ADR 0083).
   const [contentRevision, setContentRevision] = useState(0);
+  // shortcut: a third preview fetch in step 3, lift one preview into ProgramStep if it is slow
+  const { preview, branch } = usePublicationStagePreview(assets, true, contentRevision);
+  // A Playlist stage is one Zone; loose media has no loop length.
+  const stageZones =
+    branch !== "media" && preview
+      ? compositionZoneDurations(preview, Object.fromEntries(assets.map((asset) => [asset.id, asset])))
+      : null;
+  const layoutZones = branch === "composition" ? stageZones : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -60,6 +73,7 @@ export function ProgramStep({
                 channelsError={channelsError}
                 aspectRatio={aspectRatio}
                 fitCheckFailed={fitCheckFailed}
+                zones={layoutZones}
               />
             </ProgramColumn>
 
@@ -68,6 +82,8 @@ export function ProgramStep({
                 conflicts={conflicts}
                 checkingConflicts={checkingConflicts}
                 conflictsError={conflictsError}
+                syncPhase={syncPhase}
+                ownZoneSeconds={stageZones?.map((zone) => zone.seconds) ?? null}
                 showErrors={showFieldErrors}
               />
             </ProgramColumn>

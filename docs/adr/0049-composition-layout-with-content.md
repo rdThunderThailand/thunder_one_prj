@@ -3,6 +3,7 @@
 **Status:** accepted · 2026-08-26
 **Supersedes:** `0044-multi-zone-layout.md` §1 · `0048-per-zone-content-binding.md` (in full)
 **Extends:** `0045-publication-snapshot-materialization.md` §1, §2
+**Amended:** 2026-12-09 (level three for flat Playlist Programs; read the amendment at the end)
 
 ## Context
 
@@ -301,6 +302,8 @@ Rejected: rolling the Playlist revisions up into the Composition's own, so one i
 compared. It makes an ordinary Playlist edit write across tables to rows it has no business knowing
 about, and turns a simple save into a fan-out that is unpleasant to debug.
 
+Level three also covers flat Playlist Programs: see the amendment of 2026-12-09 at the end.
+
 ### 12. `publication_type = 'composition'` invariants
 
 Enforced inside `media_publication_upsert` and at activation, not left to the client:
@@ -431,3 +434,135 @@ leaving a dead column that still ships to players.
   recoverable: the implicit-Playlist mechanism (§3), the drift detection (§7), the clear-bindings
   confirmation (§8) and the wireframe Zone selector move to the Composition editor. Tickets 03–07 are
   unaffected in substance; 03's activation reader changes its source table.
+
+## Amendment — Level three for flat Playlist Programs (2026-12-09, ClickUp `14ynqxznfn9`)
+
+§11 recorded a `playlist_revision` per bound Zone, so only Composition Programs got level three. A
+flat Program (`publication_type <> 'composition'`) that plays a library Playlist had no drift at all:
+after the Playlist was edited, the screen kept playing the snapshot (ADR 0045) while the Program page
+showed no re-publish card. Example on develop: Playlist `zz-n620-B30` went from 30 s to 40 s; Program
+`zz-n620-B` (target `zz-n620-ch3`) still aired 30 s and said nothing. The reason in §11 applies
+unchanged: editing a Playlist's items is the change operators make most often. ADR 0078 named the gap
+("the Playlist side offers nothing at all") and left an "Unpublished changes" badge out of scope
+because it "needs Playlist-side drift detection in the backend"; this amendment is that detection.
+The code said the same (`publication-drift.ts:56-57`: "a flat Publication has no Composition to
+drift from").
+
+**A live Program**, below, is one that `publish_changes_targets` would re-publish:
+`publications.status = 'active'` and `publication_effective_status(...)` in `('scheduled',
+'active')`. Ended, cancelled and expired Programs are not live.
+
+The owner decided (2026-12-09):
+
+1. **A flat Program on a library Playlist records its revision at activation.**
+   `media_publication_activate` already writes one implicit full-screen Zone row into
+   `publication_snapshot_zones` for a flat Program. When `publications.playlist_id` is a library
+   Playlist (`playlists.kind = 'user'`), it now also fills that row's `playlist_revision` with
+   `playlists.revision`. No new column, table or trigger.
+   - The revision is read in the statement that inserts the implicit Zone, which runs before the
+     items are copied. Under READ COMMITTED a later read could pair old items with a newer revision
+     and hide drift for good; this order can at worst show a card that re-publishing clears.
+   - An image or video Program's own Playlist (`kind = 'single'`, named `pub:<uuid>`, not shown in
+     the library) is left null. The app edits it only while the Program is a draft; the database
+     does not enforce that (`media_playlist_set_items` does not check `kind`), so a direct API call
+     could still change what a live Program would get on re-publish without a card. Known limit.
+   - `kind = 'inline'` is a Composition Zone's implicit Playlist (§3); a flat Program does not use
+     one.
+   - A Playlist that Duplicate copied from a library Playlist is `kind = 'user'`, appears in the
+     library as `pub:<uuid>` and can be edited there, so it is tracked like any library Playlist and
+     its card shows that name. Duplicate naming its copy readably is a separate change (ClickUp
+     `14ynqxznm9e`); this amendment does not depend on it.
+2. **`media_publication_get` returns level three for it, and no drift for a Program that is not
+   live.**
+   - For a live flat Program whose snapshot's implicit Zone has a non-null `playlist_revision`,
+     `drift_check` is an object whose `zones` holds one entry: `zone_name` null, `playlist_name`,
+     `recorded_revision` (the snapshot's) and `live_revision` (`playlists.revision` via
+     `publications.playlist_id`). `composition_revision` and `layout_updated_at` stay null, as they
+     already are for a flat Program with Group provenance; `groups` is unchanged. Otherwise a flat
+     Program keeps today's contract (null, or the Group-only object).
+   - `drift_check` is null for every Program that is not live, Composition or flat. Nothing airs,
+     re-publish refuses it, and Publish Changes skips it, so a card there could never be cleared.
+     This also removes the stuck card ended Composition Programs show today.
+3. **Any revision bump counts**, exactly as for a Zone: items, order, durations, transitions and
+   fit (`media_playlist_set_items`), and also rename, status and playback settings
+   (`media_playlist_upsert`). One rule for both kinds of Program; if renames prove noisy, that is a
+   separate change to both. The card follows revision writes, not content: the Playlist editor's
+   Save always calls both functions, so a save that changes nothing still shows it, and changing
+   play mode from a Program page (`setPlaylistPlayMode`) flags every Program on that Playlist.
+4. **Snapshots taken before the migration get a checked backfill.** Their `playlist_revision` is
+   null, and without a value the Programs that are stale today, the ones this card is about, would
+   stay silent until someone happened to re-publish. The revision they aired cannot be known, so the
+   backfill does not guess one; it compares. For each live flat Program on a library Playlist, take
+   its latest snapshot as `media_publication_get` reads it (the snapshot of the newest `publish_jobs`
+   row, `ORDER BY created_at DESC, id DESC`); backfill it only if its implicit Zone's
+   `playlist_revision` is null:
+   - `playlists.updated_at <=` the snapshot's `created_at` → the Playlist has not been written since
+     (every revision bump also moves `updated_at`), so write the live revision without comparing.
+   - Otherwise compare the snapshot's items (`publication_snapshot_items`: asset, order, duration,
+     transition, fit, background colour) and the implicit Zone's `playback` with what activation
+     would write from the live Playlist now. Match → write the live revision (no card). Mismatch →
+     write `0` (revisions start at 1, so `0` never equals a live one; the card shows).
+   - `transition_duration_seconds` is not compared: activation's formula for it changed after
+     August, so an old snapshot can differ from today's output with no edit at all. On develop every
+     Program that differs this way is already not live, so this guards production. The migration
+     names every column it compares and every one it skips, with the reason.
+
+   Limits: an edit that touched only a skipped column is not caught until the Playlist's next edit;
+   an edit whose transaction started before the snapshot's activation and committed after it carries
+   an earlier `updated_at` and is taken as already aired. Older snapshots, Programs that are not live
+   and Programs on their own Playlist stay null. The owner first chose no backfill, then changed to
+   this after review showed the example above (`zz-n620-B`) would otherwise never show its card.
+5. **Every live flat Program on the Playlist is flagged.** One Playlist may back many Programs
+   (`media_core.playlist_program_ids`); each is equally stale. Publish Changes from the Playlist
+   editor already re-publishes them (`publish_changes_targets`), which clears their cards.
+6. **The Program page still lists the live Playlist's items**, not the snapshot's. The drift card is
+   what tells the operator the screen is behind. Listing snapshot items would need a further Core
+   field; it gets its own card if wanted.
+7. **The feature goes live when Core applies the migration, not with a ThunderOne release.** Every
+   ThunderOne version already renders a `zones` entry as a card. Core migrations are never selective
+   (Core ADR 0025), so the Core PR is not merged into develop while a ThunderOne release that should
+   not show the card is in QA on Staging. Before the production apply (R0), a read-only SELECT counts
+   the Programs the backfill would set to `0`, and the owner sees that number first. The sequence
+   for this release lives on the ClickUp card.
+
+Rejected:
+
+- **No backfill** (the owner's first choice): the Programs stale today would never show a card.
+- **Compare snapshot and live content on every read**, instead of recording a revision. No backfill,
+  but a different rule from §11 and a content diff in every `media_publication_get`.
+- **Compare `playlists.updated_at` with the snapshot's `created_at` on every read**, as level two
+  does with `layouts.updated_at`. No activation change and no backfill, but `media_playlist_move`,
+  `_delete` and `_restore` move `updated_at` without a revision bump, so moving a Playlist to another
+  folder would flag every Program on it; and the transaction race above would hide drift on every
+  read, not only for snapshots taken before the migration. The backfill uses this test only as a
+  one-time shortcut.
+
+### Consequences
+
+- **Core (Thunder_Core):** one migration that redefines `media_publication_activate` (flat branch
+  writes `playlist_revision`) and `media_publication_get` (flat level three; null for Programs that
+  are not live), then runs the backfill. Neither signature changes; if either is dropped and
+  re-created rather than replaced, re-apply its `REVOKE … FROM PUBLIC` / `GRANT … TO service_role`.
+  It also replaces `COMMENT ON COLUMN media_core.publication_snapshot_zones.playlist_revision`, which
+  today says it is NULL for a flat Publication's implicit Zone (Core ADR 0006: comments are the data
+  dictionary). The new comment lists every null — a Composition Zone activated before §11; a flat
+  Program on its own Playlist; a flat snapshot activated before this migration that the backfill did
+  not touch (not its Program's latest, or the Program was not live) — and says `0` means
+  "backfilled, did not match". On develop, exactly `zz-n620-B`, `zz-n620-P2` and `zz-n620-PromoA`
+  should get `0` (a read-only dry run found these three; the last two belong to the split-sync
+  fixture other work uses, so tell its users), and no Program that is not live shows a card.
+- **ThunderOne:** one logic change. `PublicationEditPage.tsx:111-116` today shows "The Playlist may
+  have newer content than the published version…" on every flat Program, because there was no drift
+  to ask; it now shows only when `publicationDrift(detail)` has a `playlist` finding (a Group finding
+  alone is not newer Playlist content). Everything else already works: `publicationDrift` turns a
+  `zones` entry into a `playlist` finding, `hasChanged` ignores a null side, `describeDrift` words a
+  finding with no Zone (`Playlist "X" ถูกแก้ไขหลังเผยแพร่`), and the drift card and its re-publish
+  (`media_publication_republish`) are not gated on Composition. Comments that say a flat Publication
+  has no drift change: `publication-drift.ts:25-29, 55-58`, `PublicationDetailPage.tsx:230-231`,
+  `src/features/media-workspace/publications/types/index.ts:195-196`, and the case title in
+  `publication-drift.check.mts:67`, which also gains a flat case with `zones[0].zone_name: null`.
+  Until it ships, the Edit page keeps its always-on note; nothing breaks.
+- Editing a flat Program cannot raise a false card. `media_publication_upsert` and
+  `media_publication_set_content` refuse anything but `draft`; `media_publication_update_published`,
+  which can change an active Program's `playlist_id`, does draft → upsert → activate in one
+  transaction, so the new snapshot records the new Playlist's revision.

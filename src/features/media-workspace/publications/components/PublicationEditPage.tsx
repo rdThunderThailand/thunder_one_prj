@@ -297,6 +297,10 @@ export function PublicationEditPage({ id }: { id: string }) {
       <PublishChangesDialog
         open={publishOpen}
         onClose={() => setPublishOpen(false)}
+        publicationId={id}
+        schedule={state.schedule}
+        priority={state.priority}
+        content={state.content}
         isFirstPublish={isDraft}
         checkConflicts={edit.checkConflicts}
         removedTargets={isDraft ? [] : edit.removedTargets}

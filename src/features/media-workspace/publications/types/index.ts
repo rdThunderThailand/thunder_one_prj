@@ -281,6 +281,12 @@ export type ScheduleConflict = {
    * share a screen, so publishing is refused rather than merged (ticket 09, ADR 0044 §8).
    */
   blocks: boolean;
+  /** ADR 0135 Part 2: the conflicting Program's Zone loop lengths, schedule zone and Players.
+   *  Optional because a Core that predates them omits all four. */
+  zones?: { loop_duration_ms: number }[];
+  recurrence?: Recurrence;
+  timezone?: string;
+  device_ids?: string[];
 };
 
 export type DraftAssetItem = {

@@ -4,11 +4,13 @@ import type { PublicationTarget } from "../../types";
 export function SelectedTargetPanel({
   rows,
   summary,
+  groupChannelCount,
   onClear,
   onRemove,
 }: {
   rows: PublicationTarget[];
   summary: { channels: number; locations: number };
+  groupChannelCount: (groupId: string) => number;
   onClear: () => void;
   onRemove: (target: PublicationTarget) => void;
 }) {
@@ -33,8 +35,7 @@ export function SelectedTargetPanel({
               className="flex items-center justify-between gap-2 rounded-md bg-muted px-2.5 py-1.5 text-sm"
             >
               <span className="truncate">
-                {target.name ?? id}
-                {target.target_type === "group" && <span className="ml-1 text-xs text-muted-foreground">Group</span>}
+                {target.target_type === "group" ? `ทั้งกลุ่ม ${target.name ?? id} · ${groupChannelCount(id)} channels` : (target.name ?? id)}
               </span>
               <button
                 type="button"

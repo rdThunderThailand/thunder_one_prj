@@ -73,8 +73,8 @@ export function useProgramEdit(id: string) {
   }, []);
 
   const removedTargets = useMemo(
-    () => (state && baseline ? removedTargetLabels(baseline.targets, state.targets) : []),
-    [state, baseline],
+    () => (state && baseline ? removedTargetLabels(baseline.targets, state.targets, channels) : []),
+    [state, baseline, channels],
   );
 
   const checkConflicts = useCallback(async (): Promise<ScheduleConflict[]> => {

@@ -11,13 +11,22 @@ import {
   DialogTitle,
 } from "@/components/ui/Dialog";
 import type { ChannelListItem } from "../../../channels/types";
+import { checkScheduleConflicts } from "../../services/publications-api";
+import { reachesSyncGroup, runSyncPhaseCheck, type SyncPhaseRows } from "../../sync-phase";
 import type { TargetSelection } from "../../target-picker";
-import type { ScheduleConflict } from "../../types";
+import type { Priority, PublicationSchedule, ScheduleConflict } from "../../types";
+import type { ProgramContent } from "../../program-edit";
 import { SplitSyncGroupNotice } from "../SplitSyncGroupNotice";
+import { SyncPhaseNotice } from "../SyncPhaseNotice";
+import { useProgramZoneDurations } from "./useProgramZoneDurations";
 
 type ConflictState = { status: "checking" } | { status: "failed" } | { status: "done"; list: ScheduleConflict[] };
 
 function ConfirmBody({
+  publicationId,
+  schedule,
+  priority,
+  content,
   isFirstPublish,
   checkConflicts,
   removedTargets,
@@ -29,6 +38,10 @@ function ConfirmBody({
   onCancel,
   onConfirm,
 }: {
+  publicationId: string;
+  schedule: PublicationSchedule | null;
+  priority: Priority;
+  content: ProgramContent;
   isFirstPublish: boolean;
   checkConflicts: () => Promise<ScheduleConflict[]>;
   removedTargets: string[];
@@ -41,12 +54,26 @@ function ConfirmBody({
   onConfirm: () => void;
 }) {
   const [conflicts, setConflicts] = useState<ConflictState>({ status: "checking" });
+  const [phase, setPhase] = useState<SyncPhaseRows>({ status: "idle" });
+  const layoutZones = useProgramZoneDurations(content);
 
   useEffect(() => {
     let alive = true;
     checkConflicts()
       .then((list) => {
-        if (alive) setConflicts({ status: "done", list });
+        if (!alive) return undefined;
+        setConflicts({ status: "done", list });
+        if (!schedule) return undefined;
+        // After the conflict list, so a failed first call shows its own line and no second one.
+        const self = { publicationId, channels, selection, schedule, priority, isLayout: content.type === "composition" };
+        if (reachesSyncGroup(channels, selection)) setPhase({ status: "checking" });
+        return runSyncPhaseCheck(self, list, checkScheduleConflicts)
+          .then((rows) => {
+            if (alive) setPhase({ status: "done", self, rows });
+          })
+          .catch(() => {
+            if (alive) setPhase({ status: "failed" });
+          });
       })
       .catch(() => {
         if (alive) setConflicts({ status: "failed" });
@@ -86,6 +113,7 @@ function ConfirmBody({
         <SplitSyncGroupNotice
           channels={channels}
           selection={selection}
+          zones={layoutZones}
         />
         {conflicts.status === "checking" && (
           <p className="text-muted-foreground">Checking schedule conflicts…</p>
@@ -107,6 +135,10 @@ function ConfirmBody({
             ))}
           </ul>
         )}
+        <SyncPhaseNotice
+          state={phase}
+          zoneSeconds={layoutZones === undefined ? undefined : (layoutZones?.map((zone) => zone.seconds) ?? null)}
+        />
         {publishError && (
           <p
             role="alert"
@@ -142,6 +174,10 @@ export function PublishChangesDialog({
 }: {
   open: boolean;
   onClose: () => void;
+  publicationId: string;
+  schedule: PublicationSchedule | null;
+  priority: Priority;
+  content: ProgramContent;
   isFirstPublish: boolean;
   checkConflicts: () => Promise<ScheduleConflict[]>;
   removedTargets: string[];
