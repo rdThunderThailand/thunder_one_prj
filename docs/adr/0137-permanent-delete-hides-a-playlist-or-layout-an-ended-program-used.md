@@ -1,6 +1,6 @@
 # 0137 — Permanent delete hides a Playlist or Layout that only finished Programs used
 
-Status: proposed (2026-12-11, accepted when the owner merges it; ClickUp `14ynqxzp0h9`)
+Status: accepted (2026-12-11; ClickUp `14ynqxzp0h9`)
 **Workspace:** media
 **Extends:** ADR 0101 (Permanent delete tombstones every Asset) to Playlists and Layouts
 **Amends:** ADR 0121 decision 1 (the `published` check, and which Layouts count for `in_layout`)
@@ -78,8 +78,10 @@ Two more facts shape the decision:
 - Additive migration: four nullable columns and replaced functions. No backfill. Existing Trash rows
   become deletable; nothing is deleted on its own.
 - Core functions to change: both `*_permanent_delete`, both `*_restore`, `media_playlists_list`,
-  `media_compositions_library_list`, `playback_proof_rows` and the functions that return its rows.
-  `media_compositions_list` has no Trash filter today; check its callers.
+  `media_compositions_library_list` and `media_playback_proof_list`. `media_compositions_list` has no
+  Trash filter, but nothing calls it.
+- A Playlist in a zone of a tombstoned Layout is tombstoned too: `composition_zones.playlist_id` is
+  `ON DELETE RESTRICT`.
 - Every replaced function needs its grants checked, and the old signature dropped if it changes.
 - Storage does not shrink by itself. Files belong to Assets (ADR 0101).
 
