@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { fetchMediaAssets } from "@/lib/api/media-api";
 import type { MediaAsset } from "@/types/domain";
@@ -48,10 +48,15 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
   const [nowPlayingItemId, setNowPlayingItemId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [propTab, setPropTab] = useState<"item" | "playlist">("item");
   const [seekRequest, setSeekRequest] = useState<{ seconds: number; id: number } | null>(null);
 
-  const row = usePlaylistEditorRow({ playlistId, history, info, setInfo });
+  // The first save of a new Playlist moves the URL to /<id>, but Back still mounts the create page (no
+  // `playlistId`); the URL it comes back on names the row to load.
+  const pathname = usePathname();
+  const [urlId] = useState(() => (pathname === `${LIST_PATH}/create` ? null : pathname.split("/").pop()));
+  const row = usePlaylistEditorRow({ playlistId: playlistId ?? urlId, history, info, setInfo });
   const affected = useAffectedPrograms("playlists", row.serverId);
   const [publishDialog, setPublishDialog] = useState<"changes" | "list" | null>(null);
 
@@ -126,6 +131,13 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
   );
 
   const goBack = () => row.requestLeave(LIST_PATH);
+  // Save Draft = put it away for later: back to the list. The panes are inert meanwhile, so no edit made
+  // during the save is lost by leaving; a failed save stays here with its error.
+  const saveDraftAndLeave = async (name?: string) => {
+    setLeaving(true);
+    if (await row.save(false, name)) router.push(LIST_PATH);
+    else setLeaving(false);
+  };
 
   if (row.loading) return <p className="p-6 text-sm text-muted-foreground">กำลังโหลด...</p>;
   if (row.loadError) {
@@ -188,7 +200,7 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
         onPublishChanges={() => { affected.reload(); setPublishDialog("changes"); }}
         onShowPrograms={() => { affected.reload(); setPublishDialog("list"); }}
         onSave={(name) => void row.save(true, name)}
-        onSaveDraft={(name) => void row.save(false, name)}
+        onSaveDraft={(name) => void saveDraftAndLeave(name)}
       />
 
       {publishDialog && (
@@ -209,7 +221,7 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
       )}
       {row.conflict && <RevisionConflictCard message={row.conflict} onReload={row.reloadFromServer} />}
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-[300px_minmax(0,1fr)_290px] xl:overflow-hidden">
+      <div inert={leaving} className="grid min-h-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-[300px_minmax(0,1fr)_290px] xl:overflow-hidden">
         <PlaylistItemsPane
           items={present.items}
           playback={present.playback}

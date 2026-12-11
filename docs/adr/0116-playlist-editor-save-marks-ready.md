@@ -3,6 +3,10 @@
 Status: accepted (2026-11-18, owner decision after UAT v1.0 finding #404).
 Amends ADR 0060 §2 (the editor's only save control is *Save Draft*) and the "one stored transition"
 paragraph under §3 (*Mark as ready* is a list-page row action).
+Amended 2026-12-11 (owner decision on a QA proposal, ClickUp 14ynqxzp1tb): in the Playlist editor a successful
+*Save Draft* returns to the Playlists list instead of staying in the editor (§2). *Save & Activate* still stays, so
+*Publish to Channel…* is one click away; a failed save stays with its error. The Layout editor is unchanged, because
+saving while arranging Zones is routine there.
 
 ## Context
 
