@@ -8,10 +8,12 @@ import type { MediaAsset } from "@/types/domain";
 import type { ZonePreviewFrame } from "@/features/media-workspace/preview/preview-clock";
 import { PlaylistPreviewModal } from "@/features/media-workspace/preview/PlaylistPreviewModal";
 import { draftItemToPreview, playlistPreviewStage } from "@/features/media-workspace/preview/playlist-preview";
+import type { AddPlacement } from "../add-placement";
+import { useUndoShortcuts } from "../use-undo-shortcuts";
 import { useUndoableState } from "../use-undoable-state";
 import { usePlaylistPreviewHandoff } from "../use-playlist-preview-handoff";
 import {
-  appendItems,
+  addItems,
   duplicateItem,
   emptyEditorState,
   moveItem,
@@ -32,8 +34,6 @@ import { PublishChangesDialog } from "@/features/media-workspace/publish-changes
 import { publishChanges } from "@/features/media-workspace/publish-changes/publish-changes-api";
 import type { PublishPrep } from "@/features/media-workspace/publish-changes/PublishPrepDialog";
 import { useAffectedPrograms } from "@/features/media-workspace/publish-changes/useAffectedPrograms";
-import { useShortcutPlatform } from "@/components/layout/ShortcutPlatform";
-import { isModShortcut, isTypingTarget } from "@/lib/keyboard-shortcut";
 
 const LIST_PATH = "/media-workspace/playlists";
 
@@ -63,23 +63,7 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
   const affected = useAffectedPrograms("playlists", row.serverId);
   const [publishDialog, setPublishDialog] = useState<"changes" | "list" | null>(null);
 
-  // Undo ⌘Z / Ctrl+Z; redo ⇧⌘Z on Apple, Ctrl+Y or Ctrl+Shift+Z elsewhere (lib/keyboard-shortcut).
-  const shortcutPlatform = useShortcutPlatform();
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (isTypingTarget(event.target)) return;
-      const redo =
-        isModShortcut(event, "z", shortcutPlatform, { shift: true }) ||
-        (shortcutPlatform === "other" && isModShortcut(event, "y", shortcutPlatform));
-      const undo = !redo && isModShortcut(event, "z", shortcutPlatform);
-      if (!redo && !undo) return;
-      event.preventDefault();
-      if (redo) history.redo();
-      else history.undo();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [history, shortcutPlatform]);
+  useUndoShortcuts(history);
 
   useEffect(() => {
     let alive = true;
@@ -111,12 +95,12 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
     replaceKey && replaceIndex >= 0
       ? { key: replaceKey, position: replaceIndex + 1, title: present.items[replaceIndex].title ?? "Untitled" }
       : null;
-  const addAssets = (picked: MediaAsset[]) =>
+  const addAssets = (picked: MediaAsset[], placement: AddPlacement | null) =>
     history.commit((s) => ({
       ...s,
       items: replacing
         ? replaceItem(s.items, replacing.key, picked[0], s.playback)
-        : appendItems(s.items, picked, s.playback),
+        : addItems(s.items, picked, s.playback, placement),
     }));
   const openDrawer = (key: string | null) => {
     setReplaceKey(key);
@@ -302,6 +286,7 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
         onAdd={addAssets}
         onClose={() => setDrawerOpen(false)}
         replacing={replacing}
+        itemTitles={present.items.map((i) => i.title ?? assets.find((a) => a.id === i.mediaAssetId)?.title ?? "Untitled")}
       />
     </div>
   );
