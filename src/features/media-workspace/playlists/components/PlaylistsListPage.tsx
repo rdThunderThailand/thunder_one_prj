@@ -65,8 +65,8 @@ export function PlaylistsListPage() {
   const { playlists, trashed, folders, error, refreshing, reload } = usePlaylistsListData(inTrash);
   const {
     selectedIds, setSelectedIds, emptyTrashOpen, setEmptyTrashOpen, emptyTrashBusy,
-    emptyTrashTargets, emptyTrashLocked, runBatch, handleEmptyTrash, confirmDialog,
-  } = useTrashBatch({ inTrash, trashed, reload, onError: setActionError });
+    runBatch, handleEmptyTrash, confirmDialog,
+  } = useTrashBatch({ trashed, reload, onError: setActionError });
   const listPreview = usePlaylistListPreview((reason) => setActionError(classifyApiError(reason, "โหลด Preview ไม่สำเร็จ").message));
 
   const restore = useCallback(() => {
@@ -241,7 +241,7 @@ export function PlaylistsListPage() {
         headerActions={inTrash && (
           <>
             <Button variant="outline" size="sm" disabled={(trashed?.length ?? 0) === 0 || emptyTrashBusy} onClick={() => void runBatch("restore", (trashed ?? []).map((playlist) => playlist.id))}><Undo2 className="h-3.5 w-3.5" />Recover All</Button>
-            <Button variant="outline" size="sm" className="text-destructive" disabled={emptyTrashTargets.length === 0 || emptyTrashBusy} onClick={() => setEmptyTrashOpen(true)}><Trash2 className="h-3.5 w-3.5" />Delete All</Button>
+            <Button variant="outline" size="sm" className="text-destructive" disabled={(trashed?.length ?? 0) === 0 || emptyTrashBusy} onClick={() => setEmptyTrashOpen(true)}><Trash2 className="h-3.5 w-3.5" />Delete All</Button>
           </>
         )}
         footer={!loading && rows.length > 0 && (
@@ -307,7 +307,7 @@ export function PlaylistsListPage() {
       />
       {details && <PlaylistDetailsDrawer playlist={details} busy={busyId === details.id} onClose={() => setDetailsId(null)} onAction={(action) => void handleAction(action, details)} />}
       {confirmDialog}
-      <EmptyTrashDialog open={emptyTrashOpen} busy={emptyTrashBusy} targets={emptyTrashTargets.length} locked={emptyTrashLocked} onOpenChange={setEmptyTrashOpen} onConfirm={handleEmptyTrash} />
+      <EmptyTrashDialog open={emptyTrashOpen} busy={emptyTrashBusy} targets={trashed?.length ?? 0} onOpenChange={setEmptyTrashOpen} onConfirm={handleEmptyTrash} />
     </div>
   );
 }
