@@ -15,6 +15,7 @@ import {
   duplicateItem,
   emptyEditorState,
   moveItem,
+  replaceItem,
   savedStateLabel,
   type EditorState,
 } from "../playlist-editor-state";
@@ -47,6 +48,8 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [nowPlayingItemId, setNowPlayingItemId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // The row the drawer is replacing; null = the drawer adds. Kept on close so its title does not flip while sliding out.
+  const [replaceKey, setReplaceKey] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [propTab, setPropTab] = useState<"item" | "playlist">("item");
   const [seekRequest, setSeekRequest] = useState<{ seconds: number; id: number } | null>(null);
@@ -98,8 +101,22 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
   };
   const duplicate = (key: string) => history.commit((s) => ({ ...s, items: duplicateItem(s.items, key) }));
 
+  const replaceIndex = present.items.findIndex((i) => i.key === replaceKey);
+  const replacing =
+    replaceKey && replaceIndex >= 0
+      ? { key: replaceKey, position: replaceIndex + 1, title: present.items[replaceIndex].title ?? "Untitled" }
+      : null;
   const addAssets = (picked: MediaAsset[]) =>
-    history.commit((s) => ({ ...s, items: appendItems(s.items, picked, s.playback) }));
+    history.commit((s) => ({
+      ...s,
+      items: replacing
+        ? replaceItem(s.items, replacing.key, picked[0], s.playback)
+        : appendItems(s.items, picked, s.playback),
+    }));
+  const openDrawer = (key: string | null) => {
+    setReplaceKey(key);
+    setDrawerOpen(true);
+  };
 
   const selectItem = (key: string) => {
     setSelectedItemId(key);
@@ -220,8 +237,9 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
           onMove={(from, to) => history.commit((s) => ({ ...s, items: moveItem(s.items, from, to) }))}
           onRemove={removeItem}
           onDuplicate={duplicate}
+          onReplace={openDrawer}
           onSeek={(seconds) => setSeekRequest((current) => ({ seconds, id: (current?.id ?? 0) + 1 }))}
-          onAddItem={() => setDrawerOpen(true)}
+          onAddItem={() => openDrawer(null)}
         />
 
         <div className="flex min-h-0 flex-col rounded-xl border border-border bg-card p-3 shadow-panel xl:overflow-y-auto">
@@ -271,6 +289,7 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
         loading={assetsLoading}
         onAdd={addAssets}
         onClose={() => setDrawerOpen(false)}
+        replacing={replacing}
       />
     </div>
   );

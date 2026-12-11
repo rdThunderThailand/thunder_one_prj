@@ -42,6 +42,7 @@ export function AddItemDrawer({
   playlists = [],
   playlistPreviews = {},
   onSelectPlaylist,
+  replacing = null,
 }: {
   open: boolean;
   assets: MediaAsset[];
@@ -53,6 +54,8 @@ export function AddItemDrawer({
   playlists?: PlaylistListItem[];
   playlistPreviews?: Record<string, { url?: string; thumbnailUrl?: string }>;
   onSelectPlaylist?: (playlist: PlaylistListItem) => void;
+  /** The row whose media is being swapped: one pick only, and `onAdd` gets that one asset. */
+  replacing?: { position: number; title: string } | null;
 }) {
   const [staged, setStaged] = useState<string[]>([]);
   const [source, setSource] = useState<"media" | "playlists">("media");
@@ -78,7 +81,10 @@ export function AddItemDrawer({
   }, [hasOpened]);
 
   const toggle = (asset: MediaAsset) =>
-    setStaged((s) => (s.includes(asset.id) ? s.filter((id) => id !== asset.id) : [...s, asset.id]));
+    setStaged((s) => {
+      if (s.includes(asset.id)) return s.filter((id) => id !== asset.id);
+      return replacing ? [asset.id] : [...s, asset.id];
+    });
 
   // Only the staged selection is dropped on close — keeping it would pre-tick assets the
   // commit just added. The filters around it are the part worth remembering.
@@ -114,10 +120,15 @@ export function AddItemDrawer({
       >
         <SheetHeader className="border-b border-border p-5 pr-12">
           <SheetTitle className="text-base">
-            {isLayout ? "Pick Media Asset" : "Add Item"}
+            {isLayout ? "Pick Media Asset" : replacing ? "Replace Media" : "Add Item"}
           </SheetTitle>
           <SheetDescription>
-            {isLayout ? "Select media to insert into this Zone." : "เลือก media ที่จะเพิ่มลง Playlist"} ·{" "}
+            {isLayout
+              ? "Select media to insert into this Zone."
+              : replacing
+                ? `เลือก media ที่จะมาแทนลำดับที่ ${replacing.position}: ${replacing.title}`
+                : "เลือก media ที่จะเพิ่มลง Playlist"}{" "}
+            ·{" "}
             <Link href="/media-workspace/assets/upload" target="_blank" className="text-primary hover:underline">Upload new media ↗</Link>
           </SheetDescription>
         </SheetHeader>
@@ -173,7 +184,7 @@ export function AddItemDrawer({
               Cancel
             </Button>
             <Button onClick={commit} disabled={source === "playlists" ? !playlistId : staged.length === 0}>
-              {source === "playlists" ? "Add Playlist" : `Add ${staged.length} ${isLayout ? (staged.length === 1 ? "Asset" : "Assets") : (staged.length === 1 ? "Item" : "Items")}`}
+              {replacing ? "Replace" : source === "playlists" ? "Add Playlist" : `Add ${staged.length} ${isLayout ? (staged.length === 1 ? "Asset" : "Assets") : (staged.length === 1 ? "Item" : "Items")}`}
             </Button>
           </div>
         </div>
