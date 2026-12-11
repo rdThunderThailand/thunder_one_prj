@@ -7,6 +7,7 @@ import type { PlaylistDetail } from "./types";
 import type { DraftItem, PlaylistInfo, PlaylistPlayback } from "./types";
 import { playlistDetailToDraftFields } from "./draft-from-detail.ts";
 import { zoneSchedule } from "../preview/preview-clock.ts";
+import type { AddPlacement } from "./add-placement.ts";
 
 /** Same seed the editor's own live preview uses (`playlist-preview.ts`'s Zone id) — the header's
  *  numbers and the embedded PreviewStage must agree on the schedule, not just the model (ADR 0062 §1/§5). */
@@ -82,16 +83,20 @@ export function itemStartSeconds(items: DraftItem[], assets: MediaAsset[], playb
 
 type PickedAsset = { id: string; title?: string; kind?: "video" | "image" };
 
-/** #35: assets picked in the Add Item drawer land at the end, in selection order. An asset
- *  already in the Playlist is added again — repeats are allowed (ADR 0103). A video's per-item
+/** #35: assets picked in the Add Item drawer land in selection order, once at the end unless
+ *  `placement` says where and how many times; copies repeat the whole selection (A, B, A, B). An
+ *  asset already in the Playlist is added again — repeats are allowed (ADR 0103). A video's per-item
  *  duration starts `null` (inherit the clip length); an image starts from the playlist's
  *  default image duration. */
-export function appendItems(
+export function addItems(
   items: DraftItem[],
   picked: PickedAsset[],
   playback: PlaylistPlayback,
+  placement?: AddPlacement | null,
 ): DraftItem[] {
-  const additions = picked.map((a): DraftItem => ({
+  const at = placement ? placement.position - 1 : items.length;
+  const copies = Array.from({ length: placement?.quantity ?? 1 }, () => picked).flat();
+  const additions = copies.map((a): DraftItem => ({
     key: crypto.randomUUID(),
     mediaAssetId: a.id,
     title: a.title,
@@ -99,7 +104,7 @@ export function appendItems(
     durationSeconds: startDuration(a, playback),
     transition: playback.defaultTransition ?? "cut",
   }));
-  return additions.length ? [...items, ...additions] : items;
+  return additions.length ? [...items.slice(0, at), ...additions, ...items.slice(at)] : items;
 }
 
 function startDuration(asset: PickedAsset, playback: PlaylistPlayback): number | null {
