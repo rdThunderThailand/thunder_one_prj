@@ -227,8 +227,8 @@ export function PublicationDetailPage({ id }: { id: string }) {
     ? [...playlist.items].sort((a, b) => a.position - b.position)
     : [];
 
-  // Empty unless this is an active composition Publication whose Composition, Layout or one of
-  // its Zone Playlists changed since it was published (ADR 0049 §11).
+  // Empty unless this is a live Publication whose Composition, Layout, Playlist or target Group
+  // changed since it was published (ADR 0049 §11 and its 2026-12-09 amendment, ADR 0074 §6).
   const drift = publicationDrift(detail);
 
   return (

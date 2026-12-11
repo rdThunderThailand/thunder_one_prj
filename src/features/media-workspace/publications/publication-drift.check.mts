@@ -64,10 +64,26 @@ assert.deepEqual(publicationDrift({ status: "active", drift_check: everythingEdi
   { level: "playlist", zoneName: "Ticker", playlistName: "Menu" },
 ]);
 
-// --- a flat Publication is never flagged ------------------------------------
+// --- a Publication with no drift_check is never flagged ----------------------
 
 assert.deepEqual(publicationDrift({ status: "active", drift_check: null }), []);
 assert.deepEqual(publicationDrift({ status: "active" }), []);
+
+// --- a flat Publication on a library Playlist (ADR 0049 amendment 2026-12-09) -
+
+// Its one implicit Zone has no name. `0` is the backfill's "did not match the live Playlist".
+function flat(recorded_revision: number | null): PublicationDriftCheck {
+  return {
+    composition_revision: null,
+    layout_updated_at: null,
+    zones: [{ zone_name: null, playlist_name: "Promos", recorded_revision, live_revision: 5 }],
+  };
+}
+const flatFinding = [{ level: "playlist", zoneName: null, playlistName: "Promos" }];
+assert.deepEqual(publicationDrift({ status: "active", drift_check: flat(4) }), flatFinding);
+assert.deepEqual(publicationDrift({ status: "active", drift_check: flat(0) }), flatFinding);
+assert.deepEqual(publicationDrift({ status: "active", drift_check: flat(5) }), []);
+assert.deepEqual(publicationDrift({ status: "active", drift_check: flat(null) }), []);
 
 // --- a Publication that is not active is not flagged ------------------------
 

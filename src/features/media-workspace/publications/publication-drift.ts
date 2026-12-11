@@ -1,5 +1,5 @@
 /**
- * Drift detection for a composition Publication (ADR 0049 §7, §11).
+ * Drift detection for a Publication (ADR 0049 §7, §11 and its 2026-12-09 amendment).
  *
  * Activation freezes the Composition into a snapshot together with the revision of everything it
  * materialized (ticket 05); `media_publication_get` returns each recorded value beside the live one.
@@ -22,11 +22,12 @@ export type PublicationDriftGroup = {
   removed: PublicationDriftGroupChannel[];
 };
 
-/** The recorded/live pairs as `media_publication_get` returns them. Both fields are `null`
- *  outright (not an object of null recorded/live) on a flat Publication's snapshot — the SQL
- *  only builds the object `WHEN pub.composition_id IS NOT NULL` (ADR 0074 §6). A flat
- *  Publication targeting a Group gets a non-null `drift_check` too, so this case is real, not
- *  hypothetical. */
+/** The recorded/live pairs as `media_publication_get` returns them. `composition_revision` and
+ *  `layout_updated_at` are `null` outright (not an object of null recorded/live) on a flat
+ *  Publication's snapshot — the SQL only builds the object `WHEN pub.composition_id IS NOT NULL`
+ *  (ADR 0074 §6). A flat Publication still gets a non-null `drift_check` when it targets a Group,
+ *  or plays a library Playlist: then `zones` holds one entry with `zone_name: null`
+ *  (ADR 0049 amendment 2026-12-09). */
 export type PublicationDriftCheck = {
   composition_revision: { recorded: number | null; live: number | null } | null;
   layout_updated_at: { recorded: string | null; live: string | null } | null;
@@ -53,9 +54,9 @@ export type DriftFinding =
  * the Composition first, then its Layout, then each Zone's Playlist.
  *
  * Empty means nothing to re-publish. Two guards make it empty regardless of the values:
- * a Publication that is not `active` is airing nothing, and a flat Publication has no Composition
- * to drift from — the backend sends `drift_check: null` for the second, and for a composition
- * Publication that was never activated and so has no snapshot.
+ * a Publication that is not `active` is airing nothing, and the backend sends `drift_check: null`
+ * for one that is not live, was never activated, or is flat with neither a recorded Playlist
+ * revision nor a Group (ADR 0049 amendment 2026-12-09).
  */
 export function publicationDrift(publication: {
   status: string;
