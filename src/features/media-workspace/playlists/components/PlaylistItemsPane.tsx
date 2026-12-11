@@ -3,10 +3,14 @@
 import { useMemo, useState } from "react";
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/lovable/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/lovable/dropdown-menu";
 import { ChevronDownIcon, ClipboardIcon, EyeIcon, MoreIcon, PlusIcon, SearchIcon, TransferIcon, TrashIcon } from "@/components/ui/icons";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import type { MediaAsset } from "@/types/domain";
+import { LibrarySelectionBar } from "../../content-library/LibraryShell";
+import { useConfirmDialog } from "../../content-library/useConfirmDialog";
 import { formatDuration } from "../duration";
 import { itemStartSeconds, totalItemsDurationSeconds } from "../playlist-editor-state";
 import { useRowDrag } from "../use-row-drag";
@@ -36,13 +40,15 @@ export function PlaylistItemsPane({
   /** Rows are addressed by `DraftItem.key` — the same asset may appear more than once. */
   onSelect: (key: string) => void;
   onMove: (from: number, to: number) => void;
-  onRemove: (key: string) => void;
+  onRemove: (keys: string[]) => void;
   onDuplicate: (key: string) => void;
   onReplace: (key: string) => void;
   onSeek: (seconds: number) => void;
   onAddItem: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const [checkedKeys, setCheckedKeys] = useState<ReadonlySet<string>>(new Set());
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const previews = usePreviewUrls(useMemo(() => [...new Set(items.map((i) => i.mediaAssetId))], [items]));
   const indexByKey = useMemo(() => new Map(items.map((item, index) => [item.key, index])), [items]);
   const assetById = useMemo(() => Object.fromEntries(assets.map((a) => [a.id, a])), [assets]);
@@ -59,6 +65,26 @@ export function PlaylistItemsPane({
     const toIndex = indexByKey.get(visible[to]?.key);
     if (fromIndex !== undefined && toIndex !== undefined) onMove(fromIndex, toIndex);
   });
+
+  // Read through `items`: undo or a reload may have dropped a ticked row.
+  const checked = items.filter((item) => checkedKeys.has(item.key)).map((item) => item.key);
+  const toggle = (key: string) =>
+    setCheckedKeys((current) => {
+      const next = new Set(current);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  const removeChecked = async () => {
+    const confirmed = await confirm({
+      title: `นำ ${checked.length} รายการออกจาก Playlist?`,
+      description: "ไฟล์ต้นฉบับยังอยู่ใน Media Library และ Playlist อื่นที่ใช้สื่อเดียวกันไม่เปลี่ยน",
+      confirmLabel: `นำ ${checked.length} รายการออก`,
+      isDestructive: true,
+    });
+    if (!confirmed) return;
+    onRemove(checked);
+    setCheckedKeys(new Set());
+  };
 
   return (
     <div className="flex h-[32rem] min-h-0 flex-col rounded-xl border border-border bg-card p-5 shadow-panel xl:h-full">
@@ -104,11 +130,17 @@ export function PlaylistItemsPane({
                 onClick={() => onSelect(item.key)}
                 onPointerDown={onPointerDown}
                 onDragStart={(event) => event.preventDefault()}
-                className={`mb-1 flex cursor-grab select-none items-center gap-2 rounded-lg p-2 transition-colors data-dragging:relative data-dragging:z-10 data-dragging:cursor-grabbing data-dragging:bg-card data-dragging:shadow-float data-dragging:ring-1 data-dragging:ring-primary/40 ${
+                className={`mb-1 flex cursor-grab select-none items-center gap-1.5 rounded-lg p-2 transition-colors data-dragging:relative data-dragging:z-10 data-dragging:cursor-grabbing data-dragging:bg-card data-dragging:shadow-float data-dragging:ring-1 data-dragging:ring-primary/40 ${
                   isSelected ? "bg-accent" : "hover:bg-muted hover:shadow-sm"
                 }`}
               >
-                <span data-drag-handle className="w-4 touch-none self-stretch content-center text-xs text-muted-foreground" aria-hidden="true">::</span>
+                <span data-drag-handle className="w-3 touch-none self-stretch content-center text-xs text-muted-foreground" aria-hidden="true">::</span>
+                <Checkbox
+                  checked={checkedKeys.has(item.key)}
+                  onCheckedChange={() => toggle(item.key)}
+                  onClick={(event) => event.stopPropagation()}
+                  aria-label={`Select ${label}`}
+                />
                 <span className="w-4 text-xs text-muted-foreground">{index + 1}</span>
                 <MediaThumb url={previews.urls[item.mediaAssetId]} kind={item.kind ?? asset?.kind} alt={label} className="h-9 w-12" />
                 <span className="min-w-0 flex-1">
@@ -133,13 +165,24 @@ export function PlaylistItemsPane({
                   onDuplicate={() => onDuplicate(item.key)}
                   onMoveUp={() => onMove(index, index - 1)}
                   onMoveDown={() => onMove(index, index + 1)}
-                  onRemove={() => onRemove(item.key)}
+                  onRemove={() => onRemove([item.key])}
                 />
               </li>
             );
           })}
         </ul>
       )}
+
+      {checked.length > 0 && (
+        <div className="mt-3 shrink-0 overflow-hidden rounded-lg">
+          <LibrarySelectionBar count={checked.length} onClear={() => setCheckedKeys(new Set())}>
+            <Button variant="destructive" size="sm" onClick={() => void removeChecked()}>
+              <TrashIcon className="h-3.5 w-3.5" /> นำรายการที่เลือกออก
+            </Button>
+          </LibrarySelectionBar>
+        </div>
+      )}
+      {confirmDialog}
 
       <button
         type="button"
