@@ -42,10 +42,11 @@ export function autoMapScreens(
   screenResolution: string,
 ): ChannelDisplayConfigScreen[] {
   const count = arrangement.rows * arrangement.cols;
-  return Array.from({ length: count }, (_, index) => ({
-    index,
+  // Core counts screens from 1 (`index: positive()`); a 0 refuses every multi-screen save.
+  return Array.from({ length: count }, (_, i) => ({
+    index: i + 1,
     resolution: screenResolution,
-    output: `Output ${index + 1}`,
+    output: `Output ${i + 1}`,
   }));
 }
 

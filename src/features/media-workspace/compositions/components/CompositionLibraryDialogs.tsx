@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/Dialog";
 import { UserFacingError } from "@/lib/api/api-error";
 import type { ContentFolder } from "@/types/domain";
+import { permanentDeleteRefusalMessage } from "../../playlists/trash-refusal";
 import type { CompositionLibraryAction } from "../library-actions";
 import {
   duplicateComposition,
@@ -63,10 +64,8 @@ export function CompositionLibraryDialogs({
       }
       if (action === "delete-forever") {
         const result = await permanentlyDeleteComposition(target.id);
-        // Core's blockers are publications / snapshots: either way a Program has aired this Layout.
-        if (!result.deleted) {
-          throw new UserFacingError(`ลบถาวร "${target.name}" ไม่ได้ เพราะเคยใช้ใน Program ที่เผยแพร่แล้ว ระบบเก็บไว้เป็นประวัติ`);
-        }
+        const refusal = permanentDeleteRefusalMessage([{ status: "fulfilled", value: result }], "layout");
+        if (refusal) throw new UserFacingError(refusal);
       }
       onDone();
     } catch (error) {
@@ -102,7 +101,7 @@ export function CompositionLibraryDialogs({
     {action === "duplicate" && <label className="space-y-1"><span>New name</span><input autoFocus value={value} onChange={(event) => setValue(event.target.value)} className="w-full rounded-lg border border-border px-3 py-2" /></label>}
     {action === "move" && <label className="space-y-1"><span>Destination</span><select autoFocus value={value} onChange={(event) => setValue(event.target.value)} className="w-full rounded-lg border border-border px-3 py-2"><option value="">Uncategorized</option>{folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label>}
     {action === "trash" && <div className="space-y-3 text-center"><span className={`mx-auto grid h-12 w-12 place-items-center rounded-full ${isTrashBlocked ? "bg-warning-muted text-warning" : "bg-error-muted text-error"}`} aria-hidden="true">{isTrashBlocked ? <WarningIcon /> : <TrashIcon />}</span><div><p className="font-semibold text-foreground">{isTrashBlocked ? "This layout is currently in use" : "Move layout to Trash?"}</p><p className="mt-1 text-muted-foreground">{isTrashBlocked ? <>&ldquo;{target?.name}&rdquo; is used by {programs?.length ?? target?.usageCount ?? 0} program{(programs?.length ?? target?.usageCount) === 1 ? "" : "s"}.<br/>Remove or replace this layout from those programs before moving it to Trash.</> : <>&ldquo;{target?.name}&rdquo; will be moved to Trash.<br/>You can restore it later from Trash.</>}</p></div></div>}
-    {action === "delete-forever" && <p>This permanently deletes &ldquo;{target?.name}&rdquo; and its private unreferenced resources. Publications or immutable snapshots will block the operation.</p>}
+    {action === "delete-forever" && <p>Permanently delete &ldquo;{target?.name}&rdquo;? This cannot be undone. Play history keeps the name.</p>}
     <DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
     {isTrashBlocked
       ? <Button type="button" disabled={busy} onClick={() => void viewPrograms()}>{busy ? "Loading…" : "View Programs"}</Button>

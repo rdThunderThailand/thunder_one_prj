@@ -96,8 +96,8 @@ const fixtures: ChannelListItem[] = [
       mode: "multi",
       arrangement: { rows: 1, cols: 2 },
       screens: [
-        { index: 0, resolution: "1080x1920", output: "HDMI 1" },
-        { index: 1, resolution: "1080x1920", output: "HDMI 2" },
+        { index: 1, resolution: "1080x1920", output: "HDMI 1" },
+        { index: 2, resolution: "1080x1920", output: "HDMI 2" },
       ],
     },
     groups: [],

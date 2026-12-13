@@ -148,7 +148,6 @@ export function PlaylistsTable({
                     playlist={playlist}
                     isDraft={playlist.status === "draft"}
                     inTrash={inTrash}
-                    canPermanentDelete={(playlist.publication_count ?? 0) === 0}
                     disabled={busyId === playlist.id}
                     onAction={(action) => onAction(action, playlist)}
                     onPreview={() => onPreview(playlist)}
@@ -195,7 +194,6 @@ function RowActions({
   playlist,
   isDraft,
   inTrash,
-  canPermanentDelete,
   disabled,
   onAction,
   onPreview,
@@ -203,7 +201,6 @@ function RowActions({
   playlist: PlaylistListItem;
   isDraft: boolean;
   inTrash: boolean;
-  canPermanentDelete: boolean;
   disabled: boolean;
   onAction: (action: RowAction) => void;
   onPreview: () => void;
@@ -253,18 +250,9 @@ function RowActions({
                 <DropdownMenuItem disabled={disabled} onSelect={() => onAction("restore")}>
                   Recover
                 </DropdownMenuItem>
-                {/* #40: a playlist that has ever been published can never be permanently
-                    deleted (publications.playlist_id is ON DELETE RESTRICT) — explain it
-                    rather than offer a button that always fails. */}
-                {canPermanentDelete ? (
-                  <DropdownMenuItem className={danger} disabled={disabled} onSelect={() => onAction("permanent-delete")}>
-                    Permanent delete
-                  </DropdownMenuItem>
-                ) : (
-                  <p className="px-2 py-1.5 text-2xs text-muted-foreground">
-                    Permanent delete unavailable — this playlist has been published.
-                  </p>
-                )}
+                <DropdownMenuItem className={danger} disabled={disabled} onSelect={() => onAction("permanent-delete")}>
+                  Permanent delete
+                </DropdownMenuItem>
               </>
             ) : (
               <>

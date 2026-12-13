@@ -84,6 +84,9 @@ assert.deepEqual(unattributed.map((link) => [link.label, link.href, link.note]),
 ]);
 const trashedLayout = relatedLinks({ ...entry, source: { type: "composition", id: "c9", name: "Lobby", in_trash: true } });
 assert.deepEqual(trashedLayout[2], { label: "Layout", name: "Lobby", href: null, note: "In Trash" });
+// ADR 0137: permanently deleted keeps its name; Core still answers in_trash for it.
+const deletedLayout = relatedLinks({ ...entry, source: { type: "composition", id: "c9", name: "Lobby", in_trash: true, deleted: true } });
+assert.deepEqual(deletedLayout[2], { label: "Layout", name: "Lobby", href: null, note: "Deleted" });
 // A hard-deleted Source keeps its row with no link (ADR 0089 §8), not hidden.
 const goneLayout = relatedLinks({ ...entry, source: { type: "composition", id: null, name: null, in_trash: false } });
 assert.deepEqual(goneLayout[2], { label: "Layout", name: "Layout", href: null, note: "No longer exists" });

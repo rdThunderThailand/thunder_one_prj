@@ -246,19 +246,21 @@ export async function restorePlaylist(id: string): Promise<void> {
   await requestApi("POST", `/media/playlists/${id}/restore`);
 }
 
-export type PlaylistPermanentDeleteResult = {
+export type ContentPermanentDeleteResult = {
   deleted: boolean;
-  reason?: "published" | "in_layout";
+  /** Playlists only; a Layout's refusal carries `programs` alone. */
+  reason?: "in_use" | "in_layout";
+  programs?: { id: string; name: string }[];
   layouts?: { id: string; name: string; in_trash: boolean }[];
 };
 
 /** Permanently delete a trashed playlist. Resolves to `{ deleted: false, reason }` — not an
- *  error — when the playlist has ever been published (`publications.playlist_id` is
- *  `ON DELETE RESTRICT`) or a Layout zone still holds it (ADR 0121, `layouts` names them);
- *  the caller explains that instead of retrying. */
+ *  error — when a Draft, Scheduled or Active Program uses it (ADR 0137, `programs` names them) or
+ *  a Layout zone still holds it (ADR 0121, `layouts` names them); the caller explains that instead
+ *  of retrying. */
 export async function permanentlyDeletePlaylist(
   id: string
-): Promise<PlaylistPermanentDeleteResult> {
+): Promise<ContentPermanentDeleteResult> {
   return requestApi("DELETE", `/media/playlists/${id}/permanent`);
 }
 

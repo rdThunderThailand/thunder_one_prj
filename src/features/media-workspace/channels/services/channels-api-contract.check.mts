@@ -144,8 +144,8 @@ const multiDraft = {
     mode: "multi",
     arrangement: { rows: 1, cols: 2 },
     screens: [
-      { index: 0, resolution: "1920x1080", output: "HDMI 1" },
-      { index: 1, resolution: "1920x1080", output: "HDMI 2" },
+      { index: 1, resolution: "1920x1080", output: "HDMI 1" },
+      { index: 2, resolution: "1920x1080", output: "HDMI 2" },
     ],
   },
 };
@@ -166,7 +166,7 @@ assert.deepEqual(
   parseChannelList({ channels: mixedChannels }).map((item) => item.expected_resolution),
   ["6912x700", "1440x900", "1920x1080", null, "3840x1080"],
 );
-for (const resolution of ["6912x700", "1440x900", "1600x900", "100x100", "99999x99999"]) {
+for (const resolution of ["6912x700", "1440x900", "1600x900", "256x78", "10x10", "99999x99999"]) {
   assert.equal(parseChannelDetail({ ...channel, expected_resolution: resolution }).expected_resolution, resolution);
   assert.equal(parseChannelList({ channels: [{ ...channel, expected_resolution: resolution }] })[0]?.expected_resolution, resolution);
 }
@@ -174,7 +174,7 @@ assert.equal(parseChannelDetail({ ...channel, expected_resolution: null }).expec
 
 for (const resolution of [
   "0x700", "700x0", "-100x700", "700x-100", "0100x700", "700x0100",
-  "99x700", "700x99", "100000x700", "700x100000", "6912X700", "6912×700",
+  "9x700", "700x9", "100000x700", "700x100000", "6912X700", "6912×700",
   "", "6912", "6912x", "x700", "6912x700 extra", 6912, {}, undefined,
 ]) {
   assert.throws(() => parseChannelDetail({ ...channel, expected_resolution: resolution }), /Channel data is malformed/);

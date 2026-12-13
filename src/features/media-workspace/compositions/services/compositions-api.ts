@@ -1,4 +1,4 @@
-import { requestApi } from "@/lib/api/media-api";
+import { requestApi, type ContentPermanentDeleteResult } from "@/lib/api/media-api";
 import type { CompositionDetail, CompositionLibraryItem, CompositionLibraryPage, CompositionListItem, CompositionStatus, CompositionTagCount } from "../types";
 import type { SetZonesPayload } from "../zone-bindings";
 import type { Tag } from "@/types/domain";
@@ -162,7 +162,7 @@ export async function restoreComposition(id: string): Promise<{ name: string }> 
 
 export async function permanentlyDeleteComposition(
   id: string,
-): Promise<{ deleted: boolean; blockers: string[] }> {
+): Promise<ContentPermanentDeleteResult> {
   return requestApi("DELETE", `/media/compositions/${id}/permanent-delete`);
 }
 

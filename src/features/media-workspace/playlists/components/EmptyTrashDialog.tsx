@@ -1,10 +1,9 @@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/lovable/alert-dialog";
 
-export function EmptyTrashDialog({ open, busy, targets, locked, onOpenChange, onConfirm }: {
+export function EmptyTrashDialog({ open, busy, targets, onOpenChange, onConfirm }: {
   open: boolean;
   busy: boolean;
   targets: number;
-  locked: number;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => Promise<void>;
 }) {
@@ -15,7 +14,7 @@ export function EmptyTrashDialog({ open, busy, targets, locked, onOpenChange, on
           <AlertDialogTitle>Empty Trash?</AlertDialogTitle>
           <AlertDialogDescription>
             Permanently delete {targets} playlist{targets === 1 ? "" : "s"} from Trash? This cannot be undone.
-            {locked > 0 && <> {locked} playlist{locked === 1 ? "" : "s"} will be skipped because they have been published.</>}
+            Play history keeps the name{targets === 1 ? "" : "s"}.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

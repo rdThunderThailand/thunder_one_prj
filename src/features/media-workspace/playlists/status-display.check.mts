@@ -20,10 +20,10 @@ assert.equal(playlistInUseLabel({ in_use_count: 3 }), "ใช้ใน 3 Program
 assert.equal(playlistInUseLabel({ in_use_count: 0 }), null);
 assert.equal(playlistInUseLabel({}), null);
 
-// ADR 0121: permanent delete names what holds the playlist.
+// ADR 0121, 0137: permanent delete names what holds the playlist.
 assert.equal(
-  describePermanentDeleteRefusal({ reason: "published" }),
-  "ลบถาวรไม่ได้ — playlist นี้เคยถูก publish จึงถูกล็อกไว้ถาวร"
+  describePermanentDeleteRefusal({ reason: "in_use", programs: [{ id: "1", name: "Breakfast" }, { id: "2", name: "Lunch" }] }),
+  "ลบถาวรไม่ได้ — playlist นี้ยังถูกใช้ใน Program: Breakfast, Lunch"
 );
 assert.equal(
   describePermanentDeleteRefusal({ reason: "in_layout", layouts: [{ id: "1", name: "Lobby", in_trash: false }] }),

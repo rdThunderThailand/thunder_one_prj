@@ -108,3 +108,17 @@ that starts with `Badge:` under Decision. A playlist now shows only **Draft** or
 use is a neutral tag, `ใช้ใน N Program`, shown only when `in_use_count > 0`. Elsewhere in this ADR, read
 "Active" as *in use* and "Inactive" as *not in use*, which now means *no tag*. Unchanged: the rule for
 what counts as in use, the `in_use_count` key, the Move to Trash guard and `playlist_program_ids`.
+
+## Amendment — a Program that ended by date no longer counts as in use (2026-12-11)
+
+ClickUp `14ynqxzp0h9`. A Program is never stored as ended when its end date passes, and an Ended Program
+has no End program action. So a Playlist played by one could never be moved to Trash, and ADR 0137's
+Permanent delete could not be reached.
+
+**In use** now means: a Program that plays the Playlist is a draft, or its *effective* status is
+`scheduled` or `active`. This is the rule Layouts (`media_composition_programs_list`) and Permanent
+delete already follow. The Move to Trash guard and `in_use_count` share it through
+`media_core.playlist_in_use_programs`, so the `ใช้ใน N Program` tag still shows exactly when Move to
+Trash is refused. `playlist_program_ids`, Publish Changes and `publication_count` do not change.
+
+An Ended Program is read-only, so that Program cannot put the Playlist back on air from Trash.

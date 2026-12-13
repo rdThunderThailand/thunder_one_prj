@@ -35,7 +35,7 @@ export function Step2Setup({
   const grid = draft.displayMode === "multi" ? arrangementByKey(draft.arrangementKey) : { rows: 1, cols: 1 };
   const previewScreens = draft.displayMode === "multi"
     ? draft.screens
-    : [{ index: 0, resolution: draft.screenResolution }];
+    : [{ index: 1, resolution: draft.screenResolution }];
   const canvasSize = parseResolution(canvas) ?? { width: 16, height: 9 };
 
   return (
@@ -126,7 +126,7 @@ export function Step2Setup({
                 key={screen.index}
                 className="flex min-w-0 flex-col items-center justify-center bg-muted px-1 text-center"
               >
-                <p className="text-xs font-semibold text-muted-foreground">Display {screen.index + 1}</p>
+                <p className="text-xs font-semibold text-muted-foreground">Display {screen.index}</p>
                 <p className="mt-0.5 truncate text-ui text-muted-foreground">{screen.resolution}</p>
               </div>
             ))}

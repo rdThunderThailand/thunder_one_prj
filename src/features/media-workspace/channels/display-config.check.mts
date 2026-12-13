@@ -13,8 +13,8 @@ assert.equal(arrangementByKey("does-not-exist").key, "1x3"); // sane fallback, n
 
 const screens = autoMapScreens({ rows: 1, cols: 3 }, "1920x1080");
 assert.equal(screens.length, 3);
-assert.deepEqual(screens[0], { index: 0, resolution: "1920x1080", output: "Output 1" });
-assert.deepEqual(screens[2], { index: 2, resolution: "1920x1080", output: "Output 3" });
+assert.deepEqual(screens[0], { index: 1, resolution: "1920x1080", output: "Output 1" });
+assert.deepEqual(screens[2], { index: 3, resolution: "1920x1080", output: "Output 3" });
 
 const config = buildDisplayConfig({ rows: 1, cols: 3 }, screens);
 assert.equal(config.mode, "multi");

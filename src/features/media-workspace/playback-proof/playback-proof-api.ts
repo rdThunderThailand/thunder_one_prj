@@ -15,7 +15,7 @@ export type PlaybackProofEntry = {
   channel: { id: string; name: string; status: string; deleted?: boolean } | null;
   device: { id: string; name: string | null };
   program: { id: string; name: string; status: string } | null;
-  source: { type: "playlist" | "composition" | "media"; id: string | null; name: string | null; in_trash: boolean } | null;
+  source: { type: "playlist" | "composition" | "media"; id: string | null; name: string | null; in_trash: boolean; deleted?: boolean } | null;
   zone_name: string | null;
   media: {
     id: string;

@@ -43,3 +43,17 @@ the route caps a request at 100, and the 400 was swallowed.
 
 - Hotfix is frontend-only; no migration.
 - The preview handoff carries `key` as an extra field; the preview ignores it.
+
+## Amended 2026-12-11: choose the position and the number of copies
+
+The customer asked to add media at a chosen spot and to add the same media several times in one go
+(ClickUp `14ynqxzp1rj`, `14ynqxzp299`). Owner decision the same day, on a clickable prototype:
+
+1. **Advanced, off by default.** The Add Item drawer keeps adding once at the end. Ticking Advanced shows
+   the position (1 to count + 1) and the quantity, and names the rows just before and after that spot.
+   Replace Media never shows it.
+2. **Copies repeat the whole selection.** A and B twice gives A, B, A, B, so one advert does not play back to
+   back. A, A, B, B was the other option.
+3. **Quantity stops at 100.** A typo guard in the drawer, not a Core limit.
+4. **Playlists only.** A Layout Zone still refuses the same media twice and adds on click with no drawer, so
+   its quantity is separate work.

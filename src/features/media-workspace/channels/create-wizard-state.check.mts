@@ -136,9 +136,9 @@ const multiChannel = channelDetail({
     mode: "multi",
     arrangement: { rows: 1, cols: 3 },
     screens: [
-      { index: 0, resolution: "1920x1080", output: "Output 1" },
-      { index: 1, resolution: "1920x1080", output: "Output 2" },
-      { index: 2, resolution: "1920x1080", output: "Output 3" },
+      { index: 1, resolution: "1920x1080", output: "Output 1" },
+      { index: 2, resolution: "1920x1080", output: "Output 2" },
+      { index: 3, resolution: "1920x1080", output: "Output 3" },
     ],
   },
   expected_resolution: "5760x1080",

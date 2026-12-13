@@ -114,7 +114,7 @@ export function Step3Review({
       <ReviewSection title="Player & Output Mapping" icon={MonitorIcon} onEdit={onEditSetup}>
           <ReviewRow label="Player" value={player ? `${player.name}${player.model ? ` (${player.model})` : ""}` : "—"} />
           {draft.screens.map((screen) => (
-            <ReviewRow key={screen.index} label={screen.output} value={`Display ${screen.index + 1} · ${screen.resolution}`} />
+            <ReviewRow key={screen.index} label={screen.output} value={`Display ${screen.index} · ${screen.resolution}`} />
           ))}
       </ReviewSection>
 

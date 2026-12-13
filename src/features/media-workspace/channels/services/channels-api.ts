@@ -203,7 +203,7 @@ function parseChannelListItem(value: unknown): ChannelListItem {
     !(value.expected_orientation === null || isOneOf(value.expected_orientation, ["landscape", "portrait"])) ||
     !(
       value.expected_resolution === null ||
-      (typeof value.expected_resolution === "string" && /^[1-9]\d{2,4}x[1-9]\d{2,4}$/.test(value.expected_resolution))
+      (typeof value.expected_resolution === "string" && /^[1-9]\d{1,4}x[1-9]\d{1,4}$/.test(value.expected_resolution))
     ) ||
     !(value.default_playlist === null || isRecord(value.default_playlist)) ||
     !isPositiveSafeInteger(value.revision) ||
