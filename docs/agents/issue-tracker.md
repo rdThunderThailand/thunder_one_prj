@@ -40,14 +40,17 @@ change) once; the person named confirms once, then the agent applies it.
 | When | Batch an agent proposes | Who confirms |
 |---|---|---|
 | the staging PR (`dev → staging`) merges, or a hotfix's `main → staging` back-merge merges | the tasks of the PRs it carries → `qa`, each with a comment: its PR links and how to check the change on Staging | the owner, with that PR |
-| the release reaches production (publish step in `docs/agents/versioning.md`) | the release card → `released`, with one comment listing each shipped PR and its task; a comment "ออกใน vX.Y.Z" on each shipped task | the owner, with the tag |
+| the release reaches production (publish step in `docs/agents/versioning.md`) | the release card → `released`, with one comment listing each shipped PR and its task; each shipped task → `ready to release`, moved to Releases, → `released` and made a subtask of the release card, with a comment "ออกใน vX.Y.Z" | the owner, with the tag |
 
 - No batch sets `review`: the person who marks a PR ready moves its task to `review` by hand, per the Doc.
 - A batch moves a task only forward: `qa` from `backlog`, `ready`, `in progress` or `review`. A task in
   `blocked`, or already further on, is listed, not moved.
 - `done` is set by a person as the Doc says (its DoD page is a draft; ADR 0133 Open); for a bug, by QA after
-  the retest on Staging. No agent moves a task to `done`, and the release batch changes no work task's status.
+  the retest on Staging. No agent moves a task to `done`; the release batch takes shipped tasks to `released`,
+  never to `done`.
   A task that fails QA goes back to `in progress` by hand.
+- `ready to release` bridges the move: the Sprint lists have no `released` and Releases has none of their
+  statuses, so a task moved straight across is refused.
 - Which release card: the agent lists the shipped PRs with their tasks and the owner names the card (release
   card names are open in ADR 0133).
 
