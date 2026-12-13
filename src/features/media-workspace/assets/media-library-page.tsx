@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArchiveIcon as Archive,
@@ -97,28 +97,36 @@ export function MediaLibraryPage() {
   const batchItems = (pendingBatch?.ids ?? []).map((id) => ({ id, label: assetLabel(assets.find((asset) => asset.id === id) ?? { id }) }));
   const askBatch = (mode: "trash" | "delete", ids: string[]) => { setPendingBatch({ mode, ids }); setBatchOpen(true); };
 
+  // Refresh always loads the collection shown now, and only the latest call may write: a card's Move to Trash
+  // can finish after the user opened Trash, and its All Media fetch must not overwrite the Trash list.
+  const shownCollection = useRef(collection);
+  const latestRefresh = useRef(0);
   const refresh = useCallback(async () => {
+    const requestId = ++latestRefresh.current;
+    const isTrashView = shownCollection.current === "trash";
     setLoading(true);
     setError(null);
     try {
       const [nextAssets, nextFolders] = await Promise.all([
-        fetchMediaAssets({ trash: collection === "trash" }),
+        fetchMediaAssets({ trash: isTrashView }),
         fetchContentFolders("asset"),
       ]);
+      if (requestId !== latestRefresh.current) return;
       setAssets(nextAssets);
       setFolders(nextFolders);
-      if (collection !== "trash") setLibraryAssets(nextAssets);
+      if (!isTrashView) setLibraryAssets(nextAssets);
     } catch (reason) {
-      setError(classifyApiError(reason, "Unable to load Media Library").message);
+      if (requestId === latestRefresh.current) setError(classifyApiError(reason, "Unable to load Media Library").message);
     } finally {
-      setLoading(false);
+      if (requestId === latestRefresh.current) setLoading(false);
     }
-  }, [collection]);
+  }, []);
 
   useEffect(() => {
+    shownCollection.current = collection;
     const timer = window.setTimeout(() => void refresh(), 0);
     return () => window.clearTimeout(timer);
-  }, [refresh]);
+  }, [collection, refresh]);
 
   const selectCollection = (next: Collection) => { setCollection(next); setTagId(null); setSelectedIds(new Set()); setPage(1); };
   const selectTag = (next: string | null) => { setTagId(next); setCollection("all"); setPage(1); };
