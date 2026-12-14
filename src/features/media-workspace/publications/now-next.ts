@@ -6,7 +6,7 @@ export type NowNextPriority = "urgent" | "high" | "normal" | "low";
 
 /** What a Program plays. `id` is set only for a Layout or a user Playlist — the two that have an editor page. */
 export type NowNextContent = {
-  kind: "playlist" | "layout" | "image" | "video" | "other";
+  kind: "playlist" | "layout" | "image" | "video" | "web" | "other";
   id: string | null;
   name: string | null;
 };

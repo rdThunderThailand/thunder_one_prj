@@ -1,0 +1,36 @@
+# Plan: YouTube live in Media Workspace (FE)
+
+ClickUp: "FE: หน้าจอ YouTube live" (14ynqxzpdn3) · Core: ADR 0020 in Thunder_Core, routes from Core #554 and #558 (both on develop).
+
+| Phase | Status | Not tested / blocked |
+|---|---|---|
+| A — kind `web` does not crash; labels and the publish refusal | 🔄 Draft PR · browser on develop: Type "YouTube live", publish refused with the Thai message + "เปิดหน้า Channels" | Now & Next with kind `web`: needs a device that reports `web_v1` |
+| B — Media Library: Add YouTube live dialog, card, stat tile, type filter, detail page | ⬜ | — |
+| C — Create Program type YouTube live; Playlist and Layout Zone pickers with duration | ⬜ | Publish success: needs a `web_v1` device |
+
+Next: Phase B (Add YouTube live dialog) after Phase A merges.
+
+## Contract (Core, develop)
+
+- `POST /media/youtube-live/check` `{url}` → `{video_id, embed_url, thumbnail_url, title|null, existing: {media_asset_id, title}|null}`. Writes nothing. A channel link or a non-YouTube link → 400.
+- `POST /media/youtube-live` `{url, title, duration_seconds?, folder_id?, asset_id?}` → 201 `{media_asset_id, created}`. `title` is required; `duration_seconds` defaults to 3600.
+- `GET /media/videos` returns a Web Asset with `kind: "web"`, `url` (the YouTube embed URL) and `file: null`. There is no stored thumbnail: the card derives `i.ytimg.com/vi/<id>/hqdefault.jpg` from the embed URL.
+- A Program of type `web` holds Web Assets only. Activating it is refused while any target device lacks `web_v1`: `these channels cannot play web content yet — update their player: <Channel> (group <Group>, player <version>); …`.
+- Now & Next and Calendar send `content.kind = "web"` for such a Program.
+
+## Phase A — kind `web` is safe
+
+- `ContentKindIcon`: `web` → `YouTubeLiveIcon`, label "YouTube live"; any kind the map does not know falls back to the globe icon instead of crashing.
+- `publish-cause.ts`: cause `channels-no-web` with a Thai message that keeps the Channel, Group and version names; the fix button opens Channels, like `channels-inactive`.
+- Program type `web` labelled "YouTube live" on the detail page and the Overview cards (`publicationTypeLabel`).
+
+## Phase B — Media Library
+
+- "Add YouTube live" next to Upload; the dialog checks the link on paste (checking / video OK / channel link refused with the way forward / error) and warns on a duplicate without blocking. Design: artifact "MW: YouTube live — UX/UI".
+- Card and detail: thumbnail from `i.ytimg.com` (allow it in `images.remotePatterns`), the YouTube icon when the thumbnail is gone, embed preview, Open in YouTube, title is the only editable field.
+- Stat tile and type filter gain YouTube live.
+
+## Phase C — Programs, Playlists, Layouts
+
+- Create Program: type YouTube live picks one Web Asset.
+- Playlist and Layout Zone pickers accept Web Assets; duration defaults to 1 hour when the live sits with other items.

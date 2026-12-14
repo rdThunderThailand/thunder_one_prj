@@ -13,6 +13,7 @@ export type PublishCause =
   | "nothing-playable"
   | "targets"
   | "channels-inactive"
+  | "channels-no-web"
   | "channels-deleted"
   | "no-screens"
   | "files";
@@ -152,6 +153,24 @@ function fileRefusalMessage(message: string): string | null {
   return parts.length ? parts.join(" · ") : null;
 }
 
+/**
+ * ADR 0020 §8: a Program with a Web Asset (YouTube live) reaches only devices whose player reports
+ * `web_v1`. Core lists each refused device as `<Channel> (group <Group>, player <version>)`, joined by
+ * `; `; the names are the operator's own, the English around them is not.
+ */
+export function noWebChannelMessage(message: string): string | null {
+  const list = /these channels cannot play web content yet — update their player: ([^\n]+)/.exec(message);
+  if (!list) return null;
+  const devices = list[1]
+    .trim()
+    .replace(/player version unknown/g, "ไม่ทราบเวอร์ชัน player")
+    .replace(/\(group /g, "(กลุ่ม ")
+    .replace(/, group /g, ", กลุ่ม ")
+    .split("; ")
+    .join(", ");
+  return `ช่องทางเหล่านี้ยังเล่น YouTube live ไม่ได้ ต้องอัปเดต player ก่อน: ${devices}`;
+}
+
 export function classifyPublishCause(message: string): PublishCauseResult | null {
   if (message.includes("[schedule] end time is in the past") && !message.includes("use End program")) {
     return { cause: "schedule-ended", message: scheduleEndedMessage() };
@@ -186,6 +205,8 @@ export function classifyPublishCause(message: string): PublishCauseResult | null
   if (message.includes("channels are not active — activate them before publishing")) {
     return { cause: "channels-inactive", message: inactiveChannelMessage(message) as string };
   }
+  const noWeb = noWebChannelMessage(message);
+  if (noWeb) return { cause: "channels-no-web", message: noWeb };
   if (message.includes("the targets have no screens")) {
     return { cause: "no-screens", message: "ช่องทางหรือกลุ่มที่เลือกยังไม่มีจอ กรุณาเพิ่มจอก่อนเผยแพร่" };
   }
