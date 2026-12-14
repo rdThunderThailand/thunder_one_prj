@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { isVideoUrl } from "@/lib/media-kind";
+import { youTubeThumbnailUrl } from "@/lib/youtube";
 import type { MediaAsset } from "@/types/domain";
 import type { PlaybackPreviewItem } from "./preview-clock";
 
@@ -45,6 +46,8 @@ export function PreviewSurface({
 
   if (!item) return <Placeholder label="Unbound Zone" style={style} />;
   if (!asset) return <Placeholder label={item.label ?? "Missing asset"} style={style} />;
+  // A YouTube live has no stored file, so it never gets a signed `url`; it plays its own embed URL.
+  if (asset.kind === "web") return <PreviewWeb key={item.mediaAssetId} asset={asset} playing={playing} style={style} />;
   if (!url) return <Placeholder label={loadState === "loading" ? "Loading preview…" : "Preview unavailable"} style={style} />;
 
   const isVideo = asset.kind === "video" || asset.file?.mime_type?.startsWith("video/") || isVideoUrl(url);
@@ -108,6 +111,28 @@ function PreviewVideo({
     if (video && (!playing || Math.abs(video.currentTime - previewOffset) > 0.35)) video.currentTime = previewOffset;
   }, [offsetSeconds, playing, src]);
   return <video ref={ref} src={posterUrl ? src : `${src}#t=0.1`} poster={posterUrl} muted={muted} playsInline preload="metadata" className={`h-full w-full ${fitClass}`} style={style} />;
+}
+
+/** Plays the embed while the preview plays (muted by its URL, ADR 0020) and shows YouTube's cover
+ *  when paused, so scrubbing does not reload the player. `fit` does not apply: the page fills the Zone. */
+function PreviewWeb({ asset, playing, style }: { asset: MediaAsset; playing: boolean; style?: CSSProperties }) {
+  const label = asset.title ?? "YouTube live";
+  if (playing && asset.url) {
+    return (
+      <iframe
+        src={asset.url}
+        title={label}
+        allow="autoplay; encrypted-media; picture-in-picture"
+        referrerPolicy="strict-origin-when-cross-origin"
+        className="pointer-events-none h-full w-full border-0"
+        style={style}
+      />
+    );
+  }
+  const cover = youTubeThumbnailUrl(asset.url);
+  if (!cover) return <Placeholder label={label} style={style} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={cover} alt={label} className="h-full w-full object-cover" style={style} />;
 }
 
 function Placeholder({ label, style }: { label: string; style?: CSSProperties }) {
