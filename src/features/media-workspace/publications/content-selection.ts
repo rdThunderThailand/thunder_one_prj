@@ -1,21 +1,17 @@
 import type { MediaAsset, PublicationType, DraftAssetItem } from "./types";
-import { isImageAsset } from "./draft-mapping.ts";
+import { mediaKindOf, type MediaKind } from "../../../lib/media-kind.ts";
 
 /** The asset kinds a publication type accepts. `playlist`, `composition`, `html` and `dynamic`
  *  take no assets through this path at all — a composition publication's content lives on the
  *  Composition it references, one level down (ADR 0049 §5). */
-export function acceptedAssetKind(type: PublicationType): "image" | "video" | null {
-  if (type === "image") return "image";
-  if (type === "video") return "video";
-  return null;
+export function acceptedAssetKind(type: PublicationType): MediaKind | null {
+  return type === "image" || type === "video" || type === "web" ? type : null;
 }
 
 /** True when the asset may join the current selection for this publication type. */
 export function canSelectAsset(type: PublicationType, asset: MediaAsset): boolean {
   const expectedKind = acceptedAssetKind(type);
-  if (!expectedKind) return false;
-  const isImage = isImageAsset(asset);
-  return (expectedKind === "image" && isImage) || (expectedKind === "video" && !isImage);
+  return expectedKind !== null && mediaKindOf(asset) === expectedKind;
 }
 
 /** True when a playlist may be picked for this publication type. Only `playlist`

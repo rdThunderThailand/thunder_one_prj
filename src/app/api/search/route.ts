@@ -40,7 +40,7 @@ interface MemberRow {
 interface MediaRow {
   id: string;
   title?: string;
-  kind?: "video" | "image";
+  kind?: "video" | "image" | "web";
 }
 
 interface ChannelRow {
@@ -75,7 +75,7 @@ async function searchMedia(token: string, q: string): Promise<SearchHit[] | null
   return data.items.map((item) => ({
     id: item.id,
     title: item.title || "ไม่มีชื่อไฟล์",
-    subtitle: item.kind === "image" ? "รูปภาพ · Media Library" : "วิดีโอ · Media Library",
+    subtitle: `${item.kind === "image" ? "รูปภาพ" : item.kind === "web" ? "YouTube live" : "วิดีโอ"} · Media Library`,
     href: `/media-workspace/assets/${item.id}`,
   }));
 }

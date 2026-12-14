@@ -11,7 +11,6 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { randomUuid } from "@/lib/random-uuid";
 import { defaultScheduleDraft, type ScheduleDraft } from "../schedule-preset";
-import { DEFAULT_IMAGE_DURATION_SECONDS } from "../draft-mapping";
 import type { DraftAssetItem } from "../types";
 import { priorities } from "../mock-data";
 import type { BasicInfoState } from "../components/BasicInfoForm";
@@ -105,7 +104,7 @@ interface PublicationDraftStore extends DraftFields {
   applyAutoName: (name: string) => void;
   setAssetItems: (assetItems: DraftAssetItem[]) => void;
   /** Playlist mode: add if absent, remove if present. Images enter at 10s, videos at null. */
-  toggleAssetItem: (asset: { id: string; isImage: boolean }) => void;
+  toggleAssetItem: (asset: { id: string; durationSeconds: number | null }) => void;
   /** Only meaningful for images; ignored when the id isn't selected. */
   setAssetDuration: (mediaAssetId: string, seconds: number | null) => void;
   /** Per-item transition into the next item. Ignored when the id isn't selected. */
@@ -198,7 +197,7 @@ export const usePublicationDraftStore = create<PublicationDraftStore>()(
         return isAuto ? { basicInfo: { ...s.basicInfo, name }, lastAutoName: name } : s;
       }),
       setAssetItems: (assetItems) => set({ assetItems }),
-      toggleAssetItem: ({ id, isImage }) => set((s) => {
+      toggleAssetItem: ({ id, durationSeconds }) => set((s) => {
         const exists = s.assetItems.some(i => i.media_asset_id === id);
         if (exists) {
           return { assetItems: s.assetItems.filter(i => i.media_asset_id !== id) };
@@ -206,7 +205,7 @@ export const usePublicationDraftStore = create<PublicationDraftStore>()(
         return {
           assetItems: [
             ...s.assetItems,
-            { media_asset_id: id, duration_seconds: isImage ? DEFAULT_IMAGE_DURATION_SECONDS : null, transition: "cut" },
+            { media_asset_id: id, duration_seconds: durationSeconds, transition: "cut" },
           ],
         };
       }),

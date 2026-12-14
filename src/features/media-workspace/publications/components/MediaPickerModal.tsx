@@ -3,7 +3,9 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ExternalLinkIcon, GridIcon, ImageIcon, ListIcon, PlayIcon, SearchIcon } from "@/components/ui/icons";
+import { ExternalLinkIcon, GridIcon, ImageIcon, ListIcon, PlayIcon, SearchIcon, YouTubeLiveIcon } from "@/components/ui/icons";
+import { MEDIA_KIND_LABEL } from "@/lib/media-kind";
+import { assetCoverUrl } from "@/lib/youtube";
 import { Badge } from "@/components/ui/Badge";
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { Modal } from "@/components/ui/Modal";
@@ -31,9 +33,9 @@ function FilterChoice({ checked, disabled = false, icon, label, onClick }: { che
 function AssetDetail({ asset, previewUrl, thumbnailUrl }: { asset?: MediaAsset; previewUrl?: string; thumbnailUrl?: string }) {
   if (!asset) return <p className="p-5 text-sm text-muted-foreground">เลือกไฟล์เพื่อดูรายละเอียด</p>;
   const filename = asset.file?.original_filename ?? asset.title ?? asset.id;
-  const imageUrl = thumbnailUrl ?? (assetKind(asset) === "image" ? previewUrl : undefined);
+  const imageUrl = assetCoverUrl(asset, thumbnailUrl ?? (assetKind(asset) === "image" ? previewUrl : undefined));
   const fields = [
-    ["Type", assetKind(asset)],
+    ["Type", MEDIA_KIND_LABEL[assetKind(asset)]],
     ["Resolution", asset.width && asset.height ? `${asset.width} × ${asset.height}` : "—"],
     ["Duration", asset.duration_seconds ? `${Math.round(asset.duration_seconds)}s` : "—"],
     ["File size", asset.file?.file_size_bytes === undefined ? "—" : formatBytes(asset.file.file_size_bytes)],
@@ -91,7 +93,7 @@ export function MediaPickerModal({ assets, tags, selectedIds, loading, error, on
     <p className="-mt-2 text-xs text-muted-foreground">เลือกสื่อที่ต้องการใช้งาน</p>
     <div className="mt-1 flex flex-wrap items-center gap-2 border-y border-border py-3">
       <label className="relative min-w-64 flex-1"><SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={filters.query} onChange={(event) => update({ query: event.target.value })} placeholder="Search media by name, tag, resolution..." className="w-full rounded-lg border border-border py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/30" /></label>
-      <select aria-label="Media type" value={filters.kind} onChange={(event) => update({ kind: event.target.value as AssetPickerFilters["kind"] })} className="rounded-lg border border-border px-3 py-2 text-sm"><option value="all">All Types</option><option value="image">Image</option><option value="video">Video</option></select>
+      <select aria-label="Media type" value={filters.kind} onChange={(event) => update({ kind: event.target.value as AssetPickerFilters["kind"] })} className="rounded-lg border border-border px-3 py-2 text-sm"><option value="all">All Types</option><option value="image">Image</option><option value="video">Video</option><option value="web">YouTube live</option></select>
       <select aria-label="Status" value={filters.status} onChange={(event) => update({ status: event.target.value })} className="rounded-lg border border-border px-3 py-2 text-sm">{STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
       <select aria-label="Resolution" value={filters.resolution} onChange={(event) => update({ resolution: event.target.value })} className="rounded-lg border border-border px-3 py-2 text-sm"><option value="all">Any Resolution</option>{resolutions.map((resolution) => <option key={resolution} value={resolution}>{resolution}</option>)}</select>
       <Link href="/media-workspace/assets" target="_blank" className="inline-flex items-center gap-1 px-2 py-2 text-sm font-medium text-primary">Media Library <ExternalLinkIcon /></Link>
@@ -103,6 +105,7 @@ export function MediaPickerModal({ assets, tags, selectedIds, loading, error, on
         <FilterChoice icon={<GridIcon className="h-3.5 w-3.5 text-primary" />} label="All Types" checked={filters.kind === "all"} onClick={() => update({ kind: "all" })} />
         <FilterChoice icon={<ImageIcon className="h-3.5 w-3.5 text-success" />} label="Image" checked={filters.kind === "image"} onClick={() => update({ kind: "image" })} />
         <FilterChoice icon={<PlayIcon className="h-3.5 w-3.5 text-t1-blue-500" />} label="Video" checked={filters.kind === "video"} onClick={() => update({ kind: "video" })} />
+        <FilterChoice icon={<YouTubeLiveIcon className="h-3.5 w-3.5 text-muted-foreground" />} label="YouTube live" checked={filters.kind === "web"} onClick={() => update({ kind: "web" })} />
         {['Audio', 'HTML', 'Document'].map((label) => <FilterChoice key={label} icon={<span className="h-2 w-2 rounded-full bg-border" />} label={label} checked={false} disabled onClick={() => undefined} />)}
         <div className="my-3 border-t border-border" />
         <p className="mb-1 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Status</p>
@@ -124,7 +127,7 @@ export function MediaPickerModal({ assets, tags, selectedIds, loading, error, on
                   kind="asset"
                   asset={asset}
                   aspect="video"
-                  previewUrl={previews.urls[asset.id]}
+                  previewUrl={assetCoverUrl(asset, previews.urls[asset.id])}
                   thumbnailUrl={previews.thumbnailUrls[asset.id]}
                   selected={stagedIds.includes(asset.id)}
                   onSelect={() => toggle(asset)}
@@ -150,7 +153,7 @@ export function MediaPickerModal({ assets, tags, selectedIds, loading, error, on
                       {isSelected ? "✓" : ""}
                     </span>
                     <MediaThumb
-                      url={previews.urls[asset.id]}
+                      url={assetCoverUrl(asset, previews.urls[asset.id])}
                       thumbnailUrl={previews.thumbnailUrls[asset.id]}
                       kind={asset.kind}
                       mimeType={asset.file?.mime_type}
@@ -163,7 +166,7 @@ export function MediaPickerModal({ assets, tags, selectedIds, loading, error, on
                         {asset.tags?.[0] && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-2xs font-medium text-primary">{asset.tags[0].name}</span>}
                       </span>
                       <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-ui text-muted-foreground">
-                        <span>{assetKind(asset)}</span>
+                        <span>{MEDIA_KIND_LABEL[assetKind(asset)]}</span>
                         <span>{asset.width && asset.height ? `${asset.width} × ${asset.height}` : "No resolution"}</span>
                         <span>{asset.duration_seconds ? `${Math.round(asset.duration_seconds)}s` : "Still image"}</span>
                         <span>

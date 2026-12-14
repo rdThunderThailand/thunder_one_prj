@@ -9,6 +9,7 @@ import { formatDuration } from "@/features/media-workspace/playlists";
 import type { StagePreview } from "@/features/media-workspace/preview/composition-preview";
 import type { MediaAsset } from "@/types/domain";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
+import { MEDIA_KIND_LABEL, mediaKindOf } from "@/lib/media-kind";
 import { DEFAULT_IMAGE_DURATION_SECONDS, isImageAsset } from "../draft-mapping";
 import { compositionZoneDurations, playlistFacts } from "../content-info";
 import type { PreviewBranch } from "../hooks/usePublicationStagePreview";
@@ -129,7 +130,7 @@ function MediaFacts({ assetsById }: { assetsById: Record<string, MediaAsset | un
         return (
           <dl key={item.media_asset_id} className="flex flex-col gap-2 border-b border-border pb-4 last:border-0 last:pb-0">
             <p className="truncate text-sm font-medium text-foreground" title={filename}>{filename}</p>
-            <Row label="ประเภทไฟล์" value={asset.file?.mime_type?.split("/")[1]?.toUpperCase() ?? (isImage ? "IMAGE" : "VIDEO")} />
+            <Row label="ประเภทไฟล์" value={asset.file?.mime_type?.split("/")[1]?.toUpperCase() ?? MEDIA_KIND_LABEL[mediaKindOf(asset)].toUpperCase()} />
             <Row label="ขนาดไฟล์" value={formatBytes(asset.file?.file_size_bytes)} />
             <Row label="ความละเอียด" value={formatResolution(asset)} />
             {isImage ? (
