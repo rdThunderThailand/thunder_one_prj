@@ -11,7 +11,7 @@ import { checkYouTubeLive, createYouTubeLive, type YouTubeLiveCheck } from "@/li
 import { randomUuid } from "@/lib/random-uuid";
 import type { ContentFolder } from "@/types/domain";
 import { folderPath } from "../../content-library/folder-tree";
-import { DEFAULT_DURATION_SECONDS, checkFailureMessage, formatDuration, parseDuration } from "./youtube-live";
+import { checkFailureMessage } from "./youtube-live";
 
 type Check =
   | { state: "idle" }
@@ -32,7 +32,6 @@ export function AddYouTubeLiveDialog({ open, folders, initialFolderId, onClose, 
   const [url, setUrl] = useState("");
   const [check, setCheck] = useState<Check>({ state: "idle" });
   const [name, setName] = useState("");
-  const [duration, setDuration] = useState(formatDuration(DEFAULT_DURATION_SECONDS));
   const [folderId, setFolderId] = useState(initialFolderId ?? "");
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -76,25 +75,22 @@ export function AddYouTubeLiveDialog({ open, folders, initialFolderId, onClose, 
     setUrl("");
     setCheck({ state: "idle" });
     setName("");
-    setDuration(formatDuration(DEFAULT_DURATION_SECONDS));
     setFolderId(initialFolderId ?? "");
     setSaveError(null);
     onClose();
   };
   const close = () => { if (!busy) reset(); };
 
-  const durationSeconds = parseDuration(duration);
-  const canAdd = check.state === "ok" && !!name.trim() && durationSeconds !== null && !busy;
+  const canAdd = check.state === "ok" && !!name.trim() && !busy;
 
   const add = async () => {
-    if (check.state !== "ok" || durationSeconds === null) return;
+    if (check.state !== "ok") return;
     setBusy(true);
     setSaveError(null);
     try {
       const { media_asset_id } = await createYouTubeLive({
         url: url.trim(),
         title: name.trim(),
-        duration_seconds: durationSeconds,
         folder_id: folderId || undefined,
         asset_id: assetKey.current,
       });
@@ -148,10 +144,6 @@ export function AddYouTubeLiveDialog({ open, folders, initialFolderId, onClose, 
             <div className="space-y-1">
               <TextField label="Name" value={name} maxLength={200} onChange={(event) => setName(event.target.value)} error={name.trim() ? undefined : "Enter a name."} />
               {check.result.title && <p className="text-xs text-muted-foreground">From YouTube. You can change it.</p>}
-            </div>
-            <div className="space-y-1">
-              <TextField label="Default duration" value={duration} onChange={(event) => setDuration(event.target.value)} error={durationSeconds === null ? "Use hh:mm:ss, from 00:00:05 to 24:00:00." : undefined} />
-              <p className="text-xs text-muted-foreground">Used when added to a playlist. 5 sec – 24 h.</p>
             </div>
             <label className="block space-y-1 text-sm font-medium">
               <span>Folder</span>

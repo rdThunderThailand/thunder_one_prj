@@ -245,8 +245,8 @@ export function MediaDetailPage({ assetId }: { assetId: string }) {
               ["Aspect Ratio", aspectRatio],
               ["Codec", asset.codec],
               ["Format", asset.file?.mime_type],
-              // A live has no length of its own; this one is only used next to other Playlist items.
-              [isWeb ? "Duration in a Playlist" : "Duration", asset.kind === "image" ? undefined : formatDuration(asset.duration_seconds)],
+              // A live has no length of its own; its play time is set on each Playlist item (ADR 0020 §6).
+              ["Duration", asset.kind === "image" ? undefined : isWeb ? "Set in each Playlist" : formatDuration(asset.duration_seconds)],
             ]}
           />
           <SectionCard
