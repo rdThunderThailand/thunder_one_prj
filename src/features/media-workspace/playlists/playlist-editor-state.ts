@@ -81,7 +81,7 @@ export function itemStartSeconds(items: DraftItem[], assets: MediaAsset[], playb
   return starts;
 }
 
-type PickedAsset = { id: string; title?: string; kind?: "video" | "image" };
+type PickedAsset = Pick<MediaAsset, "id" | "title" | "kind">;
 
 /** #35: assets picked in the Add Item drawer land in selection order, once at the end unless
  *  `placement` says where and how many times; copies repeat the whole selection (A, B, A, B). An

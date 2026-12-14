@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { isVideoUrl } from "@/lib/media-kind";
 import { LazyVideo } from "./LazyVideo";
+import { YouTubeLiveIcon } from "./icons";
 
 type MediaThumbProps = {
   url?: string;
@@ -41,6 +42,14 @@ export function MediaThumb({ url, thumbnailUrl, kind, mimeType, alt, className, 
   const [imgFailed, setImgFailed] = useState(false);
 
   if (!url || imgFailed) {
+    // A YouTube live's cover 404s once the live ends; its icon says more than the word "web".
+    if (kind === "web") {
+      return (
+        <div className={`${base} flex items-center justify-center text-muted-foreground`}>
+          <YouTubeLiveIcon className="h-6 w-6" />
+        </div>
+      );
+    }
     return (
       <div className={`${base} flex items-center justify-center text-2xs font-medium uppercase text-t1-gray-400`}>
         {kind ?? "file"}

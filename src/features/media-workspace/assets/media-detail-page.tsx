@@ -20,6 +20,7 @@ import {
   TagIcon,
   TrashIcon as Trash2,
   UserIcon as User,
+  YouTubeLiveIcon,
 } from "@/components/ui/icons";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Tag } from "@/components/ui/Tag";
@@ -34,6 +35,7 @@ import { useTranscodeStatus } from "@/features/media-workspace/assets/use-transc
 import type { TranscodeStatus } from "@/types/domain";
 import { fetchContentFolders, fetchMediaAsset } from "@/lib/api/media-api";
 import { useAppLocale } from "@/lib/use-app-locale";
+import { youTubeWatchUrl } from "@/lib/youtube";
 import type { ContentFolder, MediaAsset } from "@/types/domain";
 import { folderPath } from "../content-library/folder-tree";
 import { FullscreenDialog, MoveToFolderDialog, TrashDialog } from "./media-detail-dialogs";
@@ -81,16 +83,18 @@ export function MediaDetailPage({ assetId }: { assetId: string }) {
   if (!asset) return <p className="py-16 text-center text-sm text-muted-foreground">Loading media…</p>;
 
   const label = assetLabel(asset);
+  const isWeb = asset.kind === "web";
   const kindLabel = asset.kind ? asset.kind.charAt(0).toUpperCase() + asset.kind.slice(1) : "File";
   const mime = asset.file?.mime_type ?? "Unknown type";
   const size = asset.file?.file_size_bytes != null ? `${(asset.file.file_size_bytes / 1024 / 1024).toFixed(1)} MB` : "—";
+  const watchUrl = isWeb ? youTubeWatchUrl(asset.url) : undefined;
   const readiness = playbackReadiness(asset);
   const facts: Array<[Icon, string, string]> = [
     [User, "Uploaded by", asset.created_by?.display_name ?? "—"],
     [Calendar, "Uploaded on", formatDate(asset.created_at)],
     [Ratio, "Dimensions", dimensions ?? "—"],
     [Folder, "Folder", folderPath(folders, asset.folder_id)],
-    [Link2, "Source", "Uploaded"],
+    [Link2, "Source", isWeb ? "YouTube" : "Uploaded"],
   ];
 
   return (
@@ -112,7 +116,14 @@ export function MediaDetailPage({ assetId }: { assetId: string }) {
           </Link>
         </div>
         <div className="flex items-center gap-2">
-          {previewUrl ? (
+          {isWeb ? (
+            watchUrl && (
+              <a href={watchUrl} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                <YouTubeLiveIcon className="h-3.5 w-3.5" />
+                Open in YouTube
+              </a>
+            )
+          ) : previewUrl ? (
             <a href={previewUrl} download={asset.file?.original_filename} className={buttonVariants({ variant: "outline", size: "sm" })}>
               <Download className="h-3.5 w-3.5" />
               Download
@@ -156,7 +167,7 @@ export function MediaDetailPage({ assetId }: { assetId: string }) {
       <section className="mt-4 grid gap-3 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="grid gap-4 rounded-xl border border-border bg-card p-4 shadow-panel lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
           <div className="relative overflow-hidden rounded-lg border border-border">
-            <MediaPreview asset={asset} previewUrl={previewUrl} thumbnailUrl={thumbnailUrl} />
+            <MediaPreview asset={asset} previewUrl={previewUrl} thumbnailUrl={thumbnailUrl} playable />
             <Button variant="secondary" size="icon" className="absolute right-2 top-2 h-8 w-8" aria-label="Fullscreen preview" onClick={() => setDialog("fullscreen")}>
               <Maximize2 className="h-4 w-4" />
             </Button>
@@ -168,7 +179,7 @@ export function MediaDetailPage({ assetId }: { assetId: string }) {
               </span>
               <div className="min-w-0 flex-1">
                 <InlineRename key={label} asset={asset} onRenamed={(title) => setAsset({ ...asset, title, updated_at: new Date().toISOString() })} />
-                <p className="mt-1 text-ui text-muted-foreground">{kindLabel} · {mime} · {size}</p>
+                <p className="mt-1 text-ui text-muted-foreground">{isWeb ? "YouTube live" : `${kindLabel} · ${mime} · ${size}`}</p>
               </div>
             </div>
             {/* Playback Readiness (CONTEXT.md): the same sentence the Upload Queue shows. `status`
@@ -234,7 +245,8 @@ export function MediaDetailPage({ assetId }: { assetId: string }) {
               ["Aspect Ratio", aspectRatio],
               ["Codec", asset.codec],
               ["Format", asset.file?.mime_type],
-              ["Duration", asset.kind === "image" ? undefined : formatDuration(asset.duration_seconds)],
+              // A live has no length of its own; this one is only used next to other Playlist items.
+              [isWeb ? "Duration in a Playlist" : "Duration", asset.kind === "image" ? undefined : formatDuration(asset.duration_seconds)],
             ]}
           />
           <SectionCard

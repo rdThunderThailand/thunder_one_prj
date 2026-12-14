@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/Button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/lovable/select";
 import { LibrarySearch } from "../../content-library/LibraryShell";
 
-export type AssetKindFilter = "" | "image" | "video";
+export type AssetKindFilter = "" | "image" | "video" | "web";
 
 // Radix Select cannot hold an empty-string value, so "all" stands in for "".
-const KIND_ITEMS: Array<{ value: "all" | "image" | "video"; label: string }> = [
+const KIND_ITEMS: Array<{ value: "all" | Exclude<AssetKindFilter, "">; label: string }> = [
   { value: "all", label: "All Types" },
   { value: "image", label: "Images" },
   { value: "video", label: "Videos" },
+  { value: "web", label: "YouTube live" },
 ];
 
 /** Lovable Media Library toolbar, limited to the filters this page really has. */

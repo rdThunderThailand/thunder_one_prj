@@ -5,10 +5,10 @@ ClickUp: "FE: หน้าจอ YouTube live" (14ynqxzpdn3) · Core: ADR 0020 i
 | Phase | Status | Not tested / blocked |
 |---|---|---|
 | A — kind `web` does not crash; labels and the publish refusal | 🔄 Draft PR · browser on develop: Type "YouTube live", publish refused with the Thai message + "เปิดหน้า Channels" | Now & Next with kind `web`: needs a device that reports `web_v1` |
-| B — Media Library: Add YouTube live dialog, card, stat tile, type filter, detail page | ⬜ | — |
+| B — Media Library: Add YouTube live dialog, card, stat tile, type filter, detail page | 🔄 Draft PR · browser on develop: tiles, filter, card cover, dialog (channel / non-YouTube / duplicate / duration), add, detail embed + Open in YouTube | "We couldn't find this video" (private / missing) is not shown: Core's check answers `title: null`, so the dialog only asks for a name |
 | C — Create Program type YouTube live; Playlist and Layout Zone pickers with duration | ⬜ | Publish success: needs a `web_v1` device |
 
-Next: Phase B (Add YouTube live dialog) after Phase A merges.
+Next: Phase C (Create Program type YouTube live; Playlist and Layout Zone pickers).
 
 ## Contract (Core, develop)
 
