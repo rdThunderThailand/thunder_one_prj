@@ -4,13 +4,13 @@ ClickUp: "FE: หน้าจอ YouTube live" (14ynqxzpdn3) · Core: ADR 0020 i
 
 | Phase | Status | Not tested / blocked |
 |---|---|---|
-| A — kind `web` does not crash; labels and the publish refusal | 🔄 Draft PR · browser on develop: Type "YouTube live", publish refused with the Thai message + "เปิดหน้า Channels" | Now & Next with kind `web`: needs a device that reports `web_v1` |
-| B — Media Library: Add YouTube live dialog, card, stat tile, type filter, detail page | 🔄 Draft PR · browser on develop: tiles, filter, card cover, dialog (channel / non-YouTube / duplicate / duration), add, detail embed + Open in YouTube | "We couldn't find this video" (private / missing) is not shown: Core's check answers `title: null`, so the dialog only asks for a name |
-| C — Create Program type YouTube live; Playlist and Layout Zone pickers with duration | 🔄 Draft PR · browser on develop: Media Picker filter + covers, type "YouTube live", 2 items → 3600 s inputs, 1 item → none; Playlist add → 3600 s; Zone add → cover, no input alone | Publish success: needs a `web_v1` device · Preview stage shows "Preview unavailable" for a YouTube live (no embed in the preview) · Zone with other items + YouTube live not clicked through |
+| A — kind `web` does not crash; labels and the publish refusal | ✅ #576 on dev · browser on develop: Type "YouTube live", publish refused with the Thai message + "เปิดหน้า Channels" | Now & Next with kind `web`: needs a device that reports `web_v1` |
+| B — Media Library: Add YouTube live dialog, card, stat tile, type filter, detail page | ✅ #577 → #579 on dev · browser on develop: tiles, filter, card cover, dialog (channel / non-YouTube / duplicate / duration), add, detail embed + Open in YouTube | "We couldn't find this video" (private / missing) is not shown: Core's check answers `title: null`, so the dialog only asks for a name |
+| C — Create Program type YouTube live; Playlist and Layout Zone pickers with duration | ✅ #578 → #579 on dev · browser on develop: Media Picker filter + covers, type "YouTube live", 2 items → 3600 s inputs, 1 item → none; Playlist add → 3600 s; Zone add → cover, no input alone | Publish success: needs a `web_v1` device · Preview stage shows "Preview unavailable" for a YouTube live (no embed in the preview) · Zone with other items + YouTube live not clicked through |
 
-Next: review and merge A → B → C, then QA on Staging after Core ships to prod.
+Next: QA on Staging once Core (ADR 0020 routes) ships to prod; release Core before this FE reaches prod, or Add YouTube live answers "We couldn't check this link right now."
 
-Follow-up (new task, not in this card's AC): the editor preview stage (Program wizard, Playlist and Layout editors) shows "Preview unavailable" for a YouTube live; it should play the embed muted, like the Media detail page.
+Follow-up (new task, not in this card's AC): the editor preview stage (Program wizard, Playlist and Layout editors) shows "Preview unavailable" for a YouTube live; it should play the embed muted, like the Media detail page. ClickUp: "FE: preview ใน editor เล่น YouTube live" (14ynqxzpfvf).
 
 ## Contract (Core, develop)
 
