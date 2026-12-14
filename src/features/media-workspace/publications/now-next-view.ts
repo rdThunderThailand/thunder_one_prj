@@ -39,7 +39,7 @@ export function nextEntry(row: NowNextRow): NextEntry {
   return null;
 }
 
-/** A Layout opens on its preview, a user Playlist on its editor; image / video / other have no page (ADR 0084 §7). */
+/** A Layout opens on its preview, a user Playlist on its editor; image / video / web / other have no page (ADR 0084 §7). */
 export function contentHref(content: NowNextContent): string | null {
   if (!content.id) return null;
   if (content.kind === "layout") return `/media-workspace/layouts/${content.id}?preview=1`;

@@ -105,6 +105,7 @@ import {
   UpOutlined,
   UserDeleteOutlined,
   VideoCameraOutlined,
+  YoutubeOutlined,
 } from "@ant-design/icons";
 import { T1Icon } from "@/design-system/t1-icons";
 import { cn } from "@/lib/utils";
@@ -251,6 +252,7 @@ export const RocketIcon = icon(RocketOutlined);
 export const MenuIcon = icon(MenuOutlined);
 export const DownloadIcon = icon(DownloadOutlined);
 export const LinkIcon = icon(LinkOutlined);
+export const YoutubeIcon = icon(YoutubeOutlined);
 export const RatioIcon = icon(ColumnWidthOutlined);
 export const MessageIcon = icon(MessageOutlined);
 export const CommentsIcon = icon(CommentOutlined);

@@ -1,4 +1,4 @@
-import { GlobeIcon, GridIcon, ImageIcon, ListIcon, VideoIcon } from "@/components/ui/icons";
+import { GlobeIcon, GridIcon, ImageIcon, ListIcon, VideoIcon, YoutubeIcon } from "@/components/ui/icons";
 import type { NowNextContent } from "../../now-next";
 
 const ICONS: Record<NowNextContent["kind"], typeof GridIcon> = {
@@ -6,6 +6,7 @@ const ICONS: Record<NowNextContent["kind"], typeof GridIcon> = {
   playlist: ListIcon,
   image: ImageIcon,
   video: VideoIcon,
+  web: YoutubeIcon,
   other: GlobeIcon,
 };
 
@@ -14,6 +15,7 @@ export const CONTENT_KIND_LABELS: Record<NowNextContent["kind"], string> = {
   playlist: "Playlist",
   image: "Image",
   video: "Video",
+  web: "YouTube live",
   other: "Other",
 };
 
