@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/Card";
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { fetchNowNext } from "@/features/media-workspace/publications";
+import { publicationTypeLabel } from "@/features/media-workspace/publications/mock-data";
 import { mapNowNextPrograms, type NowNextPrograms, type ProgramCardModel } from "../now-next-programs";
 
 function formatTime(iso: string) {
@@ -63,8 +64,8 @@ function ProgramCard({ label, model, isNow, emptyMessage }: { label: string; mod
                 single-Publication and discloses the rest rather than hiding them (ADR 0065 §2). */}
             {model.mergedWith > 0 && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-2xs font-medium text-muted-foreground">+{model.mergedWith} more</span>}
           </div>
-          <p className="mt-1 text-2xs capitalize text-muted-foreground">
-            {model.publicationType}
+          <p className="mt-1 text-2xs text-muted-foreground">
+            {publicationTypeLabel(model.publicationType)}
             {!isNow && model.opensAt ? ` · Starts ${formatTime(model.opensAt)}` : ""}
           </p>
           <p className="mt-3 text-lg font-bold text-foreground">

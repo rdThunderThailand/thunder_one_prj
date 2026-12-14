@@ -105,6 +105,7 @@ import {
   UpOutlined,
   UserDeleteOutlined,
   VideoCameraOutlined,
+  YoutubeOutlined,
 } from "@ant-design/icons";
 import { T1Icon } from "@/design-system/t1-icons";
 import { cn } from "@/lib/utils";
@@ -183,6 +184,7 @@ export const ScheduleIcon = icon(ScheduleOutlined);
 export const ProgramIcon = icon(ProjectOutlined);
 export const NowNextIcon = icon(PlayCircleOutlined);
 export const KioskIcon = icon(TabletOutlined);
+export const YouTubeLiveIcon = icon(YoutubeOutlined);
 export const ActivityIcon = icon(T1Icon.activity);
 
 // Other concepts (antd Outlined)

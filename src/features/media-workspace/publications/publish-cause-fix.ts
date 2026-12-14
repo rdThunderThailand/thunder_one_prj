@@ -49,6 +49,7 @@ export function publishCauseFix(cause: PublishCause, ctx: PublishFixContext): Pu
     case "files":
       return contentFix(ctx);
     case "channels-inactive":
+    case "channels-no-web":
     case "no-screens":
       return { kind: "link", href: CHANNELS_HREF, label: "เปิดหน้า Channels" };
   }

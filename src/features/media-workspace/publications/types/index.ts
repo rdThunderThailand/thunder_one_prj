@@ -5,6 +5,7 @@ export const PUBLICATION_TYPES = [
   "html",
   "dynamic",
   "composition",
+  "web",
 ] as const;
 
 export type PublicationType = (typeof PUBLICATION_TYPES)[number];
