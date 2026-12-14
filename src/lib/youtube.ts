@@ -17,3 +17,8 @@ export function youTubeWatchUrl(embedUrl?: string | null): string | undefined {
   const id = youTubeVideoId(embedUrl);
   return id ? `https://www.youtube.com/watch?v=${id}` : undefined;
 }
+
+/** A YouTube live has no stored file, so pickers show YouTube's cover instead of a signed storage URL. */
+export function assetCoverUrl(asset: { kind?: string; url?: string | null } | null | undefined, storedUrl?: string): string | undefined {
+  return asset?.kind === "web" ? youTubeThumbnailUrl(asset.url) : storedUrl;
+}

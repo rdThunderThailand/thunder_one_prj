@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { youTubeThumbnailUrl, youTubeVideoId, youTubeWatchUrl } from "./youtube.ts";
+import { assetCoverUrl, youTubeThumbnailUrl, youTubeVideoId, youTubeWatchUrl } from "./youtube.ts";
 
 const embed = "https://www.youtube.com/embed/gCNeDWCI0vo?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=gCNeDWCI0vo";
 assert.equal(youTubeVideoId(embed), "gCNeDWCI0vo");
@@ -13,3 +13,8 @@ for (const url of [null, undefined, "", "https://youtu.be/gCNeDWCI0vo", "https:/
   assert.equal(youTubeThumbnailUrl(url), undefined, String(url));
 }
 console.log("youtube ok");
+
+// assetCoverUrl: a YouTube live's cover comes from YouTube, everything else keeps its stored URL.
+assert.equal(assetCoverUrl({ kind: "web", url: "https://www.youtube.com/embed/gCNeDWCI0vo?autoplay=1" }, "signed"), "https://i.ytimg.com/vi/gCNeDWCI0vo/hqdefault.jpg");
+assert.equal(assetCoverUrl({ kind: "image" }, "signed"), "signed");
+assert.equal(assetCoverUrl(undefined, "signed"), "signed");

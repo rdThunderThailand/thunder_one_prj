@@ -96,7 +96,7 @@ export const upsertBinding = (prev: ZoneBindingDraft[], next: ZoneBindingDraft):
 /** Adds the drawer's staged selection without duplicating assets already in this Zone. */
 export function appendPickedAssets(
   binding: ZoneBindingDraft,
-  picked: { id: string; isImage: boolean }[],
+  picked: { id: string; durationSeconds: number | null }[],
 ): ZoneBindingDraft {
   const selectedIds = new Set(binding.assetItems.map((item) => item.media_asset_id));
   const additions = picked.flatMap((asset) => {
@@ -104,7 +104,7 @@ export function appendPickedAssets(
     selectedIds.add(asset.id);
     return [{
       media_asset_id: asset.id,
-      duration_seconds: asset.isImage ? 10 : null,
+      duration_seconds: asset.durationSeconds,
       transition: "cut" as const,
     }];
   });

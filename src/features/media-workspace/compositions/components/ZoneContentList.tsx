@@ -11,6 +11,7 @@ import {
   XIcon as X,
 } from "@/components/ui/icons";
 import { MediaThumb } from "@/components/ui/MediaThumb";
+import { assetCoverUrl } from "@/lib/youtube";
 import { formatDuration } from "@/features/media-workspace/playlists";
 import type { MediaAsset, PlaylistItem, PlaylistListItem } from "@/types/domain";
 import { reorderAssetItem, totalZoneDurationSeconds, type ZoneBindingDraft } from "../zone-bindings";
@@ -67,12 +68,13 @@ export function ZoneContentList({ binding, assets, previews, playlists, playlist
       <div className="flex flex-col gap-1.5">
         {binding.assetItems.map((item, index) => {
           const asset = assetById.get(item.media_asset_id);
-          const isImage = asset?.kind === "image";
+          // ADR 0020: a YouTube live alone in its Zone plays until the schedule ends, so it asks no duration.
+          const hasDuration = asset?.kind === "image" || (asset?.kind === "web" && binding.assetItems.length > 1);
           const label = asset?.title ?? asset?.file?.original_filename ?? "Untitled";
           return (
             <div key={item.media_asset_id} className="flex items-center gap-2 rounded-lg border border-border bg-card p-2">
               <MediaThumb
-                url={previews[item.media_asset_id]}
+                url={assetCoverUrl(asset, previews[item.media_asset_id])}
                 kind={asset?.kind}
                 mimeType={asset?.file?.mime_type}
                 alt={label}
@@ -80,7 +82,7 @@ export function ZoneContentList({ binding, assets, previews, playlists, playlist
               />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-1 block text-xs font-medium text-foreground">{label}</span>
-                {isImage ? (
+                {hasDuration ? (
                   <label className="flex items-center gap-1 text-xs text-muted-foreground">
                     <input
                       type="number"

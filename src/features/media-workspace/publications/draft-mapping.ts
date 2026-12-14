@@ -8,6 +8,7 @@ import type {
   DraftAssetItem,
 } from "./types";
 import type { ChannelListItem } from "../channels/types";
+import { mediaKindOf } from "../../../lib/media-kind.ts";
 import type { BasicInfoState } from "./components/BasicInfoForm";
 
 export function basicInfoToForm(
@@ -65,10 +66,8 @@ export function draftItemsToContentItems(items: DraftAssetItem[]): ContentItem[]
   }));
 }
 
-/** Mirrors the existing checks in AssetCard/ContentStep: explicit `kind` wins, mime type is the fallback. */
 export function isImageAsset(asset: MediaAsset): boolean {
-  if (asset.kind) return asset.kind === "image";
-  return !asset.file?.mime_type?.startsWith("video/");
+  return mediaKindOf(asset) === "image";
 }
 
 export const DEFAULT_IMAGE_DURATION_SECONDS = 10;
