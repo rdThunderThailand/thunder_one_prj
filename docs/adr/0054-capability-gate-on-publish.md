@@ -72,6 +72,11 @@ as a capability check. Worse than no gate, because it looks like one.
    > stays
    > as it is — this does not undo ticket 07 — but it is not evidence-gathering, and **ticket 18**
    > is what makes it one, by shipping the player half alongside the server half.
+   > **Partly superseded (2026-12-14) by Core ADR 0020 §8 (Proposed).** Publishing a snapshot that
+   > holds a Web Asset reads `player_capabilities->>'web_v1'` and refuses devices without it,
+   > because Prod player 1.0.12 fails its whole jobs payload on a web slot. That is a content-kind
+   > gate, not capacity enforcement: `multi_zone_v1` / `max_video_zones` stay unread, and
+   > everything else in this decision stands.
 
    **Ticket 07 has no publish semantics, but its production apply was a schema
    prerequisite for ticket 16** — `develop` and production held different bodies of
