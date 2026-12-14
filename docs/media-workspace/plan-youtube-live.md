@@ -10,7 +10,7 @@ ClickUp: "FE: หน้าจอ YouTube live" (14ynqxzpdn3) · Core: ADR 0020 i
 
 Next: QA on Staging once Core (ADR 0020 routes) ships to prod; release Core before this FE reaches prod, or Add YouTube live answers "We couldn't check this link right now."
 
-Follow-up (new task, not in this card's AC): the editor preview stage (Program wizard, Playlist and Layout editors) shows "Preview unavailable" for a YouTube live; it should play the embed muted, like the Media detail page. ClickUp: "FE: preview ใน editor เล่น YouTube live" (14ynqxzpfvf).
+Follow-up (new task, not in this card's AC): the editor preview stage (Program wizard, Playlist and Layout editors) shows "Preview unavailable" for a YouTube live; it should play the embed muted, like the Media detail page. ClickUp: "FE: preview ใน editor เล่น YouTube live" (14ynqxzpfvf). 🔄 Draft PR: `PreviewSurface` plays the embed while playing and shows the cover while paused; browser on develop in the Program wizard, Playlist editor and Layout preview.
 
 ## Contract (Core, develop)
 
