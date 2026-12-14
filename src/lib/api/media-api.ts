@@ -214,7 +214,6 @@ export async function checkYouTubeLive(url: string): Promise<YouTubeLiveCheck> {
 export async function createYouTubeLive(input: {
   url: string;
   title: string;
-  duration_seconds: number;
   folder_id?: string;
   asset_id: string;
 }): Promise<{ media_asset_id: string; created: boolean }> {
