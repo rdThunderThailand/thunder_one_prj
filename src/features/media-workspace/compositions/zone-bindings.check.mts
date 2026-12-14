@@ -66,9 +66,9 @@ assert.deepEqual(
     ...bindings[0]!,
     assetItems: [{ media_asset_id: "image-1", duration_seconds: 10, transition: "cut" }],
   }, [
-    { id: "image-1", isImage: true },
-    { id: "image-1", isImage: true },
-    { id: "video-1", isImage: false },
+    { id: "image-1", durationSeconds: 10 },
+    { id: "image-1", durationSeconds: 10 },
+    { id: "video-1", durationSeconds: null },
   ]),
   {
     ...bindings[0],

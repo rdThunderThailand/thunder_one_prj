@@ -1,10 +1,12 @@
 "use client";
 
 import { ChevronDownIcon, XIcon } from "@/components/ui/icons";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, type BadgeColor } from "@/components/ui/Badge";
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
-import { DEFAULT_IMAGE_DURATION_SECONDS, isImageAsset } from "../draft-mapping";
+import { MEDIA_KIND_LABEL, mediaKindOf, type MediaKind } from "@/lib/media-kind";
+import { assetCoverUrl } from "@/lib/youtube";
+import { DEFAULT_IMAGE_DURATION_SECONDS } from "../draft-mapping";
 import type { DraftAssetItem, MediaAsset } from "../types";
 
 /** Lets a caller outside the Publication wizard (the Composition Zone editor) reuse this
@@ -12,12 +14,15 @@ import type { DraftAssetItem, MediaAsset } from "../types";
  *  when omitted. */
 type SelectionOverride = {
   assetItems: DraftAssetItem[];
-  toggleAssetItem: (asset: { id: string; isImage: boolean }) => void;
+  toggleAssetItem: (asset: { id: string; durationSeconds: number | null }) => void;
   setAssetDuration: (mediaAssetId: string, seconds: number | null) => void;
   setAssetTransition?: (mediaAssetId: string, transition: "cut" | "fade") => void;
   moveAssetItem: (mediaAssetId: string, direction: -1 | 1) => void;
   moveAssetItemTo?: (mediaAssetId: string, targetIndex: number) => void;
 };
+
+// Taxonomy, not status: a YouTube live gets the neutral tone (DS-04).
+const KIND_BADGE: Record<MediaKind, BadgeColor> = { image: "green", video: "blue", web: "zinc" };
 
 function toPositiveInt(raw: string): number {
   const parsed = parseInt(raw, 10);
@@ -56,10 +61,12 @@ export function SelectedAssetList({
           const asset = assets.find((a) => a.id === item.media_asset_id);
           if (!asset) return null;
 
-          const isImage = isImageAsset(asset);
+          const kind = mediaKindOf(asset);
+          // ADR 0020: a YouTube live alone in the loop plays until the schedule ends, so it asks no duration.
+          const hasDuration = kind === "image" || (kind === "web" && assetItems.length > 1);
           const filename = asset.file?.original_filename ?? asset.title ?? asset.id;
           const dimensions = asset.width && asset.height ? `${asset.width} x ${asset.height}` : "—";
-          const kindLabel = isImage ? "Image" : "Video";
+          const kindLabel = MEDIA_KIND_LABEL[kind];
 
           return (
             <div
@@ -86,7 +93,7 @@ export function SelectedAssetList({
             >
               <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md bg-muted">
                 <MediaThumb
-                  url={previews[asset.id]}
+                  url={assetCoverUrl(asset, previews[asset.id])}
                   kind={asset.kind}
                   mimeType={asset.file?.mime_type}
                   alt={filename}
@@ -95,14 +102,14 @@ export function SelectedAssetList({
               </div>
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-foreground">{filename}</p>
-                <span className="mt-1 flex flex-wrap items-center gap-1.5"><Badge color={isImage ? "green" : "blue"} variant="pill">{kindLabel}</Badge><span className="text-xs text-muted-foreground">{dimensions}</span></span>
+                <span className="mt-1 flex flex-wrap items-center gap-1.5"><Badge color={KIND_BADGE[kind]} variant="pill">{kindLabel}</Badge><span className="text-xs text-muted-foreground">{dimensions}</span></span>
               </div>
 
-              <button type="button" onClick={() => toggleAssetItem({ id: asset.id, isImage })} aria-label="Remove selected asset" className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><XIcon className="h-4 w-4" /></button>
+              <button type="button" onClick={() => toggleAssetItem({ id: asset.id, durationSeconds: item.duration_seconds })} aria-label="Remove selected asset" className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><XIcon className="h-4 w-4" /></button>
 
               <div className="col-span-2 col-start-2 flex min-w-0 flex-wrap items-center gap-2">
 
-              {isImage && (
+              {hasDuration && (
                 <div className="flex shrink-0 items-center gap-1.5">
                   <input
                     type="number"
