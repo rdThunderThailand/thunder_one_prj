@@ -31,10 +31,12 @@ type Loaded<T extends (...args: never[]) => Promise<unknown>> = Awaited<ReturnTy
 type Choice = { id: string | null; label: string };
 
 /** ADR 0028 §11: the update group (Update Ring `pilot`), its version, pause updates and its devices. */
-export function PilotPanel({ members, target, releases, preselected }: {
+export function PilotPanel({ members, target, releases, noCheckReasons, preselected }: {
   members: Loaded<typeof listPilotMembers>;
   target: Loaded<typeof getPilotTarget>;
   releases: Loaded<typeof listPlayerReleases>;
+  /** Per device id: why it has never sent an update-check, when the cause is known. */
+  noCheckReasons: Record<string, string | null>;
   /** ADR 0028 §11 amendment 3 item 4: "Send to update group" on Player releases opens this page with the release chosen. */
   preselected?: string;
 }) {
@@ -181,6 +183,7 @@ export function PilotPanel({ members, target, releases, preselected }: {
                     ? { text: member.latest_report.running_version, source: "update report" }
                     : member.last_check ? { text: member.last_check.app_version, source: "update check" }
                     : member.device?.app_version ? { text: member.device.app_version, source: "device record" } : null;
+                  const blocked = !member.last_check && member.device ? noCheckReasons[member.device.id] : null;
                   return (
                     <tr key={member.device?.id ?? member.added_at} className="border-b border-border last:border-0">
                       <td className="p-3">
@@ -197,7 +200,10 @@ export function PilotPanel({ members, target, releases, preselected }: {
                       <td className="p-3">
                         {version ? <>{version.text}<span className="block text-xs text-muted-foreground">{version.source}</span></> : "Unknown"}
                       </td>
-                      <td className="p-3">{formatTime(member.last_check?.checked_at)}</td>
+                      <td className="p-3">
+                        {formatTime(member.last_check?.checked_at)}
+                        {blocked && <span className="block text-xs text-muted-foreground">Cannot auto update: {blocked}</span>}
+                      </td>
                       <td className="p-3">
                         {member.latest_report
                           ? <>{member.latest_report.state}{member.latest_report.error_code ? ` (${member.latest_report.error_code})` : ""}<span className="block text-xs text-muted-foreground">{formatTime(member.latest_report.received_at)}</span></>
