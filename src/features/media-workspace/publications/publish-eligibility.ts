@@ -55,42 +55,6 @@ export function strictWireSchedule(
   return Object.keys(errors).length === 0 ? schedule : null;
 }
 
-export interface PriorityConflictSummary {
-  higherPriorityCount: number;
-  lowerPriorityCount: number;
-  equalPriorityCount: number;
-  /** Equal-priority overlaps where either side is a Composition — one screen cannot show both,
-   *  so only the most recently activated Publication airs for the overlap (ADR 0068). */
-  exclusiveOverlapCount: number;
-}
-
-export function summarizePriorityConflicts(conflicts: ScheduleConflict[]): PriorityConflictSummary {
-  let higherPriorityCount = 0;
-  let lowerPriorityCount = 0;
-  let equalPriorityCount = 0;
-  let exclusiveOverlapCount = 0;
-
-  for (const conflict of conflicts) {
-    if (conflict.blocks) {
-      exclusiveOverlapCount += 1;
-    }
-    if (conflict.would_be_suppressed) {
-      higherPriorityCount += 1;
-    } else if (conflict.would_suppress) {
-      lowerPriorityCount += 1;
-    } else {
-      equalPriorityCount += 1;
-    }
-  }
-
-  return {
-    higherPriorityCount,
-    lowerPriorityCount,
-    equalPriorityCount,
-    exclusiveOverlapCount,
-  };
-}
-
 export function isAllGatingPassed(checks: EligibilityCheck[]): boolean {
   return ["content", "targets", "schedule"].every(
     (id) => checks.find((check) => check.id === id)?.status === "pass",

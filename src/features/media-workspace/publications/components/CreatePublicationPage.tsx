@@ -320,10 +320,10 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
   const prevStepLabel = wizardSteps[step - 2]?.label;
   const nextButtonContent =
     saveStatus === "saving" ? (
-      "Saving…"
+      "กำลังบันทึก…"
     ) : (
       <>
-        Next: {nextStepLabel} <ArrowRightIcon className="h-4 w-4" />
+        ถัดไป: {nextStepLabel} <ArrowRightIcon className="h-4 w-4" />
       </>
     );
 
@@ -343,7 +343,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
           onClick={handleNext}
           disabled={savingNext}
         >
-          Retry
+          ลองอีกครั้ง
         </Button>
       )}
     </div>
@@ -388,8 +388,8 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
     <div className="flex min-h-[calc(100dvh-7rem)] flex-col gap-4">
       <PageHeader
         titleInTopbar
-        title="Create Publication"
-        subtitle="Create and publish content across your channels."
+        title="สร้าง Program"
+        subtitle="สร้างและเผยแพร่ไปยัง Channel ของคุณ"
         actions={<CreateCancelButton disabled={saving || savingNext || conflictBusy} />}
       />
 
@@ -448,7 +448,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
         />
       )}
 
-      {compositionId && (step === 2 || step === 5) && <LayoutNotActiveNotice compositionId={compositionId} gate={layoutGate} />}
+      {compositionId && (step === 2 || step >= 4) && <LayoutNotActiveNotice compositionId={compositionId} gate={layoutGate} />}
 
       {/* Every step: once Program is reached, any save sends these targets (ADR 0122 rule 17). */}
       <WizardProblemTargetsNotice channels={loadingRefs || channelsError ? null : channels} />
@@ -481,6 +481,8 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
           checkingConflicts={checkingConflicts}
           conflictsError={conflictsError}
           eligibilityChecks={eligibilityChecks}
+          isReady={canPublish && !layoutGate.reason}
+          isLoading={loadingRefs || assetsLoading}
           aspectRatio={layoutAspectRatio}
           fitCheckFailed={fitCheckFailed}
           syncPhase={syncPhase}
@@ -488,25 +490,29 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
         />
       )}
 
-      {step === 5 && <PublishStep channels={channels} assets={assets} canPublish={canPublish} />}
+      {step === 5 && (
+        <PublishStep
+          channels={channels}
+          assets={assets}
+          conflicts={conflicts}
+          eligibilityChecks={eligibilityChecks}
+          canPublish={canPublish}
+          isLoading={loadingRefs || assetsLoading}
+          isLayoutBlocked={!!layoutGate.reason}
+          onStep={jumpToFix}
+        />
+      )}
 
       {step > 1 && (
         <Card className="mt-auto flex flex-col gap-2 p-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            <Button variant="outline" onClick={goBack}>
-              <ArrowLeftIcon className="h-4 w-4" /> Back{prevStepLabel ? `: ${prevStepLabel}` : ""}
+            <Button
+              variant="outline"
+              className="mr-auto"
+              onClick={goBack}
+            >
+              <ArrowLeftIcon className="h-4 w-4" /> {`กลับ: ${prevStepLabel}`}
             </Button>
-            <div className="flex min-w-48 flex-1 items-center gap-3">
-              <span className="whitespace-nowrap text-xs text-muted-foreground">
-                {step} of {wizardSteps.length} steps completed
-              </span>
-              <div className="h-1.5 flex-1 rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary transition-all"
-                  style={{ width: `${(step / wizardSteps.length) * 100}%` }}
-                />
-              </div>
-            </div>
             <LovableButton
               variant="outline"
               disabled={saving || !draftName.trim()}
@@ -515,7 +521,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
                 void saveDraft();
               }}
             >
-              {saving ? "Saving…" : isStaleDraft ? "Save as new draft" : "Save draft"}
+              {saving ? "กำลังบันทึก…" : isStaleDraft ? "บันทึกเป็นแบบร่างใหม่" : "บันทึกแบบร่าง"}
             </LovableButton>
             {isLastStep ? (
               <Button
@@ -526,7 +532,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
                 }}
                 disabled={saving || !canPublish || !!layoutGate.reason}
               >
-                <PaperPlaneIcon className="h-4 w-4" /> {saving ? "Publishing…" : "Publish Now"}
+                <PaperPlaneIcon className="h-4 w-4" /> {saving ? "กำลังเผยแพร่…" : "เผยแพร่"}
               </Button>
             ) : (
               <Button variant="primary" onClick={handleNext} disabled={savingNext || step >= MAX_BUILT_STEP}>
@@ -537,7 +543,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
           {!isStepperError && errorBlock}
           {publishedId && (
             <p className="text-xs font-medium text-success">
-              Published successfully! (ID: {publishedId})
+              เผยแพร่แล้ว (ID: {publishedId})
             </p>
           )}
         </Card>

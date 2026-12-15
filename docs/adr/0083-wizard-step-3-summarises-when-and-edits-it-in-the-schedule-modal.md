@@ -60,3 +60,15 @@ Facts about the playback pattern:
 - Wizard step 3 still does not match Figma frame 3 (already noted in ADR 0082).
 - A Layout Apply rewrites every bound Zone's playback (the RPC full-replaces). Zones whose stored playback is null are written with the defaults Core already applies (`sequential`, `loop`, `first`, `fit`, not muted) — the same as any Layout editor save — so what airs does not change for Zones the operator did not touch.
 - No Core change and no localStorage shape change.
+
+## Amendment 2026-12-15 — readable steps 3, 4 and 5 (ClickUp 14ynqxzpp51)
+
+Approved by the PO on the card. The decisions above on where the schedule and Playback Pattern are edited stay as they are; this changes what steps 3–5 say.
+
+1. **Steps 3, 4 and 5 are redone together**, in Thai, with the main boxes in their old positions. One summary (`useDraftSummary`, `program-text.ts`) feeds all three, so they cannot disagree. A field without a value is left out instead of showing a dash.
+2. **Step 5 "Publish Options" is replaced by "หลังกดเผยแพร่"**: what happens after the click, in order, with the real date and time. When Publish is locked the step names the reason and links to the step that fixes it.
+3. **Options that are not enabled yet stay visible**, grey, in Thai and locked (`NotEnabledBox`), rather than hidden.
+
+Rejected: redoing only step 5 first (the three steps would describe the same Program in two voices), and hiding the options that are not enabled (the PO wants users to see what is coming).
+
+Overlap copy follows ADR 0068 and still never blocks Publish. The wizard frame (title, buttons, step names) is Thai on steps 1–2 as well, because the frame is shared.

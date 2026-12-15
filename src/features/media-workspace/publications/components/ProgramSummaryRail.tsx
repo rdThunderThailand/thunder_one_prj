@@ -1,221 +1,89 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { CalendarIcon, MonitorIcon, PlayIcon } from "@/components/ui/icons";
-import { PreviewPanel } from "@/features/media-workspace/preview/PreviewPanel";
-import type { ChannelListItem } from "../../channels/types";
-import type { MediaAsset } from "../types";
-import { priorities, publicationTypes } from "../mock-data";
-import { formatDmy, WEEKDAYS } from "../schedule";
-import { describeSchedule, scheduleEdges } from "../schedule-airing";
-import { draftToSchedule, isDraftValid } from "../schedule-preset";
-import { acceptedAssetKind, canSelectAsset } from "../content-selection";
-import { usePlaylistPreview } from "../hooks/usePlaylistPreview";
-import { usePublicationStagePreview } from "../hooks/usePublicationStagePreview";
-import { useWizardProblemTargets } from "../hooks/useWizardProblemTargets";
-import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
-import { publicationTypeIcons } from "./publicationTypeIcons";
+import { CalendarIcon, MonitorIcon, PlayIcon, PriorityIcon, SpeakerOffIcon, SpeakerOnIcon } from "@/components/ui/icons";
+import type { DraftSummary } from "../hooks/useDraftSummary";
+import { ONE_TIME } from "../program-text";
+import { ContentPicture } from "./edit/ProgramContentThumb";
 
-/** Frame 3 Program Summary rail — the read-only running total of the draft as the
- *  operator fills the three columns. Adapted from ScheduleStep's former Publication
- *  Summary card. */
-export function ProgramSummaryRail({
-  channels,
-  assets,
-  title = "Program Summary",
-  subtitle = "สรุปการตั้งค่าโปรแกรม",
-  variant = "default",
-  refreshKey,
-}: {
-  channels: ChannelListItem[];
-  assets: MediaAsset[];
-  title?: string;
-  subtitle?: string;
-  variant?: "default" | "review";
-  /** Bumped by the parent after the content's Playlist changed on the same page. */
-  refreshKey?: number;
-}) {
-  const basicInfo = usePublicationDraftStore((s) => s.basicInfo);
-  const assetItems = usePublicationDraftStore((s) => s.assetItems);
-  const playlistId = usePublicationDraftStore((s) => s.playlistId);
-  const channelIds = usePublicationDraftStore((s) => s.channelIds);
-  const groupIds = usePublicationDraftStore((s) => s.groupIds);
-  const groupNamesById = usePublicationDraftStore((s) => s.groupNamesById);
-  const schedule = usePublicationDraftStore((s) => s.schedule);
-  const { targets: problemChannels } = useWizardProblemTargets();
-
-  const isPlaylist = basicInfo.publicationType === "playlist";
-  const { playlist, durationLabel } = usePlaylistPreview(playlistId, isPlaylist);
-  // Same projection as Prepare Content's stage, so every content type previews here too (#199).
-  // Loaded in the review variant as well — it is where a Layout's name comes from.
-  const { preview, loading } = usePublicationStagePreview(assets, true, refreshKey);
-
-  const selectedAsset = assets.find((a) => a.id === assetItems[0]?.media_asset_id);
-  const isMismatch =
-    !!selectedAsset &&
-    acceptedAssetKind(basicInfo.publicationType) !== null &&
-    !canSelectAsset(basicInfo.publicationType, selectedAsset);
-
-  const type = publicationTypes.find((t) => t.id === basicInfo.publicationType);
-  const priority = priorities.find((p) => p.id === basicInfo.priorityId);
-
-  const selectedChannelNames =
-    channels.length > 0
-      ? channels.filter((c) => channelIds.includes(c.id)).map((c) => c.name)
-      : [];
-  // A deleted Channel is not in the list; its saved name keeps it counted (ADR 0122 rule 17).
-  const unlistedProblemNames = problemChannels.filter((p) => !channels.some((c) => c.id === p.id)).map((p) => p.name);
-  const selectedGroupNames = groupIds.map((id) => groupNamesById[id] ?? id);
-  const selectedNames = [...selectedChannelNames, ...unlistedProblemNames, ...selectedGroupNames];
-  const channelSummary =
-    selectedNames.length > 0
-      ? selectedNames.join(", ")
-      : channelIds.length > 0 || groupIds.length > 0
-      ? [
-          channelIds.length > 0 ? `${channelIds.length} channel(s)` : null,
-          groupIds.length > 0 ? `${groupIds.length} group(s)` : null,
-        ]
-          .filter(Boolean)
-          .join(", ")
-      : "—";
-
-  const contentLabel = isPlaylist
-    ? playlist
-      ? `${playlist.name}${durationLabel ? ` (${durationLabel})` : ""}`
-      : "—"
-    : basicInfo.publicationType === "composition"
-    ? preview?.contentName ?? "—"
-    : selectedAsset
-    ? selectedAsset.file?.original_filename ?? selectedAsset.title ?? selectedAsset.id
-    : "—";
-
-  const stored = isDraftValid(schedule) ? draftToSchedule(schedule) : null;
-  const summary = stored ? describeSchedule(stored) : null;
-  const edges = stored ? scheduleEdges(stored) : null;
-  const startLabel = edges ? `${formatDmy(edges.startDate)}, ${edges.startTime}` : "—";
-  const endLabel = edges?.endDate ? `${formatDmy(edges.endDate)}${edges.endTime ? `, ${edges.endTime}` : ""}` : "No end date";
-  const weekdayLabel = summary?.days.length
-    ? WEEKDAYS.filter((d) => summary.days.includes(d.value)).map((d) => d.label).join(", ")
-    : schedule.mode === "monthly" || schedule.mode === "dates"
-      ? summary?.title ?? null
-      : null;
-
-  if (variant === "review") {
-    const scheduleLabel = summary ? [summary.title, summary.hours, summary.range].filter(Boolean).join(" · ") : "—";
-    const playbackLabel = isPlaylist
-      ? "ตามการตั้งค่าของ Playlist"
-      : basicInfo.publicationType === "composition"
-        ? "ตามการตั้งค่าของ Layout"
-        : "Play in Order · Repeat All";
-
-    return (
-      <Card className="p-5">
-        <h2 className="text-base font-semibold text-foreground">{title}</h2>
-        <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
-        <dl className="mt-4 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-xs">
-          <dt className="text-muted-foreground">Program Name</dt><dd className="font-medium text-foreground">{basicInfo.name || "—"}</dd>
-          <dt className="text-muted-foreground">Content Type</dt><dd className="font-medium text-foreground">{type?.label ?? "—"}</dd>
-          <dt className="text-muted-foreground">Priority</dt><dd className="font-medium text-foreground">{priority?.label ?? "—"}</dd>
-        </dl>
-        <div className="mt-4 space-y-3 border-t border-border pt-4">
-          <ReviewFact icon={<span className="h-4 w-4">{type && publicationTypeIcons[type.id]}</span>} label="Content" value={contentLabel} />
-          <ReviewFact icon={<MonitorIcon />} label="Where to Play" value={channelSummary} />
-          <ReviewFact icon={<CalendarIcon />} label="When to Play" value={scheduleLabel} />
-          <ReviewFact icon={<PlayIcon />} label="How to Play" value={playbackLabel} />
-        </div>
-      </Card>
-    );
-  }
-
+/** The read-only running total of the draft beside steps 3 and 5: a still picture, then where, when and how. */
+export function ProgramSummaryRail({ title, summary }: { title: string; summary: DraftSummary }) {
   return (
-    <Card className="flex flex-col gap-4 p-5">
-      <PreviewPanel
-        title={title}
-        subtitle={subtitle}
-        preview={preview}
-        assets={assets}
-        loading={loading}
-        emptyMessage="ตัวอย่างคอนเทนต์จะแสดงที่นี่"
+    <Card className="flex flex-col gap-3 p-4">
+      <h2 className="text-base font-semibold text-foreground">{title}</h2>
+      <ContentPicture
+        summary={summary.picture}
+        name={summary.contentName}
+        className="w-full"
       />
-
-      <Section title="Content">
-        <Row label="Type">
-          <span className="flex items-center gap-1.5">
-            <span className="h-4 w-4 text-muted-foreground">{type && publicationTypeIcons[type.id]}</span>
-            {type?.label}
-          </span>
-        </Row>
-        <Row label="Name">{basicInfo.name || "—"}</Row>
-        <Row label="Content">{contentLabel}</Row>
-        {isMismatch && (
-          <p className="text-right text-ui text-warning">
-            Selected asset is a {selectedAsset?.kind} while publication type is {basicInfo.publicationType}.
-          </p>
+      <div>
+        <p className="break-words text-base font-semibold text-foreground">{summary.name || "ยังไม่ได้ตั้งชื่อ Program"}</p>
+        {summary.typeText && (
+          <Badge
+            variant="neutral"
+            className="mt-1"
+          >
+            {summary.typeText}
+          </Badge>
         )}
-      </Section>
-
-      <Section title="Where to Play">
-        <Row label="Channels">{channelSummary}</Row>
-      </Section>
-
-      <Section title="When to Play">
-        <Row label="Start">{startLabel}</Row>
-        <Row label="End">{endLabel}</Row>
-        {weekdayLabel && <Row label="Days">{weekdayLabel}</Row>}
-        {summary?.hours && <Row label="Daily">{summary.hours}</Row>}
-        <Row label="Timezone">{schedule.timezone}</Row>
-      </Section>
-
-      <Section title="How to Play">
-        {isPlaylist || basicInfo.publicationType === "composition" ? (
-          <Row label="Playback">ตามการตั้งค่าของ {isPlaylist ? "Playlist" : "Layout"}</Row>
-        ) : (
-          <>
-            <Row label="Play Order">Play in Order</Row>
-            <Row label="Repeat">Repeat All</Row>
-          </>
+        {summary.isMismatch && (
+          <p className="mt-2 text-xs text-warning">{`สื่อที่เลือกไว้ไม่ใช่${summary.typeText ?? "ประเภทนี้"} กลับไปเลือกสื่อใหม่ในขั้น 1`}</p>
         )}
-      </Section>
-
-      <Section title="Other">
-        <Row label="Priority">
-          <span className="flex items-center gap-1.5">
-            <span className={`h-2 w-2 rounded-full ${priority?.color}`} />
-            {priority?.label}
-          </span>
-        </Row>
-        <Row label="Tags">{basicInfo.tags.join(", ") || "—"}</Row>
-      </Section>
+      </div>
+      <ul className="flex flex-col">
+        <RailRow
+          icon={<MonitorIcon />}
+          {...whereRow(summary)}
+        />
+        <RailRow
+          icon={<CalendarIcon />}
+          {...whenRow(summary)}
+        />
+        <RailRow
+          icon={summary.sound === null ? <PlayIcon /> : summary.sound === "ปิด" ? <SpeakerOffIcon /> : <SpeakerOnIcon />}
+          {...howRow(summary)}
+        />
+        <RailRow
+          icon={<PriorityIcon />}
+          title={`ความสำคัญ: ${summary.priority.label}`}
+          detail="ถ้าเวลาทับกัน Program ที่ความสำคัญสูงกว่าจะได้เล่น"
+        />
+      </ul>
     </Card>
   );
 }
 
-function ReviewFact({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return (
-    <div className="grid grid-cols-[2rem_5.75rem_minmax(0,1fr)] items-start gap-2 text-xs">
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-primary">{icon}</span>
-      <span className="pt-2 font-medium text-muted-foreground">{label}</span>
-      <span className="pt-2 text-right font-medium leading-4 text-foreground">{value}</span>
-    </div>
-  );
+type RowText = { title: string; detail: string | null };
+
+function whereRow({ target, channelNames }: DraftSummary): RowText {
+  if (!target.label) return { title: "ยังไม่ได้เลือกจอ", detail: null };
+  if (target.reach) return { title: target.label, detail: target.reach };
+  const names = channelNames.filter((name) => name !== null);
+  return { title: target.label, detail: channelNames.length === 1 ? "1 Channel" : names.join(", ") || null };
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="border-t border-border pt-3">
-      <p className="mb-2 text-2xs font-bold uppercase tracking-wide text-muted-foreground">{title}</p>
-      <dl className="flex flex-col gap-2 text-sm">{children}</dl>
-    </div>
-  );
+function whenRow({ scheduleText, timezoneText }: DraftSummary): RowText {
+  if (!scheduleText) return { title: "ยังไม่ได้ตั้งเวลา", detail: null };
+  const { title, dates, hours } = scheduleText;
+  if (title === ONE_TIME) return { title: dates, detail: `${hours} · ${timezoneText}` };
+  return { title: hours ? `${title} ${hours}` : title, detail: `${dates} · ${timezoneText}` };
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  const tooltip = typeof children === "string" ? children : undefined;
+function howRow({ type, sound, repeat }: DraftSummary): RowText {
+  if (type === "composition") return { title: "แต่ละ Zone เล่นแยกกัน", detail: "ตามที่ตั้งไว้ใน Layout" };
+  return sound === null ? { title: repeat, detail: null } : { title: `เสียง: ${sound}`, detail: repeat };
+}
 
+function RailRow({ icon, title, detail }: RowText & { icon: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4">
-      <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd title={tooltip} className="min-w-0 max-w-[65%] truncate text-right font-medium text-foreground">{children}</dd>
-    </div>
+    <li className="flex items-start gap-3 border-t border-border py-3 last:pb-0">
+      <span className="mt-0.5 shrink-0 text-muted-foreground">{icon}</span>
+      <div className="min-w-0 break-words">
+        <p className="text-sm font-semibold text-foreground">{title}</p>
+        {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
+      </div>
+    </li>
   );
 }
