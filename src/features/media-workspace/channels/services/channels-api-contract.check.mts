@@ -126,6 +126,14 @@ assert.throws(() => parseChannelDetail({ data: { ...channel, draft_programs: [{ 
 assert.throws(() => parseChannelDetail({ data: { ...channel, draft_programs: "none" } }));
 assert.throws(() => parseChannelDetail({ data: { ...channel, has_history: "yes" } }));
 
+// The Player's version and capabilities are additive: kept as sent, absent on an older Core (above), and
+// a bad value never refuses the Channel.
+const parsePlayer = (extra: object) => parseChannelDetail({ data: { ...channel, player: { ...player, ...extra } } }).player;
+const reported = { app_version: "1.0.12", capabilities: { multi_zone_v1: true, zz_future: "x" } };
+assert.deepEqual(parsePlayer(reported), { ...player, ...reported });
+assert.deepEqual(parsePlayer({ app_version: null, capabilities: {} }), { ...player, app_version: null, capabilities: {} });
+assert.deepEqual(parsePlayer({ app_version: 7, capabilities: "none" }), { ...player, app_version: null });
+
 // The delete result's `mode` is optional until Core's tombstone PR.
 assert.deepEqual(parseDeleteResult({ data: { id: "channel-1", deleted: true } }), {});
 assert.deepEqual(parseDeleteResult({ id: "channel-1", deleted: true, mode: "removed" }), { mode: "removed" });

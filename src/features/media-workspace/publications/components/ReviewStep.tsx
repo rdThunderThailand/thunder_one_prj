@@ -9,6 +9,7 @@ import { formatBytes, formatResolution } from "@/features/media-workspace/assets
 import { decodeMetadata, formatDuration } from "@/features/media-workspace/playlists";
 import { PreviewPanel } from "@/features/media-workspace/preview/PreviewPanel";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
+import { assetCoverUrl } from "@/lib/youtube";
 import type { ChannelListItem } from "../../channels/types";
 import type { MediaAsset, ScheduleConflict } from "../types";
 import type { EligibilityCheck, EligibilityStatus } from "../publish-eligibility";
@@ -50,6 +51,7 @@ export function ReviewStep({ channels, assets, conflicts, checkingConflicts, con
   const groupIds = usePublicationDraftStore((state) => state.groupIds);
   const groupNamesById = usePublicationDraftStore((state) => state.groupNamesById);
   const schedule = usePublicationDraftStore((state) => state.schedule);
+  const isMuted = usePublicationDraftStore((state) => state.isMuted);
   const { preview, branch, loading: previewLoading } = usePublicationStagePreview(assets);
   const isPlaylist = basicInfo.publicationType === "playlist";
   const { playlist, coverAssetId, durationLabel } = usePlaylistPreview(playlistId, isPlaylist);
@@ -68,6 +70,10 @@ export function ReviewStep({ channels, assets, conflicts, checkingConflicts, con
   const thumbnails = usePreviewUrls(thumbnailIds);
   const thumbnailAsset = assets.find((asset) => asset.id === thumbnailAssetId);
   const playback = playlist ? decodeMetadata(playlist.metadata).playback : null;
+  // A YouTube live is on or off only: Core sends no volume for it (Core ADR 0020 §12).
+  const audioLabel = basicInfo.publicationType === "web"
+    ? (isMuted ? "Off" : "On")
+    : `${playback?.audioEnabled === false ? "Off" : "On"} (${playback?.defaultVolume ?? 100}%)`;
   const contentLabel =
     basicInfo.publicationType === "playlist"
       ? playlist?.name ?? (playlistId ? "Selected Playlist" : "—")
@@ -102,7 +108,7 @@ export function ReviewStep({ channels, assets, conflicts, checkingConflicts, con
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             <SummaryCard index={1} title="Content" subtitle="เนื้อหาที่ใช้" status={statusOf(eligibilityChecks, "content")} bodyClassName="space-y-3">
               <MediaThumb
-                url={thumbnailAssetId ? thumbnails.urls[thumbnailAssetId] : undefined}
+                url={assetCoverUrl(thumbnailAsset, thumbnailAssetId ? thumbnails.urls[thumbnailAssetId] : undefined)}
                 thumbnailUrl={thumbnailAssetId ? thumbnails.thumbnailUrls[thumbnailAssetId] : undefined}
                 kind={thumbnailAsset?.kind}
                 mimeType={thumbnailAsset?.file?.mime_type}
@@ -173,7 +179,7 @@ export function ReviewStep({ channels, assets, conflicts, checkingConflicts, con
                 <Row label="Play Order" value={playback?.playMode === "shuffle" ? "Shuffle" : "Play in Order"} />
                 <Row label="Repeat" value={playback?.repeat === "once" ? "Play Once" : "Repeat All"} />
                 <Row label="Transition" value={`${playback?.defaultTransition ?? "Cut"} (${playback?.transitionDuration ?? 1} sec)`} />
-                <Row label="Audio" value={`${playback?.audioEnabled === false ? "Off" : "On"} (${playback?.defaultVolume ?? 100}%)`} />
+                <Row label="Audio" value={audioLabel} />
                 <Row label="Priority" value={priority} />
               </div>
             </SummaryCard>

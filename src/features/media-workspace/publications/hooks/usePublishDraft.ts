@@ -80,8 +80,9 @@ export function usePublishDraft() {
   const schedule = usePublicationDraftStore((s) => s.schedule);
   const playlistId = usePublicationDraftStore((s) => s.playlistId);
   const compositionId = usePublicationDraftStore((s) => s.compositionId);
+  const isMuted = usePublicationDraftStore((s) => s.isMuted);
 
-  const draft = { publicationId, idempotencyKey, step, furthestStep, basicInfo, assetItems, playlistId, compositionId, channelIds, groupIds, groupNamesById, schedule };
+  const draft = { publicationId, idempotencyKey, step, furthestStep, basicInfo, assetItems, playlistId, compositionId, channelIds, groupIds, groupNamesById, schedule, isMuted };
   const eligibility = computeEligibility({
     program: programGateInputFromDraft(draft, channels),
     // Step 2 (Prepare Content) owns the name/type gate after the ver02 re-cut (ADR 0072 §2).
@@ -267,7 +268,7 @@ export function usePublishDraft() {
         ? targetsFromSelection(state.channelIds, state.groupIds, state.groupNamesById, channelResult?.channels ?? [])
         : undefined;
 
-    const basicForm = basicInfoToForm(state.basicInfo, state.playlistId, state.compositionId);
+    const basicForm = basicInfoToForm(state.basicInfo, state.playlistId, state.compositionId, state.isMuted);
     let res;
     try {
       res = await saveBasicInfo(basicForm, state.publicationId, targets, state.revision, state.idempotencyKey);

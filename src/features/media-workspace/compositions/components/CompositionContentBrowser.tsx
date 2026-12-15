@@ -13,6 +13,7 @@ import { folderPath } from "@/features/media-workspace/content-library/folder-tr
 import { pickerFolderMatcher, selectionSpansFolders, type PickerFolder } from "@/features/media-workspace/publications/picker-folder";
 import type { PlaylistListItem } from "@/features/media-workspace/playlists";
 import { formatDuration } from "@/features/media-workspace/playlists";
+import type { ContentStill } from "../content-preview";
 import { appendPickedAssets, type ZoneBindingDraft } from "../zone-bindings";
 
 export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, assetFolders, playlists, previews, playlistPreviews, onChange }: {
@@ -24,7 +25,7 @@ export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, 
   assetFolders: ContentFolder[];
   playlists: PlaylistListItem[];
   previews: Record<string, string | undefined>;
-  playlistPreviews: Record<string, { url?: string; thumbnailUrl?: string }>;
+  playlistPreviews: Record<string, ContentStill>;
   onChange: (next: ZoneBindingDraft) => void;
 }) {
   const [tab, setTab] = useState<"media" | "playlists">("media");
@@ -72,7 +73,8 @@ export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, 
           const asset = isPlaylist ? null : item as MediaAsset;
           const playlist = isPlaylist ? item as PlaylistListItem : null;
           const label = playlist?.name ?? asset?.title ?? asset?.file?.original_filename ?? "Untitled";
-          const url = playlist ? playlistPreviews[playlist.id]?.url : asset ? assetCoverUrl(asset, previews[asset.id]) : undefined;
+          const still = playlist ? playlistPreviews[playlist.id] : undefined;
+          const url = playlist ? still?.url : asset ? assetCoverUrl(asset, previews[asset.id]) : undefined;
           const caption = playlist
             ? `Playlist · ${playlist.total_duration_seconds == null ? "—" : formatDuration(playlist.total_duration_seconds)}`
             : `${asset ? MEDIA_KIND_LABEL[mediaKindOf(asset)] : "Image"}${asset?.duration_seconds == null ? "" : ` · ${formatDuration(asset.duration_seconds)}`}${showFolderPath ? ` · ${folderPath(assetFolders, asset?.folder_id)}` : ""}`;
@@ -95,9 +97,9 @@ export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, 
             >
               <MediaThumb
                 url={url}
-                thumbnailUrl={playlist ? playlistPreviews[playlist.id]?.thumbnailUrl : undefined}
-                kind={asset?.kind}
-                mimeType={asset?.file?.mime_type}
+                thumbnailUrl={still?.thumbnailUrl}
+                kind={asset?.kind ?? still?.kind}
+                mimeType={asset?.file?.mime_type ?? still?.mimeType}
                 alt={label}
                 className="h-10 w-16 shrink-0 rounded"
               />

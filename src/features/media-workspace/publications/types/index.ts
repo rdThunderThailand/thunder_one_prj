@@ -28,6 +28,7 @@ export type BasicInfoForm = {
   tags?: string[];
   playlist_id?: string;
   composition_id?: string;
+  metadata?: Record<string, unknown>;
 };
 
 export type Publication = {

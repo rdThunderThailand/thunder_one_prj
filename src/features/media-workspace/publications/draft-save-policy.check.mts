@@ -24,6 +24,7 @@ const draft: DraftFields = {
   groupNamesById: {},
   // Today: a past start is invalid since ADR 0090, so a fixed date would rot.
   schedule: defaultScheduleDraft(),
+  isMuted: true,
 };
 
 assert.deepEqual(draftSavePolicy(draft, false), {

@@ -49,6 +49,8 @@ function cleanBasicInfoBody(
   // Always sent, even when empty: the backend treats a missing `tags` as
   // "leave untouched", so an empty array is the only way to clear them.
   body.tags = form.tags ?? [];
+  // Left out when absent: the backend keeps the stored `metadata` then.
+  if (form.metadata) body.metadata = form.metadata;
 
   return body;
 }

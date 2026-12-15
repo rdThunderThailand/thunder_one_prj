@@ -13,6 +13,7 @@ import {
   removedTargetLabels,
   type ProgramEditState,
 } from "../program-edit";
+import { soundMetadata } from "../program-sound";
 import {
   activatePublication,
   checkScheduleConflicts,
@@ -129,6 +130,7 @@ export function useProgramEdit(id: string) {
             publication_type: state.content.type,
             playlist_id: state.content.playlistId ?? undefined,
             composition_id: state.content.compositionId ?? undefined,
+            ...(state.content.type === "web" ? { metadata: soundMetadata(state.isMuted) } : {}),
           },
           id,
           changed("targets") ? state.targets : undefined,

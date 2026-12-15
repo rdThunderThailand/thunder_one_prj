@@ -14,9 +14,8 @@ import type { PlaybackPreviewZone } from "@/features/media-workspace/preview/Pla
 import { compositionZonePreview, type StagePreview } from "@/features/media-workspace/preview/composition-preview";
 import type { PlaylistPreviewPlayback } from "@/features/media-workspace/preview/playlist-preview";
 import type { MediaAsset, PlaylistItem } from "@/types/domain";
+import { contentStill, type ContentStill } from "../content-preview";
 import type { ZoneBindingDraft } from "../zone-bindings";
-
-type ZonePreview = { url: string; thumbnailUrl?: string; kind?: string; mimeType?: string; mediaFit?: "fit" | "fill" | "stretch" };
 
 export type CompositionPreviewHandoff = StagePreview & {
   source: "composition";
@@ -49,41 +48,34 @@ export function useCompositionPreview({
 }) {
   const channel = useRef<BroadcastChannel | null>(null);
 
-  const zonePreviews = useMemo<Record<string, ZonePreview>>(() => {
-    const assetsById = Object.fromEntries(assets.map((asset) => [asset.id, asset]));
-    const next: Record<string, ZonePreview> = {};
+  const assetsById = useMemo(() => Object.fromEntries(assets.map((asset) => [asset.id, asset])), [assets]);
+
+  const zonePreviews = useMemo<Record<string, ContentStill>>(() => {
+    const next: Record<string, ContentStill> = {};
     for (const binding of bindings) {
       const assetId = binding.source === "assets"
         ? binding.assetItems[0]?.media_asset_id
         : binding.playlistId ? playlistPreviewAssetIds[binding.playlistId] : undefined;
-      const url = assetId ? previews[assetId] : undefined;
-      if (!assetId || !url) continue;
-      const asset = assetsById[assetId];
-      next[binding.layoutZoneId] = {
-        url,
-        thumbnailUrl: previewThumbnails[assetId],
-        kind: asset?.kind,
-        mimeType: asset?.file?.mime_type,
-        // ADR 0064 §1: the editing canvas is a still, but it should still show the crop the
-        // Zone will actually play with, not always a generic cover crop.
-        mediaFit: binding.playback.mediaFit,
-      };
+      if (!assetId) continue;
+      // ADR 0064 §1: the editing canvas is a still, but it should still show the crop the
+      // Zone will actually play with, not always a generic cover crop.
+      const still = contentStill(assetsById[assetId], previews[assetId], previewThumbnails[assetId], binding.playback.mediaFit);
+      if (still) next[binding.layoutZoneId] = still;
     }
     return next;
-  }, [assets, bindings, playlistPreviewAssetIds, previews, previewThumbnails]);
+  }, [assetsById, bindings, playlistPreviewAssetIds, previews, previewThumbnails]);
 
-  const playlistPreviews = useMemo(
+  const playlistPreviews = useMemo<Record<string, ContentStill>>(
     () => Object.fromEntries(playlists.flatMap((playlist) => {
       const assetId = playlistPreviewAssetIds[playlist.id];
-      const url = assetId ? previews[assetId] : undefined;
-      return url ? [[playlist.id, { url, thumbnailUrl: previewThumbnails[assetId] }]] : [];
+      const still = assetId ? contentStill(assetsById[assetId], previews[assetId], previewThumbnails[assetId]) : undefined;
+      return still ? [[playlist.id, still]] : [];
     })),
-    [playlistPreviewAssetIds, playlists, previews, previewThumbnails],
+    [assetsById, playlistPreviewAssetIds, playlists, previews, previewThumbnails],
   );
 
   const playbackPreviewZones = useMemo<PlaybackPreviewZone[]>(() => {
     if (!layout) return [];
-    const assetsById = Object.fromEntries(assets.map((asset) => [asset.id, asset]));
     return layout.zones.map((zone) => {
       const binding = zone.id ? bindings.find((candidate) => candidate.layoutZoneId === zone.id) : undefined;
       const bound = binding?.source === "assets"
@@ -105,7 +97,7 @@ export function useCompositionPreview({
         binding?.playlistId ? playlistPlaybackById[binding.playlistId] : undefined,
       );
     });
-  }, [assets, bindings, layout, playlistItemsById, playlistPlaybackById]);
+  }, [assetsById, bindings, layout, playlistItemsById, playlistPlaybackById]);
 
   const handoff = useMemo<CompositionPreviewHandoff | null>(() => {
     if (!compositionId || !layout) return null;
