@@ -21,7 +21,10 @@ export interface PublishStepProps {
   assets: MediaAsset[];
   conflicts: ScheduleConflict[];
   eligibilityChecks: EligibilityCheck[];
-  canPublish: boolean;
+  /** Names of the Channels that cannot play this Program's YouTube live. */
+  cannotPlay: string[];
+  /** The Publish button's own gate. */
+  isReady: boolean;
   /** Channels or media are still loading, so nothing can be called missing yet. */
   isLoading: boolean;
   /** The Layout is not Active; the notice above this step carries its fix (ADR 0114). */
@@ -29,14 +32,14 @@ export interface PublishStepProps {
   onStep: (step: number) => void;
 }
 
-export function PublishStep({ channels, assets, conflicts, eligibilityChecks, canPublish, isLoading, isLayoutBlocked, onStep }: PublishStepProps) {
+export function PublishStep({ channels, assets, conflicts, eligibilityChecks, cannotPlay, isReady, isLoading, isLayoutBlocked, onStep }: PublishStepProps) {
   const basicInfo = usePublicationDraftStore((state) => state.basicInfo);
   const scheduleDraft = usePublicationDraftStore((state) => state.schedule);
   const summary = useDraftSummary(channels, assets);
   const blocker =
-    canPublish || isLoading
+    isReady || isLoading
       ? null
-      : publishBlocker({ checks: eligibilityChecks, basicInfoErrors: Object.values(validateBasicInfo(basicInfo)), schedule: scheduleDraft });
+      : publishBlocker({ checks: eligibilityChecks, basicInfoErrors: Object.values(validateBasicInfo(basicInfo)), cannotPlay, schedule: scheduleDraft });
 
   return (
     <div className="flex flex-col gap-6">
@@ -62,7 +65,7 @@ export function PublishStep({ channels, assets, conflicts, eligibilityChecks, ca
             </Banner>
           ) : isLayoutBlocked ? (
             <Banner title="ยังเผยแพร่ไม่ได้">Layout ยังไม่พร้อมใช้ แก้ได้จากแถบด้านบน</Banner>
-          ) : canPublish ? (
+          ) : isReady ? (
             <Banner
               title="พร้อมเผยแพร่"
               isReady
