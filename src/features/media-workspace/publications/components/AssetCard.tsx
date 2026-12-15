@@ -97,7 +97,7 @@ export function AssetCard(props: AssetCardProps) {
   const isVideo =
     asset.kind === "video" ||
     (!asset.kind && asset.file?.mime_type?.startsWith("video/"));
-  const kindLabel = isVideo ? "Video" : "Image";
+  const kindLabel = asset.kind === "web" ? "YouTube live" : isVideo ? "Video" : "Image";
   const dimensions =
     asset.width && asset.height ? `${asset.width} x ${asset.height}` : "—";
   const durationLabel = asset.duration_seconds

@@ -56,7 +56,7 @@ function LooseMediaHowTo({
   setAssetDuration: (id: string, s: number | null) => void;
   setAssetTransition: (id: string, t: "cut" | "fade") => void;
   moveAssetItem: (id: string, d: -1 | 1) => void;
-  toggleAssetItem: (a: { id: string; isImage: boolean }) => void;
+  toggleAssetItem: (a: { id: string; durationSeconds: number | null }) => void;
 }) {
   const previews = usePreviewUrls(assetItems.map((i) => i.media_asset_id));
 

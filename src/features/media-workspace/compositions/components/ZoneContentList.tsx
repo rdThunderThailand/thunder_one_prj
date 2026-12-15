@@ -11,9 +11,10 @@ import {
   XIcon as X,
 } from "@/components/ui/icons";
 import { MediaThumb } from "@/components/ui/MediaThumb";
+import { assetCoverUrl } from "@/lib/youtube";
 import { formatDuration } from "@/features/media-workspace/playlists";
 import type { MediaAsset, PlaylistItem, PlaylistListItem } from "@/types/domain";
-import { reorderAssetItem, totalZoneDurationSeconds, type ZoneBindingDraft } from "../zone-bindings";
+import { playsUntilScheduleEnds, reorderAssetItem, totalZoneDurationSeconds, type ZoneBindingDraft } from "../zone-bindings";
 
 export function ZoneContentList({ binding, assets, previews, playlists, playlistDurations, playlistItemsById, onBindingChange }: {
   binding: ZoneBindingDraft;
@@ -28,6 +29,10 @@ export function ZoneContentList({ binding, assets, previews, playlists, playlist
   const assetById = new Map(assets.map((asset) => [asset.id, asset]));
   const assetDurations = Object.fromEntries(assets.map((asset) => [asset.id, asset.duration_seconds ?? undefined]));
   const durationSeconds = totalZoneDurationSeconds(binding, assetDurations, playlistDurations, playlistItemsById);
+  const assetKinds = Object.fromEntries(assets.map((asset) => [asset.id, asset.kind]));
+  const durationLabel = playsUntilScheduleEnds(binding, assetKinds, playlistItemsById)
+    ? "Until the schedule ends"
+    : formatDuration(durationSeconds);
   const hasContent = binding.source === "playlist" ? Boolean(binding.playlistId) : binding.assetItems.length > 0;
 
   if (!hasContent) {
@@ -57,7 +62,7 @@ export function ZoneContentList({ binding, assets, previews, playlists, playlist
             Open playlist <ExternalLink className="h-3 w-3" />
           </a>
         </div>
-        <DurationRow durationSeconds={durationSeconds} />
+        <DurationRow label={durationLabel} />
       </div>
     );
   }
@@ -67,12 +72,13 @@ export function ZoneContentList({ binding, assets, previews, playlists, playlist
       <div className="flex flex-col gap-1.5">
         {binding.assetItems.map((item, index) => {
           const asset = assetById.get(item.media_asset_id);
-          const isImage = asset?.kind === "image";
+          // ADR 0020: a YouTube live alone in its Zone plays until the schedule ends, so it asks no duration.
+          const hasDuration = asset?.kind === "image" || (asset?.kind === "web" && binding.assetItems.length > 1);
           const label = asset?.title ?? asset?.file?.original_filename ?? "Untitled";
           return (
             <div key={item.media_asset_id} className="flex items-center gap-2 rounded-lg border border-border bg-card p-2">
               <MediaThumb
-                url={previews[item.media_asset_id]}
+                url={assetCoverUrl(asset, previews[item.media_asset_id])}
                 kind={asset?.kind}
                 mimeType={asset?.file?.mime_type}
                 alt={label}
@@ -80,7 +86,7 @@ export function ZoneContentList({ binding, assets, previews, playlists, playlist
               />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-1 block text-xs font-medium text-foreground">{label}</span>
-                {isImage ? (
+                {hasDuration ? (
                   <label className="flex items-center gap-1 text-xs text-muted-foreground">
                     <input
                       type="number"
@@ -100,7 +106,9 @@ export function ZoneContentList({ binding, assets, previews, playlists, playlist
                     s
                   </label>
                 ) : (
-                  <span className="block text-xs text-muted-foreground">{formatDuration(asset?.duration_seconds ?? 0)}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {asset?.kind === "web" ? "Plays until the schedule ends" : formatDuration(asset?.duration_seconds ?? 0)}
+                  </span>
                 )}
               </span>
               <div className="flex shrink-0 items-center gap-0.5">
@@ -135,16 +143,16 @@ export function ZoneContentList({ binding, assets, previews, playlists, playlist
           );
         })}
       </div>
-      <DurationRow durationSeconds={durationSeconds} />
+      <DurationRow label={durationLabel} />
     </div>
   );
 }
 
-function DurationRow({ durationSeconds }: { durationSeconds: number }) {
+function DurationRow({ label }: { label: string }) {
   return (
     <div className="flex items-center justify-between text-xs">
       <span className="text-muted-foreground">Duration</span>
-      <span className="font-medium text-foreground">{formatDuration(durationSeconds)}</span>
+      <span className="font-medium text-foreground">{label}</span>
     </div>
   );
 }

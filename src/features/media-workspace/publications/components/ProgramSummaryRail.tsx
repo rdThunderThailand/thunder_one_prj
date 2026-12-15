@@ -9,7 +9,7 @@ import { priorities, publicationTypes } from "../mock-data";
 import { formatDmy, WEEKDAYS } from "../schedule";
 import { describeSchedule, scheduleEdges } from "../schedule-airing";
 import { draftToSchedule, isDraftValid } from "../schedule-preset";
-import { isVideoPreview } from "../preview-kind";
+import { acceptedAssetKind, canSelectAsset } from "../content-selection";
 import { usePlaylistPreview } from "../hooks/usePlaylistPreview";
 import { usePublicationStagePreview } from "../hooks/usePublicationStagePreview";
 import { useWizardProblemTargets } from "../hooks/useWizardProblemTargets";
@@ -51,12 +51,10 @@ export function ProgramSummaryRail({
   const { preview, loading } = usePublicationStagePreview(assets, true, refreshKey);
 
   const selectedAsset = assets.find((a) => a.id === assetItems[0]?.media_asset_id);
-  const isVideo = isVideoPreview(selectedAsset, undefined);
-
   const isMismatch =
-    selectedAsset &&
-    ((basicInfo.publicationType === "image" && isVideo) ||
-      (basicInfo.publicationType === "video" && selectedAsset.kind === "image"));
+    !!selectedAsset &&
+    acceptedAssetKind(basicInfo.publicationType) !== null &&
+    !canSelectAsset(basicInfo.publicationType, selectedAsset);
 
   const type = publicationTypes.find((t) => t.id === basicInfo.publicationType);
   const priority = priorities.find((p) => p.id === basicInfo.priorityId);

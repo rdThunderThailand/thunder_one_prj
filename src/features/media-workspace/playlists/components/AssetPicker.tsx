@@ -4,6 +4,8 @@ import { useMemo } from "react";
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { SearchIcon } from "@/components/ui/icons";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
+import { MEDIA_KIND_LABEL } from "@/lib/media-kind";
+import { assetCoverUrl } from "@/lib/youtube";
 import type { ContentFolder, MediaAsset, Tag } from "@/types/domain";
 import { FolderFilter } from "../../content-library/FolderFilter";
 import { folderPath } from "../../content-library/folder-tree";
@@ -16,6 +18,7 @@ const KIND_OPTIONS = [
   { value: "", label: "All Types" },
   { value: "image", label: "Image" },
   { value: "video", label: "Video" },
+  { value: "web", label: "YouTube live" },
 ];
 
 export type AssetPickerFilters = {
@@ -132,7 +135,7 @@ export function AssetPicker({
                   className="h-4 w-4 shrink-0 accent-primary"
                 />
                 <MediaThumb
-                  url={previews.urls[asset.id]}
+                  url={assetCoverUrl(asset, previews.urls[asset.id])}
                   kind={asset.kind}
                   mimeType={asset.file?.mime_type}
                   alt={label}
@@ -141,7 +144,7 @@ export function AssetPicker({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-foreground">{label}</span>
                   <span className="mt-1 block text-xs text-muted-foreground">
-                    {asset.kind ?? "file"}{asset.duration_seconds != null ? ` · ${formatDuration(asset.duration_seconds)}` : ""}
+                    {asset.kind ? MEDIA_KIND_LABEL[asset.kind] : "file"}{asset.duration_seconds != null ? ` · ${formatDuration(asset.duration_seconds)}` : ""}
                     {showFolderPath && ` · ${folderPath(folders ?? [], asset.folder_id)}`}
                   </span>
                 </span>

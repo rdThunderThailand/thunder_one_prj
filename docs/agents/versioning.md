@@ -87,7 +87,8 @@ Two PRs per release. Merge methods follow ADR 0118.
    ```
    then the release batch in `docs/agents/issue-tracker.md`, under the same approval: the release card
    the owner names → `released`, with one comment listing each shipped PR and its task (`Ticket:` /
-   `CU-<id>`), and a comment "ออกใน vX.Y.Z" on each shipped task (ADR 0133).
+   `CU-<id>`), and each shipped task moved under that card as `released` with a comment "ออกใน vX.Y.Z"
+   (ADR 0133).
 6. Diff between releases: `git log vA..vB --first-parent --oneline`.
 
 ## Hotfix sequence (straight to `main`)

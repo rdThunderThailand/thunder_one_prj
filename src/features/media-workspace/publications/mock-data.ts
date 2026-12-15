@@ -3,7 +3,7 @@
 
 import type { ChannelGroupSummary } from "../channels/types";
 
-export type PublicationTypeId = "image" | "video" | "playlist" | "html" | "dynamic" | "composition";
+export type PublicationTypeId = "image" | "video" | "playlist" | "html" | "dynamic" | "composition" | "web";
 
 export interface PublicationTypeOption {
   id: PublicationTypeId;
@@ -20,7 +20,14 @@ export const publicationTypes: PublicationTypeOption[] = [
   // Contract word is "composition" (ADR 0049 §5); labelled "Layout" for operators, who do not
   // distinguish it from the geometry-only entity underneath (ADR 0052 §1).
   { id: "composition", label: "Layout", sublabel: "Split-screen layout" },
+  // Contract word is "web" (ADR 0020); v1 Web Assets are YouTube lives only.
+  { id: "web", label: "YouTube live", sublabel: "YouTube live stream" },
 ];
+
+/** Operator label for a Core `publication_type`; an unknown type shows as Core sent it. */
+export function publicationTypeLabel(type: string): string {
+  return publicationTypes.find((t) => t.id === type)?.label ?? type;
+}
 
 export type PriorityId = "low" | "normal" | "high" | "urgent";
 

@@ -18,3 +18,28 @@ const VIDEO_EXTENSION = /\.(mp4|mov|webm|m4v)(?:$|[?#])/i;
 export function isVideoUrl(url: string): boolean {
   return VIDEO_EXTENSION.test(url);
 }
+
+/** The three kinds an Asset can be (ADR 0020 adds `web`, labelled "YouTube live"). */
+export type MediaKind = "image" | "video" | "web";
+
+export const MEDIA_KIND_LABEL: Record<MediaKind, string> = { image: "Image", video: "Video", web: "YouTube live" };
+
+/** Explicit `kind` wins; an older row without one is a video only when its mime type says so. */
+export function mediaKindOf(asset: { kind?: MediaKind; file?: { mime_type?: string } | null }): MediaKind {
+  if (asset.kind) return asset.kind;
+  return asset.file?.mime_type?.startsWith("video/") ? "video" : "image";
+}
+
+/** ADR 0020 §6: how long a YouTube live plays next to other items unless its Asset says otherwise. */
+export const WEB_DEFAULT_SECONDS = 3600;
+
+/** The duration an item starts with in a Program, Playlist or Zone: a video plays to its end
+ *  (null), a YouTube live keeps its Asset's default, an image gets the editor's still duration. */
+export function startDurationSeconds(
+  asset: { kind?: MediaKind; file?: { mime_type?: string } | null; duration_seconds?: number | null },
+  imageSeconds: number,
+): number | null {
+  const kind = mediaKindOf(asset);
+  if (kind === "video") return null;
+  return kind === "web" ? (asset.duration_seconds ?? WEB_DEFAULT_SECONDS) : imageSeconds;
+}

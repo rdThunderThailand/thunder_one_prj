@@ -58,7 +58,9 @@ export type MediaAsset = {
   id: string;
   title?: string;
   status?: string;
-  kind?: "video" | "image";
+  // "web" = a YouTube live (ADR 0020): no `file`, `url` is the YouTube embed URL.
+  kind?: "video" | "image" | "web";
+  url?: string | null;
   approval_status?: string;
   language?: string;
   duration_seconds?: number | null;
