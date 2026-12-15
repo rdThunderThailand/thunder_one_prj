@@ -13,15 +13,12 @@
 import assert from "node:assert/strict";
 // Explicit .ts extension: Node's ESM resolver does no extension guessing. Needs
 // allowImportingTsExtensions in tsconfig, which is safe here (noEmit).
-import { getDayTimelinePlacement } from "./schedule.ts";
+import { formatDmy, formatMonthDays, utcToZonedParts, zonedToUtcIso } from "./schedule.ts";
 
-assert.deepEqual(getDayTimelinePlacement("16:00", "19:00"), {
-  leftPercent: 66.6667,
-  widthPercent: 12.5,
-});
-assert.deepEqual(getDayTimelinePlacement("22:00", "02:00"), {
-  leftPercent: 91.6667,
-  widthPercent: 8.3333,
-});
+assert.equal(formatDmy("2026-12-16"), "16/12/2026");
+assert.equal(formatMonthDays([31, 1, 15]), "Day 1, 15, 31");
+// Bangkok is UTC+7: 01:00 there is still the day before in UTC, and the pair round-trips.
+assert.equal(new Date(zonedToUtcIso("2026-12-16", "01:00", "Asia/Bangkok")).toISOString(), "2026-12-15T18:00:00.000Z");
+assert.deepEqual(utcToZonedParts("2026-12-15T18:00:00.000Z", "Asia/Bangkok"), { date: "2026-12-16", time: "01:00" });
 
 console.log("schedule.check.mts — all assertions passed");

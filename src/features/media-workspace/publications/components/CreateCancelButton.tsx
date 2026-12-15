@@ -39,7 +39,7 @@ export function CreateCancelButton({ disabled }: { disabled: boolean }) {
         disabled={disabled}
         onClick={() => (plan.confirm ? setIsConfirming(true) : leave())}
       >
-        Cancel
+        ยกเลิก
       </Button>
       <AlertDialog
         open={isConfirming}
@@ -51,12 +51,12 @@ export function CreateCancelButton({ disabled }: { disabled: boolean }) {
             <AlertDialogDescription>{plan.confirm}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Stay</AlertDialogCancel>
+            <AlertDialogCancel>อยู่ต่อ</AlertDialogCancel>
             <AlertDialogAction
               className={buttonVariants({ variant: "destructive" })}
               onClick={leave}
             >
-              Discard and leave
+              ทิ้งแล้วออก
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

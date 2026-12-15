@@ -1,106 +1,67 @@
-"use client";
-
-import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { CheckCircleIcon, WarningTriangleIcon } from "@/components/ui/icons";
-import type { ScheduleConflict } from "../types";
 import type { EligibilityCheck, EligibilityStatus } from "../publish-eligibility";
-import { summarizePriorityConflicts } from "../publish-eligibility";
-import { SYNC_PHASE_CHECKING, SYNC_PHASE_FAILED } from "../sync-phase";
 
-const ROWS: { id: EligibilityCheck["id"]; label: string }[] = [
-  { id: "content", label: "Content is ready to play" },
-  { id: "targets", label: "Targets are selected" },
-  { id: "schedule", label: "Schedule is valid" },
-  { id: "policy", label: "Content complies with policy" },
-  { id: "conflicts", label: "No higher-priority Publication overrides this" },
-];
-
+/** Step 4 checklist. What could not be measured is named at the bottom, never shown as passed. */
 export function ReviewChecklist({
   checks,
-  conflicts,
-  checkingConflicts,
-  conflictsError,
-  geometry,
+  isReady,
+  isLoading,
   geometryStatus,
-  offlineNames,
-  syncPhaseLines,
+  offlineCount,
 }: {
   checks: EligibilityCheck[];
-  conflicts: ScheduleConflict[];
-  checkingConflicts: boolean;
-  conflictsError: string | null;
-  geometry: { unfitting: string[]; unprofiled: string[] };
+  /** The Publish button's own gate, so this card never says ready while the button is locked. */
+  isReady: boolean;
+  isLoading: boolean;
   geometryStatus: EligibilityStatus;
-  offlineNames: string[];
-  /** ADR 0135 Part 2 lines, "checking" while pending, or "failed" when the phase check could not run. */
-  syncPhaseLines: string[] | "checking" | "failed";
+  offlineCount: number;
 }) {
-  const priority = summarizePriorityConflicts(conflicts);
+  const statusOf = (id: EligibilityCheck["id"]) => checks.find((check) => check.id === id)?.status ?? "unknown";
+  const targets = statusOf("targets");
+  const rows: { status: EligibilityStatus; pass: string; fail: string; unknown: string }[] = [
+    { status: statusOf("content"), pass: "สื่อพร้อมเล่น", fail: "ยังไม่ได้เลือกสื่อ", unknown: "สื่อที่เลือกไว้" },
+    {
+      status: targets === "pass" && offlineCount > 0 ? "fail" : targets,
+      pass: "เลือกจอแล้ว และจอออนไลน์",
+      fail: targets === "pass" ? `เลือกจอแล้ว แต่ออฟไลน์ ${offlineCount} จอ` : "ยังไม่ได้เลือกจอ",
+      unknown: "จอที่เลือกไว้",
+    },
+    { status: statusOf("schedule"), pass: "ตารางเวลาถูกต้อง", fail: "ตารางเวลายังใช้ไม่ได้", unknown: "ตารางเวลา" },
+    {
+      status: statusOf("conflicts"),
+      pass: "ไม่มี Program ที่ความสำคัญสูงกว่า",
+      fail: "มี Program ที่ความสำคัญสูงกว่า",
+      unknown: "เวลาทับกับ Program อื่นหรือไม่",
+    },
+    { status: geometryStatus, pass: "ขนาดภาพพอดีกับจอ", fail: "ขนาดภาพไม่พอดีกับบางจอ", unknown: "ขนาดภาพพอดีกับจอหรือไม่" },
+  ];
+  const unknown = rows.filter((row) => row.status === "unknown").map((row) => row.unknown);
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="p-4">
-        <div className="mb-3">
-          <div>
-            <h2 className="text-ui font-bold text-foreground">Checklist</h2>
-            <p className="text-xs text-muted-foreground">รายการตรวจสอบก่อนเผยแพร่</p>
-          </div>
-        </div>
-        <ul className="space-y-2.5">
-          {ROWS.map((row) => (
-            <CheckRow
-              key={row.id}
-              label={`${row.label}${row.id === "conflicts" && conflicts.length ? ` (${conflicts.length})` : ""}`}
-              status={checks.find((check) => check.id === row.id)?.status ?? "unknown"}
-            />
-          ))}
-          <CheckRow label="Resolution / aspect fits the target" status={geometryStatus} />
-        </ul>
-      </Card>
-
-      <Card className="border-warning/30 bg-warning-muted p-4 xl:min-h-[162px]">
-        <h2 className="text-ui font-bold text-foreground">Conflicts &amp; warnings</h2>
-        <div className="mt-3 space-y-3 text-xs">
-          {checkingConflicts || conflictsError ? (
-            <Warning text={checkingConflicts ? "กำลังตรวจสอบ Priority conflicts" : "ตรวจสอบ Priority conflicts ไม่สำเร็จ — ยัง Publish ได้"} />
-          ) : conflicts.length ? (
-            <Warning text={priority.higherPriorityCount ? "มี Publication ที่ Priority สูงกว่ากดทับช่วงเวลานี้" : "พบ Publication อื่นในช่วงเวลาเดียวกัน"} />
-          ) : (
-            <Pass text="No schedule conflicts" />
-          )}
-          {conflicts.map((conflict) => (
-            <Link key={conflict.publication_id} href={`/media-workspace/program/${conflict.publication_id}`} className="block pl-6 text-muted-foreground underline underline-offset-2">
-              {conflict.name} ({conflict.priority})
-            </Link>
-          ))}
-          {typeof syncPhaseLines === "string" ? (
-            <p className="pl-6 text-sm text-muted-foreground">{syncPhaseLines === "failed" ? SYNC_PHASE_FAILED : SYNC_PHASE_CHECKING}</p>
-          ) : (
-            syncPhaseLines.map((line) => <Warning key={line} text={line} />)
-          )}
-          {offlineNames.length ? <Warning text={`Device offline: ${offlineNames.join(", ")} — จะเริ่มเล่นเมื่อกลับมาออนไลน์`} /> : <Pass text="No device issues" />}
-          {geometry.unfitting.length > 0 && <Warning text={`Layout shape mismatch: ${geometry.unfitting.join(", ")}`} />}
-          {geometry.unprofiled.length > 0 && <Warning text={`Screen size unknown: ${geometry.unprofiled.join(", ")}`} />}
-        </div>
-      </Card>
-    </div>
+    <Card className="p-4">
+      <h2 className="text-base font-semibold text-foreground">รายการตรวจสอบ</h2>
+      <p className={`mt-2 text-base font-semibold ${isLoading ? "text-muted-foreground" : isReady ? "text-success" : "text-warning"}`}>
+        {isLoading ? "กำลังตรวจ…" : isReady ? "พร้อมเผยแพร่" : "ยังเผยแพร่ไม่ได้"}
+      </p>
+      <ul className="mt-3 flex flex-col gap-3 text-sm text-foreground">
+        {rows.map((row) =>
+          row.status === "unknown" ? null : (
+            <li
+              key={row.pass}
+              className="flex items-start gap-2"
+            >
+              {row.status === "pass" ? (
+                <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+              ) : (
+                <WarningTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+              )}
+              {row.status === "pass" ? row.pass : row.fail}
+            </li>
+          ),
+        )}
+      </ul>
+      {unknown.length > 0 && <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">{`ยังตรวจไม่ได้: ${unknown.join(", ")}`}</p>}
+    </Card>
   );
-}
-
-function CheckRow({ label, status }: { label: string; status: EligibilityStatus }) {
-  return (
-    <li className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-      <span>{label}</span>
-      {status === "pass" ? <CheckCircleIcon className="h-4 w-4 shrink-0 text-success" /> : status === "fail" ? <WarningTriangleIcon className="h-4 w-4 shrink-0 text-warning" /> : <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-border" title="Unknown" />}
-    </li>
-  );
-}
-
-function Warning({ text }: { text: string }) {
-  return <p className="flex items-start gap-2 text-warning"><WarningTriangleIcon className="h-4 w-4 shrink-0" />{text}</p>;
-}
-
-function Pass({ text }: { text: string }) {
-  return <p className="flex items-start gap-2 text-muted-foreground"><CheckCircleIcon className="h-4 w-4 shrink-0 text-success" />{text}</p>;
 }
