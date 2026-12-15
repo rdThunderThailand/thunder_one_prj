@@ -1,6 +1,6 @@
 // node device-state.check.mts
 import assert from "node:assert/strict";
-import { countVersions, currentVersion, isWindows, pilotBlocker, pilotChecks, resolveVersion, type FleetDevice } from "./device-state.ts";
+import { countVersions, currentVersion, isWindows, noCheckReason, pilotBlocker, pilotChecks, resolveVersion, type FleetDevice } from "./device-state.ts";
 
 const base: FleetDevice = {
   id: "1", name: "d", tenant_id: "t", tenant_name: "T", registry_status: "registered", lifecycle_status: "ACTIVE",
@@ -55,4 +55,13 @@ assert.deepEqual(counted, [["1.0", 2], ["1.0.0.0", 1], ["Unknown", 1]]);
 assert.equal(isWindows({ ...base, os_version: "Windows 10 build 19045" }), true);
 assert.equal(isWindows({ ...base, os_version: "Microsoft Windows 10.0.26200" }), true, "device profile wording");
 assert.equal(isWindows({ ...base, os_version: "Android 7.1.2" }), false);
+
+// a Windows build the Player does not check from is named, but only while no update-check exists
+const old = { ...base, os_version: "Microsoft Windows 10.0.14393" };
+assert.equal(noCheckReason(old), "Windows build 14393 is too old (needs 17763 or newer)");
+assert.equal(noCheckReason({ ...old, last_check: check }), null, "it checks, so the build is fine");
+assert.equal(noCheckReason({ ...base, os_version: "Microsoft Windows 10.0.17763" }), null, "oldest supported build");
+assert.equal(noCheckReason({ ...base, os_version: "Android 7.1.2" }), null);
+assert.equal(noCheckReason(base), null, "unknown OS");
+assert.equal(why(old), null, "an old build still never blocks adding");
 console.log("device-state ok");

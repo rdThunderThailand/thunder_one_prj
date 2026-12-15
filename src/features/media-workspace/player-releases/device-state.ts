@@ -41,6 +41,15 @@ export const osOf = (device: FleetDevice) => device.last_check?.os_version ?? de
 
 export const isWindows = (device: FleetDevice) => /windows/i.test(osOf(device) ?? "");
 
+// The Player never starts its check loop below this Windows build (1809), so such a device stays without an update-check.
+const MIN_WINDOWS_BUILD = 17763;
+
+/** Why a device that never sent an update-check cannot send one, or null. Display only: it does not block adding the device. */
+export function noCheckReason(device: Pick<FleetDevice, "last_check" | "os_version">): string | null {
+  const build = device.last_check ? null : /windows.*\b10\.0\.(\d+)/i.exec(device.os_version ?? "")?.[1];
+  return build && Number(build) < MIN_WINDOWS_BUILD ? `Windows build ${build} is too old (needs ${MIN_WINDOWS_BUILD} or newer)` : null;
+}
+
 export type CheckStatus = "pass" | "fail" | "unknown";
 
 /** One line of the modal's checklist. `reason` is the short blocker text, used only when the check fails. */
