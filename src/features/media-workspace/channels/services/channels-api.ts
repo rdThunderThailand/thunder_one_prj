@@ -138,6 +138,9 @@ function parseChannelDevice(value: unknown): ChannelDevice {
     resolution: value.resolution,
     sync_phase_error_ms: value.sync_phase_error_ms ?? null,
     sync_loop_duration_seconds: value.sync_loop_duration_seconds ?? null,
+    // Optional until Core sends them, and never a reason to refuse the whole Channel.
+    ...(value.app_version === undefined ? {} : { app_version: isString(value.app_version) ? value.app_version : null }),
+    ...(isRecord(value.capabilities) ? { capabilities: value.capabilities } : {}),
   };
 }
 

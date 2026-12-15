@@ -267,6 +267,7 @@ export function PublicationEditPage({ id }: { id: string }) {
               disabled={isEnded}
               error={partError("content")}
               onChange={(content) => edit.patch({ content })}
+              onMutedChange={(isMuted) => edit.patch({ isMuted })}
             />
           </div>
           <div className="grid gap-4 md:grid-cols-2">

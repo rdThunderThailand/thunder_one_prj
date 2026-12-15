@@ -48,6 +48,8 @@ export interface DraftFields {
   groupIds: string[];
   groupNamesById: Record<string, string>;
   schedule: ScheduleDraft;
+  /** Sound of a YouTube live Program; the other types ignore it. */
+  isMuted: boolean;
 }
 
 function getDefaultDraft(): DraftFields {
@@ -64,11 +66,13 @@ function getDefaultDraft(): DraftFields {
     groupIds: [],
     groupNamesById: {},
     schedule: defaultScheduleDraft(),
+    isMuted: true,
   };
 }
 
-function serializeDraftFields(draft: Pick<DraftFields, "basicInfo" | "assetItems" | "playlistId" | "compositionId" | "channelIds" | "groupIds" | "groupNamesById" | "schedule">): string {
-  return JSON.stringify({ basicInfo: draft.basicInfo, assetItems: draft.assetItems, playlistId: draft.playlistId, compositionId: draft.compositionId, channelIds: draft.channelIds, groupIds: draft.groupIds, groupNamesById: draft.groupNamesById, schedule: draft.schedule });
+function serializeDraftFields(draft: Pick<DraftFields, "basicInfo" | "assetItems" | "playlistId" | "compositionId" | "channelIds" | "groupIds" | "groupNamesById" | "schedule" | "isMuted">): string {
+  // Only `false` is written: a draft stored before `isMuted` existed must not read as edited.
+  return JSON.stringify({ basicInfo: draft.basicInfo, assetItems: draft.assetItems, playlistId: draft.playlistId, compositionId: draft.compositionId, channelIds: draft.channelIds, groupIds: draft.groupIds, groupNamesById: draft.groupNamesById, schedule: draft.schedule, ...(draft.isMuted ? {} : { isMuted: false }) });
 }
 
 interface PublicationDraftStore extends DraftFields {
@@ -116,6 +120,7 @@ interface PublicationDraftStore extends DraftFields {
   setGroupNamesById: (groupNamesById: Record<string, string>) => void;
   toggleChannelId: (id: string) => void;
   setSchedule: (schedule: ScheduleDraft) => void;
+  setIsMuted: (isMuted: boolean) => void;
   /** Resets in-memory state and wipes the persisted draft — used by Cancel. */
   cancelDraft: () => void;
 }
@@ -149,6 +154,7 @@ export const usePublicationDraftStore = create<PublicationDraftStore>()(
         groupIds: opened.groupIds,
         groupNamesById: opened.groupNamesById,
         schedule: opened.schedule,
+        isMuted: opened.isMuted,
         publicationId: opened.publicationId,
         revision: opened.revision,
         problemTargets: opened.problemTargets,
@@ -189,6 +195,7 @@ export const usePublicationDraftStore = create<PublicationDraftStore>()(
           assetItems: typeChanged ? [] : s.assetItems,
           playlistId: typeChanged ? null : s.playlistId,
           compositionId: typeChanged ? null : s.compositionId,
+          isMuted: typeChanged ? true : s.isMuted,
         };
       }),
       applyAutoName: (name) => set((s) => {
@@ -235,6 +242,7 @@ export const usePublicationDraftStore = create<PublicationDraftStore>()(
         set({ channelIds: next });
       },
       setSchedule: (schedule) => set({ schedule }),
+      setIsMuted: (isMuted) => set({ isMuted }),
       cancelDraft: () => {
         set(emptyDraftState());
         usePublicationDraftStore.persist.clearStorage();
@@ -267,6 +275,7 @@ export const usePublicationDraftStore = create<PublicationDraftStore>()(
       // (ADR 0082). A v13 draft has no `schedule`, so it is dropped rather than migrated.
       // `problemTargets` (added after v14) is absent from an older v14 draft and shallow-merges to its
       // default of [] — the same reasoning as `furthestStep`, so the key is not bumped.
+      // `isMuted` (added after v14) is absent from an older v14 draft and defaults to true, same reasoning.
       // A placeholder: useHasHydratedDraft suffixes the owner before the first read.
       name: DRAFT_KEY,
       storage: createJSONStorage(() => localStorage),

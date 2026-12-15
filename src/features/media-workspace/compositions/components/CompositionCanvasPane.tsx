@@ -13,9 +13,8 @@
 import { LayoutCanvas } from "@/features/media-workspace/layouts/components/LayoutCanvas";
 import { parseResolution, referencePixels } from "@/features/media-workspace/layouts/geometry";
 import type { LayoutZone } from "@/features/media-workspace/layouts/types";
+import type { ContentStill } from "../content-preview";
 import type { ZoneBindingDraft } from "../zone-bindings";
-
-type ZonePreview = { url: string; thumbnailUrl?: string; kind?: string; mimeType?: string; mediaFit?: "fit" | "fill" | "stretch" };
 
 export function CompositionCanvasPane({
   zones,
@@ -34,7 +33,7 @@ export function CompositionCanvasPane({
   background: string;
   aspectRatio: string;
   referenceResolution: string | null;
-  zonePreviews: Record<string, ZonePreview>;
+  zonePreviews: Record<string, ContentStill>;
   activeZoneId: string | null;
   onSelectZone: (zoneId: string | null) => void;
   /** Returns false to cancel the edit — the shared-Template interruption said no. On true,

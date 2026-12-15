@@ -2,6 +2,7 @@ import type { PlaylistDetail, PublicationDetail, DraftAssetItem } from "./types"
 import type { BasicInfoState } from "./components/BasicInfoForm";
 import { DEFAULT_TIMEZONE } from "./schedule.ts";
 import { problemTargets, type ProblemTarget } from "./problem-targets.ts";
+import { isProgramMuted } from "./program-sound.ts";
 import { scheduleToDraft, todayIn, type ScheduleDraft } from "./schedule-preset.ts";
 
 export type ResumedDraft = {
@@ -11,6 +12,7 @@ export type ResumedDraft = {
   groupIds: string[];
   groupNamesById: Record<string, string>;
   schedule: ScheduleDraft;
+  isMuted: boolean;
   playlistId: string | null;
   compositionId: string | null;
   publicationId: string;
@@ -64,6 +66,7 @@ export function detailToDraft(
     groupIds,
     groupNamesById,
     schedule,
+    isMuted: isProgramMuted(detail.metadata),
     playlistId: detail.playlist?.id ?? null,
     compositionId: detail.composition?.id ?? null,
     publicationId: detail.id,

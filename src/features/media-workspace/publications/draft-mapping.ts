@@ -10,11 +10,13 @@ import type {
 import type { ChannelListItem } from "../channels/types";
 import { mediaKindOf } from "../../../lib/media-kind.ts";
 import type { BasicInfoState } from "./components/BasicInfoForm";
+import { soundMetadata } from "./program-sound.ts";
 
 export function basicInfoToForm(
   basicInfo: BasicInfoState,
   playlistId?: string | null,
-  compositionId?: string | null
+  compositionId?: string | null,
+  isMuted = true,
 ): BasicInfoForm {
   const form: BasicInfoForm = {
     name: basicInfo.name.trim(),
@@ -29,6 +31,7 @@ export function basicInfoToForm(
   if (compositionId?.trim()) {
     form.composition_id = compositionId.trim();
   }
+  if (basicInfo.publicationType === "web") form.metadata = soundMetadata(isMuted);
   return form;
 }
 

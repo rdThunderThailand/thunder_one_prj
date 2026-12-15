@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchPlaylists } from "@/lib/api/media-api";
+import { fetchMediaAsset, fetchPlaylists } from "@/lib/api/media-api";
+import type { MediaAsset } from "@/types/domain";
 import { decodeMetadata, fetchPlaylist, resolveCoverAssetId } from "@/features/media-workspace/playlists";
 import { fetchComposition } from "@/features/media-workspace/compositions/services/compositions-api";
 import { fetchLayout } from "@/features/media-workspace/layouts/services/layouts-api";
@@ -12,10 +13,15 @@ type Tag = { id: string; name: string };
 
 /** What frame 03 shows about the bound content, beside Program Details and in the Content Source card. */
 export type ContentSummary =
-  | { kind: "asset"; assetId: string | undefined; itemCount: number | null; durationSeconds: number | null; tags: Tag[] }
+  | { kind: "asset"; assetId: string | undefined; asset: MediaAsset | null; itemCount: number | null; durationSeconds: number | null; tags: Tag[] }
   | { kind: "layout"; zones: SummaryZone[]; aspectRatio: string; resolution: string | null; tags: Tag[] };
 
 type Source = { compositionId: string | null; playlistId: string | null; firstAssetId: string | undefined };
+
+/** The picture needs the asset itself: a YouTube live has no file to sign, only its own url. */
+async function loadAsset(assetId: string | undefined): Promise<{ assetId: string | undefined; asset: MediaAsset | null }> {
+  return { assetId, asset: assetId ? await fetchMediaAsset(assetId).catch(() => null) : null };
+}
 
 async function load(source: Source): Promise<ContentSummary> {
   if (source.compositionId) {
@@ -35,7 +41,7 @@ async function load(source: Source): Promise<ContentSummary> {
     if (row) {
       return {
         kind: "asset",
-        assetId: row.cover_asset_id ?? decodeMetadata(row.metadata).info.coverAssetId,
+        ...(await loadAsset(row.cover_asset_id ?? decodeMetadata(row.metadata).info.coverAssetId)),
         itemCount: row.item_count,
         durationSeconds: row.total_duration_seconds ?? null,
         tags: row.tags ?? [],
@@ -44,13 +50,13 @@ async function load(source: Source): Promise<ContentSummary> {
     const playlist = await fetchPlaylist(source.playlistId);
     return {
       kind: "asset",
-      assetId: resolveCoverAssetId(decodeMetadata(playlist.metadata).info.coverAssetId, playlist.items),
+      ...(await loadAsset(resolveCoverAssetId(decodeMetadata(playlist.metadata).info.coverAssetId, playlist.items))),
       itemCount: playlist.items.length,
       durationSeconds: null,
       tags: [],
     };
   }
-  return { kind: "asset", assetId: source.firstAssetId, itemCount: null, durationSeconds: null, tags: [] };
+  return { kind: "asset", ...(await loadAsset(source.firstAssetId)), itemCount: null, durationSeconds: null, tags: [] };
 }
 
 // ponytail: page-lifetime cache so the thumbnail and the Content Source card share one fetch per content;
