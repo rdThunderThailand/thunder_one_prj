@@ -2,6 +2,8 @@ import { END_OF_DAY, formatDmy, utcToZonedParts, DEFAULT_TIMEZONE } from "./sche
 import { hasAiringLeft, lastAiring, scheduleEdges, upcomingDays } from "./schedule-airing.ts";
 import { toStoredSchedule, validateDraftNow, type ScheduleDraft } from "./schedule-preset.ts";
 import { scheduleText } from "./program-text.ts";
+import { canPlayYouTubeLive } from "../channels/player-capabilities.ts";
+import type { ChannelListItem } from "../channels/types/index.ts";
 import type { EligibilityCheck } from "./publish-eligibility.ts";
 import type { PublicationSchedule } from "./types/index.ts";
 
@@ -52,6 +54,21 @@ export function afterPublishSteps(
   ];
 }
 
+/** The reached Channels Core refuses when a Program plays a YouTube live (Core ADR 0020 §8): one is enough to stop
+ *  the whole Program. No Player, or an older Core that sends no capabilities, refuses nothing here. */
+export function cannotPlayYouTubeLive(reached: readonly ChannelListItem[]): string[] {
+  return reached
+    .filter((channel) => channel.player?.capabilities && !canPlayYouTubeLive(channel.player.capabilities))
+    .map((channel) => channel.name);
+}
+
+const NAMES_SHOWN = 3;
+
+export function cannotPlayReason(names: readonly string[]): string {
+  const more = names.length > NAMES_SHOWN ? ` และอีก ${names.length - NAMES_SHOWN} จอ` : "";
+  return `${names.slice(0, NAMES_SHOWN).join(", ")}${more} เล่น YouTube live ไม่ได้ ต้องอัปเดต player ก่อน หรือเลือกจออื่น`;
+}
+
 export type PublishBlocker = { reason: string; fix: { step: 1 | 2 | 3; label: string } };
 
 /** The first thing that stops Publish, in the order an operator fixes it, with the step that fixes it. */
@@ -59,16 +76,19 @@ export function publishBlocker(params: {
   checks: readonly EligibilityCheck[];
   /** Messages of the Prepare Content step (name, type). */
   basicInfoErrors: readonly string[];
+  /** Names of the Channels that cannot play this Program's YouTube live. */
+  cannotPlay: readonly string[];
   schedule: ScheduleDraft;
   now?: Date;
 }): PublishBlocker | null {
-  const { checks, basicInfoErrors, schedule, now } = params;
+  const { checks, basicInfoErrors, cannotPlay, schedule, now } = params;
   const statusOf = (id: EligibilityCheck["id"]) => checks.find((check) => check.id === id)?.status;
   const content = statusOf("content");
   if (content === "fail") return { reason: "ยังไม่ได้เลือกสื่อ", fix: { step: 1, label: "ไปเลือกสื่อ" } };
   if (content === "unknown") return { reason: "ไม่พบสื่อที่เลือกไว้ อาจถูกลบไปแล้ว", fix: { step: 1, label: "ไปเลือกสื่อ" } };
   if (basicInfoErrors.length > 0) return { reason: basicInfoErrors[0], fix: { step: 2, label: "ไปแก้ข้อมูล" } };
   if (statusOf("targets") === "fail") return { reason: "ยังไม่ได้เลือก Channel หรือ Channel Group", fix: { step: 3, label: "ไปเลือกจอ" } };
+  if (cannotPlay.length > 0) return { reason: cannotPlayReason(cannotPlay), fix: { step: 3, label: "ไปเลือกจอ" } };
   if (statusOf("schedule") !== "fail") return null;
   const stored = toStoredSchedule(schedule);
   const isPast = stored !== null && !hasAiringLeft(stored, now);
