@@ -105,7 +105,7 @@ export type DraftItem = {
   mediaAssetId: string;
   title?: string;
   fileDeleted?: boolean;
-  kind?: "video" | "image";
+  kind?: "video" | "image" | "web";
   /** Null lets the backend fall back to the asset's own duration (videos). */
   durationSeconds: number | null;
   transition: Transition;

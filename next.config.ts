@@ -52,6 +52,8 @@ const nextConfig: NextConfig = {
         // no `search`: signed URLs carry a rotating token/expiry query string,
         // so an exact-match pattern would break on every request.
       },
+      // YouTube live covers (ADR 0020), derived from the embed URL in src/lib/youtube.ts.
+      { protocol: "https", hostname: "i.ytimg.com", pathname: "/vi/**" },
     ],
   },
   allowedDevOrigins: ["192.168.1.36"],

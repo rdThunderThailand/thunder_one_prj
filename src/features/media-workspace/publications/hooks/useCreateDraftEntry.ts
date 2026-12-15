@@ -9,7 +9,7 @@ import { classifyApiError, UserFacingError } from "@/lib/api/api-error";
 import { hasUnfinishedDraft, shouldShowResumePrompt } from "../resume-prompt";
 import { resolveSeed, type PublicationSeed, type ReadySeed } from "../seed-resolver";
 import { DraftSaveError, draftSavePolicy, type DraftPersistResult } from "../draft-save-policy";
-import { isImageAsset } from "../draft-mapping";
+import { assetKind } from "../asset-filter";
 import { isDraftDirty, usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import type { MediaAsset } from "../types";
 
@@ -87,7 +87,7 @@ export function useCreateDraftEntry(input: {
       }
       const asset = assets?.find((item) => item.id === seed.id);
       if (assetsError || !asset) throw new UserFacingError("ไม่พบ media ที่เลือก");
-      return { name: asset.title ?? asset.file?.original_filename ?? asset.id, publicationType: isImageAsset(asset) ? "image" : "video" };
+      return { name: asset.title ?? asset.file?.original_filename ?? asset.id, publicationType: assetKind(asset) };
     };
     void loadSeed().then((ready) => {
       if (!alive || resolved.current) return;

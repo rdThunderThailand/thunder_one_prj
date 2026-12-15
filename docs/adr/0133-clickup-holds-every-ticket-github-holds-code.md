@@ -1,7 +1,7 @@
 # 0133 — ClickUp holds every ticket; GitHub holds code, PRs and releases
 
 Status: accepted (2026-11-30, owner decision "ClickUp only" after a link audit of ADR 0119; revised the same
-day after review; amended 2026-12-01, see the end). **Takes effect when PR #510 (the amendment with transition
+day after review; amended 2026-12-01 and 2026-12-13, see the end). **Takes effect when PR #510 (the amendment with transition
 phases 3 and 4) merges into `dev` (amendment item 2); until then ADR 0119 applies unchanged.**
 **Workspace:** all (repo process)
 
@@ -164,6 +164,7 @@ Quality & Release**.
      `blocked`, or already further on, is listed, not moved.
    - `done` is set by a person as the Doc says; for a bug, by QA after the retest on Staging (Bug / Issue
      Reporting §4–5). No agent moves a task to `done`, and the release batch changes no work task's status.
+     *(Second half replaced: amendment of 2026-12-13.)*
    - So a `done` task may not be in production yet, and a hotfix task may reach production before it reaches
      `qa` (publish comes before the back-merge); the release card and the comment say what shipped.
 4. **Card rules live in the ClickUp Doc.** Statuses, DoR / DoD, owner fields and bug content belong to the
@@ -226,3 +227,39 @@ Quality & Release**.
   the release card.
 - **`done` for tasks that are not bugs.** The DoD page is a draft. The owner proposes, through the Doc's change
   process, that such tasks follow the bug rule (QA passes on Staging).
+
+## Amendment — shipped tasks move under the release card (2026-12-13)
+
+Owner decision after the v1.5.0 release. Media v1.4.0 (`14ynqxzp0m4`), Media v1.5.0 (`14ynqxzp84u`) and Core
+v0.39.0 in space **Platform: Thunder** (`14ynqxzp892`) each moved their shipped work tasks under the release card
+as `released`, against item 3 of the first amendment and its two rejected options ("Keep `done` at release" in
+part, and "One subtask per shipped PR on the release card"). The repo docs follow what the team does.
+
+1. **The release batch also moves each shipped work task** to the release card: `ready to release` in its Sprint
+   list first, then into **Releases**, `released`, and made a subtask of the release card, with the comment
+   "ออกใน vX.Y.Z". `ready to release` bridges the move because the Sprint lists have no `released` and Releases
+   has none of their statuses, so a straight move is refused. The owner confirms it with the tag, as before.
+2. **`released` is not `done`.** No agent sets `done`; a bug still closes after QA's Staging retest, per Bug /
+   Issue Reporting.
+3. **One subtask per shipped task, not per PR.** Several PRs of one task make one subtask.
+
+### Not chosen
+
+- **Keep item 3 as written (listing comment only).** The release card's comment says what shipped, but the
+  tasks stay in Sprint lists in `qa` or `done` with no link to the release, and the team has stopped working
+  that way.
+
+### Consequences
+
+- More ClickUp writes per release (one status change, one move and one parent change per task), all in the one
+  batch the owner confirms.
+- In space **Platform: Thunder** the Sprint statuses (`Open`, `in progress`, `review`, `Closed`) share none with
+  Releases and have no `ready to release`; after the parent change the status is set through a bulk update
+  (2026-12-13, Core v0.39.0).
+- `docs/agents/issue-tracker.md` and `docs/agents/versioning.md` carry this rule (PR #571).
+
+### Open
+
+- **The ClickUp Doc's Workflow & Status page** (draft) has no released status for cards. Item 4 of the first
+  amendment makes the Doc the master copy for card rules, so the owner brings this change to the Doc's
+  approver.

@@ -1,8 +1,9 @@
 import type { MediaAsset } from "./types";
+import { mediaKindOf, type MediaKind } from "../../../lib/media-kind.ts";
 
 export type AssetPickerFilters = {
   query: string;
-  kind: "all" | "image" | "video";
+  kind: "all" | MediaKind;
   folderId: string | null;
   tagId: string | null;
   status: string;
@@ -22,8 +23,8 @@ export const defaultAssetPickerFilters: AssetPickerFilters = {
   maxDuration: "",
 };
 
-export function assetKind(asset: MediaAsset): "image" | "video" {
-  return asset.kind === "video" || asset.file?.mime_type?.startsWith("video/") ? "video" : "image";
+export function assetKind(asset: MediaAsset): MediaKind {
+  return mediaKindOf(asset);
 }
 
 export function filterAssets(assets: MediaAsset[], filters: AssetPickerFilters): MediaAsset[] {

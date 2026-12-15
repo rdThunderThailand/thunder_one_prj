@@ -1,8 +1,9 @@
 "use client";
 
-import { VideoIcon as FileVideo, ImageIcon, type IconProps } from "@/components/ui/icons";
+import { VideoIcon as FileVideo, ImageIcon, YouTubeLiveIcon, type IconProps } from "@/components/ui/icons";
 import type { ComponentType } from "react";
 import { MediaThumb } from "@/components/ui/MediaThumb";
+import { youTubeThumbnailUrl } from "@/lib/youtube";
 import type { MediaAsset } from "@/types/domain";
 
 export type Icon = ComponentType<IconProps>;
@@ -29,8 +30,20 @@ export function formatDuration(seconds?: number | null) {
 
 // Lovable's MediaPreview draws a static play overlay; the repo plays the real
 // rendition, so a video keeps the native controls inside the same aspect frame.
-export function MediaPreview({ asset, previewUrl, thumbnailUrl }: { asset: MediaAsset; previewUrl?: string; thumbnailUrl?: string }) {
+// `playable` embeds a YouTube live (muted, as on screens); small previews keep its cover.
+export function MediaPreview({ asset, previewUrl, thumbnailUrl, playable = false }: { asset: MediaAsset; previewUrl?: string; thumbnailUrl?: string; playable?: boolean }) {
   const label = assetLabel(asset);
+  if (asset.kind === "web") {
+    return (
+      <div className="relative aspect-video overflow-hidden bg-muted">
+        {playable && asset.url ? (
+          <iframe src={asset.url} title={label} allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" className="h-full w-full border-0" />
+        ) : (
+          <MediaThumb url={youTubeThumbnailUrl(asset.url)} kind="web" alt={label} className="h-full w-full rounded-none" />
+        )}
+      </div>
+    );
+  }
   if (asset.kind === "video" && previewUrl) {
     return (
       <div className="relative aspect-video overflow-hidden bg-muted">
@@ -46,7 +59,7 @@ export function MediaPreview({ asset, previewUrl, thumbnailUrl }: { asset: Media
 }
 
 export function KindIcon({ asset, className = "" }: { asset: MediaAsset; className?: string }) {
-  const Ico: Icon = asset.kind === "video" ? FileVideo : ImageIcon;
+  const Ico: Icon = asset.kind === "web" ? YouTubeLiveIcon : asset.kind === "video" ? FileVideo : ImageIcon;
   return <Ico className={className} />;
 }
 

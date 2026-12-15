@@ -196,6 +196,30 @@ export async function moveMediaAsset(id: string, folderId: string | null): Promi
   await requestApi("PATCH", `/media/videos/${id}`, { folder_id: folderId });
 }
 
+/** `POST /media/youtube-live/check` (Core #558): reads the link, writes nothing; a channel or non-YouTube link is a 400. */
+export type YouTubeLiveCheck = {
+  video_id: string;
+  embed_url: string;
+  thumbnail_url: string;
+  /** From YouTube oEmbed; null when YouTube does not answer (private video, timeout). */
+  title: string | null;
+  existing: { media_asset_id: string; title: string } | null;
+};
+
+export async function checkYouTubeLive(url: string): Promise<YouTubeLiveCheck> {
+  return requestApi<YouTubeLiveCheck>("POST", "/media/youtube-live/check", { url });
+}
+
+/** `asset_id` makes a retried create return the same Asset (`created: false`) instead of a second one. */
+export async function createYouTubeLive(input: {
+  url: string;
+  title: string;
+  folder_id?: string;
+  asset_id: string;
+}): Promise<{ media_asset_id: string; created: boolean }> {
+  return requestApi("POST", "/media/youtube-live", input);
+}
+
 export async function renameMediaAsset(id: string, title: string): Promise<void> {
   await requestApi("PATCH", `/media/videos/${id}`, { title });
 }

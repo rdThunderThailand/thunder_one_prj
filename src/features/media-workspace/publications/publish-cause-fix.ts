@@ -26,7 +26,7 @@ function contentFix(ctx: PublishFixContext): PublishFix | null {
   if (ctx.type === "playlist" && ctx.playlistId) {
     return { kind: "link", href: `/media-workspace/playlists/${ctx.playlistId}`, label: "เปิด Playlist" };
   }
-  if (ctx.type === "image" || ctx.type === "video") return { kind: "step", step: 2, label: "ไปขั้นตอนเตรียมเนื้อหา" };
+  if (ctx.type === "image" || ctx.type === "video" || ctx.type === "web") return { kind: "step", step: 2, label: "ไปขั้นตอนเตรียมเนื้อหา" };
   return null;
 }
 
@@ -49,6 +49,7 @@ export function publishCauseFix(cause: PublishCause, ctx: PublishFixContext): Pu
     case "files":
       return contentFix(ctx);
     case "channels-inactive":
+    case "channels-no-web":
     case "no-screens":
       return { kind: "link", href: CHANNELS_HREF, label: "เปิดหน้า Channels" };
   }

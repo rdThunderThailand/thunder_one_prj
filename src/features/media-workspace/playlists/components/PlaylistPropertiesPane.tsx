@@ -1,6 +1,8 @@
 "use client";
 
 import { MediaThumb } from "@/components/ui/MediaThumb";
+import { MEDIA_KIND_LABEL, mediaKindOf } from "@/lib/media-kind";
+import { assetCoverUrl } from "@/lib/youtube";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import type { MediaAsset } from "@/types/domain";
 import {
@@ -66,7 +68,7 @@ export function PlaylistPropertiesPane({
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-3">
               <MediaThumb
-                url={previews.urls[selectedItem.mediaAssetId]}
+                url={assetCoverUrl(asset, previews.urls[selectedItem.mediaAssetId])}
                 kind={selectedItem.kind ?? asset?.kind}
                 alt={selectedItem.title ?? ""}
                 className="h-12 w-16"
@@ -75,7 +77,7 @@ export function PlaylistPropertiesPane({
                 <p className="truncate text-xs font-medium text-foreground">
                   {selectedItem.title ?? asset?.title ?? selectedItem.mediaAssetId}
                 </p>
-                <p className="text-xs text-muted-foreground">{isVideo ? "Video" : "Image"}</p>
+                <p className="text-xs text-muted-foreground">{MEDIA_KIND_LABEL[mediaKindOf({ kind: selectedItem.kind ?? asset?.kind, file: asset?.file })]}</p>
               </div>
             </div>
 

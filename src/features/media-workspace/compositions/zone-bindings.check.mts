@@ -14,6 +14,7 @@ import {
   reorderAssetItem,
   toCompositionUpsertPayload,
   toSetZonesPayload,
+  playsUntilScheduleEnds,
   totalZoneDurationSeconds,
   withIdempotencyKeys,
   withZonePlayModes,
@@ -66,9 +67,9 @@ assert.deepEqual(
     ...bindings[0]!,
     assetItems: [{ media_asset_id: "image-1", duration_seconds: 10, transition: "cut" }],
   }, [
-    { id: "image-1", isImage: true },
-    { id: "image-1", isImage: true },
-    { id: "video-1", isImage: false },
+    { id: "image-1", durationSeconds: 10 },
+    { id: "image-1", durationSeconds: 10 },
+    { id: "video-1", durationSeconds: null },
   ]),
   {
     ...bindings[0],
@@ -99,6 +100,18 @@ const inlineItems = { "playlist-main": [
 ] };
 assert.equal(totalZoneDurationSeconds(bindings[0]!, { "video-1": 42 }, {}, inlineItems), 52);
 assert.equal(totalZoneDurationSeconds(bindings[0]!, {}, { "playlist-main": 75 }, inlineItems), 75, "the library total wins when present");
+
+// --- playsUntilScheduleEnds (ADR 0020) --------------------------------------
+
+const live = { media_asset_id: "live-1", duration_seconds: 120 };
+const image = { media_asset_id: "image-1", duration_seconds: 10 };
+const kinds = { "live-1": "web", "image-1": "image" } as const;
+const zoneWith = (assetItems: ZoneBindingDraft["assetItems"]) => ({ ...bindings[1]!, assetItems });
+assert.equal(playsUntilScheduleEnds(zoneWith([live]), kinds), true, "an edited duration does not bound a lone live");
+assert.equal(playsUntilScheduleEnds(zoneWith([live, image]), kinds), false, "next to another item it plays its duration");
+assert.equal(playsUntilScheduleEnds(zoneWith([image]), kinds), false);
+assert.equal(playsUntilScheduleEnds(bindings[0]!, kinds, { "playlist-main": [live] }), true, "a saved Zone reopens bound to a Playlist");
+assert.equal(playsUntilScheduleEnds(bindings[0]!, kinds), false, "items not read yet");
 
 // --- toSetZonesPayload -------------------------------------------------------
 

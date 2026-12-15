@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { MediaThumb } from "@/components/ui/MediaThumb";
+import { assetCoverUrl } from "@/lib/youtube";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { PreviewStage } from "@/features/media-workspace/preview/PreviewStage";
 import { draftItemToPreview, playlistPreviewStage } from "@/features/media-workspace/preview/playlist-preview";
@@ -113,7 +114,7 @@ export function PlaylistTimelinePane({
                       }`}
                     >
                       <MediaThumb
-                        url={previews.urls[item.mediaAssetId]}
+                        url={assetCoverUrl(asset, previews.urls[item.mediaAssetId])}
                         kind={item.kind ?? asset?.kind}
                         alt={item.title ?? asset?.title ?? ""}
                         className="aspect-video w-full rounded-none"

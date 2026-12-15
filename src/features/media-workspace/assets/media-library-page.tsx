@@ -1,18 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArchiveIcon as Archive,
   AudioIcon as FileAudio,
   FileImageIcon as FileImage,
-  FileTextIcon as FileText,
   VideoIcon as FileVideo,
   FolderIcon as Folder,
   FolderMoveIcon as FolderInput,
   TrashIcon as Trash2,
   UndoIcon as Undo2,
   UploadIcon as Upload,
+  YouTubeLiveIcon,
 } from "@/components/ui/icons";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button, buttonVariants } from "@/components/ui/Button";
@@ -39,6 +39,8 @@ import { useAssetUsage } from "./useAssetUsage";
 import { LibraryEmpty, LibraryGridSkeleton, LibraryPagination, LibrarySummary, LibrarySummarySkeleton } from "../content-library/LibraryChrome";
 import { LibrarySelectionBar, LibraryShell } from "../content-library/LibraryShell";
 import { LibraryToolbar, type AssetKindFilter } from "./components/LibraryToolbar";
+import { AddYouTubeLiveDialog } from "./youtube-live/AddYouTubeLiveDialog";
+import { toast } from "sonner";
 
 type Collection = FolderCollection;
 const PAGE_SIZE = 12;
@@ -66,6 +68,7 @@ export function MediaLibraryPage() {
   const [pendingBatch, setPendingBatch] = useState<{ mode: "trash" | "delete"; ids: string[] } | null>(null);
   const [batchOpen, setBatchOpen] = useState(false);
   const [createFolderOpen, setCreateFolderOpen] = useState(false);
+  const [addLiveOpen, setAddLiveOpen] = useState(false);
   // Summary cards describe the library, not the Trash — keep the last non-trash fetch.
   const [libraryAssets, setLibraryAssets] = useState<MediaAsset[]>([]);
 
@@ -97,28 +100,36 @@ export function MediaLibraryPage() {
   const batchItems = (pendingBatch?.ids ?? []).map((id) => ({ id, label: assetLabel(assets.find((asset) => asset.id === id) ?? { id }) }));
   const askBatch = (mode: "trash" | "delete", ids: string[]) => { setPendingBatch({ mode, ids }); setBatchOpen(true); };
 
+  // Refresh always loads the collection shown now, and only the latest call may write: a card's Move to Trash
+  // can finish after the user opened Trash, and its All Media fetch must not overwrite the Trash list.
+  const shownCollection = useRef(collection);
+  const latestRefresh = useRef(0);
   const refresh = useCallback(async () => {
+    const requestId = ++latestRefresh.current;
+    const isTrashView = shownCollection.current === "trash";
     setLoading(true);
     setError(null);
     try {
       const [nextAssets, nextFolders] = await Promise.all([
-        fetchMediaAssets({ trash: collection === "trash" }),
+        fetchMediaAssets({ trash: isTrashView }),
         fetchContentFolders("asset"),
       ]);
+      if (requestId !== latestRefresh.current) return;
       setAssets(nextAssets);
       setFolders(nextFolders);
-      if (collection !== "trash") setLibraryAssets(nextAssets);
+      if (!isTrashView) setLibraryAssets(nextAssets);
     } catch (reason) {
-      setError(classifyApiError(reason, "Unable to load Media Library").message);
+      if (requestId === latestRefresh.current) setError(classifyApiError(reason, "Unable to load Media Library").message);
     } finally {
-      setLoading(false);
+      if (requestId === latestRefresh.current) setLoading(false);
     }
-  }, [collection]);
+  }, []);
 
   useEffect(() => {
+    shownCollection.current = collection;
     const timer = window.setTimeout(() => void refresh(), 0);
     return () => window.clearTimeout(timer);
-  }, [refresh]);
+  }, [collection, refresh]);
 
   const selectCollection = (next: Collection) => { setCollection(next); setTagId(null); setSelectedIds(new Set()); setPage(1); };
   const selectTag = (next: string | null) => { setTagId(next); setCollection("all"); setPage(1); };
@@ -168,7 +179,7 @@ export function MediaLibraryPage() {
       isLoading={loading && folders.length === 0}
     />
   );
-  const stats = { total: libraryAssets.length, images: libraryAssets.filter((asset) => asset.kind === "image").length, videos: libraryAssets.filter((asset) => asset.kind === "video").length };
+  const stats = { total: libraryAssets.length, images: libraryAssets.filter((asset) => asset.kind === "image").length, videos: libraryAssets.filter((asset) => asset.kind === "video").length, lives: libraryAssets.filter((asset) => asset.kind === "web").length };
   const pct = (n: number) => (stats.total ? `${((n / stats.total) * 100).toFixed(1)}% of total` : "—");
 
   return (
@@ -180,6 +191,7 @@ export function MediaLibraryPage() {
         actions={
           <>
             <Button variant="outline" size="sm" className="hidden xl:inline-flex" onClick={() => setCreateFolderOpen(true)}><Folder className="h-3.5 w-3" />Create Folder</Button>
+            <Button variant="outline" size="sm" onClick={() => setAddLiveOpen(true)}><YouTubeLiveIcon className="h-3.5 w-3.5" />Add YouTube live</Button>
             <Link href={folderId ? `/media-workspace/assets/upload?folder=${folderId}` : "/media-workspace/assets/upload"} className={buttonVariants({ size: "sm" })}><Upload className="h-3.5 w-3" />Upload</Link>
           </>
         }
@@ -192,8 +204,8 @@ export function MediaLibraryPage() {
             { label: "Total Files", value: stats.total, detail: "All media", icon: Archive },
             { label: "Images", value: stats.images, detail: pct(stats.images), icon: FileImage },
             { label: "Videos", value: stats.videos, detail: pct(stats.videos), icon: FileVideo },
+            { label: "YouTube live", value: stats.lives, detail: pct(stats.lives), icon: YouTubeLiveIcon },
             { label: "Audio", value: "—", detail: "Coming soon", icon: FileAudio, tone: "text-success bg-success-muted", disabled: true },
-            { label: "Documents", value: "—", detail: "Coming soon", icon: FileText, tone: "text-warning bg-warning-muted", disabled: true },
           ]}
         />
       )}
@@ -260,6 +272,14 @@ export function MediaLibraryPage() {
         open={batchOpen && pendingBatch?.mode === "delete"}
         onOpenChange={setBatchOpen}
         onDone={() => { setSelectedIds(new Set()); void refresh(); }}
+      />
+      <AddYouTubeLiveDialog
+        key={folderId ?? "all"}
+        open={addLiveOpen}
+        folders={folders}
+        initialFolderId={folderId}
+        onClose={() => setAddLiveOpen(false)}
+        onCreated={() => { toast.success("YouTube live added"); void refresh(); }}
       />
     </div>
   );

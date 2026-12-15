@@ -229,6 +229,7 @@ const causeCases: [string, number, PublishCause][] = [
   ["not found: channel group not found", 404, "targets"],
   ["Invalid input: these channels are not active — activate them before publishing: Lobby", 400, "channels-inactive"],
   ["Invalid input: these channels were deleted — remove them from this Program: Lobby", 400, "channels-deleted"],
+  ["Invalid input: these channels cannot play web content yet — update their player: Lobby (group Floor 1, player 1.0.12); Kiosk 03 (player version unknown)", 400, "channels-no-web"],
   ["Invalid input: the targets have no screens — add a screen", 400, "no-screens"],
   ["Invalid input: cannot activate — replace this file: A.mp4", 400, "files"],
 ];
@@ -239,6 +240,10 @@ for (const [raw, status, cause] of causeCases) {
   assert.ok(/[฀-๿]/.test(c.message), `${raw} should be Thai: ${c.message}`);
   assert.ok(!/Invalid input|not found:|cannot activate/.test(c.message), `${raw} leaked English: ${c.message}`);
 }
+assert.equal(
+  classifyApiError(new ApiError("Invalid input: these channels cannot play web content yet — update their player: Lobby (group Floor 1, player 1.0.12); Kiosk 03 (player version unknown)", 400), FALLBACK).message,
+  "ช่องทางเหล่านี้ยังเล่น YouTube live ไม่ได้ ต้องอัปเดต player ก่อน: Lobby (กลุ่ม Floor 1, player 1.0.12), Kiosk 03 (ไม่ทราบเวอร์ชัน player)",
+);
 // a channel *type* 404 and an overlap refusal are not publish causes
 assert.equal(classifyApiError(new ApiError("not found: channel type not found", 404), FALLBACK).cause, undefined);
 assert.equal(classifyApiError(new ApiError("Invalid input: cannot activate — equal-priority overlap with X; change priority", 400), FALLBACK).cause, undefined);

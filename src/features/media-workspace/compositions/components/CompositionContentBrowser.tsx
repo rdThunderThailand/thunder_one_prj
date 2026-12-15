@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { MediaThumb } from "@/components/ui/MediaThumb";
+import { MEDIA_KIND_LABEL, mediaKindOf, startDurationSeconds } from "@/lib/media-kind";
+import { assetCoverUrl } from "@/lib/youtube";
 import { Input } from "@/components/ui/Input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/lovable/alert-dialog";
@@ -29,7 +31,7 @@ export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, 
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("");
   const [folder, setFolder] = useState<PickerFolder>("all");
-  const [pendingAsset, setPendingAsset] = useState<{ id: string; isImage: boolean } | null>(null);
+  const [pendingAsset, setPendingAsset] = useState<{ id: string; durationSeconds: number | null } | null>(null);
   const items = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (tab === "playlists") return playlists.filter((item) => !query || item.name.toLowerCase().includes(query));
@@ -70,10 +72,10 @@ export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, 
           const asset = isPlaylist ? null : item as MediaAsset;
           const playlist = isPlaylist ? item as PlaylistListItem : null;
           const label = playlist?.name ?? asset?.title ?? asset?.file?.original_filename ?? "Untitled";
-          const url = playlist ? playlistPreviews[playlist.id]?.url : asset ? previews[asset.id] : undefined;
+          const url = playlist ? playlistPreviews[playlist.id]?.url : asset ? assetCoverUrl(asset, previews[asset.id]) : undefined;
           const caption = playlist
             ? `Playlist · ${playlist.total_duration_seconds == null ? "—" : formatDuration(playlist.total_duration_seconds)}`
-            : `${asset?.kind === "video" ? "Video" : "Image"}${asset?.duration_seconds == null ? "" : ` · ${formatDuration(asset.duration_seconds)}`}${showFolderPath ? ` · ${folderPath(assetFolders, asset?.folder_id)}` : ""}`;
+            : `${asset ? MEDIA_KIND_LABEL[mediaKindOf(asset)] : "Image"}${asset?.duration_seconds == null ? "" : ` · ${formatDuration(asset.duration_seconds)}`}${showFolderPath ? ` · ${folderPath(assetFolders, asset?.folder_id)}` : ""}`;
           return (
             <button
               key={item.id}
@@ -84,7 +86,7 @@ export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, 
                 if (!binding) return;
                 if (playlist) onChange({ ...binding, source: "playlist", playlistId: playlist.id, playlistName: playlist.name, assetItems: [] });
                 if (asset) {
-                  const picked = { id: asset.id, isImage: asset.kind === "image" };
+                  const picked = { id: asset.id, durationSeconds: startDurationSeconds(asset, 10) };
                   if (binding.source === "playlist" && binding.playlistId) { setPendingAsset(picked); return; }
                   onChange(appendPickedAssets(binding, [picked]));
                 }

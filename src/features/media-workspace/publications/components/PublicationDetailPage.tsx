@@ -24,6 +24,7 @@ import { DeliveryProgress } from "./DeliveryProgress";
 import { RepublishSyncPhase } from "./RepublishSyncPhase";
 import { formatDmy, WEEKDAYS } from "../schedule";
 import { describeSchedule, scheduleEdges } from "../schedule-airing";
+import { publicationTypeLabel } from "../mock-data";
 import { publicationPreviewTarget } from "@/features/media-workspace/preview/publication-preview-target";
 
 /** Names what changed, so re-publishing is a decision rather than a guess (ADR 0049 §11). */
@@ -400,7 +401,7 @@ export function PublicationDetailPage({ id }: { id: string }) {
           <div>
             <dt className="text-xs font-medium text-muted-foreground">Type</dt>
             <dd className="mt-1 text-sm text-foreground">
-              {detail.publication_type}
+              {publicationTypeLabel(detail.publication_type)}
             </dd>
           </div>
           <div>

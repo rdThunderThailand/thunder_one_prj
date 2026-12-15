@@ -170,7 +170,7 @@ export function FullscreenDialog({ asset, open, onOpenChange, previewUrl, thumbn
           <DialogDescription>Fullscreen preview</DialogDescription>
         </DialogHeader>
         <div className="overflow-hidden rounded-lg border border-border">
-          <MediaPreview asset={asset} previewUrl={previewUrl} thumbnailUrl={thumbnailUrl} />
+          <MediaPreview asset={asset} previewUrl={previewUrl} thumbnailUrl={thumbnailUrl} playable />
         </div>
       </DialogContent>
     </Dialog>

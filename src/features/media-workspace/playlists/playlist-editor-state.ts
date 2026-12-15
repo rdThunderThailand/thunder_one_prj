@@ -8,6 +8,7 @@ import type { DraftItem, PlaylistInfo, PlaylistPlayback } from "./types";
 import { playlistDetailToDraftFields } from "./draft-from-detail.ts";
 import { zoneSchedule } from "../preview/preview-clock.ts";
 import type { AddPlacement } from "./add-placement.ts";
+import { startDurationSeconds } from "../../../lib/media-kind.ts";
 
 /** Same seed the editor's own live preview uses (`playlist-preview.ts`'s Zone id) — the header's
  *  numbers and the embedded PreviewStage must agree on the schedule, not just the model (ADR 0062 §1/§5). */
@@ -81,7 +82,7 @@ export function itemStartSeconds(items: DraftItem[], assets: MediaAsset[], playb
   return starts;
 }
 
-type PickedAsset = { id: string; title?: string; kind?: "video" | "image" };
+type PickedAsset = Pick<MediaAsset, "id" | "title" | "kind" | "duration_seconds">;
 
 /** #35: assets picked in the Add Item drawer land in selection order, once at the end unless
  *  `placement` says where and how many times; copies repeat the whole selection (A, B, A, B). An
@@ -108,7 +109,7 @@ export function addItems(
 }
 
 function startDuration(asset: PickedAsset, playback: PlaylistPlayback): number | null {
-  return asset.kind === "video" ? null : (playback.defaultImageDuration ?? DEFAULT_IMAGE_DURATION_SECONDS);
+  return startDurationSeconds(asset, playback.defaultImageDuration ?? DEFAULT_IMAGE_DURATION_SECONDS);
 }
 
 /** Puts another asset in one row, same position and key. The row keeps its overrides; only image → image

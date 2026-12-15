@@ -11,6 +11,7 @@ import {
   PlayIcon as Play,
   TrashIcon as Trash2,
   UndoIcon as Undo2,
+  YouTubeLiveIcon,
 } from "@/components/ui/icons";
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { Button } from "@/components/ui/Button";
@@ -31,6 +32,7 @@ import { toast } from "sonner";
 import { classifyApiError } from "@/lib/api/api-error";
 import { moveMediaAsset, restoreMediaAsset, trashMediaAsset } from "@/lib/api/media-api";
 import { cn } from "@/lib/utils";
+import { youTubeThumbnailUrl } from "@/lib/youtube";
 import { DeleteAssetsDialog, TrashAssetsDialog } from "./AssetUsageDialogs";
 import type { ContentFolder, MediaAsset } from "@/types/domain";
 
@@ -121,7 +123,7 @@ export function AssetPreview({ asset, previewUrl, thumbnailUrl }: { asset: Media
   const duration = formatDuration(asset.duration_seconds);
   return (
     <div className="relative aspect-video overflow-hidden bg-muted">
-      <MediaThumb url={previewUrl} thumbnailUrl={thumbnailUrl} kind={asset.kind} mimeType={asset.file?.mime_type} alt={assetLabel(asset)} className="h-full w-full rounded-none" />
+      <MediaThumb url={asset.kind === "web" ? youTubeThumbnailUrl(asset.url) : previewUrl} thumbnailUrl={thumbnailUrl} kind={asset.kind} mimeType={asset.file?.mime_type} alt={assetLabel(asset)} className="h-full w-full rounded-none" />
       {asset.kind === "video" && (
         <>
           <span className="pointer-events-none absolute inset-0 grid place-items-center">
@@ -175,11 +177,11 @@ export function AssetCard({ asset, trash, folders, hasHistory = false, onRefresh
         <AssetPreview asset={asset} previewUrl={previewUrl} thumbnailUrl={thumbnailUrl} />
       </Link>
       <div className="flex items-start gap-2 p-2.5">
-        <span className="mt-0.5 text-primary">{asset.kind === "video" ? <FileVideo className="h-3.5 w-3.5" /> : <ImageIcon className="h-3.5 w-3.5" />}</span>
+        <span className="mt-0.5 text-primary">{asset.kind === "web" ? <YouTubeLiveIcon className="h-3.5 w-3.5" /> : asset.kind === "video" ? <FileVideo className="h-3.5 w-3.5" /> : <ImageIcon className="h-3.5 w-3.5" />}</span>
         <div className="min-w-0 flex-1">
           <Link href={href} className="block truncate text-2xs font-semibold hover:text-primary">{label}</Link>
           <p className="mt-1 truncate text-3xs text-muted-foreground">
-            {formatFormat(asset)} · {formatBytes(asset.file?.file_size_bytes)} · {formatDate(asset.created_at)}
+            {asset.kind === "web" ? "YouTube live" : `${formatFormat(asset)} · ${formatBytes(asset.file?.file_size_bytes)}`} · {formatDate(asset.created_at)}
           </p>
         </div>
         <AssetMenu asset={asset} trash={trash} folders={folders} onRefresh={onRefresh} onTrash={() => setConfirm("trash")} onDelete={() => setConfirm("delete")} />

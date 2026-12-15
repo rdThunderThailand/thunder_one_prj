@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/lovable/alert-dialog";
 import { useAssetUpload } from "@/features/media-workspace/assets/useAssetUpload";
 import type { MediaAsset, PublicationType, Tag } from "../types";
-import { DEFAULT_IMAGE_DURATION_SECONDS, isImageAsset } from "../draft-mapping";
+import { startDurationSeconds } from "@/lib/media-kind";
+import { DEFAULT_IMAGE_DURATION_SECONDS } from "../draft-mapping";
 import { assetKind } from "../asset-filter";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import { Dropzone } from "./Dropzone";
@@ -125,7 +126,7 @@ export function AssetLibraryStep({
   };
   // `then` runs once the switch is applied — immediately, or after the operator confirms the dialog.
   const changeBranch = (branch: Branch, then?: () => void) => {
-    const nextType: PublicationType = branch === "playlist" ? "playlist" : branch === "composition" ? "composition" : publicationType === "video" ? "video" : "image";
+    const nextType: PublicationType = branch === "playlist" ? "playlist" : branch === "composition" ? "composition" : publicationType === "video" || publicationType === "web" ? publicationType : "image";
     if (nextType === publicationType) return then?.();
     if (assetItems.length || playlistId || compositionId) return setPendingSwitch({ nextType, then });
     applySwitch(nextType, then);
@@ -139,7 +140,7 @@ export function AssetLibraryStep({
     setAssetItems(ids.flatMap((id) => {
       const asset = assets.find((candidate) => candidate.id === id);
       if (!asset || assetKind(asset) !== nextType) return [];
-      return [previous.get(id) ?? { media_asset_id: id, duration_seconds: isImageAsset(asset) ? DEFAULT_IMAGE_DURATION_SECONDS : null, transition: "cut" }];
+      return [previous.get(id) ?? { media_asset_id: id, duration_seconds: startDurationSeconds(asset, DEFAULT_IMAGE_DURATION_SECONDS), transition: "cut" }];
     }));
     setPickerOpen(false);
     onContentSelected();
