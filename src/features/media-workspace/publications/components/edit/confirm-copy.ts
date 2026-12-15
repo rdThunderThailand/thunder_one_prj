@@ -16,3 +16,17 @@ export const CONFIRM_COPY = {
     action: "Delete",
   },
 } as const;
+
+/** Thai wording of the same dialogs, for Program Detail (ADR 0138 decision 11). */
+export const CONFIRM_COPY_TH = {
+  end: {
+    title: "จบ Program นี้?",
+    body: "ทุกจอจะหยุดเล่น และเปิดกลับมาใหม่ไม่ได้ ถ้าจะเล่นอีกต้องทำสำเนา",
+    action: "จบ Program",
+  },
+  delete: {
+    title: "ลบ Program นี้?",
+    body: "ดราฟต์จะถูกลบถาวร",
+    action: "ลบ",
+  },
+} as const;

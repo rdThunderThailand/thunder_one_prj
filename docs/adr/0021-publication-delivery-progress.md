@@ -155,3 +155,9 @@ The ten-minute settle window is now recurrence-aware. The backend returns `playb
 `opened_at`. Polling is 10 seconds during an open settlement, 60 seconds while waiting for a
 schedule or a late target, pauses while the tab is hidden, and stops for cancelled/ended/all-terminal
 runs.
+
+## Amendment — the result is a sentence about the screens (2026-12-16)
+
+ADR 0138 replaces the five aggregate results, the percentage and the progress bar with one headline
+derived from each screen's Screen Status. The ten-minute window no longer turns waiting screens into a
+failure. The target states and the Publication Download Report above are unchanged.

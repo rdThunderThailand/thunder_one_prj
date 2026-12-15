@@ -223,6 +223,10 @@ A technical delivery run generated for one Publication. Its target rows track do
 **Publish Job Target**:
 The per-Media-Device delivery state inside a Publish Job. It owns `pending → downloading → delivered → playing` or `failed`, retry generation (`retry_count`), and per-asset `file_statuses`. Delivery Progress reads these rows as its source of truth: `delivered|playing` proves Media Delivered, while only `playing` proves Playback Confirmed.
 
+**Screen Status**:
+What Program Detail says about one screen of a published Program: Playing, Ready, Waiting, Unconfirmed, Error and so on. It combines the Publish Job Target, the Media Device's health and the playback window, because `playing` on the target only proves that the screen confirmed playback once, not that it is playing now. A screen that confirmed playback and then went offline is **Unconfirmed**: it may still be playing from its own storage (`docs/adr/0138-program-detail-answers-whether-it-is-on-the-screens.md`).
+_Avoid_: Program status (the badge), Player Status
+
 **Publication Download Report**:
 The success-only player callback sent after every distinct Asset in one Publication snapshot is locally available. It records file diagnostics on the current Publish Job Target and advances that target to `delivered`; it never replaces the existing `playing` or `failed` ACK paths. `downloaded=false` means the player reused a valid cache entry and is still a successful delivery. `checksum=null` with `verified=false` means verification was unavailable, not that it failed.
 
