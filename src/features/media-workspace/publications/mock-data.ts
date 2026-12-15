@@ -38,18 +38,18 @@ export interface PriorityOption {
 }
 
 export const priorities: PriorityOption[] = [
-  { id: "low", label: "Low", color: "bg-border" },
-  { id: "normal", label: "Normal", color: "bg-success" },
-  { id: "high", label: "High", color: "bg-warning" },
-  { id: "urgent", label: "Urgent", color: "bg-error" },
+  { id: "low", label: "ต่ำ", color: "bg-border" },
+  { id: "normal", label: "ปกติ", color: "bg-success" },
+  { id: "high", label: "สูง", color: "bg-warning" },
+  { id: "urgent", label: "ด่วน", color: "bg-error" },
 ];
 
 export const wizardSteps = [
-  { step: 1, label: "Choose Content" },
-  { step: 2, label: "Prepare Content" },
-  { step: 3, label: "Program" },
-  { step: 4, label: "Review" },
-  { step: 5, label: "Publish" },
+  { step: 1, label: "เลือกสื่อ" },
+  { step: 2, label: "เตรียมสื่อ" },
+  { step: 3, label: "ตั้งค่า Program" },
+  { step: 4, label: "ตรวจสอบ" },
+  { step: 5, label: "เผยแพร่" },
 ];
 
 export const contentTabs = [

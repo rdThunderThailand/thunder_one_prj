@@ -45,6 +45,7 @@ import {
   FileOutlined,
   FileSearchOutlined,
   FileUnknownOutlined,
+  FlagOutlined,
   FolderOpenOutlined,
   FolderOutlined,
   FullscreenOutlined,
@@ -175,6 +176,7 @@ export const ListIcon = icon(UnorderedListOutlined);
 export const LayoutIcon = icon(LayoutOutlined);
 export const BroadcastIcon = icon(ApartmentOutlined);
 export const MonitorIcon = icon(DesktopOutlined);
+export const PriorityIcon = icon(FlagOutlined);
 export const MonitorPlayIcon = icon(FundProjectionScreenOutlined);
 export const MegaphoneIcon = icon(SoundOutlined);
 export const MuteIcon = icon(AudioMutedOutlined);

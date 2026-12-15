@@ -342,7 +342,7 @@ export function usePublishDraft() {
     }
     setSaving(true);
     setError(null);
-    // ADR 0086 §10: once a save found the id stale, the same button reads "Save as new draft".
+    // ADR 0086 §10: once a save found the id stale, the same button reads "บันทึกเป็นแบบร่างใหม่".
     const asNew = isStaleDraft;
     try {
       const result = await persistDraft(false, { asNew });

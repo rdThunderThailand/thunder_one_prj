@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { WEEKDAYS } from "../schedule";
-import { describeSchedule } from "../schedule-airing";
+import { scheduleText, timezoneText } from "../program-text";
 import { draftToSchedule, scheduleToDraft, todayIn, validateDraftNow } from "../schedule-preset";
 import { SYNC_PHASE_FAILED, syncPhaseMismatches, type SyncPhaseRows } from "../sync-phase";
 import type { ScheduleConflict } from "../types";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import { EditScheduleModal } from "./edit/EditScheduleModal";
+import { OverlapNotice, ScheduleFacts } from "./WizardParts";
 
 export interface ScheduleStepProps {
   conflicts?: ScheduleConflict[];
@@ -21,9 +21,9 @@ export interface ScheduleStepProps {
   ownZoneSeconds?: readonly number[] | null;
 }
 
-/** Frame 3 "2. When to Play" box: a read-only summary of the draft's schedule. The preset list,
- *  fields and preview live in the Edit Schedule modal, the same dialog the Edit page uses
- *  (ADR 0083); the conflict detail lives on Frame 4. */
+/** Step 3 "เล่นเมื่อไหร่" box: a read-only summary of the draft's schedule. The preset list, fields and
+ *  preview live in the Edit Schedule modal, the same dialog the Edit page uses (ADR 0083); the
+ *  overlapping Programs are listed on step 4. */
 export function ScheduleStep({
   conflicts = [],
   checkingConflicts = false,
@@ -40,11 +40,6 @@ export function ScheduleStep({
 
   const messages = Object.values(validateDraftNow(schedule));
   const isInvalid = messages.length > 0;
-  const stored = isInvalid ? null : draftToSchedule(schedule);
-  const summary = stored ? describeSchedule(stored) : null;
-  const days = summary?.days.length
-    ? WEEKDAYS.filter((day) => summary.days.includes(day.value)).map((day) => day.label).join(", ")
-    : null;
 
   const phaseCount =
     syncPhase.status === "done"
@@ -53,48 +48,40 @@ export function ScheduleStep({
 
   return (
     <div className="flex flex-col gap-4">
-      {summary ? (
-        <dl className="flex flex-col gap-2 text-sm">
-          <SummaryRow label="Schedule">{summary.title}</SummaryRow>
-          {days && <SummaryRow label="Days">{days}</SummaryRow>}
-          {summary.hours && <SummaryRow label="Hours">{summary.hours}</SummaryRow>}
-          <SummaryRow label="Dates">{summary.range}</SummaryRow>
-          <SummaryRow label="Timezone">{schedule.timezone}</SummaryRow>
-        </dl>
-      ) : (
-        <ul className={`list-disc space-y-1 pl-5 text-xs ${showErrors ? "text-error" : "text-muted-foreground"}`}>
+      {isInvalid ? (
+        <ul className={`list-disc space-y-1 pl-5 text-sm ${showErrors ? "text-error" : "text-muted-foreground"}`}>
           {messages.map((message) => (
             <li key={message}>{message}</li>
           ))}
         </ul>
+      ) : (
+        <ScheduleFacts
+          text={scheduleText(draftToSchedule(schedule))}
+          timezone={timezoneText(schedule.timezone)}
+        />
       )}
 
       <Button
         variant={isInvalid && showErrors ? "default" : "outline"}
         onClick={() => setEditing(true)}
       >
-        Edit schedule
+        แก้เวลา
       </Button>
 
-      {(checkingConflicts || conflictsError || conflicts.length > 0) && (
-        <div
-          className={`rounded-lg border p-3 text-xs ${
-            conflictsError
-              ? "border-error/30 bg-error-muted text-error"
-              : "border-warning/30 bg-warning-muted text-warning"
-          }`}
-        >
-          {checkingConflicts
-            ? "กำลังตรวจสอบความขัดแย้งของตารางเผยแพร่…"
-            : conflictsError
-            ? `ตรวจสอบความขัดแย้งไม่สำเร็จ: ${conflictsError} — เผยแพร่ได้ตามปกติ`
-            : `พบ ${conflicts.length} publication ที่ priority ทับซ้อน — ดูรายละเอียดในขั้นตอน Review`}
-        </div>
+      {checkingConflicts ? (
+        <p className="text-sm text-muted-foreground">กำลังตรวจว่าเวลาทับกับ Program อื่นหรือไม่…</p>
+      ) : conflictsError ? (
+        <p className="text-sm text-muted-foreground">ตรวจไม่ได้ว่าเวลาทับกับ Program อื่นหรือไม่ ยังเผยแพร่ได้</p>
+      ) : (
+        <OverlapNotice
+          conflicts={conflicts}
+          ending="ดูรายชื่อได้ในขั้นตรวจสอบ"
+        />
       )}
 
       {phaseCount > 0 && (
-        <div className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-xs text-warning">
-          {`พบ ${phaseCount} Program ที่ทำให้จอในกลุ่มซิงค์เล่นไม่ตรงจังหวะ — ดูรายละเอียดในขั้นตอน Review`}
+        <div className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-warning">
+          {`มี ${phaseCount} Program ที่ทำให้จอในกลุ่มซิงค์เล่นไม่ตรงจังหวะ ดูรายละเอียดได้ในขั้นตรวจสอบ`}
         </div>
       )}
       {syncPhase.status === "failed" && <p className="text-sm text-muted-foreground">{SYNC_PHASE_FAILED}</p>}
@@ -115,15 +102,6 @@ export function ScheduleStep({
           }}
         />
       )}
-    </div>
-  );
-}
-
-function SummaryRow({ label, children }: { label: string; children: string }) {
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-right font-medium text-foreground">{children}</dd>
     </div>
   );
 }
