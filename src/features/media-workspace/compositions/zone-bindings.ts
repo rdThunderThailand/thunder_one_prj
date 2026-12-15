@@ -8,6 +8,7 @@
 // comparison, not a client-side computation (ADR 0049 §7, §11).
 
 import type { LayoutZone } from "../layouts/types";
+import type { MediaKind } from "@/lib/media-kind";
 import type { PlaylistItem } from "@/types/domain";
 import type { CompositionAssetItem, CompositionZone } from "./types";
 
@@ -242,6 +243,17 @@ export function totalZoneDurationSeconds(
     (total, item) => total + (item.duration_seconds ?? assetDurations[item.media_asset_id] ?? 0),
     0,
   );
+}
+
+/** ADR 0020: a YouTube live alone in its Zone has no length of its own — it plays until the
+ *  schedule ends, whatever duration the item still stores. */
+export function playsUntilScheduleEnds(
+  binding: ZoneBindingDraft,
+  assetKinds: Record<string, MediaKind | undefined>,
+  playlistItems: Record<string, readonly Pick<PlaylistItem, "media_asset_id">[] | undefined> = {},
+): boolean {
+  const items = binding.source === "playlist" ? playlistItems[binding.playlistId ?? ""] ?? [] : binding.assetItems;
+  return items.length === 1 && assetKinds[items[0]!.media_asset_id] === "web";
 }
 
 /** `media_composition_set_zones` replaces the whole binding set — an unbound or
