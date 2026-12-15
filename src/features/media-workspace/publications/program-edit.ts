@@ -6,6 +6,7 @@ import type {
   PublicationType,
 } from "./types";
 import type { checkScheduleConflicts } from "./services/publications-api";
+import { isProgramMuted } from "./program-sound.ts";
 
 export type ProgramItemDraft = {
   media_asset_id: string;
@@ -37,6 +38,8 @@ export type ProgramEditState = {
   content: ProgramContent;
   targets: PublicationTarget[];
   schedule: PublicationSchedule | null;
+  /** Sound of a YouTube live Program; the other types ignore it. */
+  isMuted: boolean;
 };
 
 /** Staged content and direct target counts; Group membership totals are not inferred. */
@@ -105,6 +108,7 @@ export function detailToEditState(
     },
     targets: detail.publication_targets ?? [],
     schedule: detail.schedule ?? null,
+    isMuted: isProgramMuted(detail.metadata),
   };
 }
 
@@ -148,6 +152,7 @@ export function buildUpdatePublishedBody(
   if (content.type === "playlist") body.playlist_id = content.playlistId;
   else if (content.type === "composition") body.composition_id = content.compositionId;
   else body.items = content.items;
+  if (content.type === "web") body.muted = state.isMuted;
 
   return body;
 }

@@ -27,6 +27,7 @@ const baseDraft: DraftFields = {
   groupIds: [],
   groupNamesById: {},
   schedule: defaultScheduleDraft(),
+  isMuted: true,
 };
 
 // 1. default/empty draft → hasDraftContent is false

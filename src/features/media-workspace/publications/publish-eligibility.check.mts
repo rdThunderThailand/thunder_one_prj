@@ -41,6 +41,7 @@ const validDraft: DraftFields = {
   groupIds: [],
   groupNamesById: {},
   schedule: defaultScheduleDraft(),
+  isMuted: true,
 };
 
 const channels: ChannelListItem[] = [

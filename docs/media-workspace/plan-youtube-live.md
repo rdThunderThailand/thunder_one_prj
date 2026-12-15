@@ -16,9 +16,11 @@ Follow-ups (each its own ClickUp card, Media list):
 - ✅ Add YouTube live drops the Default duration field; Media detail says "Set in each Playlist" — "FE: เอาช่อง Default duration ออกจาก Add YouTube live" (14ynqxzpg40), #582.
 - ⬜ "Core: รู้ว่า YouTube เป็น live หรือคลิป และความยาวคลิป" (14ynqxzpg42): YouTube Data API at check/create; a clip stores its length, a live stores null. Waits for an API key owner; amends ADR 0020 §6.
 - ⬜ "FE: แสดง Live / ความยาวคลิปของ YouTube" (14ynqxzpg43): after the Core card.
-- ⬜ "Channel detail: บอกเวอร์ชัน player และสิ่งที่เครื่องเล่นได้/ไม่ได้" (14ynqxzpg32): Core 14ynqxzpg34 (`player.app_version` + raw `capabilities` in `GET /media/channels/{id}`), then FE 14ynqxzpg3e. Contract and FE questions decided 2026-12-15.
+- 🔄 "Channel detail: บอกเวอร์ชัน player และสิ่งที่เครื่องเล่นได้/ไม่ได้" (14ynqxzpg32), v1.7.0: Core 14ynqxzpg34 (`player.app_version` + raw `capabilities`, sent wherever Core returns a Channel), FE 14ynqxzpg3e. Built 2026-12-15, not merged. Release Core first; on an older Core the row is hidden.
 - 🔄 Bug "Layout Zone ที่เหลือ YouTube live ตัวเดียว แสดงเวลาขัดกัน" (14ynqxzpk7y, Low): Draft PR #584 shows "Until the schedule ends" instead of a length. Open for the player team: Core still sends the Zone's `loop_duration_seconds` from the stored duration.
-- ⬜ Bug "Now & Next: คอลัมน์ Content ขึ้น "pub:<id>" แทนชื่อคลิป" (14ynqxzpfzz): pre-existing for every single-content Program, Low.
+- 🔄 Bug "Now & Next: คอลัมน์ Content ขึ้น "pub:<id>" แทนชื่อคลิป" (14ynqxzpfzz, Low), v1.7.0: fixed in Core only. One item gives its title; several items give `content_name: null`, and the screens fall back to the Program name or the content kind. Built 2026-12-15, not merged.
+- 🔄 "ตั้งค่าเสียงของ YouTube live ตอนสร้าง Program" (14ynqxzpkfg), v1.7.0: Audio checkbox in wizard step 3 and on the Edit page, muted unless ticked, stored in `metadata.playback.muted` (Publish Changes sends `muted`). Layout uses "Mute this Zone"; a Playlist Program stays muted. Built 2026-12-15 on the current layout, not merged. Release Core first: an older Core ignores `muted` on Publish Changes.
+- ⬜ "ปรับหน้าสร้าง Program ให้อ่านง่ายขึ้น (ขั้น 3, 4, 5)" (14ynqxzpp51): waits for the PO's decision; nothing built.
 
 ## Contract (Core, develop)
 

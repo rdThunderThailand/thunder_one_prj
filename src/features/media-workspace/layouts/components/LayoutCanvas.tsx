@@ -44,7 +44,7 @@ export function LayoutCanvas({
   background: string;
   aspectRatio: string;
   referenceResolution?: string | null;
-  zonePreviews?: Record<string, { url: string; thumbnailUrl?: string; kind?: string; mimeType?: string; mediaFit?: "fit" | "fill" | "stretch" }>;
+  zonePreviews?: Record<string, { url?: string; thumbnailUrl?: string; kind?: string; mimeType?: string; mediaFit?: "fit" | "fill" | "stretch" }>;
   selectedIndex: number | null;
   lockedZoneIds?: ReadonlySet<string>;
   hiddenZoneIds?: ReadonlySet<string>;

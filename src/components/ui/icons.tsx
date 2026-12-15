@@ -90,6 +90,7 @@ import {
   SmileOutlined,
   SolutionOutlined,
   SoundOutlined,
+  MutedOutlined,
   StarFilled,
   StarOutlined,
   StopOutlined,
@@ -177,6 +178,8 @@ export const MonitorIcon = icon(DesktopOutlined);
 export const MonitorPlayIcon = icon(FundProjectionScreenOutlined);
 export const MegaphoneIcon = icon(SoundOutlined);
 export const MuteIcon = icon(AudioMutedOutlined);
+export const SpeakerOnIcon = icon(SoundOutlined);
+export const SpeakerOffIcon = icon(MutedOutlined);
 export const EyeIcon = icon(EyeOutlined);
 export const HeartIcon = icon(HeartOutlined);
 export const PaperPlaneIcon = icon(SendOutlined);

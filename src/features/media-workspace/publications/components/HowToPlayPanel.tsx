@@ -11,6 +11,7 @@ import { usePublicationStagePreview } from "../hooks/usePublicationStagePreview"
 import { compositionZonePlayback } from "../content-info";
 import { LayoutZonePlayModeControl } from "./LayoutZonePlayModeControl";
 import { PlaylistPatternControl } from "./PlaylistPatternControl";
+import { ProgramSoundField } from "./ProgramSoundField";
 import { SelectedAssetList } from "./SelectedAssetList";
 
 /** Frame 3 "3. How to Play". Loose media gets item order + per-item transition (SHIP); play
@@ -59,6 +60,9 @@ function LooseMediaHowTo({
   toggleAssetItem: (a: { id: string; durationSeconds: number | null }) => void;
 }) {
   const previews = usePreviewUrls(assetItems.map((i) => i.media_asset_id));
+  const isYoutubeLive = usePublicationDraftStore((s) => s.basicInfo.publicationType === "web");
+  const isMuted = usePublicationDraftStore((s) => s.isMuted);
+  const setIsMuted = usePublicationDraftStore((s) => s.setIsMuted);
 
   return (
     <div className="flex flex-col gap-4">
@@ -74,8 +78,8 @@ function LooseMediaHowTo({
         <ReadOnlyRow label="Repeat" value="Repeat All — วนซ้ำทั้งหมด" hint="ค่าเริ่มต้นของเครื่องเล่น" />
       </div>
 
-      <div className="flex flex-col gap-3 opacity-60">
-        <div>
+      <div className="flex flex-col gap-3">
+        <div className="opacity-60">
           <p className="text-sm font-medium text-muted-foreground">Transition duration</p>
           <input
             type="text"
@@ -85,10 +89,14 @@ function LooseMediaHowTo({
             className="mt-1 w-24 cursor-not-allowed rounded-lg border border-border bg-muted px-2 py-1 text-sm text-muted-foreground"
           />
         </div>
-        <label className="flex cursor-not-allowed items-center gap-2 text-sm text-muted-foreground" title="ยังไม่เปิดใช้งาน">
-          <input type="checkbox" disabled className="h-4 w-4" />
-          Audio
-        </label>
+        {isYoutubeLive ? (
+          <ProgramSoundField isMuted={isMuted} onChange={setIsMuted} />
+        ) : (
+          <label className="flex cursor-not-allowed items-center gap-2 text-sm text-muted-foreground opacity-60" title="ยังไม่เปิดใช้งาน">
+            <input type="checkbox" disabled className="h-4 w-4" />
+            Audio
+          </label>
+        )}
       </div>
     </div>
   );

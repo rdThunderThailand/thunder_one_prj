@@ -38,6 +38,7 @@ const baseDraft: DraftFields = {
   groupIds: [],
   groupNamesById: {},
   schedule: defaultScheduleDraft(),
+  isMuted: true,
 };
 
 // --- Step 1: Choose Content ---

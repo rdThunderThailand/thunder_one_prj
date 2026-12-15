@@ -33,6 +33,7 @@ const validDraft: DraftFields = {
   groupIds: [],
   groupNamesById: {},
   schedule: defaultScheduleDraft(),
+  isMuted: true,
 };
 
 // Step 1 (Choose Content) is invalid with nothing selected.

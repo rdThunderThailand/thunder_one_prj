@@ -25,7 +25,9 @@ const FIT_CLASS: Record<NonNullable<MediaThumbProps["fit"]>, string> = {
   stretch: "object-fill",
 };
 
-export function MediaThumb({ url, thumbnailUrl, kind, mimeType, alt, className, fit = "fill" }: MediaThumbProps) {
+export function MediaThumb({ url: storedUrl, thumbnailUrl, kind, mimeType, alt, className, fit = "fill" }: MediaThumbProps) {
+  // A YouTube live has a cover but no stored file, so Core signs only its thumbnail.
+  const url = storedUrl ?? thumbnailUrl;
   const box = className ?? "h-14 w-14";
   const base = `shrink-0 overflow-hidden rounded bg-muted ${box}`;
   const fitClass = FIT_CLASS[fit];
