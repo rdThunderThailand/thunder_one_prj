@@ -169,32 +169,11 @@
   animation: progress-stripes 1s linear infinite;
 }
 
-/* Travelling pulse along the stepper connector leading into the stage that is
-   currently working. */
-@keyframes stage-flow {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(300%);
-  }
-}
-.stage-flow::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 33%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, transparent, rgb(99 102 241 / 0.9), transparent);
-  animation: stage-flow 1.4s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse,
   .animate-spark,
   .animate-ring-in,
-  .progress-stripes,
-  .stage-flow::after {
+  .progress-stripes {
     animation: none;
   }
 }

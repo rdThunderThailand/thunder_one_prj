@@ -1,559 +1,296 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ChevronLeftIcon } from "@/components/ui/icons";
+import { NoAccess } from "@/components/ui/NoAccess";
+import { classifyApiError } from "@/lib/api/api-error";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { publicationPreviewTarget } from "@/features/media-workspace/preview/publication-preview-target";
+import { mediaStatus } from "../../media-status";
+import { programHeadline } from "../delivery-headline";
+import { buildScreens, isProgramEnded, screenContext } from "../delivery-progress";
+import { detailCopy } from "../detail-copy";
+import { useChannelNames } from "../hooks/useChannelNames";
+import { useDeliveryProgress } from "../hooks/useDeliveryProgress";
+import { useNowTick } from "../hooks/useNowTick";
+import { useProgramFiles } from "../hooks/useProgramFiles";
+import { publicationDrift } from "../publication-drift";
+import { backLink, safeReturnTo } from "../return-to";
+import { DEFAULT_TIMEZONE } from "../schedule";
 import {
   cancelPublication,
   deletePublication,
-  fetchPublication,
+  droppedGroupsMessage,
+  duplicatePublication,
   republishPublication,
+  retryPublicationTargets,
 } from "../services/publications-api";
-import { fetchPlaylist } from "@/features/media-workspace/playlists";
-import { mediaStatus } from "../../media-status";
-import { publicationDrift, type DriftFinding } from "../publication-drift";
-import type { PlaylistDetail, PublicationDetail, PublicationSchedule } from "../types";
-import { classifyApiError, type ClassifiedError } from "@/lib/api/api-error";
-import { NoAccess } from "@/components/ui/NoAccess";
-import { deletedTargetLabel } from "../../channels/channel-logic";
-import { DeliveryProgress } from "./DeliveryProgress";
-import { RepublishSyncPhase } from "./RepublishSyncPhase";
-import { formatDmy, WEEKDAYS } from "../schedule";
-import { describeSchedule, scheduleEdges } from "../schedule-airing";
-import { publicationTypeLabel } from "../mock-data";
-import { publicationPreviewTarget } from "@/features/media-workspace/preview/publication-preview-target";
+import type { PublicationDetail } from "../types";
+import { DeliveryHeadline } from "./DeliveryHeadline";
+import { DeliveryScreens } from "./DeliveryScreens";
+import { DetailSummaryRail } from "./DetailSummaryRail";
+import { DriftCard } from "./DriftCard";
+import { useContentSummary } from "./edit/use-content-summary";
+import { ProgramDetailActions, type ActionKind } from "./ProgramDetailActions";
 
-/** Names what changed, so re-publishing is a decision rather than a guess (ADR 0049 §11). */
-function describeDrift(finding: DriftFinding): string {
-  switch (finding.level) {
-    case "composition":
-      return "Layout ถูกแก้ไขหลังเผยแพร่";
-    case "layout":
-      return "Template ของ Layout ถูกแก้ไขหลังเผยแพร่";
-    case "playlist":
-      return finding.zoneName
-        ? `Playlist "${finding.playlistName}" ในโซน "${finding.zoneName}" ถูกแก้ไขหลังเผยแพร่`
-        : `Playlist "${finding.playlistName}" ถูกแก้ไขหลังเผยแพร่`;
-    case "group": {
-      const changes = [
-        finding.added.length > 0 ? `+${finding.added.join(", ")}` : null,
-        finding.removed.length > 0 ? `−${finding.removed.join(", ")}` : null,
-      ].filter(Boolean);
-      return `Group "${finding.groupName}" เปลี่ยนสมาชิกหลังเผยแพร่: ${changes.join(" / ")}`;
-    }
-  }
-}
-
-function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return "—";
-  try {
-    return new Date(dateStr).toLocaleString();
-  } catch {
-    return dateStr;
-  }
-}
-
-/** The Schedule card's fields: the same summary text the wizard prints, read in the Schedule's own zone (ADR 0128 §7). */
-function ScheduleFields({ schedule }: { schedule: PublicationSchedule }) {
-  const summary = describeSchedule(schedule);
-  const edges = scheduleEdges(schedule);
-  const weekdays = WEEKDAYS.filter((d) => summary.days.includes(d.value)).map((d) => d.label).join(", ");
-  return (
-    <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div>
-        <dt className="text-xs font-medium text-muted-foreground">Starts At</dt>
-        <dd className="mt-1 text-sm text-foreground">
-          {`${formatDmy(edges.startDate)}, ${edges.startTime}`}
-        </dd>
-      </div>
-      <div>
-        <dt className="text-xs font-medium text-muted-foreground">Ends At</dt>
-        <dd className="mt-1 text-sm text-foreground">
-          {edges.endDate ? `${formatDmy(edges.endDate)}${edges.endTime ? `, ${edges.endTime}` : ""}` : "No end date"}
-        </dd>
-      </div>
-      <div>
-        <dt className="text-xs font-medium text-muted-foreground">Timezone</dt>
-        <dd className="mt-1 text-sm text-foreground">
-          {schedule.timezone}
-        </dd>
-      </div>
-      <div>
-        <dt className="text-xs font-medium text-muted-foreground">Recurrence</dt>
-        <dd className="mt-1 text-sm text-foreground">
-          <span>{[summary.title, summary.hours, summary.range].filter(Boolean).join(" · ")}</span>
-          {summary.days.length > 0 && (
-            <>
-              <br />
-              <span>{weekdays}</span>
-            </>
-          )}
-        </dd>
-      </div>
-    </dl>
-  );
-}
+const PROGRAM_HREF = "/media-workspace/program";
 
 export function PublicationDetailPage({ id }: { id: string }) {
-  const router = useRouter();
-  const [detail, setDetail] = useState<PublicationDetail | null>(null);
-  const [playlist, setPlaylist] = useState<PlaylistDetail | null>(null);
-  const [playlistError, setPlaylistError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ClassifiedError | null>(null);
+  const locale = useAppLocale();
+  const copy = detailCopy(locale);
+  const progress = useDeliveryProgress(id);
+  const returnTo = safeReturnTo(useSearchParams().get("returnTo"));
 
-  const [confirming, setConfirming] = useState(false);
-  const [actionBusy, setActionBusy] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [republishConfirming, setRepublishConfirming] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-
-    fetchPublication(id)
-      .then((pubDetail) => {
-        if (!alive) return;
-        setDetail(pubDetail);
-        setLoading(false);
-
-        if (pubDetail.playlist?.id) {
-          fetchPlaylist(pubDetail.playlist.id)
-            .then((pl) => {
-              if (alive) setPlaylist(pl);
-            })
-            .catch((err) => {
-              if (alive) {
-                setPlaylistError(
-                  classifyApiError(err, "ไม่สามารถโหลด playlist ได้").message
-                );
-              }
-            });
-        }
-      })
-      .catch((err) => {
-        if (!alive) return;
-        setError(classifyApiError(err, "โหลด publication ไม่สำเร็จ"));
-        setLoading(false);
-      });
-
-    return () => {
-      alive = false;
-    };
-  }, [id]);
-
-  const handleDelete = async () => {
-    try {
-      setActionBusy(true);
-      setActionError(null);
-      await deletePublication(id);
-      router.push("/media-workspace/program");
-    } catch (err) {
-      setActionError(classifyApiError(err, "ลบไม่สำเร็จ").message);
-      setActionBusy(false);
-    }
-  };
-
-  const handleCancel = async () => {
-    try {
-      setActionBusy(true);
-      setActionError(null);
-      await cancelPublication(id);
-      router.push("/media-workspace/program");
-    } catch (err) {
-      setActionError(classifyApiError(err, "ยกเลิกไม่สำเร็จ").message);
-      setActionBusy(false);
-    }
-  };
-
-  const handleRepublish = async () => {
-    try {
-      setActionBusy(true);
-      setActionError(null);
-      await republishPublication(id);
-      // A fresh snapshot and a fresh job, so every recorded revision and the whole delivery
-      // table are new — re-read rather than patching the copy in hand.
-      const fresh = await fetchPublication(id);
-      setDetail(fresh);
-      setRepublishConfirming(false);
-    } catch (err) {
-      setActionError(classifyApiError(err, "เผยแพร่ซ้ำไม่สำเร็จ").message);
-    } finally {
-      setActionBusy(false);
-    }
-  };
-
-  if (loading) {
+  if (progress.detail) {
     return (
-      <Card className="p-6">
-        <p className="text-center text-sm text-muted-foreground">กำลังโหลด…</p>
-      </Card>
+      <DetailBody
+        id={id}
+        detail={progress.detail}
+        returnTo={returnTo}
+        progress={progress}
+      />
     );
   }
-
-  if (error || !detail) {
+  if (progress.loadError) {
     return (
       <>
-        {error?.kind === "forbidden" ? (
-          <NoAccess message={error.message} />
+        {progress.loadError.kind === "forbidden" ? (
+          <NoAccess message={progress.loadError.message} />
         ) : (
           <Card className="p-6">
-            <p className="text-center text-sm text-error">
-              {error ? error.message : "ไม่พบ publication"}
-            </p>
+            <p className="text-center text-sm text-error">{progress.loadError.message}</p>
           </Card>
         )}
-        <div className="mt-4 flex justify-center">
-          <Link href="/media-workspace/program" className={buttonClasses("secondary")}>
-            กลับไปยังรายการ
+        <div className="mt-4 flex justify-center gap-2">
+          <Button
+            variant="outline"
+            onClick={progress.refresh}
+          >
+            {copy.reload}
+          </Button>
+          <Link
+            href={PROGRAM_HREF}
+            className={buttonClasses("secondary")}
+          >
+            {copy.backToList}
           </Link>
         </div>
       </>
     );
   }
+  return (
+    <Card className="p-6">
+      <p className="text-center text-sm text-muted-foreground">{copy.loading}</p>
+    </Card>
+  );
+}
 
-  // Behaviour gates read the STORED status: whether this can be edited or
-  // cancelled follows from whether an operator activated it, not from whether
-  // the schedule window has since closed (docs/adr/0004).
-  const isDraft = detail.status === "draft";
-  const isActive = detail.status === "active";
-  // The badge and subtitle show the server's `display_status` (ADR 0125 decision 4). It is absent
-  // only on a Core that predates ADR 0080, and then no badge shows rather than a guessed one.
+function DetailBody({
+  id,
+  detail,
+  returnTo,
+  progress,
+}: {
+  id: string;
+  detail: PublicationDetail;
+  returnTo: string | null;
+  progress: ReturnType<typeof useDeliveryProgress>;
+}) {
+  const router = useRouter();
+  const locale = useAppLocale();
+  const copy = detailCopy(locale);
+  const now = useNowTick(5000);
+  const channels = useChannelNames();
+  const [isBusy, setIsBusy] = useState(false);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const tz = detail.schedule?.timezone || DEFAULT_TIMEZONE;
+  const content = {
+    type: detail.publication_type,
+    name: (detail.publication_type === "composition" ? detail.composition?.name : detail.playlist?.name) ?? null,
+    playlistId: detail.playlist?.id ?? null,
+    compositionId: detail.composition?.id ?? null,
+    items: [],
+  };
+  const { summary } = useContentSummary(content);
+  const isWeb = detail.publication_type === "web" || detail.publication_type === "html";
+  const known = useProgramFiles(content.playlistId, content.compositionId, isWeb);
+
+  // The stored `status` gates what can be done; the badge is Core's `display_status`, absent only on a Core that
+  // predates ADR 0080 (then no badge shows rather than a guessed one). Ended by schedule and cancelled both read
+  // as Ended, the same as the Programs list (ADR 0138 decision 9).
+  const isEnded = isProgramEnded(detail);
+  const kind: ActionKind = detail.status === "draft" ? "draft" : isEnded ? "ended" : "active";
   const status = detail.display_status ? mediaStatus(detail.display_status) : null;
-
-  const playlistItems = playlist?.items
-    ? [...playlist.items].sort((a, b) => a.position - b.position)
-    : [];
-
-  // Empty unless this is a live Publication whose Composition, Layout, Playlist or target Group
-  // changed since it was published (ADR 0049 §11 and its 2026-12-09 amendment, ADR 0074 §6).
+  const ctx = screenContext(detail, now);
+  const rows = buildScreens(detail, progress.proof, channels, now);
+  const headline = programHeadline(detail, rows, isEnded, locale, now);
   const drift = publicationDrift(detail);
+  const back = backLink(returnTo);
+  const editHref =
+    kind === "draft"
+      ? `${PROGRAM_HREF}/create?id=${id}`
+      : `${PROGRAM_HREF}/${id}/edit${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`;
+  const previewHref = publicationPreviewTarget(detail) ? `/media-workspace/preview/publication/${id}` : null;
+
+  const title = useMemo(
+    () => (
+      <span className="flex min-w-0 items-center gap-2">
+        <span className="truncate">{detail.name}</span>
+        {status && (
+          <Badge
+            color={status.color}
+            variant="pill"
+            className="shrink-0"
+          >
+            {status.label}
+          </Badge>
+        )}
+      </span>
+    ),
+    [detail.name, status],
+  );
+
+  async function run(work: () => Promise<void>): Promise<boolean> {
+    setIsBusy(true);
+    setActionError(null);
+    try {
+      await work();
+      return true;
+    } catch (err) {
+      setActionError(classifyApiError(err, copy.actionFailed).message);
+      return false;
+    } finally {
+      setIsBusy(false);
+      setRetryingId(null);
+    }
+  }
+
+  const retry = (deviceIds: string[]) =>
+    run(async () => {
+      await retryPublicationTargets(id, deviceIds);
+      progress.refresh();
+    });
+  const retryAll = () => retry(rows.filter((row) => row.code === "error").map((row) => row.target.device_id));
+  const retryOne = (deviceId: string) => {
+    setRetryingId(deviceId);
+    return retry([deviceId]);
+  };
+  // A fresh snapshot and a fresh job, so every recorded revision and the whole delivery list are new: re-read at once.
+  const republish = () =>
+    run(async () => {
+      await republishPublication(id);
+      progress.refresh();
+    });
+  const end = () =>
+    run(async () => {
+      await cancelPublication(id);
+      progress.refresh();
+    });
+  const remove = () =>
+    run(async () => {
+      await deletePublication(id);
+      router.push(PROGRAM_HREF);
+    });
+  const duplicate = () =>
+    run(async () => {
+      const copyOf = await duplicatePublication(id);
+      const dropped = droppedGroupsMessage(copyOf.dropped_groups);
+      if (dropped) toast.warning(dropped);
+      router.push(`${PROGRAM_HREF}/create?id=${copyOf.publication_id}`);
+    });
 
   return (
     <div className="flex flex-col gap-4">
-      {/* 1. Header */}
       <PageHeader
         titleInTopbar
-        title={detail.name}
-        subtitle={status ? `Status: ${status.label}` : undefined}
-        actions={
-          <div className="flex items-center gap-2">
-            <Link href="/media-workspace/program" className={buttonClasses("secondary")}>
-              กลับ
-            </Link>
-
-            {isDraft && (
-              <Link
-                href={`/media-workspace/program/create?id=${id}`}
-                className={buttonClasses("secondary")}
-              >
-                Edit
-              </Link>
-            )}
-
-            {publicationPreviewTarget(detail) && (
-              <Link
-                href={`/media-workspace/preview/publication/${id}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonClasses("secondary")}
-              >
-                Open full preview
-              </Link>
-            )}
-
-            {isDraft &&
-              (confirming ? (
-                <>
-                  <Button
-                    variant="primary"
-                    disabled={actionBusy}
-                    onClick={handleDelete}
-                    className="bg-error hover:bg-error"
-                  >
-                    {actionBusy ? "กำลังลบ…" : "ยืนยันลบ?"}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    disabled={actionBusy}
-                    onClick={() => setConfirming(false)}
-                  >
-                    ไม่
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  variant="ghost"
-                  disabled={actionBusy}
-                  onClick={() => setConfirming(true)}
-                  className="text-error hover:bg-error-muted"
-                >
-                  Delete
-                </Button>
-              ))}
-
-            {isActive &&
-              (confirming ? (
-                <>
-                  <Button
-                    variant="primary"
-                    disabled={actionBusy}
-                    onClick={handleCancel}
-                    className="bg-error hover:bg-error"
-                  >
-                    {actionBusy ? "กำลังยกเลิก…" : "ยืนยันยกเลิก?"}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    disabled={actionBusy}
-                    onClick={() => setConfirming(false)}
-                  >
-                    ไม่
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  variant="ghost"
-                  disabled={actionBusy}
-                  onClick={() => setConfirming(true)}
-                  className="text-error hover:bg-error-muted"
-                >
-                  Cancel
-                </Button>
-              ))}
-          </div>
-        }
+        title={title}
       />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href={back.href}
+          className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+        >
+          <ChevronLeftIcon className="h-4 w-4" />
+          {copy.backTo(back.page)}
+        </Link>
+        <ProgramDetailActions
+          kind={kind}
+          editHref={editHref}
+          previewHref={previewHref}
+          locale={locale}
+          isBusy={isBusy}
+          onDuplicate={duplicate}
+          onEnd={end}
+          onDelete={remove}
+        />
+      </div>
 
       {actionError && (
-        <p className="text-sm text-error">{actionError}</p>
+        <p
+          role="alert"
+          className="rounded-lg bg-error-muted px-4 py-3 text-sm text-error"
+        >
+          {actionError}
+        </p>
       )}
 
-      {/* The snapshot rule is not weakened: what is airing is still the frozen copy taken at
-          publish. This says the source has moved on since, and offers the one action that
-          closes the gap — a deliberate re-publish (ADR 0049 §7). */}
-      {drift.length > 0 && (
-        <Card className="border-warning/30 p-5">
-          <h2 className="text-base font-semibold text-warning">
-            มีการแก้ไขหลังเผยแพร่
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            สิ่งที่ออกจอตอนนี้ยังเป็นเวอร์ชันที่เผยแพร่ไว้ เผยแพร่ซ้ำเพื่อส่งของใหม่ขึ้นจอ
-          </p>
-          <ul className="mt-3 list-inside list-disc text-sm text-muted-foreground">
-            {drift.map((finding, idx) => (
-              <li key={idx}>{describeDrift(finding)}</li>
-            ))}
-          </ul>
-          <div className="mt-4 flex items-center gap-2">
-            {republishConfirming ? (
-              <>
-                <Button variant="primary" disabled={actionBusy} onClick={handleRepublish}>
-                  {actionBusy ? "กำลังเผยแพร่ซ้ำ…" : "ยืนยันเผยแพร่ซ้ำ?"}
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={actionBusy}
-                  onClick={() => setRepublishConfirming(false)}
-                >
-                  ไม่
-                </Button>
-              </>
-            ) : (
-              <Button
-                variant="primary"
-                disabled={actionBusy}
-                onClick={() => setRepublishConfirming(true)}
-              >
-                เผยแพร่ซ้ำ
-              </Button>
-            )}
-          </div>
-          {republishConfirming && <RepublishSyncPhase detail={detail} />}
-        </Card>
+      <DriftCard
+        detail={detail}
+        drift={kind === "active" ? drift : []}
+        locale={locale}
+        isBusy={isBusy}
+        onRepublish={republish}
+      />
+
+      {/* A draft has never been activated: there are no publish jobs to report on and nothing to poll for. */}
+      {kind !== "draft" && (
+        <DeliveryHeadline
+          headline={headline}
+          checkedAt={progress.checkedAt}
+          isStale={progress.isStale}
+          now={now}
+          locale={locale}
+          isBusy={isBusy}
+          onRetry={retryAll}
+          onDuplicate={duplicate}
+        />
       )}
 
-      {/* A draft has never been activated, so there are no publish jobs to report on —
-          and nothing to poll for either. */}
-      {!isDraft && <DeliveryProgress id={id} initialDetail={detail} />}
-
-      {/* 2. Overview */}
-      <Card className="p-5">
-        <h2 className="mb-4 text-base font-semibold text-foreground">
-          Overview
-        </h2>
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Status</dt>
-            <dd className="mt-1">
-              {status ? (
-                <Badge color={status.color} variant="pill">
-                  {status.label}
-                </Badge>
-              ) : (
-                "—"
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Type</dt>
-            <dd className="mt-1 text-sm text-foreground">
-              {publicationTypeLabel(detail.publication_type)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Priority</dt>
-            <dd className="mt-1 text-sm text-foreground">
-              {detail.priority}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Language</dt>
-            <dd className="mt-1 text-sm text-foreground">
-              {detail.language ?? "—"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Campaign ID</dt>
-            <dd className="mt-1 text-sm text-foreground">
-              {detail.campaign_id ?? "—"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Tags</dt>
-            <dd className="mt-1 text-sm text-foreground">
-              {detail.tags && detail.tags.length > 0 ? detail.tags.join(", ") : "—"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Created At</dt>
-            <dd className="mt-1 text-sm text-foreground">
-              {formatDate(detail.created_at)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Activated At</dt>
-            <dd className="mt-1 text-sm text-foreground">
-              {formatDate(detail.activated_at)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Published By</dt>
-            <dd className="mt-1 text-sm text-foreground">
-              {detail.published_by?.display_name ?? "ไม่ทราบผู้เผยแพร่"}
-            </dd>
-          </div>
-          {detail.created_by && detail.created_by.id !== detail.published_by?.id ? (
-            <div>
-              <dt className="text-xs font-medium text-muted-foreground">Created By</dt>
-              <dd className="mt-1 text-sm text-foreground">
-                {detail.created_by.display_name}
-              </dd>
-            </div>
-          ) : null}
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Job Status</dt>
-            <dd className="mt-1 text-sm text-foreground">
-              {detail.job_status ?? "—"}
-            </dd>
-          </div>
-        </dl>
-      </Card>
-
-      {/* 3. Content */}
-      <Card className="p-5">
-        <h2 className="mb-4 text-base font-semibold text-foreground">
-          Content
-        </h2>
-        {playlistError ? (
-          <p className="text-xs text-warning">{playlistError}</p>
-        ) : playlistItems.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-border text-xs font-medium text-muted-foreground">
-                  <th className="py-2 pr-3">Position</th>
-                  <th className="py-2 pr-3">Title / Media Asset ID</th>
-                  <th className="py-2 text-right">Duration (s)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {playlistItems.map((item, idx) => (
-                  <tr
-                    key={item.media_asset_id + idx}
-                    className="border-t border-border"
-                  >
-                    <td className="py-2.5 pr-3 text-muted-foreground">
-                      {item.position}
-                    </td>
-                    <td className="py-2.5 pr-3 font-medium text-foreground">
-                      {item.title || item.media_asset_id}
-                    </td>
-                    <td className="py-2.5 text-right text-muted-foreground">
-                      {item.duration_seconds ?? "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        {kind === "draft" ? (
+          <Card className="p-5">
+            <h2 className="text-xl font-extrabold tracking-tight text-foreground">{copy.draftTitle}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{copy.draftDetail}</p>
+          </Card>
         ) : (
-          <p className="text-sm text-muted-foreground">ไม่มีรายการคอนเทนต์</p>
+          <DeliveryScreens
+            rows={rows}
+            known={known}
+            proof={progress.proof}
+            ctx={ctx}
+            tz={tz}
+            locale={locale}
+            now={now}
+            retryingId={retryingId}
+            onRetry={retryOne}
+          />
         )}
-      </Card>
-
-      {/* 4. Channels */}
-      <Card className="p-5">
-        <h2 className="mb-4 text-base font-semibold text-foreground">
-          Channels
-        </h2>
-        {detail.publication_targets && detail.publication_targets.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-border text-xs font-medium text-muted-foreground">
-                  <th className="py-2 pr-3">Name / Target ID</th>
-                  <th className="py-2 text-right">Target Type</th>
-                </tr>
-              </thead>
-              <tbody>
-                {detail.publication_targets.map((target, idx) => (
-                  <tr key={idx} className="border-t border-border">
-                    <td className="py-2.5 pr-3 font-medium text-foreground">
-                      {target.name
-                        ? deletedTargetLabel(target.name, target.target_type !== "device" && target.deleted)
-                        : target.device_id ?? target.channel_id ?? "—"}
-                    </td>
-                    <td className="py-2.5 text-right text-muted-foreground">
-                      {target.target_type}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">ไม่มีเป้าหมายการส่งสื่อ</p>
-        )}
-      </Card>
-
-      {/* 5. Schedule */}
-      <Card className="p-5">
-        <h2 className="mb-4 text-base font-semibold text-foreground">
-          Schedule
-        </h2>
-        {detail.schedule ? (
-          <ScheduleFields schedule={detail.schedule} />
-        ) : (
-          <p className="text-sm text-muted-foreground">ยังไม่ได้ตั้งเวลา</p>
-        )}
-      </Card>
-
-      {/* 6. Delivery */}
-      
+        <DetailSummaryRail
+          detail={detail}
+          summary={summary}
+          tz={tz}
+          locale={locale}
+        />
+      </div>
     </div>
   );
 }

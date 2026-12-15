@@ -1,0 +1,64 @@
+import type { AppLocale } from "@/lib/app-locale";
+import { formatAgo, formatWhen, trFor } from "./delivery-copy.ts";
+import { fileCount, lastPlayed, type ProgramFile, type ProofIndex } from "./delivery-files.ts";
+import { downloadPercent, hasFiles, type ScreenRow } from "./delivery-progress.ts";
+
+export type ScreenText = { label: string; sub: string };
+
+/** The two lines of a screen's row: its status in words, then what backs it up (ADR 0138 decisions 2, 12). */
+export function screenText(
+  row: ScreenRow,
+  known: ProgramFile[] | null,
+  proof: ProofIndex | null,
+  tz: string,
+  locale: AppLocale,
+  now: Date,
+): ScreenText {
+  const tr = trFor(locale);
+  const { target, code } = row;
+  const when = (iso: string) => formatWhen(iso, tz, locale, now);
+  const n = fileCount(target, known);
+  const files = n ? tr(`สื่อ ${n} ไฟล์`, n === 1 ? "1 file" : `${n} files`) : null;
+  const hasAll = n ? tr(`ได้ครบ ${n} ไฟล์`, n === 1 ? "Has the file" : `Has all ${n} files`) : tr("ได้รับงานแล้ว", "Has the job");
+  const since = target.last_heartbeat_at ? when(target.last_heartbeat_at) : null;
+  const percent = downloadPercent(target);
+  const played = lastPlayed(proof, target.device_id);
+  const failed = row.failedFiles[0];
+  const lost = since ? tr(`ขาดการติดต่อตั้งแต่ ${since}`, `Offline since ${since}`) : tr("ขาดการติดต่อ", "Offline");
+
+  const text: Record<ScreenRow["code"], [string, (string | null)[]]> = {
+    playing: [
+      tr("เล่นอยู่", "Playing"),
+      [files, played ? tr(`ล่าสุด ${played.title} เมื่อ ${when(played.at)}`, `Latest ${played.title} at ${when(played.at)}`) : target.acked_at ? tr(`ยืนยันเมื่อ ${when(target.acked_at)}`, `Confirmed ${when(target.acked_at)}`) : null],
+    ],
+    "file-failed": [
+      tr(`ได้ไฟล์ครบ แต่เล่นไม่ขึ้น ${row.failedFiles.length} ไฟล์`, `Has the files, but ${row.failedFiles.length} will not play`),
+      [files, failed ? tr(`${failed.title} เมื่อ ${when(failed.at)}`, `${failed.title} at ${when(failed.at)}`) : null],
+    ],
+    starting: [
+      tr("ได้ไฟล์แล้ว กำลังเริ่มเล่น", "Has the files, starting"),
+      [n ? hasAll : null, target.acked_at ? formatAgo(target.acked_at, now, locale) : null],
+    ],
+    downloading: [
+      percent === null ? tr("กำลังดาวน์โหลด", "Downloading") : tr(`กำลังดาวน์โหลด ${percent}%`, `Downloading ${percent}%`),
+      [files, target.player_status_at && percent !== null ? tr(`จอรายงานเมื่อ ${formatAgo(target.player_status_at, now, locale)}`, `Screen reported ${formatAgo(target.player_status_at, now, locale)}`) : null],
+    ],
+    waiting: [tr("รอจอรับงาน", "Waiting for the screen"), [files, tr("จอออนไลน์อยู่", "Screen is online")]],
+    ready: [
+      tr("พร้อมแล้ว รอเวลาเล่น", "Ready, waiting for its time"),
+      [target.acked_at ? tr(`${hasAll} เมื่อ ${when(target.acked_at)}`, `${hasAll} at ${when(target.acked_at)}`) : hasAll],
+    ],
+    reconnecting: [
+      lost,
+      hasFiles(target)
+        ? [hasAll, tr("ไม่ต้อง Publish ใหม่", "no need to Publish again")]
+        : [tr("จะรับไฟล์เองเมื่อกลับมาออนไลน์ ไม่ต้อง Publish ใหม่", "It takes the files when back online, no need to Publish again")],
+    ],
+    unconfirmed: [lost, [target.acked_at ? tr(`เคยยืนยันว่าเล่นเมื่อ ${when(target.acked_at)}`, `Confirmed playing at ${when(target.acked_at)}`) : null]],
+    error: [tr("ดาวน์โหลดไม่สำเร็จ", "Download failed"), [files, target.updated_at ? when(target.updated_at) : null]],
+    finished: [tr("เล่นจบแล้ว", "Finished"), [files, target.acked_at ? tr(`ยืนยันเมื่อ ${when(target.acked_at)}`, `Confirmed ${when(target.acked_at)}`) : null]],
+    missed: [tr("ไม่ได้เล่นก่อน Program จบ", "Did not play before it ended"), [files]],
+  };
+  const [label, sub] = text[code];
+  return { label, sub: sub.filter(Boolean).join(" · ") };
+}

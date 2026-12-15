@@ -147,3 +147,8 @@ partitions are fixed.
 - Filtering by Failed changes with the clock, like Live and Scheduled.
 - Pre-existing, not changed here: the retry RPC recomputes the status of every Job of the Program, not
   only the newest. It is idempotent.
+
+## Amendment — the UI offers Retry only for failed targets (2026-12-16)
+
+ADR 0138 removes the Retry button from offline screens on Program Detail. The RPC is unchanged: a retry
+without `device_ids` still resets `pending` targets on offline devices.
