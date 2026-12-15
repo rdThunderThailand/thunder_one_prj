@@ -1,4 +1,4 @@
-import { resolveVersion, type FleetDevice } from "./device-state.ts";
+import { noCheckReason, resolveVersion, type FleetDevice } from "./device-state.ts";
 
 // ADR 0029 amendment 1 items 3, 4 and 8: what the Rollout table says about a device, drawn from facts only.
 
@@ -54,6 +54,8 @@ export function rolloutOf(device: FleetDevice, target: RolloutTarget): DeviceRol
   const check = device.last_check;
   if (check && check.update_track !== "windows-x64") return make("not_eligible", `updates ${check.update_track}`);
   if (check && check.update_install_mode !== "windows_managed") return make("not_eligible", `install mode ${check.update_install_mode}`);
+  const tooOld = noCheckReason(device);
+  if (tooOld) return make("not_eligible", tooOld);
   if (!check || !device.is_recent_check) return make("no_check");
   if (!isBelow(check.app_version, target.version)) return make("on_version");
   return make("waiting");

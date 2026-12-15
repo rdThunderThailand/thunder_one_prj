@@ -30,6 +30,7 @@ assert.match(rolloutOf({ ...base, last_check: { ...base.last_check!, update_inst
 assert.match(rolloutOf({ ...base, last_check: { ...base.last_check!, update_track: "android" } }, target).label, /updates android/);
 
 assert.equal(status({ last_check: null, is_recent_check: null }), "no_check");
+assert.equal(status({ last_check: null, is_recent_check: null, os_version: "Microsoft Windows 10.0.14393" }), "not_eligible", "Windows too old to check");
 assert.equal(status({ is_recent_check: false }), "no_check");
 assert.equal(status({ last_check: { ...base.last_check!, app_version: "1.0.5" } }), "on_version");
 assert.equal(status({ last_check: { ...base.last_check!, app_version: "1.0.10" } }), "on_version", "compared by parts, not as text");
