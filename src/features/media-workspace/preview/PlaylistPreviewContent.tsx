@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { formatDuration } from "@/features/media-workspace/playlists/duration";
+import { MEDIA_KIND_LABEL, mediaKindOf } from "@/lib/media-kind";
 import type { MediaAsset } from "@/types/domain";
 import type { StagePreview } from "./composition-preview";
 import { PlaylistPreviewPanel } from "./PlaylistPreviewPanel";
@@ -102,7 +103,7 @@ function PlaylistTimelineStrip({ items, assets, schedule, frame, onSeek }: {
                 <span className="absolute left-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded bg-overlay px-1 text-2xs font-bold text-primary-foreground">{index + 1}</span>
               </span>
               <span className="mt-1.5 block truncate text-ui font-semibold text-primary-foreground">{item.label ?? "Untitled item"}</span>
-              <span className="text-2xs text-primary-foreground/60">{asset?.kind === "video" ? "Video" : "Image"} · {seconds != null ? formatDuration(seconds) : "—"}</span>
+              <span className="text-2xs text-primary-foreground/60">{MEDIA_KIND_LABEL[mediaKindOf(asset ?? {})]} · {seconds != null ? formatDuration(seconds) : "—"}</span>
             </button>
           );
         })}

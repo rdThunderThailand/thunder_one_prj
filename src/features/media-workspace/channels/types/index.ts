@@ -27,6 +27,9 @@ export interface ChannelDevice {
   /** Latest reported value only (ADR 0042 decision 4) — not a history, overwritten every heartbeat. */
   sync_phase_error_ms: number | null;
   sync_loop_duration_seconds: number | null;
+  /** Last reported by the Player; `null` when it never reported. Both keys are absent on an older Core. */
+  app_version?: string | null;
+  capabilities?: Record<string, unknown>;
 }
 
 export interface ChannelTypeOption {

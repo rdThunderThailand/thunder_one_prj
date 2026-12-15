@@ -8,6 +8,7 @@ import { fetchComposition } from "@/features/media-workspace/compositions/servic
 import { compositionContent, playlistContent, type ProgramContent, type ProgramEditState } from "../../program-edit";
 import { CompositionPickerModal } from "../CompositionPickerModal";
 import { PlaylistPickerModal } from "../PlaylistPickerModal";
+import { ProgramSoundField } from "../ProgramSoundField";
 import { EditCard } from "./EditCard";
 import { ContentPicture } from "./ProgramContentThumb";
 import { useContentSummary, type ContentSummary } from "./use-content-summary";
@@ -70,11 +71,13 @@ export function ContentSourceCard({
   disabled,
   error,
   onChange,
+  onMutedChange,
 }: {
   state: ProgramEditState;
   disabled?: boolean;
   error?: string;
   onChange: (content: ProgramContent) => void;
+  onMutedChange: (isMuted: boolean) => void;
 }) {
   const { content } = state;
   const [picking, setPicking] = useState<Kind | null>(null);
@@ -101,6 +104,11 @@ export function ContentSourceCard({
           <span className="font-semibold capitalize">{content.type}</span> · {content.items.length} item
           {content.items.length === 1 ? "" : "s"} — pick a Playlist or Layout below to replace them.
         </p>
+      )}
+      {content.type === "web" && (
+        <div className="mb-3">
+          <ProgramSoundField isMuted={state.isMuted} disabled={disabled} onChange={onMutedChange} />
+        </div>
       )}
       <div
         role="radiogroup"

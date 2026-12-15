@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
@@ -16,6 +16,7 @@ import { mediaStatus } from "../../media-status";
 import type { ChannelListItem } from "../types";
 import { ChannelGroupsPickerModal } from "./ChannelGroupsPickerModal";
 import { ChannelStructureTree } from "./ChannelStructureTree";
+import { PlayerVersion } from "./PlayerVersion";
 
 // Same stand-ins as ChannelTable: no TV/Kiosk pictograms exist, Monitor covers every
 // screen-like Output Kind and Box covers Kiosk.
@@ -32,7 +33,7 @@ function formatDateTime(iso: string | null): string {
   return `${date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })} ${date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
 }
 
-function DetailItem({ label, value }: { label: string; value: string }) {
+function DetailItem({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
       <dt className="text-ui font-semibold uppercase tracking-wide text-muted-foreground">{label}</dt>
@@ -268,6 +269,9 @@ export function ChannelDetailPanel({
           <DetailItem label="Type" value={channelTypeLabel(channel)} />
           <DetailItem label="Location" value={channel.location?.name ?? "Unassigned"} />
           <DetailItem label="Resolution" value={resolution} />
+          {channel.player?.app_version !== undefined && (
+            <DetailItem label="Player version" value={<PlayerVersion player={channel.player} />} />
+          )}
           <DetailItem label="Created" value={formatDateTime(createdAt)} />
           <DetailItem label="Last Updated" value={formatDateTime(channel.updated_at)} />
         </dl>

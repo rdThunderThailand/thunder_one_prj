@@ -2,6 +2,7 @@
 
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
+import { contentStill } from "@/features/media-workspace/compositions/content-preview";
 import type { ProgramContent } from "../../program-edit";
 import { ProgramPreviewButton } from "./ProgramPreviewButton";
 import { useContentSummary, type ContentSummary } from "./use-content-summary";
@@ -20,6 +21,10 @@ export function ContentPicture({
 }) {
   const assetId = summary?.kind === "asset" ? summary.assetId : undefined;
   const previews = usePreviewUrls(assetId ? [assetId] : []);
+  const still =
+    summary?.kind === "asset" && assetId
+      ? contentStill(summary.asset ?? undefined, previews.urls[assetId], previews.thumbnailUrls[assetId])
+      : undefined;
   const ratio = summary?.kind === "layout" ? summary.aspectRatio.replace(":", " / ") : "16 / 9";
 
   return (
@@ -39,8 +44,10 @@ export function ContentPicture({
         ))}
       {assetId && (
         <MediaThumb
-          url={previews.urls[assetId]}
-          thumbnailUrl={previews.thumbnailUrls[assetId]}
+          url={still?.url}
+          thumbnailUrl={still?.thumbnailUrl}
+          kind={still?.kind}
+          mimeType={still?.mimeType}
           alt={name ?? "Program content"}
           className="h-full w-full rounded-none"
         />
@@ -57,16 +64,20 @@ export function ContentPicture({
 /** Frame 03's picture beside Program Details, with Open Preview. */
 export function ProgramContentThumb({ content }: { content: ProgramContent }) {
   const { key, summary } = useContentSummary(content);
+  // A media Program is bound to a generated Playlist whose name is `pub:<id>`; show the clip's own.
+  const isMedia = content.type !== "playlist" && content.type !== "composition";
+  const name = isMedia ? (summary?.kind === "asset" ? summary.asset?.title : null) : content.name;
+  const others = isMedia && name ? content.items.length - 1 : 0;
 
   return (
     <div className="flex flex-col gap-2">
       <ContentPicture
         summary={summary}
-        name={content.name}
+        name={name ?? null}
         className="w-full"
       />
       <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-xs text-muted-foreground">{content.name ?? "—"}</p>
+        <p className="truncate text-xs text-muted-foreground">{name ?? "—"}{others > 0 && ` +${others}`}</p>
         <ProgramPreviewButton
           key={key}
           content={content}
