@@ -28,6 +28,8 @@ export interface ReviewStepProps {
   checkingConflicts: boolean;
   conflictsError: string | null;
   eligibilityChecks: EligibilityCheck[];
+  /** Names of the Channels that cannot play this Program's YouTube live. */
+  cannotPlay: string[];
   isReady: boolean;
   isLoading: boolean;
   aspectRatio: string | null;
@@ -43,6 +45,7 @@ export function ReviewStep({
   checkingConflicts,
   conflictsError,
   eligibilityChecks,
+  cannotPlay,
   isReady,
   isLoading,
   aspectRatio,
@@ -94,7 +97,7 @@ export function ReviewStep({
             <ReviewCard
               index={2}
               title="เล่นที่ไหน"
-              status={statusOf("targets")}
+              status={cannotPlay.length > 0 ? "fail" : statusOf("targets")}
             >
               <ReviewTargets
                 channels={channels}
@@ -160,6 +163,7 @@ export function ReviewStep({
           </Card>
           <ReviewChecklist
             checks={eligibilityChecks}
+            cannotPlay={cannotPlay}
             isReady={isReady}
             isLoading={isLoading}
             geometryStatus={geometryStatus}

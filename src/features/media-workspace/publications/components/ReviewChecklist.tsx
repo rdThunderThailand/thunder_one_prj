@@ -1,16 +1,20 @@
 import { Card } from "@/components/ui/Card";
 import { CheckCircleIcon, WarningTriangleIcon } from "@/components/ui/icons";
 import type { EligibilityCheck, EligibilityStatus } from "../publish-eligibility";
+import { cannotPlayReason } from "../publish-outcome";
 
 /** Step 4 checklist. What could not be measured is named at the bottom, never shown as passed. */
 export function ReviewChecklist({
   checks,
+  cannotPlay,
   isReady,
   isLoading,
   geometryStatus,
   offlineCount,
 }: {
   checks: EligibilityCheck[];
+  /** Names of the Channels that cannot play this Program's YouTube live. */
+  cannotPlay: string[];
   /** The Publish button's own gate, so this card never says ready while the button is locked. */
   isReady: boolean;
   isLoading: boolean;
@@ -27,6 +31,7 @@ export function ReviewChecklist({
       fail: targets === "pass" ? `เลือกจอแล้ว แต่ออฟไลน์ ${offlineCount} จอ` : "ยังไม่ได้เลือกจอ",
       unknown: "จอที่เลือกไว้",
     },
+    ...(cannotPlay.length > 0 ? [{ status: "fail" as const, pass: "จอเล่น YouTube live ได้", fail: cannotPlayReason(cannotPlay), unknown: "" }] : []),
     { status: statusOf("schedule"), pass: "ตารางเวลาถูกต้อง", fail: "ตารางเวลายังใช้ไม่ได้", unknown: "ตารางเวลา" },
     {
       status: statusOf("conflicts"),

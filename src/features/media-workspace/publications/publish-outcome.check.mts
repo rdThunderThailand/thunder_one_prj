@@ -4,8 +4,9 @@
  *     node src/features/media-workspace/publications/publish-outcome.check.mts
  */
 import assert from "node:assert/strict";
-import { afterPublishSteps, nextAiring, publishBlocker } from "./publish-outcome.ts";
+import { afterPublishSteps, cannotPlayReason, cannotPlayYouTubeLive, nextAiring, publishBlocker } from "./publish-outcome.ts";
 import { defaultScheduleDraft } from "./schedule-preset.ts";
+import type { ChannelListItem } from "../channels/types/index.ts";
 import type { EligibilityCheck, EligibilityStatus } from "./publish-eligibility.ts";
 import type { PublicationSchedule } from "./types/index.ts";
 
@@ -39,8 +40,24 @@ const checks = (patch: Partial<Record<EligibilityCheck["id"], EligibilityStatus>
 const schedule = defaultScheduleDraft("2026-12-16");
 const now = at("2026-12-15", "12:00");
 const blocker = (patch: Parameters<typeof checks>[0], basicInfoErrors: string[] = [], draft = schedule) =>
-  publishBlocker({ checks: checks(patch), basicInfoErrors, schedule: draft, now });
+  publishBlocker({ checks: checks(patch), basicInfoErrors, cannotPlay: [], schedule: draft, now });
 assert.equal(blocker({}), null);
+
+// One Channel whose Player has not reported web_v1 stops the whole Program (Core ADR 0020 §8).
+const channel = (name: string, player: { capabilities?: Record<string, unknown> } | null) => ({ name, player }) as ChannelListItem;
+assert.deepEqual(
+  cannotPlayYouTubeLive([
+    channel("new", { capabilities: { web_v1: true } }),
+    channel("old", { capabilities: {} }),
+    channel("off", { capabilities: { web_v1: false } }),
+    channel("older Core", {}),
+    channel("no Player", null),
+  ]),
+  ["old", "off"],
+);
+assert.ok(cannotPlayReason(["a", "b", "c", "d", "e"]).startsWith("a, b, c และอีก 2 จอ เล่น YouTube live ไม่ได้"));
+const oldPlayer = publishBlocker({ checks: checks({}), basicInfoErrors: [], cannotPlay: ["old"], schedule: defaultScheduleDraft() });
+assert.deepEqual([oldPlayer?.fix.step, oldPlayer?.reason], [3, cannotPlayReason(["old"])]);
 assert.equal(blocker({ conflicts: "fail", policy: "unknown" }), null); // an overlap never blocks (ADR 0068)
 assert.equal(blocker({ content: "fail", targets: "fail" })?.fix.step, 1);
 assert.deepEqual(blocker({}, ["กรุณากรอกชื่อ Program"]), { reason: "กรุณากรอกชื่อ Program", fix: { step: 2, label: "ไปแก้ข้อมูล" } });

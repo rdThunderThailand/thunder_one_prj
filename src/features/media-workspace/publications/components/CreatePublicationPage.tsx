@@ -14,6 +14,7 @@ import { useHasHydratedDraft, useIsDraftDirty, usePublicationDraftStore } from "
 import { Modal } from "@/components/ui/Modal";
 import { usePublishDraft } from "../hooks/usePublishDraft";
 import { useLayoutAspectRatio } from "../hooks/useLayoutAspectRatio";
+import { useCannotPlayChannels } from "../hooks/useCannotPlayChannels";
 import { useLayoutPublishBlock } from "../hooks/useLayoutPublishBlock";
 import { publishCauseFix } from "../publish-cause-fix";
 import { LayoutNotActiveNotice } from "./LayoutNotActiveNotice";
@@ -193,6 +194,8 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
     savingNext,
     setSavingNext,
   } = usePublishDraft();
+  const cannotPlay = useCannotPlayChannels(channels, assets, step >= 4);
+  const isPublishReady = canPublish && !layoutGate.reason && !cannotPlay.isLoading && cannotPlay.names.length === 0;
 
   const entry = useCreateDraftEntry({
     hasHydrated, idParam, seed, assets, assetsLoading, assetsError,
@@ -481,8 +484,9 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
           checkingConflicts={checkingConflicts}
           conflictsError={conflictsError}
           eligibilityChecks={eligibilityChecks}
-          isReady={canPublish && !layoutGate.reason}
-          isLoading={loadingRefs || assetsLoading}
+          cannotPlay={cannotPlay.names}
+          isReady={isPublishReady}
+          isLoading={loadingRefs || assetsLoading || cannotPlay.isLoading}
           aspectRatio={layoutAspectRatio}
           fitCheckFailed={fitCheckFailed}
           syncPhase={syncPhase}
@@ -496,8 +500,9 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
           assets={assets}
           conflicts={conflicts}
           eligibilityChecks={eligibilityChecks}
-          canPublish={canPublish}
-          isLoading={loadingRefs || assetsLoading}
+          cannotPlay={cannotPlay.names}
+          isReady={isPublishReady}
+          isLoading={loadingRefs || assetsLoading || cannotPlay.isLoading}
           isLayoutBlocked={!!layoutGate.reason}
           onStep={jumpToFix}
         />
@@ -530,7 +535,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
                   setIsStepperError(false);
                   void publishNow();
                 }}
-                disabled={saving || !canPublish || !!layoutGate.reason}
+                disabled={saving || !isPublishReady}
               >
                 <PaperPlaneIcon className="h-4 w-4" /> {saving ? "กำลังเผยแพร่…" : "เผยแพร่"}
               </Button>
