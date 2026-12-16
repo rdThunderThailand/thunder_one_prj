@@ -21,8 +21,18 @@ export function useAffectedPrograms(kind: ChangesKind, id: string | null) {
     };
   }, [kind, id, key, tick]);
 
+  /** Re-reads now and resolves to the fresh list, for a caller that must decide on it before it renders
+   *  (the Save that opens Publish Changes). `savedId` is the row a first save has just created. */
+  const refresh = async (savedId = id): Promise<AffectedProgram[]> => {
+    if (!savedId) return [];
+    const data = await fetchAffectedPrograms(kind, savedId);
+    setState({ key: `${kind}:${savedId}`, programs: data.programs });
+    return data.programs;
+  };
+
   return {
     programs: id && state?.key === key ? state.programs : [],
     reload: () => setTick((t) => t + 1),
+    refresh,
   };
 }

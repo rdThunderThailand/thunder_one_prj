@@ -51,6 +51,8 @@ export type PlaylistItemPayload = {
   fit?: MediaFit;
   background_color?: string;
   notes?: string;
+  /** ISO datetime with offset (ADR 0139); omitted when the item has none. */
+  remove_at?: string;
 };
 
 /**
@@ -91,6 +93,7 @@ export async function duplicatePlaylist(
           ...(item.fit ? { fit: item.fit } : {}),
           ...(item.background_color ? { background_color: item.background_color } : {}),
           ...(item.notes ? { notes: item.notes } : {}),
+          ...(item.remove_at ? { remove_at: item.remove_at } : {}),
         }))
     );
     return { playlistId: playlist_id, itemsCopied: true };

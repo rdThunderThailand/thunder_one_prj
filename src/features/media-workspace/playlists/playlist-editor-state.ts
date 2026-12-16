@@ -128,6 +128,7 @@ export function replaceItem(
           title: asset.title,
           kind: asset.kind,
           fileDeleted: undefined,
+          removeAt: undefined, // chosen for the old file (ADR 0139 §9)
           durationSeconds:
             item.kind === "image" && asset.kind === "image" ? item.durationSeconds : startDuration(asset, playback),
         }

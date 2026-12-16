@@ -59,9 +59,15 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
   // `playlistId`); the URL it comes back on names the row to load.
   const pathname = usePathname();
   const [urlId] = useState(() => (pathname === `${LIST_PATH}/create` ? null : pathname.split("/").pop()));
-  const row = usePlaylistEditorRow({ playlistId: playlistId ?? urlId, history, info, setInfo });
+  const row = usePlaylistEditorRow({ playlistId: playlistId ?? urlId, history, info, setInfo, onRemoveOnSaved: (id) => void offerPublishChanges(id) });
   const affected = useAffectedPrograms("playlists", row.serverId);
-  const [publishDialog, setPublishDialog] = useState<"changes" | "list" | null>(null);
+  // "saved-dates" is "changes" opened by a Save that moved a Remove on time (ADR 0139 §6).
+  const [publishDialog, setPublishDialog] = useState<"changes" | "list" | "saved-dates" | null>(null);
+  // Re-read first: the list the editor loaded earlier may predate the Programs that use this Playlist now.
+  const offerPublishChanges = async (id: string) => {
+    const programs = await affected.refresh(id).catch(() => []);
+    if (programs.length > 0) setPublishDialog("saved-dates");
+  };
 
   useUndoShortcuts(history);
 
@@ -200,7 +206,7 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
         affectedCount={affected.programs.length}
         onPublishChanges={() => { affected.reload(); setPublishDialog("changes"); }}
         onShowPrograms={() => { affected.reload(); setPublishDialog("list"); }}
-        onSave={(name) => void row.save(true, name)}
+        onSave={(name) => void row.save(true, name, true)}
         onSaveDraft={(name) => void saveDraftAndLeave(name)}
       />
 
@@ -208,7 +214,8 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
         <PublishChangesDialog
           contentLabel="playlist"
           programs={affected.programs}
-          onConfirm={publishDialog === "changes" ? publishPlaylistChanges : undefined}
+          onConfirm={publishDialog === "list" ? undefined : publishPlaylistChanges}
+          hasRemoveOnNote={publishDialog === "saved-dates"}
           onPublished={affected.reload}
           onClose={() => setPublishDialog(null)}
         />

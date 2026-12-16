@@ -31,6 +31,11 @@ export function redoHistory<T>(s: History<T>): History<T> {
   return { past: [...s.past, s.present], present: next, future: rest };
 }
 
+/** Applies `fn` to every state, so a fact that is no longer true (a row the server dropped) leaves undo and redo too. */
+export function mapHistory<T>(s: History<T>, fn: (value: T) => T): History<T> {
+  return { past: s.past.map(fn), present: fn(s.present), future: s.future.map(fn) };
+}
+
 export type UndoableState<T> = {
   present: T;
   canUndo: boolean;
@@ -40,6 +45,8 @@ export type UndoableState<T> = {
   redo: () => void;
   /** Drop history and set a new baseline — used after a load or a successful save. */
   reset: (next: T) => void;
+  /** Rewrite the present and every undo / redo state without adding an undo step. */
+  rewrite: (fn: (value: T) => T) => void;
 };
 
 export function useUndoableState<T>(initial: T): UndoableState<T> {
@@ -51,6 +58,7 @@ export function useUndoableState<T>(initial: T): UndoableState<T> {
   const undo = useCallback(() => setState(undoHistory), []);
   const redo = useCallback(() => setState(redoHistory), []);
   const reset = useCallback((next: T) => setState(initHistory(next)), []);
+  const rewrite = useCallback((fn: (value: T) => T) => setState((s) => mapHistory(s, fn)), []);
 
   return useMemo(
     () => ({
@@ -61,7 +69,8 @@ export function useUndoableState<T>(initial: T): UndoableState<T> {
       undo,
       redo,
       reset,
+      rewrite,
     }),
-    [state, commit, undo, redo, reset],
+    [state, commit, undo, redo, reset, rewrite],
   );
 }
