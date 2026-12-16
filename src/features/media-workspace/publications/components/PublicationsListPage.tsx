@@ -19,7 +19,8 @@ import {
 } from "@/components/ui/lovable/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
-import { classifyApiError, type ClassifiedError } from "@/lib/api/api-error";
+import { classifyApiError } from "@/lib/api/api-error";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { cn } from "@/lib/utils";
 import { LibraryPagination, LibraryRowsSkeleton } from "../../content-library/LibraryChrome";
 import { LibraryShell } from "../../content-library/LibraryShell";
@@ -29,10 +30,10 @@ import {
   deletePublication,
   droppedGroupsMessage,
   duplicatePublication,
-  fetchPublicationsPage,
   fetchTags,
 } from "../services/publications-api";
-import type { PublicationListItem, PublicationListParams, PublicationsPage } from "../types";
+import { usePublicationsList } from "../hooks/usePublicationsList";
+import type { PublicationListItem, PublicationListParams } from "../types";
 import { PublicationKpiCards } from "./PublicationKpiCards";
 import {
   DEFAULT_FILTERS,
@@ -76,6 +77,7 @@ function toParams(filters: ListFilters, search: string, page: number): Publicati
 
 export function PublicationsListPage() {
   const router = useRouter();
+  const locale = useAppLocale();
   const [filters, setFilters] = useState<ListFilters>(DEFAULT_FILTERS);
   // The box updates `filters.search` at once; the request follows it after a pause.
   const [search, setSearch] = useState("");
@@ -83,17 +85,12 @@ export function PublicationsListPage() {
   const [reloadToken, setReloadToken] = useState(0);
   const [options, setOptions] = useState<FilterOptions>({ channels: [], groups: [], tags: [] });
 
-  // Result and failure are stamped with the request key they answer, so "loading" is simply
-  // "the latest key has no answer yet" and nothing sets state synchronously inside the effect.
-  const [result, setResult] = useState<{ key: string; page: PublicationsPage } | null>(null);
-  const [failure, setFailure] = useState<{ key: string; error: ClassifiedError } | null>(null);
-
   const [pending, setPending] = useState<Pending | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const params = useMemo(() => toParams(filters, search, page), [filters, search, page]);
-  const requestKey = `${JSON.stringify(params)}#${reloadToken}`;
+  const { data, error, isLoading } = usePublicationsList(params, reloadToken, setPage);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -121,32 +118,6 @@ export function PublicationsListPage() {
     };
   }, []);
 
-  useEffect(() => {
-    let alive = true;
-    fetchPublicationsPage(params)
-      .then((data) => {
-        if (!alive) return;
-        // The last row of the last page was just deleted/ended: step back instead of showing an empty page.
-        if (data.publications.length === 0 && data.total > 0 && params.page && params.page > 1) {
-          setPage(Math.ceil(data.total / PAGE_SIZE));
-          return;
-        }
-        setResult({ key: requestKey, page: data });
-      })
-      .catch((reason) => {
-        if (!alive) return;
-        setFailure({ key: requestKey, error: classifyApiError(reason, "โหลด Program ไม่สำเร็จ") });
-      });
-    return () => {
-      alive = false;
-    };
-    // requestKey already encodes params + reloadToken.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requestKey]);
-
-  const data = result?.page ?? null;
-  const error = failure?.key === requestKey ? failure.error : null;
-  const isLoading = !error && result?.key !== requestKey;
   const isFiltered =
     filters.search.trim() !== "" || filters.status !== DEFAULT_FILTERS.status || filters.target !== "all" || filters.tag !== "all";
 
@@ -235,7 +206,7 @@ export function PublicationsListPage() {
     }
     return (
       <div className={cn(isLoading && "opacity-60 transition-opacity")}>
-        <PublicationsTable rows={data.publications} busyId={busyId} onAction={handleAction} />
+        <PublicationsTable rows={data.publications} locale={locale} busyId={busyId} onAction={handleAction} />
         <LibraryPagination
           page={page}
           totalPages={Math.max(1, Math.ceil(data.total / PAGE_SIZE))}
@@ -268,10 +239,10 @@ export function PublicationsListPage() {
         }
       />
 
-      <PublicationKpiCards counts={data?.counts_by_status ?? null} />
+      <PublicationKpiCards counts={data?.counts_by_status ?? null} locale={locale} />
 
       <LibraryShell
-        toolbar={<PublicationsFilterBar value={filters} options={options} onChange={handleFilterChange} />}
+        toolbar={<PublicationsFilterBar value={filters} options={options} locale={locale} onChange={handleFilterChange} />}
         title="All Programs"
         meta={data ? `${data.total.toLocaleString()} programs` : "…"}
       >

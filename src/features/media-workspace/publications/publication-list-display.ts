@@ -1,3 +1,6 @@
+import type { AppLocale } from "@/lib/app-locale";
+import { formatStart, trFor } from "./delivery-copy.ts";
+import type { ScreenTone } from "./delivery-progress.ts";
 import { DEFAULT_TIMEZONE, formatDmy, utcToZonedParts } from "./schedule.ts";
 import type { PublicationDisplayStatus, PublicationListItem } from "./types";
 
@@ -10,21 +13,22 @@ export const DISPLAY_STATUS_LABELS: Record<PublicationDisplayStatus, string> = {
   ended: "Ended",
 };
 
-export type RowAction = "edit" | "open" | "view" | "publish" | "duplicate" | "delete" | "end";
+export type RowAction = "edit" | "open" | "view" | "duplicate" | "delete" | "end";
 
 /** Plan §2 "Programs list": actions by badge. Delete only exists for a Draft; a running Program is
  *  ended (cancel), never deleted. The first entry is the row's primary button.
  *  Draft has no Duplicate although plan §2 lists one: `media_publication_duplicate` refuses a draft
- *  (400, checked 2026-09-30) and a Draft is edited in place anyway. */
+ *  (400, checked 2026-09-30) and a Draft is edited in place anyway. It has no Publish either: that
+ *  opened the same wizard as Edit. */
 export function rowActionsFor(status: PublicationDisplayStatus | undefined): RowAction[] {
   switch (status) {
     case "draft":
-      return ["edit", "publish", "delete"];
+      return ["edit", "view", "delete"];
     case "publishing":
     case "failed":
     case "scheduled":
     case "live":
-      return ["open", "duplicate", "end"];
+      return ["open", "view", "duplicate", "end"];
     case "ended":
       return ["view", "duplicate"];
     default:
@@ -33,78 +37,106 @@ export function rowActionsFor(status: PublicationDisplayStatus | undefined): Row
   }
 }
 
-export function formatScheduleRange(item: PublicationListItem): string {
-  if (!item.starts_at) return "Not scheduled";
+/** Two lines, like the "When" box on Detail. The row carries no hours or recurrence, so none are shown. */
+export function scheduleView(item: PublicationListItem, locale: AppLocale): { range: string; note: string | null } {
+  const tr = trFor(locale);
+  if (!item.starts_at) return { range: tr("ยังไม่ตั้งเวลา", "Not scheduled"), note: null };
   const zone = item.timezone || DEFAULT_TIMEZONE;
-  const start = utcToZonedParts(item.starts_at, zone).date;
-  if (!item.ends_at) return `From ${formatDmy(start)}`;
-  const end = utcToZonedParts(item.ends_at, zone).date;
-  return start === end ? formatDmy(start) : `${formatDmy(start)} – ${formatDmy(end)}`;
+  const start = formatDmy(utcToZonedParts(item.starts_at, zone).date);
+  if (!item.ends_at) return { range: tr(`ตั้งแต่ ${start}`, `From ${start}`), note: tr("ไม่มีวันจบ", "No end date") };
+  const end = formatDmy(utcToZonedParts(item.ends_at, zone).date);
+  return { range: start === end ? start : `${start} – ${end}`, note: null };
 }
 
-/** Second schedule line. Only `Scheduled` has a future airing worth naming; for the other badges
- *  the row list carries no recurrence, so nothing is invented. */
-export function formatNextAiring(item: PublicationListItem): string | null {
-  if (item.display_status !== "scheduled" || !item.next_airing_at) return null;
-  const zone = item.timezone || DEFAULT_TIMEZONE;
-  const next = utcToZonedParts(item.next_airing_at, zone);
-  const today = utcToZonedParts(new Date().toISOString(), zone).date;
-  return next.date === today
-    ? `Next airing ${next.time}`
-    : `Next airing ${formatDmy(next.date)} ${next.time}`;
+/**
+ * The line under the Program name: what it plays, without repeating a name equal to the Program's own.
+ * Media picked straight from the library sits in a hidden Playlist that Core names after its only file,
+ * or not at all, so "Playlist" is written only when the row cannot be one of those.
+ */
+export function contentView(item: PublicationListItem, locale: AppLocale): { name: string | null; kind: string } {
+  const tr = trFor(locale);
+  const contentName = item.content_name?.trim() || null;
+  const name = contentName === item.name.trim() ? null : contentName;
+  if (item.composition_id) return { name, kind: "Layout" };
+  if (!item.playlist_id) return { name, kind: tr("ยังไม่ได้เลือกสื่อ", "No content yet") };
+  const count = tr(`${item.item_count} สื่อ`, `${item.item_count} ${item.item_count === 1 ? "item" : "items"}`);
+  return { name, kind: contentName && item.item_count !== 1 ? `Playlist · ${count}` : count };
 }
 
-export function formatTargetSummary(item: PublicationListItem): string {
-  const summary = item.target_summary;
-  if (!summary) return "—";
-  const parts: string[] = [];
-  if (summary.channels > 0) parts.push(`${summary.channels} ${summary.channels === 1 ? "Channel" : "Channels"}`);
-  if (summary.devices > 0) parts.push(`${summary.devices} ${summary.devices === 1 ? "Device" : "Devices"}`);
-  return parts.length > 0 ? parts.join(" · ") : "No targets";
-}
+export type DeliveryView = { tone: ScreenTone; title: string; detail: string | null };
 
-export type DeliveryView = {
-  label: string;
-  /** "3 / 5 (60%)" — absent when the row has no delivery at all. */
-  ratio: string | null;
-  percent: number | null;
-  /** "1 offline · 2 failed" — absent when both are 0. */
-  problems: string | null;
-};
+/**
+ * "On screens" column: the same sentences as Detail's headline (ADR 0138), from the row's four counts.
+ * `stage3_done` counts a screen whose last report was "playing" even when it is offline now, so an
+ * offline screen is never shown as playing.
+ */
+export function deliveryView(item: PublicationListItem, locale: AppLocale, now: Date): DeliveryView {
+  const tr = trFor(locale);
+  const status = item.display_status;
+  const { total, stage3_done: reported, offline, failed } = item.delivery ?? { total: 0, stage3_done: 0, offline: 0, failed: 0 };
 
-/** Deployment / Progress column. `stage3_done` = devices already playing (BE-1 contract). */
-export function deliveryView(item: PublicationListItem): DeliveryView {
-  const delivery = item.delivery;
-  if (!delivery || delivery.total === 0) {
+  if (status === "draft") {
+    const targets = item.target_summary;
+    const hasNoTarget = targets != null && targets.channels + targets.devices === 0;
     return {
-      label: item.display_status === "draft" ? "Not published" : "No delivery yet",
-      ratio: null,
-      percent: null,
-      problems: null,
+      tone: "neutral",
+      title: tr("ยังไม่เผยแพร่", "Not published"),
+      detail: hasNoTarget ? tr("ยังไม่ได้เลือกจอ", "No screen chosen yet") : null,
     };
   }
-  const percent = Math.round((delivery.stage3_done / delivery.total) * 100);
-  const problems = [
-    delivery.offline > 0 ? `${delivery.offline} offline` : null,
-    delivery.failed > 0 ? `${delivery.failed} failed` : null,
-  ].filter(Boolean);
-  const allPlaying = delivery.stage3_done === delivery.total;
-  const label =
-    item.display_status === "publishing"
-      ? "Publishing…"
-      : allPlaying
-        ? item.display_status === "ended"
-          ? "Completed"
-          : "Playing on all"
-        : item.display_status === "ended"
-          ? "Ended"
-          : delivery.stage3_done > 0
-            ? "Partly playing"
-            : "Not playing yet";
-  return {
-    label,
-    ratio: `${delivery.stage3_done} / ${delivery.total} (${percent}%)`,
-    percent,
-    problems: problems.length > 0 ? problems.join(" · ") : null,
-  };
+  if (status === "ended") {
+    return {
+      tone: "neutral",
+      title: tr("จบแล้ว", "Ended"),
+      detail: total > 0 ? tr(`${reported} จาก ${total} จอยืนยันว่าได้เล่น`, `${reported} of ${total} screens confirmed they played`) : null,
+    };
+  }
+  if (total === 0) return { tone: "warning", title: tr("ยังไม่มีจอรับ Program นี้", "No screen receives this Program"), detail: null };
+
+  const lost = offline > 0 ? tr(`${offline} จอขาดการติดต่อ`, `${offline} lost contact`) : null;
+  if (failed > 0) {
+    return failed === total
+      ? { tone: "error", title: tr("ขึ้นจอไม่สำเร็จ", "Not on the screens"), detail: tr(`ดาวน์โหลดไฟล์ไม่สำเร็จ ${total} จอ`, `${total} could not download the files`) }
+      : { tone: "error", title: tr(`มี ${failed} จาก ${total} จอขึ้นไม่สำเร็จ`, `${failed} of ${total} screens failed`), detail: lost };
+  }
+  if (status === "scheduled") {
+    const when = item.next_airing_at ?? item.starts_at;
+    const isAgain = Boolean(item.starts_at) && Date.parse(item.starts_at!) <= now.getTime();
+    const at = when ? formatStart(when, item.timezone || DEFAULT_TIMEZONE, locale) : null;
+    return {
+      tone: "info",
+      title: at ? tr(`${isAgain ? "จะเล่นอีกครั้ง" : "จะเริ่มเล่น"} ${at}`, `${isAgain ? "Plays again" : "Starts"} ${at}`) : tr("ยังไม่ถึงเวลาเล่น", "Not time to play yet"),
+      detail: lost,
+    };
+  }
+  if (offline === total) {
+    return reported > 0
+      ? { tone: "warning", title: tr("ยืนยันไม่ได้ว่ากำลังเล่นอยู่", "Cannot confirm it is playing"), detail: lost }
+      : { tone: "warning", title: tr("รอจอกลับมาออนไลน์", "Waiting for the screens to come back online"), detail: tr("จะเริ่มเล่นเอง ไม่ต้อง Publish ใหม่", "It starts by itself, no need to Publish again") };
+  }
+  if (status === "publishing") {
+    return reported > 0 && offline === 0
+      ? { tone: "in-progress", title: tr(`เล่นอยู่ ${reported} จาก ${total} จอ`, `Playing on ${reported} of ${total} screens`), detail: tr(`อีก ${total - reported} จอกำลังรับไฟล์`, `${total - reported} still receiving`) }
+      : { tone: "in-progress", title: tr("กำลังส่งไปที่จอ", "Sending to the screens"), detail: lost };
+  }
+  // Live with nothing failed: Core calls it Live only when no online screen is still waiting, so every
+  // screen that is not offline is playing.
+  const playing = total - offline;
+  return offline === 0
+    ? { tone: "success", title: total === 1 ? tr("เล่นอยู่บนจอ", "Playing on the screen") : tr(`เล่นอยู่ครบทั้ง ${total} จอ`, `Playing on all ${total} screens`), detail: null }
+    : { tone: "warning", title: tr(`เล่นอยู่ ${playing} จาก ${total} จอ`, `Playing on ${playing} of ${total} screens`), detail: lost };
+}
+
+/** True while an online screen of this row is still taking its files, i.e. the row is about to change. */
+export const isSending = ({ display_status, delivery }: PublicationListItem): boolean =>
+  display_status === "publishing" && delivery != null && delivery.offline < delivery.total;
+
+/** Keeps the old signed URL when a refresh only re-signed the same file, so the picture does not reload. */
+export function keepThumbnails(previous: PublicationListItem[], fresh: PublicationListItem[]): PublicationListItem[] {
+  const path = (url?: string | null) => url?.split("?")[0];
+  const old = new Map(previous.map((item) => [item.id, item.thumbnail_url]));
+  return fresh.map((item) => {
+    const url = old.get(item.id);
+    return url && path(url) === path(item.thumbnail_url) ? { ...item, thumbnail_url: url } : item;
+  });
 }
