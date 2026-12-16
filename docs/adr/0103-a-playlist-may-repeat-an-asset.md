@@ -51,7 +51,8 @@ The customer asked to add media at a chosen spot and to add the same media sever
 
 1. **Advanced, off by default.** The Add Item drawer keeps adding once at the end. Ticking Advanced shows
    the position (1 to count + 1) and the quantity, and names the rows just before and after that spot.
-   Replace Media never shows it.
+   Replace Media never shows it. Since 2026-12-16 it also takes one Remove on time for the whole batch
+   (ADR 0139).
 2. **Copies repeat the whole selection.** A and B twice gives A, B, A, B, so one advert does not play back to
    back. A, A, B, B was the other option.
 3. **Quantity stops at 100.** A typo guard in the drawer, not a Core limit.
