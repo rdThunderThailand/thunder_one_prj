@@ -48,10 +48,12 @@ export const failedProof = (index: ProofIndex | null, deviceId: string): ProofFi
 export const lastPlayed = (index: ProofIndex | null, deviceId: string): ProofFile | null =>
   (index?.get(deviceId) ?? []).filter((file) => file.outcome === "played").sort(byNewest)[0] ?? null;
 
-/** How many files the screen needs: what it reported, else the distinct files of the Playlist or Layout. */
+/** How many files the screen needs. A screen reports files as they arrive, so its report is the full count only
+ *  once it has them all; before that the distinct files of the Playlist or Layout count too. */
 export function fileCount(target: PublicationDeliveryTarget, known: ProgramFile[] | null): number | null {
   const reported = Object.keys(target.file_statuses ?? {}).length;
-  return reported > 0 ? reported : known && known.length > 0 ? known.length : null;
+  const hasAll = reported > 0 && (target.status === "delivered" || target.status === "playing");
+  return (hasAll ? reported : Math.max(reported, known?.length ?? 0)) || null;
 }
 
 export type ScreenFileState = "ok" | "downloading" | "playing-failed" | "download-failed";
@@ -69,6 +71,9 @@ export type ScreenFile = {
 const RANK: Record<ScreenFileState, number> = { "download-failed": 0, "playing-failed": 0, downloading: 1, ok: 2 };
 
 export const isProblemFile = (file: ScreenFile) => RANK[file.state] === 0;
+
+/** The file finished downloading, whether or not it plays. */
+export const isOnScreen = (file: ScreenFile) => file.state === "ok" || file.state === "playing-failed";
 
 /** What the screen reports for each file, files with a problem first, the rest in the Program's order. */
 export function screenFiles(
