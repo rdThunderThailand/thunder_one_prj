@@ -120,9 +120,9 @@ function DetailBody({
     compositionId: detail.composition?.id ?? null,
     items: [],
   };
-  const { summary } = useContentSummary(content);
+  const { summary } = useContentSummary(content, detail.activated_at);
   const isWeb = detail.publication_type === "web" || detail.publication_type === "html";
-  const known = useProgramFiles(content.playlistId, content.compositionId, isWeb);
+  const known = useProgramFiles(content.playlistId, content.compositionId, isWeb, detail.activated_at);
 
   // The stored `status` gates what can be done; the badge is Core's `display_status`, absent only on a Core that
   // predates ADR 0080 (then no badge shows rather than a guessed one). Ended by schedule and cancelled both read
