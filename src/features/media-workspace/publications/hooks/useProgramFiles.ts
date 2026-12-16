@@ -21,8 +21,14 @@ async function load(playlistId: string | null, compositionId: string | null): Pr
 /**
  * The distinct files of the Program's Playlist or Layout, in play order, to name and count what a screen needs.
  * `null` while loading, on a failure, and for a Program with no files (a web asset such as a YouTube live).
+ * Read again when `version` changes, e.g. the last publish time.
  */
-export function useProgramFiles(playlistId: string | null, compositionId: string | null, isWeb: boolean): ProgramFile[] | null {
+export function useProgramFiles(
+  playlistId: string | null,
+  compositionId: string | null,
+  isWeb: boolean,
+  version = "",
+): ProgramFile[] | null {
   const key = `${playlistId}|${compositionId}`;
   const [loaded, setLoaded] = useState<{ key: string; files: ProgramFile[] } | null>(null);
 
@@ -34,7 +40,7 @@ export function useProgramFiles(playlistId: string | null, compositionId: string
     return () => {
       alive = false;
     };
-  }, [key, playlistId, compositionId]);
+  }, [key, version, playlistId, compositionId]);
 
   return !isWeb && loaded?.key === key && loaded.files.length > 0 ? loaded.files : null;
 }

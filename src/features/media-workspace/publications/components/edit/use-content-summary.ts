@@ -59,11 +59,12 @@ async function load(source: Source): Promise<ContentSummary> {
   return { kind: "asset", ...(await loadAsset(source.firstAssetId)), itemCount: null, durationSeconds: null, tags: [] };
 }
 
-// ponytail: page-lifetime cache so the thumbnail and the Content Source card share one fetch per content;
-// a Playlist edited in another tab shows stale tags until reload — key by revision if that matters.
-const cache = new Map<string, Promise<ContentSummary | null>>();
+// Only fetches in flight are shared (the thumbnail and the Content Source card mount together): a kept result
+// showed the old item count after the Playlist was edited and published.
+const inFlight = new Map<string, Promise<ContentSummary | null>>();
 
-export function useContentSummary(content: ProgramContent): { key: string; summary: ContentSummary | null } {
+/** Pass `version` to read the content again when it changes, e.g. the last publish time. */
+export function useContentSummary(content: ProgramContent, version = ""): { key: string; summary: ContentSummary | null } {
   const compositionId = content.type === "composition" ? content.compositionId : null;
   const playlistId = content.type === "composition" ? null : content.playlistId;
   const firstAssetId = content.items[0]?.media_asset_id;
@@ -72,12 +73,18 @@ export function useContentSummary(content: ProgramContent): { key: string; summa
 
   useEffect(() => {
     let cancelled = false;
-    if (!cache.has(key)) cache.set(key, load({ compositionId, playlistId, firstAssetId }).catch(() => null));
-    cache.get(key)!.then((summary) => !cancelled && setLoaded({ key, summary }));
+    const fetchKey = `${key}|${version}`;
+    const request =
+      inFlight.get(fetchKey) ??
+      load({ compositionId, playlistId, firstAssetId })
+        .catch(() => null)
+        .finally(() => inFlight.delete(fetchKey));
+    inFlight.set(fetchKey, request);
+    request.then((summary) => !cancelled && setLoaded({ key, summary }));
     return () => {
       cancelled = true;
     };
-  }, [key, compositionId, playlistId, firstAssetId]);
+  }, [key, version, compositionId, playlistId, firstAssetId]);
 
   return { key, summary: loaded?.key === key ? loaded.summary : null };
 }
