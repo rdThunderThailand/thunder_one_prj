@@ -9,12 +9,12 @@ ClickUp [14ynqxzkrh9](https://app.clickup.com/t/14ynqxzkrh9)
 | เฟส | งาน | สถานะ | ยังไม่เทส / ติดอะไร |
 |---|---|---|---|
 | 0 | ADR + plan + UI spec | ✅ | รีวิวแล้ว 1 รอบ · เจ้าของเคาะครบแล้ว |
-| 1 | Core: migration + route | 🔄 | Draft PR [Thunder_Core#581](https://github.com/rdThunderThailand/Thunder_Core/pull/581) · เทส SQL 27/27 ผ่านบน develop แบบ rollback · ยังไม่ได้ยิงผ่าน HTTP เพราะ migration ยังไม่ขึ้น develop |
-| 2 | Frontend: Playlist editor | 🔄 | Draft PR เข้า `dev` · เทสในเบราว์เซอร์แล้วโดยปลอมคำตอบของ API · ยังไม่ได้ Save จริง เพราะรอเฟส 1 ขึ้น develop · ยังไม่เห็นข้อความเตือนของกลุ่มจอซิงก์ในเบราว์เซอร์ |
-| 3 | เทสบน develop ครบเส้น | ⬜ | ต้องมีจอจริงอย่างน้อย 1 จอ |
+| 1 | Core: migration + route | ✅ | [Thunder_Core#581](https://github.com/rdThunderThailand/Thunder_Core/pull/581) merge แล้ว · function 11 ตัวบน develop ตรงกับไฟล์ |
+| 2 | Frontend: Playlist editor | 🔄 | Draft PR [#606](https://github.com/rdThunderThailand/thunder_one_prj/pull/606) เข้า `dev` · เทส Save จริงผ่านแล้ว · รอ merge |
+| 3 | เทสบน develop ครบเส้น | 🔄 | ผ่านแล้ว: Save จริง, สื่อหายตรงเวลา, Program จบเอง (จอจำลอง) · ยังไม่เทส: จอจริง, จอออฟไลน์ข้ามเวลา, Layout, กลุ่มจอซิงก์ |
 | 4 | Staging → QA → prod | ⬜ | R0 ต้องขออนุมัติทุกครั้ง |
 
-**ขั้นต่อไป:** merge Thunder_Core#581 แล้ว CI จะ push migration เข้า develop ให้ จากนั้นเทส Save จริงผ่านหน้าเว็บ (เฟส 3)
+**ขั้นต่อไป:** merge #606 แล้วเทสกับจอจริงบน develop
 
 โค้ดเฟส 2 อยู่ใน worktree `thunder_one_prj/.claude/worktrees/playlist-item-remove-on`
 โค้ดเฟส 1 อยู่ใน worktree `Thunder_Core/.claude/worktrees/playlist-item-remove-on` ไฟล์หลักคือ
@@ -150,7 +150,7 @@ Glossary text:
 
 1. HTTP: set, change and clear a date through the API; read it back.
 2. Browser: the same through the editor; Save opens Publish Changes; the row is gone after the time without
-   "Unpublished changes" on the Program.
+   "มีการแก้ไขหลังเผยแพร่" on Program Detail.
 3. Poll as a simulated device before and after the time.
 4. Real Windows screen: online; offline across the time, with a Playlist and with a Layout (that Zone goes
    blank for the item's part); coming online after the time (the download report must succeed).

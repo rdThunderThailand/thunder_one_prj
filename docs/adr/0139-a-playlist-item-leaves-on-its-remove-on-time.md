@@ -23,7 +23,7 @@ and the Player source copies on disk:
 - When the payload changes, the Windows Player ends the current item and starts the new timeline at once.
 - `media_playlist_set_items` deletes and re-inserts every row, so a Playlist item has no stable id that a
   snapshot could point back to.
-- "Unpublished changes" compares the Playlist's `revision` with the one recorded in the snapshot.
+- The "มีการแก้ไขหลังเผยแพร่" card on Program Detail compares the Playlist's `revision` with the one recorded in the snapshot.
 - `media_publication_download_report` refuses a report whose files are not exactly the snapshot's files.
 
 ## Decision
@@ -36,7 +36,7 @@ and the Player source copies on disk:
    passed. Before that, it sends the earlier of the Schedule end and `remove_at` as the slot's `ends_at`, so
    an offline Player stops too, and it asks the Player to poll again just after the time.
 4. **The library side is a job.** A `pg_cron` job runs every minute and deletes Playlist rows whose time has
-   passed. It does not change `revision`, so no Program turns to "Unpublished changes" and nobody has to
+   passed. It does not change `revision`, so no Program shows "มีการแก้ไขหลังเผยแพร่" and nobody has to
    press Publish Changes. If the deleted item was the chosen cover and no other row holds that Asset, the
    job clears the cover, and the first item becomes the cover.
 5. **An item that is playing at its time is cut** within seconds, as any content change is today. The owner

@@ -66,7 +66,7 @@ The time is the latest one in the list. It is a warning only; Save still works.
 - When a listed Program sits on a synchronized Group split across Programs, `AffectedSyncSplitNotice` adds:
   `หลังสื่อถูกนำออก จอในกลุ่มนี้จะเล่นไม่ตรงกัน เพราะความยาวรอบไม่เท่ากัน`.
 - It publishes every saved edit of the Playlist, not only the date, as the button does today.
-- Cancel keeps the save. The Program then shows its usual "Unpublished changes".
+- Cancel keeps the save. Program Detail then shows its usual card, `มีการแก้ไขหลังเผยแพร่`. The Programs list shows nothing.
 - Save Draft, and a Playlist no Program uses, never open it.
 
 ## 5. Accessibility
