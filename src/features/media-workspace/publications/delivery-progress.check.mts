@@ -10,6 +10,7 @@ import {
   filterFiles,
   fileCount,
   indexProof,
+  isOnScreen,
   isProblemFile,
   lastPlayed,
   screenFiles,
@@ -142,11 +143,15 @@ const withFiles = target({
     z: { status: "failed", acked_at: "x", error: "disk full" },
   },
 });
-assert.equal(fileCount(withFiles, program), 4, "reported files win");
+assert.equal(fileCount(withFiles, program), 4, "reported files win once the screen has them all");
+const oneOfThree = { file_statuses: { a: { status: "delivered", acked_at: "x" } } } satisfies Partial<PublicationDeliveryTarget>;
+assert.equal(fileCount(target({ status: "downloading", ...oneOfThree }), program), 3, "a partial report is not the total");
+assert.equal(fileCount(target({ status: "playing", ...oneOfThree }), program), 1);
 assert.equal(fileCount(target(), program), 3, "else the distinct files of the Playlist or Layout");
 assert.equal(fileCount(target(), []), null);
 assert.equal(fileCount(target(), null), null, "a Program with no files (YouTube live) shows none");
 const listed = screenFiles(withFiles, program, proof.get("dev-1") ?? []);
+assert.equal(listed.filter(isOnScreen).length, 2, "downloading and failed downloads are not on the screen");
 assert.deepEqual(listed.map((f) => [f.id, f.state]), [
   ["b", "playing-failed"], // newest proof failure
   ["z", "download-failed"],

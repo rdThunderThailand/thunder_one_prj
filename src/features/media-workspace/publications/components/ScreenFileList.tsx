@@ -9,6 +9,7 @@ import { formatBytes, formatWhen, trFor } from "../delivery-copy";
 import {
   COLLAPSED_FILES,
   filterFiles,
+  isOnScreen,
   isProblemFile,
   LONG_FILE_LIST,
   type ScreenFile,
@@ -59,6 +60,7 @@ export function ScreenFileList({
 
   const isLong = files.length > LONG_FILE_LIST;
   const problems = files.filter(isProblemFile).length;
+  const onScreen = files.filter(isOnScreen).length;
   const shown = !isLong ? files : isOpen ? filterFiles(files, query, onlyProblems) : files.slice(0, COLLAPSED_FILES);
   const chip = (active: boolean) =>
     cn(
@@ -69,7 +71,7 @@ export function ScreenFileList({
   return (
     <div>
       <p className="mb-1 text-sm font-semibold text-foreground">
-        {tr(`ไฟล์ในเครื่อง ${files.length} จาก ${needed ?? files.length}`, `Files on the screen ${files.length} of ${needed ?? files.length}`)}
+        {tr(`ไฟล์ในเครื่อง ${onScreen} จาก ${needed ?? files.length}`, `Files on the screen ${onScreen} of ${needed ?? files.length}`)}
       </p>
       {isLong && isOpen && (
         <div className="mb-2 flex flex-col gap-2">
