@@ -12,9 +12,10 @@ ClickUp [14ynqxzkrh9](https://app.clickup.com/t/14ynqxzkrh9)
 | 1 | Core: migration + route | ✅ | [Thunder_Core#581](https://github.com/rdThunderThailand/Thunder_Core/pull/581) merge แล้ว · function 11 ตัวบน develop ตรงกับไฟล์ |
 | 2 | Frontend: Playlist editor | ✅ | [#606](https://github.com/rdThunderThailand/thunder_one_prj/pull/606) merge เข้า `dev` แล้ว (2026-12-16) |
 | 3 | เทสบน develop ครบเส้น | 🔄 | ผ่านกับจอจำลอง: Save จริง, สื่อหายตรงเวลา, Layout 2 Zone, Program จบเอง, คำเตือนกลุ่มซิงก์, Save Draft · ยังไม่เทส: จอจริง และจอออฟไลน์ข้ามเวลา |
-| 4 | Staging → QA → prod | ⬜ | R0 ต้องขออนุมัติทุกครั้ง |
+| 4 | Staging → QA → prod | 🔄 | เฟส 1–3 อยู่บน Staging แล้ว การ์ดอยู่ `qa` · prod ต้องขออนุมัติ และ Core ต้องขึ้นก่อน |
+| 5 | ตั้งวันนำออกให้ทั้งชุดตอน Add Item | 🔄 | โค้ดเสร็จ · เทสบน develop ผ่าน 14 ข้อ รวมสื่อหลุดออกเองตามเวลา · ใช้การ์ดเดิม ขึ้นรอบ v1.8.0 ด้วยกัน · ยังไม่ขึ้น Staging |
 
-**ขั้นต่อไป:** เทสกับจอจริงบน develop แล้วขึ้น Staging ให้ QA ตาม [UAT checklist](../uat-playlist-item-remove-on.md)
+**ขั้นต่อไป:** เอาเฟส 5 ขึ้น Staging แล้วให้ QA เทสส่วน B ต่อจากเดิมตาม [UAT checklist](../uat-playlist-item-remove-on.md)
 
 โค้ดเฟส 2 อยู่ใน worktree `thunder_one_prj/.claude/worktrees/playlist-item-remove-on`
 โค้ดเฟส 1 อยู่ใน worktree `Thunder_Core/.claude/worktrees/playlist-item-remove-on` ไฟล์หลักคือ

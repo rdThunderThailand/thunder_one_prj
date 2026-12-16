@@ -30,7 +30,8 @@ Same pattern as **Set end date** in the schedule form: a checkbox, and the field
 [x] Remove on a set date
     Date   [ 31/12/2026        📅 ]
     Time   [ 18 v ] : [ 00 v ]
-    เวลาไทย (GMT+7) · ไฟล์ยังอยู่ใน Media Library
+    เวลาไทย (GMT+7)
+    ออกจาก Playlist นี้เท่านั้น ไฟล์ไม่ถูกลบ
 ```
 
 - `Checkbox`, `DatePickerField` (min = today in Bangkok) and `TimeField` (24-hour), stacked: the pane is
@@ -68,6 +69,23 @@ The time is the latest one in the list. It is a warning only; Save still works.
 - It publishes every saved edit of the Playlist, not only the date, as the button does today.
 - Cancel keeps the save. Program Detail then shows its usual card, `มีการแก้ไขหลังเผยแพร่`. The Programs list shows nothing.
 - Save Draft, and a Playlist no Program uses, never open it.
+
+## 4b. One date for a whole batch (`AddItemPlacement.tsx`)
+
+Design: https://claude.ai/artifact/LGQt3FEzFwMWZU3HKSWkeq (approved 2026-12-16). Add Item's Advanced section,
+now "Advanced: ลำดับ จำนวน และเวลานำออก", carries the same Remove on block under the position and quantity.
+
+    [x] Remove on a set date              ใช้กับทุกรายการในชุดนี้
+    Date [15/01/2027]      Time [23] : [59]
+    ทั้ง 6 รายการจะออกพร้อมกัน 15 Jan 2027, 23:59
+    เวลาไทย (GMT+7) · ออกจาก Playlist นี้เท่านั้น ไฟล์ไม่ถูกลบ
+
+- Unticked by default, even with Advanced on. The date goes to every copy added in that click; rows already in
+  the Playlist are not touched, and each row can still be changed in the Item tab.
+- Closing the drawer forgets the date, like the position and quantity.
+- Replace Media has no Advanced section, so no date there (ADR 0139 §9).
+- The section takes at most half the drawer and scrolls inside itself, so the media list keeps room to
+  scroll. On a 720px-high window the rows are below the filters while Advanced is open.
 
 ## 5. Accessibility
 

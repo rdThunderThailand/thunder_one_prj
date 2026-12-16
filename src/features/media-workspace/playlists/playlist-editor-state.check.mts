@@ -46,6 +46,14 @@ assert.deepEqual(place(1, 2, "x", "y").map((i) => i.mediaAssetId), ["x", "y", "x
 assert.deepEqual(place(5, 1, "x").map((i) => i.mediaAssetId), ["a", "b", "c", "d", "x"]);
 assert.equal(new Set(place(2, 3, "x").map((i) => i.key)).size, 7);
 
+// addItems with a Remove on time: every added copy gets it, the rows already there are not touched (ADR 0139).
+const removeAt = "2027-01-15T16:59:00.000Z";
+assert.deepEqual(
+  addItems(items, [{ id: "x" }, { id: "y" }], pb, { position: 2, quantity: 2, removeAt }).map((i) => i.removeAt),
+  [undefined, removeAt, removeAt, removeAt, removeAt, undefined, undefined, undefined],
+);
+assert.equal("removeAt" in place(1, 1, "x")[0], false);
+
 // duplicateItem: the copy keeps its overrides, lands right after, under a new key.
 const withOverride = items.map((i) => (i.key === "k-b" ? { ...i, durationSeconds: 7, notes: "x" } : i));
 const duped = duplicateItem(withOverride, "k-b");
