@@ -145,7 +145,8 @@ export function PublicationEditPage({ id }: { id: string }) {
     (isDraft ? edit.saveDraft(true) : edit.publishChanges()).then((failed) => {
       // Only a `[publish]` failure is explained inside the modal; every other outcome closes it.
       if (failed?.part !== "publish") setPublishOpen(false);
-      if (failed === null && (returnTo || isDraft)) router.push(returnTo ?? `${PROGRAM_HREF}/${id}`);
+      // Every successful publish lands on Detail, which is where the result is; it keeps `returnTo` for its Back link.
+      if (failed === null) router.push(`${PROGRAM_HREF}/${id}${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`);
     });
 
   return (

@@ -172,6 +172,13 @@ export type PublicationDeliveryTarget = {
   /** Group name(s) this target was reached through, frozen at activation (ADR 0074 §6).
    *  Absent/empty means the Publication targeted this device directly. */
   via_groups?: string[];
+  /** The Player's own heartbeat report, e.g. `"Downloading: 45%"`. Absent from a Core that does not
+   *  return the Player's status yet (ADR 0138 decision 13). */
+  sync_status?: string | null;
+  /** When the Player sent `sync_status` and the disk figures below. */
+  player_status_at?: string | null;
+  storage_free_bytes?: number | null;
+  storage_total_bytes?: number | null;
 };
 
 export type PublicationDetail = {

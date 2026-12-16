@@ -11,7 +11,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/lovable/select";
+import type { AppLocale } from "@/lib/app-locale";
 import { LibrarySearch } from "../../content-library/LibraryShell";
+import { trFor } from "../delivery-copy";
 import { DISPLAY_STATUS_LABELS } from "../publication-list-display";
 import { DISPLAY_STATUSES, NOT_ENDED_FILTER, type PublicationListSort } from "../types";
 
@@ -38,33 +40,36 @@ export const DEFAULT_FILTERS: ListFilters = {
   sort: "updated_desc",
 };
 
-const SORT_LABELS: Record<PublicationListSort, string> = {
-  updated_desc: "Last updated: newest first",
-  name_asc: "Name: A → Z",
-  starts_desc: "Start date: newest first",
-  created_desc: "Created: newest first",
+const SORT_LABELS: Record<PublicationListSort, [th: string, en: string]> = {
+  updated_desc: ["แก้ไขล่าสุดก่อน", "Last updated: newest first"],
+  name_asc: ["ชื่อ A → Z", "Name: A → Z"],
+  starts_desc: ["วันเริ่มล่าสุดก่อน", "Start date: newest first"],
+  created_desc: ["สร้างล่าสุดก่อน", "Created: newest first"],
 };
 
 const triggerClass = "h-9 w-32 text-2xs shadow-none";
-const SOON = "เร็วๆ นี้";
 
 // Created by is left out: the API filters on it (`created_by`), but there is no user list this
 // role can read to fill the options, and deriving them from the visible page would be misleading.
 export function PublicationsFilterBar({
   value,
   options,
+  locale,
   onChange,
 }: {
   value: ListFilters;
   options: FilterOptions;
+  locale: AppLocale;
   onChange: (patch: Partial<ListFilters>) => void;
 }) {
+  const tr = trFor(locale);
+  const soon = tr("เร็วๆ นี้", "Coming soon");
   return (
     <div className="flex w-full flex-wrap items-center gap-2">
       <LibrarySearch
         value={value.search}
         onChange={(search) => onChange({ search })}
-        placeholder="Search programs…"
+        placeholder={tr("ค้นหาชื่อ Program, Playlist, Layout", "Search Program, Playlist, Layout")}
       />
       <Select
         value={value.status}
@@ -72,13 +77,13 @@ export function PublicationsFilterBar({
       >
         <SelectTrigger
           className={triggerClass}
-          aria-label="Status"
+          aria-label={tr("สถานะ", "Status")}
         >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={NOT_ENDED_FILTER}>All Active</SelectItem>
-          <SelectItem value="all">All Status</SelectItem>
+          <SelectItem value={NOT_ENDED_FILTER}>{tr("ทุกงานที่ยังไม่จบ", "Not ended")}</SelectItem>
+          <SelectItem value="all">{tr("ทุกสถานะ", "All statuses")}</SelectItem>
           {DISPLAY_STATUSES.map((status) => (
             <SelectItem
               key={status}
@@ -95,12 +100,12 @@ export function PublicationsFilterBar({
       >
         <SelectTrigger
           className={triggerClass}
-          aria-label="Target"
+          aria-label="Channel"
         >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All Targets</SelectItem>
+          <SelectItem value="all">{tr("ทุก Channel", "All Channels")}</SelectItem>
           {options.channels.length > 0 && (
             <SelectGroup>
               <SelectLabel>Channels</SelectLabel>
@@ -140,7 +145,7 @@ export function PublicationsFilterBar({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All Tags</SelectItem>
+          <SelectItem value="all">{tr("ทุก Tag", "All Tags")}</SelectItem>
           {options.tags.map((tag) => (
             <SelectItem
               key={tag.id}
@@ -155,16 +160,16 @@ export function PublicationsFilterBar({
         variant="outline"
         size="sm"
         disabled
-        title={SOON}
+        title={soon}
         className="h-9 text-2xs"
       >
         <FilterIcon className="h-3.5 w-3.5" />
-        More filters
+        {tr("ตัวกรองอื่น", "More filters")}
       </Button>
       <div className="ml-auto flex items-center gap-2">
         <div
           className="flex items-center gap-1"
-          title={SOON}
+          title={soon}
         >
           <Button
             variant="secondary"
@@ -191,7 +196,7 @@ export function PublicationsFilterBar({
         >
           <SelectTrigger
             className="h-9 w-48 text-2xs shadow-none"
-            aria-label="Sort"
+            aria-label={tr("เรียงตาม", "Sort")}
           >
             <SelectValue />
           </SelectTrigger>
@@ -201,7 +206,7 @@ export function PublicationsFilterBar({
                 key={sort}
                 value={sort}
               >
-                {SORT_LABELS[sort]}
+                {tr(...SORT_LABELS[sort])}
               </SelectItem>
             ))}
           </SelectContent>

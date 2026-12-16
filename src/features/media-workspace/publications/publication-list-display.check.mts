@@ -2,45 +2,87 @@
 import assert from "node:assert/strict";
 import {
   DISPLAY_STATUS_LABELS,
+  contentView,
   deliveryView,
-  formatScheduleRange,
-  formatTargetSummary,
+  isSending,
+  keepThumbnails,
   rowActionsFor,
+  scheduleView,
 } from "./publication-list-display.ts";
 import type { PublicationListItem } from "./types";
 
 const base = { id: "p", name: "n", status: "active", publication_type: "playlist", priority: "normal", item_count: 1, tags: [] } as PublicationListItem;
 
-assert.deepEqual(rowActionsFor("draft"), ["edit", "publish", "delete"]);
-assert.deepEqual(rowActionsFor("live"), ["open", "duplicate", "end"]);
-assert.deepEqual(rowActionsFor("failed"), ["open", "duplicate", "end"]);
+assert.deepEqual(rowActionsFor("draft"), ["edit", "view", "delete"]);
+assert.deepEqual(rowActionsFor("live"), ["open", "view", "duplicate", "end"]);
+assert.deepEqual(rowActionsFor("failed"), ["open", "view", "duplicate", "end"]);
 assert.equal(DISPLAY_STATUS_LABELS.failed, "Failed");
 assert.deepEqual(rowActionsFor("ended"), ["view", "duplicate"]);
 assert.ok(!rowActionsFor(undefined).includes("delete"));
 
 // 2025-05-12 17:00Z is already 13 May 00:00 in Bangkok — the range must read in the Program's zone.
-assert.equal(
-  formatScheduleRange({ ...base, timezone: "Asia/Bangkok", starts_at: "2025-05-12T17:00:00Z", ends_at: "2025-05-31T16:00:00Z" }),
-  "13/05/2025 – 31/05/2025"
+assert.deepEqual(
+  scheduleView({ ...base, timezone: "Asia/Bangkok", starts_at: "2025-05-12T17:00:00Z", ends_at: "2025-05-31T16:00:00Z" }, "th"),
+  { range: "13/05/2025 – 31/05/2025", note: null },
 );
-assert.equal(formatScheduleRange({ ...base, starts_at: null }), "Not scheduled");
-assert.equal(
-  formatScheduleRange({ ...base, timezone: "UTC", starts_at: "2025-05-12T00:00:00Z", ends_at: null }),
-  "From 12/05/2025"
-);
+assert.equal(scheduleView({ ...base, starts_at: null }, "th").range, "ยังไม่ตั้งเวลา");
+assert.deepEqual(scheduleView({ ...base, timezone: "UTC", starts_at: "2025-05-12T00:00:00Z", ends_at: null }, "en"), {
+  range: "From 12/05/2025",
+  note: "No end date",
+});
 
-assert.equal(formatTargetSummary({ ...base, target_summary: { channels: 1, devices: 2 } }), "1 Channel · 2 Devices");
-assert.equal(formatTargetSummary({ ...base, target_summary: { channels: 0, devices: 0 } }), "No targets");
+const playlist = { ...base, name: "Promo", playlist_id: "pl", content_name: "December", item_count: 12 };
+assert.deepEqual(contentView(playlist, "th"), { name: "December", kind: "Playlist · 12 สื่อ" });
+// The same name is not written twice.
+assert.deepEqual(contentView({ ...playlist, content_name: "Promo" }, "en"), { name: null, kind: "Playlist · 12 items" });
+// Media picked directly: one file carries its title, several carry no name. Neither is a Playlist to the user.
+assert.deepEqual(contentView({ ...playlist, content_name: "clip.mp4", item_count: 1 }, "en"), { name: "clip.mp4", kind: "1 item" });
+assert.deepEqual(contentView({ ...playlist, content_name: null, item_count: 3 }, "th"), { name: null, kind: "3 สื่อ" });
+assert.deepEqual(contentView({ ...playlist, content_name: "Empty", item_count: 0 }, "th"), { name: "Empty", kind: "Playlist · 0 สื่อ" });
+assert.deepEqual(contentView({ ...base, composition_id: "c", content_name: "Two zones", item_count: 0 }, "th"), { name: "Two zones", kind: "Layout" });
+assert.deepEqual(contentView({ ...base, item_count: 0 }, "th"), { name: null, kind: "ยังไม่ได้เลือกสื่อ" });
 
-assert.equal(deliveryView({ ...base, display_status: "draft", delivery: null }).label, "Not published");
-const live = deliveryView({ ...base, display_status: "live", delivery: { total: 8, stage3_done: 8, offline: 0, failed: 0 } });
-assert.equal(live.label, "Playing on all");
-assert.equal(live.ratio, "8 / 8 (100%)");
-const pub = deliveryView({ ...base, display_status: "publishing", delivery: { total: 5, stage3_done: 3, offline: 1, failed: 0 } });
-assert.equal(pub.label, "Publishing…");
-assert.equal(pub.problems, "1 offline");
-assert.equal(deliveryView({ ...base, display_status: "live", delivery: { total: 1, stage3_done: 0, offline: 1, failed: 0 } }).label, "Not playing yet");
-const failedRow = deliveryView({ ...base, display_status: "failed", delivery: { total: 2, stage3_done: 0, offline: 0, failed: 2 } });
-assert.equal(failedRow.label, "Not playing yet");
-assert.equal(failedRow.problems, "2 failed");
-assert.equal(deliveryView({ ...base, display_status: "ended", delivery: { total: 1, stage3_done: 0, offline: 0, failed: 0 } }).label, "Ended");
+const draft = { ...base, display_status: "draft" as const };
+const at = new Date("2026-12-16T00:00:00Z");
+assert.equal(deliveryView({ ...draft, target_summary: { channels: 0, devices: 0 } }, "th", at).detail, "ยังไม่ได้เลือกจอ");
+assert.equal(deliveryView({ ...draft, target_summary: { channels: 1, devices: 0 } }, "th", at).detail, null);
+
+const now = new Date("2026-12-16T04:00:00Z");
+/** [display_status, total, reported playing, offline, failed] → [tone, title, detail] */
+const view = (status: PublicationListItem["display_status"], total: number, done: number, offline: number, failed: number, extra = {}) => {
+  const { tone, title, detail } = deliveryView(
+    { ...base, ...extra, display_status: status, delivery: { total, stage3_done: done, offline, failed } },
+    "th",
+    now,
+  );
+  return [tone, title, detail];
+};
+
+assert.equal(deliveryView({ ...base, display_status: "draft", delivery: null }, "th", now).title, "ยังไม่เผยแพร่");
+assert.equal(deliveryView({ ...base, display_status: "live", delivery: null }, "th", now).title, "ยังไม่มีจอรับ Program นี้");
+assert.deepEqual(view("live", 1, 1, 0, 0), ["success", "เล่นอยู่บนจอ", null]);
+assert.deepEqual(view("live", 8, 8, 0, 0), ["success", "เล่นอยู่ครบทั้ง 8 จอ", null]);
+// The last report was "playing" but the screen is offline now: never "playing".
+assert.deepEqual(view("live", 1, 1, 1, 0), ["warning", "ยืนยันไม่ได้ว่ากำลังเล่นอยู่", "1 จอขาดการติดต่อ"]);
+assert.deepEqual(view("live", 3, 3, 1, 0), ["warning", "เล่นอยู่ 2 จาก 3 จอ", "1 จอขาดการติดต่อ"]);
+assert.deepEqual(view("live", 3, 2, 1, 0), ["warning", "เล่นอยู่ 2 จาก 3 จอ", "1 จอขาดการติดต่อ"]);
+assert.deepEqual(view("live", 3, 1, 1, 1), ["error", "มี 1 จาก 3 จอขึ้นไม่สำเร็จ", "1 จอขาดการติดต่อ"]);
+assert.equal(view("failed", 2, 0, 0, 2)[1], "ขึ้นจอไม่สำเร็จ");
+assert.deepEqual(view("publishing", 2, 0, 0, 0), ["in-progress", "กำลังส่งไปที่จอ", null]);
+assert.deepEqual(view("publishing", 5, 3, 0, 0), ["in-progress", "เล่นอยู่ 3 จาก 5 จอ", "อีก 2 จอกำลังรับไฟล์"]);
+assert.deepEqual(view("publishing", 5, 3, 1, 0), ["in-progress", "กำลังส่งไปที่จอ", "1 จอขาดการติดต่อ"]);
+assert.equal(view("publishing", 1, 0, 1, 0)[1], "รอจอกลับมาออนไลน์");
+assert.deepEqual(view("ended", 2, 1, 2, 0), ["neutral", "จบแล้ว", "1 จาก 2 จอยืนยันว่าได้เล่น"]);
+
+const bangkok = { timezone: "Asia/Bangkok", starts_at: "2026-12-20T02:00:00Z", next_airing_at: "2026-12-20T02:00:00Z" };
+assert.equal(view("scheduled", 1, 0, 0, 0, bangkok)[1], "จะเริ่มเล่น 20 ธ.ค. 2026 เวลา 09:00");
+assert.equal(view("scheduled", 1, 1, 0, 0, { ...bangkok, starts_at: "2026-12-01T02:00:00Z" })[1], "จะเล่นอีกครั้ง 20 ธ.ค. 2026 เวลา 09:00");
+
+const row = (offline: number) => ({ ...base, display_status: "publishing" as const, delivery: { total: 2, stage3_done: 0, offline, failed: 0 } });
+assert.ok(isSending(row(1)));
+assert.ok(!isSending(row(2)));
+assert.ok(!isSending({ ...row(0), display_status: "live" }));
+
+const thumb = (thumbnail_url: string) => [{ ...base, thumbnail_url }];
+assert.equal(keepThumbnails(thumb("https://s/a.jpg?t=1"), thumb("https://s/a.jpg?t=2"))[0].thumbnail_url, "https://s/a.jpg?t=1");
+assert.equal(keepThumbnails(thumb("https://s/a.jpg?t=1"), thumb("https://s/b.jpg?t=2"))[0].thumbnail_url, "https://s/b.jpg?t=2");
