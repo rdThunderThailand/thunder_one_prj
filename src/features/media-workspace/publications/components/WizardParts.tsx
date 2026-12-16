@@ -70,13 +70,21 @@ export function ScheduleFacts({ text, timezone }: { text: ScheduleText; timezone
   );
 }
 
+export function WarningBox({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-warning">
+      <p className="font-semibold">{title}</p>
+      {children}
+    </div>
+  );
+}
+
 /** What the screens do while other Programs run at the same time. An overlap never stops Publish (ADR 0068). */
 export function OverlapNotice({ conflicts, ending }: { conflicts: ScheduleConflict[]; ending: string }) {
   const groups = overlapGroups(conflicts);
   if (groups.length === 0) return null;
   return (
-    <div className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-warning">
-      <p className="font-semibold">{`มี ${conflicts.length} Program ในเวลาเดียวกัน`}</p>
+    <WarningBox title={`มี ${conflicts.length} Program ในเวลาเดียวกัน`}>
       {groups.map((group) => (
         <p
           key={group.kind}
@@ -86,6 +94,6 @@ export function OverlapNotice({ conflicts, ending }: { conflicts: ScheduleConfli
         </p>
       ))}
       <p className="mt-0.5">{ending}</p>
-    </div>
+    </WarningBox>
   );
 }

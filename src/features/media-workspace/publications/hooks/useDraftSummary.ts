@@ -1,6 +1,7 @@
 import type { MediaAsset } from "@/types/domain";
 import { decodeMetadata } from "@/features/media-workspace/playlists";
 import type { ChannelListItem } from "../../channels/types";
+import { toChannelItems } from "../channels-logic";
 import { compositionZonePlayback } from "../content-info";
 import { acceptedAssetKind, canSelectAsset } from "../content-selection";
 import { useContentSummary } from "../components/edit/use-content-summary";
@@ -72,6 +73,8 @@ export function useDraftSummary(channels: ChannelListItem[], assets: MediaAsset[
       ? compositionZonePlayback(stage.preview, Object.fromEntries(assets.map((asset) => [asset.id, asset])))
       : null;
 
+  // Offline includes a Channel without a Player, the same reading as the Channel list.
+  const reachedItems = toChannelItems(reached);
   const stored = isDraftValid(schedule) ? draftToSchedule(schedule) : null;
 
   return {
@@ -83,6 +86,8 @@ export function useDraftSummary(channels: ChannelListItem[], assets: MediaAsset[
     stage,
     /** A Playlist is one Zone; null for loose media, which has no loop length, and while loading. */
     zones,
+    /** Loop length per Zone for the sync-phase check: undefined while loading, null when there is none. */
+    zoneSeconds: stage.loading ? undefined : (zones?.map((zone) => zone.seconds) ?? null),
     playlistId,
     compositionId,
     playlist,
@@ -94,6 +99,7 @@ export function useDraftSummary(channels: ChannelListItem[], assets: MediaAsset[
     channelNames,
     target: targetText(channelNames, groupNames, channels.length > 0 ? reached.length + unlistedCount : null),
     reached,
+    screens: { total: reachedItems.length, offline: reachedItems.filter((channel) => channel.status === "offline").map((channel) => channel.name) },
     schedule: stored,
     scheduleText: stored ? scheduleText(stored) : null,
     timezoneText: timezoneText(schedule.timezone),

@@ -9,12 +9,14 @@ import type { ChannelListItem } from "../../channels/types";
 import type { MediaAsset, ScheduleConflict } from "../types";
 import { useDraftSummary, type DraftSummary } from "../hooks/useDraftSummary";
 import type { EligibilityCheck } from "../publish-eligibility";
-import { afterPublishSteps, nextAiring, publishBlocker } from "../publish-outcome";
+import { afterPublishSteps, nextAiring, outrankedReach, publishBlocker, publishCaution, type NextAiring, type ScreenReach } from "../publish-outcome";
+import { syncPhaseView, type SyncPhaseRows } from "../sync-phase";
 import { validateBasicInfo } from "../step-validation";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
+import { targetableChannels } from "../target-picker";
 import { NotEnabledBox } from "./NotEnabledBox";
 import { ProgramSummaryRail } from "./ProgramSummaryRail";
-import { OverlapNotice, ScheduleFacts, StepHeading } from "./WizardParts";
+import { OverlapNotice, ScheduleFacts, StepHeading, WarningBox } from "./WizardParts";
 
 export interface PublishStepProps {
   channels: ChannelListItem[];
@@ -23,23 +25,52 @@ export interface PublishStepProps {
   eligibilityChecks: EligibilityCheck[];
   /** Names of the Channels that cannot play this Program's YouTube live. */
   cannotPlay: string[];
+  /** Names of the picked Groups when no screen is reached at all. */
+  emptyGroups: string[];
   /** The Publish button's own gate. */
   isReady: boolean;
   /** Channels or media are still loading, so nothing can be called missing yet. */
   isLoading: boolean;
   /** The Layout is not Active; the notice above this step carries its fix (ADR 0114). */
   isLayoutBlocked: boolean;
+  syncPhase: SyncPhaseRows;
   onStep: (step: number) => void;
 }
 
-export function PublishStep({ channels, assets, conflicts, eligibilityChecks, cannotPlay, isReady, isLoading, isLayoutBlocked, onStep }: PublishStepProps) {
+export function PublishStep({
+  channels,
+  assets,
+  conflicts,
+  eligibilityChecks,
+  cannotPlay,
+  emptyGroups,
+  isReady,
+  isLoading,
+  isLayoutBlocked,
+  syncPhase,
+  onStep,
+}: PublishStepProps) {
   const basicInfo = usePublicationDraftStore((state) => state.basicInfo);
   const scheduleDraft = usePublicationDraftStore((state) => state.schedule);
   const summary = useDraftSummary(channels, assets);
   const blocker =
     isReady || isLoading
       ? null
-      : publishBlocker({ checks: eligibilityChecks, basicInfoErrors: Object.values(validateBasicInfo(basicInfo)), cannotPlay, schedule: scheduleDraft });
+      : publishBlocker({
+          checks: eligibilityChecks,
+          basicInfoErrors: Object.values(validateBasicInfo(basicInfo)),
+          cannotPlay,
+          emptyGroups,
+          schedule: scheduleDraft,
+        });
+  const reach: ScreenReach = {
+    ...summary.screens,
+    ...outrankedReach(targetableChannels(summary.reached), conflicts),
+  };
+  const next = summary.schedule && nextAiring(summary.schedule);
+  const caution = publishCaution(next, reach);
+  const cautionFix = caution?.fix;
+  const phaseLines = syncPhaseView(syncPhase, summary.zoneSeconds);
 
   return (
     <div className="flex flex-col gap-6">
@@ -65,19 +96,40 @@ export function PublishStep({ channels, assets, conflicts, eligibilityChecks, ca
             </Banner>
           ) : isLayoutBlocked ? (
             <Banner title="ยังเผยแพร่ไม่ได้">Layout ยังไม่พร้อมใช้ แก้ได้จากแถบด้านบน</Banner>
+          ) : isReady && caution ? (
+            <Banner
+              title={caution.title}
+              action={
+                cautionFix && (
+                  <Button
+                    variant="outline"
+                    onClick={() => onStep(cautionFix.step)}
+                  >
+                    {cautionFix.label}
+                  </Button>
+                )
+              }
+            >
+              {caution.detail}
+            </Banner>
           ) : isReady ? (
             <Banner
               title="พร้อมเผยแพร่"
               isReady
             >
-              <StartText summary={summary} />
+              <StartText next={next} />
             </Banner>
           ) : (
             <Card className="p-5 text-sm text-muted-foreground">กำลังตรวจว่าพร้อมเผยแพร่หรือยัง…</Card>
           )}
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <AfterPublishCard summary={summary} />
+          <div className={`grid grid-cols-1 gap-4 ${isReady ? "md:grid-cols-2" : ""}`}>
+            {isReady && (
+              <AfterPublishCard
+                summary={summary}
+                reach={reach}
+              />
+            )}
             <Card className="flex flex-col gap-4 p-5">
               <SectionHeading
                 title="เล่นเมื่อไหร่"
@@ -95,6 +147,18 @@ export function PublishStep({ channels, assets, conflicts, eligibilityChecks, ca
                 conflicts={conflicts}
                 ending="เวลาทับกันไม่ทำให้เผยแพร่ไม่ได้"
               />
+              {Array.isArray(phaseLines) && phaseLines.length > 0 && (
+                <WarningBox title="จอในกลุ่มซิงค์">
+                  {phaseLines.map((line) => (
+                    <p
+                      key={line}
+                      className="mt-0.5"
+                    >
+                      {line}
+                    </p>
+                  ))}
+                </WarningBox>
+              )}
             </Card>
             <NotEnabledBox
               title="การแจ้งเตือน"
@@ -129,8 +193,7 @@ export function PublishStep({ channels, assets, conflicts, eligibilityChecks, ca
   );
 }
 
-function StartText({ summary }: { summary: DraftSummary }) {
-  const next = summary.schedule && nextAiring(summary.schedule);
+function StartText({ next }: { next: NextAiring | null }) {
   if (!next) return "กดเผยแพร่ได้เลย";
   if (next.isNow) return "อยู่ในช่วงเวลาที่ตั้งไว้แล้ว จอจะเริ่มเล่นทันทีที่ได้รับ Program";
   return (
@@ -140,11 +203,12 @@ function StartText({ summary }: { summary: DraftSummary }) {
   );
 }
 
-function AfterPublishCard({ summary }: { summary: DraftSummary }) {
+function AfterPublishCard({ summary, reach }: { summary: DraftSummary; reach: ScreenReach }) {
   const steps =
     summary.schedule && summary.target.label
-      ? afterPublishSteps(summary.schedule, { targetLabel: summary.target.label, isMuted: summary.isMuted })
+      ? afterPublishSteps(summary.schedule, { targetLabel: summary.target.label, isMuted: summary.isMuted, reach })
       : [];
+  if (steps.length === 0) return null;
 
   return (
     <Card className="flex flex-col gap-4 p-5">
@@ -152,7 +216,6 @@ function AfterPublishCard({ summary }: { summary: DraftSummary }) {
         title="หลังกดเผยแพร่"
         subtitle="สิ่งที่จะเกิดขึ้นตามลำดับ"
       />
-      {steps.length === 0 && <p className="text-sm text-muted-foreground">เลือกจอและตั้งเวลาให้ครบก่อน จึงจะบอกได้ว่าจอเริ่มเล่นเมื่อไหร่</p>}
       <ol className="flex flex-col">
         {steps.map((step, index) => (
           <li
@@ -168,6 +231,14 @@ function AfterPublishCard({ summary }: { summary: DraftSummary }) {
             <div className={index < steps.length - 1 ? "pb-4" : ""}>
               <p className="text-sm font-semibold text-foreground">{step.title}</p>
               <p className="text-sm text-muted-foreground">{step.detail}</p>
+              {step.notes?.map((note) => (
+                <p
+                  key={note}
+                  className="text-sm text-muted-foreground"
+                >
+                  {note}
+                </p>
+              ))}
             </div>
           </li>
         ))}

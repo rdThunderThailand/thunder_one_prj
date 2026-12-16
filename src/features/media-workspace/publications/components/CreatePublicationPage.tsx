@@ -15,6 +15,7 @@ import { Modal } from "@/components/ui/Modal";
 import { usePublishDraft } from "../hooks/usePublishDraft";
 import { useLayoutAspectRatio } from "../hooks/useLayoutAspectRatio";
 import { useCannotPlayChannels } from "../hooks/useCannotPlayChannels";
+import { useEmptyGroups } from "../hooks/useEmptyGroups";
 import { useLayoutPublishBlock } from "../hooks/useLayoutPublishBlock";
 import { publishCauseFix } from "../publish-cause-fix";
 import { LayoutNotActiveNotice } from "./LayoutNotActiveNotice";
@@ -168,6 +169,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
     tags,
     assets,
     reloadAssets,
+    reloadChannels,
     assetsLoading,
     assetsError,
     loadingRefs,
@@ -195,7 +197,9 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
     setSavingNext,
   } = usePublishDraft();
   const cannotPlay = useCannotPlayChannels(channels, assets, step >= 4);
-  const isPublishReady = canPublish && !layoutGate.reason && !cannotPlay.isLoading && cannotPlay.names.length === 0;
+  const emptyGroups = useEmptyGroups(loadingRefs || channelsError ? null : channels, reloadChannels);
+  const isPublishReady =
+    canPublish && !layoutGate.reason && !cannotPlay.isLoading && cannotPlay.names.length === 0 && emptyGroups.length === 0;
 
   const entry = useCreateDraftEntry({
     hasHydrated, idParam, seed, assets, assetsLoading, assetsError,
@@ -485,6 +489,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
           conflictsError={conflictsError}
           eligibilityChecks={eligibilityChecks}
           cannotPlay={cannotPlay.names}
+          emptyGroups={emptyGroups}
           isReady={isPublishReady}
           isLoading={loadingRefs || assetsLoading || cannotPlay.isLoading}
           aspectRatio={layoutAspectRatio}
@@ -501,9 +506,11 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
           conflicts={conflicts}
           eligibilityChecks={eligibilityChecks}
           cannotPlay={cannotPlay.names}
+          emptyGroups={emptyGroups}
           isReady={isPublishReady}
           isLoading={loadingRefs || assetsLoading || cannotPlay.isLoading}
           isLayoutBlocked={!!layoutGate.reason}
+          syncPhase={syncPhase}
           onStep={jumpToFix}
         />
       )}

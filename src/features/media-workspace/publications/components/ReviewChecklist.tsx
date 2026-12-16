@@ -1,12 +1,15 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { Card } from "@/components/ui/Card";
-import { CheckCircleIcon, WarningTriangleIcon } from "@/components/ui/icons";
+import { CheckCircleIcon, ExternalLinkIcon, WarningTriangleIcon } from "@/components/ui/icons";
 import type { EligibilityCheck, EligibilityStatus } from "../publish-eligibility";
-import { cannotPlayReason } from "../publish-outcome";
+import { cannotPlayReason, emptyGroupReason } from "../publish-outcome";
 
 /** Step 4 checklist. What could not be measured is named at the bottom, never shown as passed. */
 export function ReviewChecklist({
   checks,
   cannotPlay,
+  emptyGroups,
   isReady,
   isLoading,
   geometryStatus,
@@ -15,6 +18,8 @@ export function ReviewChecklist({
   checks: EligibilityCheck[];
   /** Names of the Channels that cannot play this Program's YouTube live. */
   cannotPlay: string[];
+  /** Names of the picked Groups when no screen is reached at all. */
+  emptyGroups: string[];
   /** The Publish button's own gate, so this card never says ready while the button is locked. */
   isReady: boolean;
   isLoading: boolean;
@@ -23,12 +28,31 @@ export function ReviewChecklist({
 }) {
   const statusOf = (id: EligibilityCheck["id"]) => checks.find((check) => check.id === id)?.status ?? "unknown";
   const targets = statusOf("targets");
-  const rows: { status: EligibilityStatus; pass: string; fail: string; unknown: string }[] = [
+  const rows: { status: EligibilityStatus; pass: string; fail: ReactNode; unknown: string }[] = [
     { status: statusOf("content"), pass: "สื่อพร้อมเล่น", fail: "ยังไม่ได้เลือกสื่อ", unknown: "สื่อที่เลือกไว้" },
     {
-      status: targets === "pass" && offlineCount > 0 ? "fail" : targets,
+      status: targets === "pass" && (offlineCount > 0 || emptyGroups.length > 0) ? "fail" : targets,
       pass: "เลือกจอแล้ว และจอออนไลน์",
-      fail: targets === "pass" ? `เลือกจอแล้ว แต่ออฟไลน์ ${offlineCount} จอ` : "ยังไม่ได้เลือกจอ",
+      fail:
+        emptyGroups.length > 0 ? (
+          <span>
+            {emptyGroupReason(emptyGroups)}{" "}
+            <Link
+              href="/media-workspace/channel-groups"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="เปิดหน้า Channel Groups ในแท็บใหม่"
+              title="เปิดหน้า Channel Groups ในแท็บใหม่"
+              className="-my-2 inline-flex h-8 w-8 items-center justify-center rounded-md align-middle text-primary hover:bg-accent"
+            >
+              <ExternalLinkIcon className="h-4 w-4" />
+            </Link>
+          </span>
+        ) : targets === "pass" ? (
+          `เลือกจอแล้ว แต่ออฟไลน์ ${offlineCount} จอ`
+        ) : (
+          "ยังไม่ได้เลือกจอ"
+        ),
       unknown: "จอที่เลือกไว้",
     },
     ...(cannotPlay.length > 0 ? [{ status: "fail" as const, pass: "จอเล่น YouTube live ได้", fail: cannotPlayReason(cannotPlay), unknown: "" }] : []),

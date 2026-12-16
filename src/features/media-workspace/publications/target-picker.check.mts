@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { ChannelListItem } from "../channels/types/index.ts";
 import { filterByGroup } from "./channels-logic.ts";
 import {
+  emptyGroupIds,
   facetCounts,
   groupFacetOptions,
   reachedChannels,
@@ -33,6 +34,11 @@ assert.deepEqual(selection, { channelIds: ["a"], groupIds: ["g9"] });
 // A Group reaches its members; a Channel picked twice (directly and through a Group) counts once.
 assert.deepEqual(reachedChannels(channels, { channelIds: ["b"], groupIds: ["g1"] }).map((c) => c.id), ["b", "c"]);
 assert.deepEqual(targetSummary(channels, { channelIds: ["a", "d"], groupIds: ["g1"] }), { channels: 4, locations: 2 });
+
+// Only a selection that reaches no screen at all is stopped; one screen anywhere is enough (Core does the same).
+assert.deepEqual(emptyGroupIds(channels, { channelIds: [], groupIds: ["g9"] }), ["g9"]);
+assert.deepEqual(emptyGroupIds(channels, { channelIds: ["a"], groupIds: ["g9"] }), []);
+assert.deepEqual(emptyGroupIds(channels, { channelIds: [], groupIds: ["g1", "g9"] }), []);
 
 const next = targetsFromSelection(current, { channelIds: ["b"], groupIds: ["g9"] }, channels, [{ id: "g1", name: "G1" }]);
 assert.deepEqual(next.map((t) => `${t.target_type}:${t.name}`), ["device:Legacy", "channel:Ch b", "group:Old group"]);
