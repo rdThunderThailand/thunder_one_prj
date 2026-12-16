@@ -5,8 +5,10 @@ import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PlusIcon } from "@/component
 import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/lovable/checkbox";
 import { MAX_ADD_QUANTITY, parseCount, type AddPlacementDraft } from "../add-placement";
+import { RemoveOnField } from "./RemoveOnField";
 
-/** Add Item's Advanced section: off = one copy at the end, on = choose the spot and the number of copies. */
+/** Add Item's Advanced section: off = one copy at the end, on = choose the spot, the number of copies and
+ *  one Remove on time for everything added. Capped at half the drawer so the media list keeps room to scroll. */
 export function AddItemPlacement({
   titles,
   pickedCount,
@@ -22,13 +24,13 @@ export function AddItemPlacement({
 }) {
   const end = titles.length + 1;
   return (
-    <div className="flex flex-col gap-2.5 border-t border-border bg-surface-subtle px-4 py-3">
+    <div className="flex max-h-1/2 shrink-0 flex-col gap-2.5 overflow-y-auto border-t border-border bg-surface-subtle px-4 py-3">
       <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-foreground">
         <Checkbox
           checked={draft !== null}
           onCheckedChange={(checked) => onDraft(checked === true ? { position: String(end), quantity: "1" } : null)}
         />
-        Advanced: กำหนดลำดับและจำนวน
+        Advanced: ลำดับ จำนวน และเวลานำออก
       </label>
       {draft && <PlacementFields titles={titles} pickedCount={pickedCount} draft={draft} onDraft={onDraft} />}
     </div>
@@ -98,6 +100,13 @@ function PlacementFields({
           </div>
         </div>
       )}
+      <div className="border-t border-border pt-3">
+        <RemoveOnField
+          batchCount={total}
+          removeAt={draft.removeAt}
+          onChange={(removeAt) => onDraft({ ...draft, removeAt })}
+        />
+      </div>
     </>
   );
 }

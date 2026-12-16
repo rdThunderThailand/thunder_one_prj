@@ -85,10 +85,10 @@ export function itemStartSeconds(items: DraftItem[], assets: MediaAsset[], playb
 type PickedAsset = Pick<MediaAsset, "id" | "title" | "kind" | "duration_seconds">;
 
 /** #35: assets picked in the Add Item drawer land in selection order, once at the end unless
- *  `placement` says where and how many times; copies repeat the whole selection (A, B, A, B). An
- *  asset already in the Playlist is added again — repeats are allowed (ADR 0103). A video's per-item
- *  duration starts `null` (inherit the clip length); an image starts from the playlist's
- *  default image duration. */
+ *  `placement` says where, how many times and when they all leave; copies repeat the whole selection
+ *  (A, B, A, B). An asset already in the Playlist is added again — repeats are allowed (ADR 0103). A
+ *  video's per-item duration starts `null` (inherit the clip length); an image starts from the
+ *  playlist's default image duration. */
 export function addItems(
   items: DraftItem[],
   picked: PickedAsset[],
@@ -104,6 +104,7 @@ export function addItems(
     kind: a.kind,
     durationSeconds: startDuration(a, playback),
     transition: playback.defaultTransition ?? "cut",
+    ...(placement?.removeAt ? { removeAt: placement.removeAt } : {}),
   }));
   return additions.length ? [...items.slice(0, at), ...additions, ...items.slice(at)] : items;
 }

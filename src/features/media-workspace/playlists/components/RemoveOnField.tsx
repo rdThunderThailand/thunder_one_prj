@@ -9,10 +9,22 @@ import { defaultRemoveAt, formatRemoveFull, formatRemoveShort, futureRemoveAt, r
 
 /** The item's Remove on time (ADR 0139, UI spec §1): same pattern as "Set end date" in the schedule form.
  *  `onChange(undefined)` clears it. Key it by the item so a rejected time does not follow the selection. */
-export function RemoveOnField({ removeAt, onChange }: { removeAt: string | undefined; onChange: (removeAt: string | undefined) => void }) {
+export function RemoveOnField({
+  removeAt,
+  batchCount,
+  onChange,
+}: {
+  removeAt: string | undefined;
+  /** Add Item only: how many rows get this one time. */
+  batchCount?: number;
+  onChange: (removeAt: string | undefined) => void;
+}) {
+  const isBatch = batchCount !== undefined;
+  // Both places can be on the page at once.
+  const id = isBatch ? "add-item-remove-on" : "playlist-item-remove-on";
   const [hasPastError, setHasPastError] = useState(false);
   // Picked once per mount: a stale minimum is harmless, `futureRemoveAt` re-checks on every change.
-  const [today] = useState(() => todayBangkok(Date.now()));
+  const [now] = useState(() => Date.now());
   const parts = removeAt ? removeAtParts(removeAt) : null;
 
   const pick = (date: string, time: string) => {
@@ -23,31 +35,36 @@ export function RemoveOnField({ removeAt, onChange }: { removeAt: string | undef
 
   return (
     <div className="flex flex-col gap-3">
-      <label className="flex items-center gap-2 text-sm text-foreground">
-        <Checkbox
-          checked={!!removeAt}
-          onCheckedChange={(checked) => {
-            setHasPastError(false);
-            onChange(checked === true ? defaultRemoveAt(Date.now()) : undefined);
-          }}
-        />
-        Remove on a set date
-      </label>
-      {parts && (
+      <div className="flex items-center justify-between gap-2">
+        <label className="flex items-center gap-2 text-sm text-foreground">
+          <Checkbox
+            checked={!!removeAt}
+            onCheckedChange={(checked) => {
+              setHasPastError(false);
+              onChange(checked === true ? defaultRemoveAt(Date.now()) : undefined);
+            }}
+          />
+          Remove on a set date
+        </label>
+        {isBatch && <span className="text-xs text-muted-foreground">ใช้กับทุกรายการในชุดนี้</span>}
+      </div>
+      {removeAt && parts && (
         <div className="flex flex-col gap-3">
-          <DatePickerField
-            id="playlist-item-remove-on-date"
-            label="Date"
-            min={today}
-            value={parts.date}
-            onChange={(date) => pick(date, parts.time)}
-          />
-          <TimeField
-            id="playlist-item-remove-on-time"
-            label="Time"
-            value={parts.time}
-            onChange={(time) => pick(parts.date, time)}
-          />
+          <div className={isBatch ? "grid grid-cols-2 gap-3" : "flex flex-col gap-3"}>
+            <DatePickerField
+              id={`${id}-date`}
+              label="Date"
+              min={todayBangkok(now)}
+              value={parts.date}
+              onChange={(date) => pick(date, parts.time)}
+            />
+            <TimeField
+              id={`${id}-time`}
+              label="Time"
+              value={parts.time}
+              onChange={(time) => pick(parts.date, time)}
+            />
+          </div>
           {hasPastError && (
             <p
               role="status"
@@ -56,11 +73,30 @@ export function RemoveOnField({ removeAt, onChange }: { removeAt: string | undef
               เวลานี้ผ่านไปแล้ว ยังใช้เวลาเดิมอยู่
             </p>
           )}
-          <p className="text-xs text-muted-foreground">เวลาไทย (GMT+7) · ไฟล์ยังอยู่ใน Media Library</p>
+          <div className="text-xs text-muted-foreground">
+            {isBatch && (
+              <p
+                aria-live="polite"
+                className="font-semibold text-foreground"
+              >
+                {batchSubject(batchCount)} {formatRemoveShort(removeAt, now)}
+              </p>
+            )}
+            <p>
+              เวลาไทย (GMT+7)
+              {isBatch ? " · " : <br />}
+              ออกจาก Playlist นี้เท่านั้น ไฟล์ไม่ถูกลบ
+            </p>
+          </div>
         </div>
       )}
     </div>
   );
+}
+
+function batchSubject(count: number): string {
+  if (count === 0) return "สื่อที่เลือกจะออกพร้อมกัน";
+  return count === 1 ? "รายการนี้จะออก" : `ทั้ง ${count} รายการจะออกพร้อมกัน`;
 }
 
 /** One line under a Playlist item: clock and `31 Dec, 18:00`. Neutral on purpose, a planned removal is not a problem. */

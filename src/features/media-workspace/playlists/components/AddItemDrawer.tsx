@@ -50,7 +50,7 @@ export function AddItemDrawer({
   open: boolean;
   assets: MediaAsset[];
   loading: boolean;
-  /** `placement` is null unless the user opened Advanced: add once, at the end. */
+  /** `placement` is null unless the user opened Advanced: add once, at the end, with no Remove on time. */
   onAdd: (assets: MediaAsset[], placement: AddPlacement | null) => void;
   onClose: () => void;
   purpose?: "playlist" | "layout";
