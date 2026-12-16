@@ -30,8 +30,10 @@ export interface ReviewStepProps {
   eligibilityChecks: EligibilityCheck[];
   /** Names of the Channels that cannot play this Program's YouTube live. */
   cannotPlay: string[];
-  /** Names of the picked Groups when no screen is reached at all. */
+  /** Names of the picked Groups without a screen. */
   emptyGroups: string[];
+  /** The whole selection reaches no screen, so Publish is refused. */
+  hasNoScreen: boolean;
   isReady: boolean;
   isLoading: boolean;
   aspectRatio: string | null;
@@ -49,6 +51,7 @@ export function ReviewStep({
   eligibilityChecks,
   cannotPlay,
   emptyGroups,
+  hasNoScreen,
   isReady,
   isLoading,
   aspectRatio,
@@ -99,7 +102,7 @@ export function ReviewStep({
             <ReviewCard
               index={2}
               title="เล่นที่ไหน"
-              status={cannotPlay.length + emptyGroups.length > 0 ? "fail" : statusOf("targets")}
+              status={cannotPlay.length > 0 || hasNoScreen ? "fail" : statusOf("targets")}
             >
               <ReviewTargets
                 channels={channels}
@@ -167,6 +170,7 @@ export function ReviewStep({
             checks={eligibilityChecks}
             cannotPlay={cannotPlay}
             emptyGroups={emptyGroups}
+            hasNoScreen={hasNoScreen}
             isReady={isReady}
             isLoading={isLoading}
             geometryStatus={geometryStatus}

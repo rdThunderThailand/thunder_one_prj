@@ -199,7 +199,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
   const cannotPlay = useCannotPlayChannels(channels, assets, step >= 4);
   const emptyGroups = useEmptyGroups(loadingRefs || channelsError ? null : channels, reloadChannels);
   const isPublishReady =
-    canPublish && !layoutGate.reason && !cannotPlay.isLoading && cannotPlay.names.length === 0 && emptyGroups.length === 0;
+    canPublish && !layoutGate.reason && !cannotPlay.isLoading && cannotPlay.names.length === 0 && !emptyGroups.hasNoScreen;
 
   const entry = useCreateDraftEntry({
     hasHydrated, idParam, seed, assets, assetsLoading, assetsError,
@@ -489,7 +489,8 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
           conflictsError={conflictsError}
           eligibilityChecks={eligibilityChecks}
           cannotPlay={cannotPlay.names}
-          emptyGroups={emptyGroups}
+          emptyGroups={emptyGroups.names}
+          hasNoScreen={emptyGroups.hasNoScreen}
           isReady={isPublishReady}
           isLoading={loadingRefs || assetsLoading || cannotPlay.isLoading}
           aspectRatio={layoutAspectRatio}
@@ -506,7 +507,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
           conflicts={conflicts}
           eligibilityChecks={eligibilityChecks}
           cannotPlay={cannotPlay.names}
-          emptyGroups={emptyGroups}
+          emptyGroups={emptyGroups.hasNoScreen ? emptyGroups.names : []}
           isReady={isPublishReady}
           isLoading={loadingRefs || assetsLoading || cannotPlay.isLoading}
           isLayoutBlocked={!!layoutGate.reason}
