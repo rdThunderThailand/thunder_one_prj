@@ -10,11 +10,11 @@ ClickUp [14ynqxzkrh9](https://app.clickup.com/t/14ynqxzkrh9)
 |---|---|---|---|
 | 0 | ADR + plan + UI spec | ✅ | รีวิวแล้ว 1 รอบ · เจ้าของเคาะครบแล้ว |
 | 1 | Core: migration + route | ✅ | [Thunder_Core#581](https://github.com/rdThunderThailand/Thunder_Core/pull/581) merge แล้ว · function 11 ตัวบน develop ตรงกับไฟล์ |
-| 2 | Frontend: Playlist editor | 🔄 | Draft PR [#606](https://github.com/rdThunderThailand/thunder_one_prj/pull/606) เข้า `dev` · เทส Save จริงผ่านแล้ว · รอ merge |
-| 3 | เทสบน develop ครบเส้น | 🔄 | ผ่านแล้ว: Save จริง, สื่อหายตรงเวลา, Program จบเอง (จอจำลอง) · ยังไม่เทส: จอจริง, จอออฟไลน์ข้ามเวลา, Layout, กลุ่มจอซิงก์ |
+| 2 | Frontend: Playlist editor | ✅ | [#606](https://github.com/rdThunderThailand/thunder_one_prj/pull/606) merge เข้า `dev` แล้ว (2026-12-16) |
+| 3 | เทสบน develop ครบเส้น | 🔄 | ผ่านกับจอจำลอง: Save จริง, สื่อหายตรงเวลา, Layout 2 Zone, Program จบเอง, คำเตือนกลุ่มซิงก์, Save Draft · ยังไม่เทส: จอจริง และจอออฟไลน์ข้ามเวลา |
 | 4 | Staging → QA → prod | ⬜ | R0 ต้องขออนุมัติทุกครั้ง |
 
-**ขั้นต่อไป:** merge #606 แล้วเทสกับจอจริงบน develop
+**ขั้นต่อไป:** เทสกับจอจริงบน develop แล้วขึ้น Staging ให้ QA ตาม [UAT checklist](../uat-playlist-item-remove-on.md)
 
 โค้ดเฟส 2 อยู่ใน worktree `thunder_one_prj/.claude/worktrees/playlist-item-remove-on`
 โค้ดเฟส 1 อยู่ใน worktree `Thunder_Core/.claude/worktrees/playlist-item-remove-on` ไฟล์หลักคือ
