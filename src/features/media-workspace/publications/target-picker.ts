@@ -24,6 +24,11 @@ export function reachedChannels(channels: readonly ChannelListItem[], selection:
   );
 }
 
+/** Picked Groups without a screen. Core refuses Publish only when the whole selection reaches none. */
+export function emptyGroupIds(channels: readonly ChannelListItem[], groupIds: readonly string[]): string[] {
+  return groupIds.filter((id) => targetableChannels(reachedChannels(channels, { channelIds: [], groupIds: [id] })).length === 0);
+}
+
 /** Target Summary (frame 07): Channels + Locations. No screen count — one Player per Channel (ADR 0074). */
 export function targetSummary(channels: readonly ChannelListItem[], selection: TargetSelection) {
   const reached = reachedChannels(channels, selection);

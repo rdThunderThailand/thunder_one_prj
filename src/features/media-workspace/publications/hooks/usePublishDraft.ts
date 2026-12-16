@@ -148,6 +148,11 @@ export function usePublishDraft() {
     void reloadAssets();
   }, [reloadAssets]);
 
+  // A failed re-read keeps the list already shown.
+  const reloadChannels = useCallback(() => {
+    fetchChannels().then(setChannels).catch(() => {});
+  }, []);
+
   const channelIdsStr = channelIds.join(",");
   // The stored shape is the one thing a conflict depends on: any field of any preset
   // (month days, dates, Continuous times) that changes it re-triggers the check.
@@ -405,6 +410,7 @@ export function usePublishDraft() {
     tags,
     assets,
     reloadAssets,
+    reloadChannels,
     assetsLoading,
     assetsError,
     loadingRefs,

@@ -8,7 +8,7 @@ import { PreviewPanel } from "@/features/media-workspace/preview/PreviewPanel";
 import type { ChannelListItem } from "../../channels/types";
 import type { MediaAsset, Priority, ScheduleConflict } from "../types";
 import type { EligibilityCheck, EligibilityStatus } from "../publish-eligibility";
-import { summarizeGeometryFit, toChannelItems } from "../channels-logic";
+import { summarizeGeometryFit } from "../channels-logic";
 import { useDraftSummary, type DraftSummary } from "../hooks/useDraftSummary";
 import { programSentence } from "../program-text";
 import { syncPhaseView, type SyncPhaseRows } from "../sync-phase";
@@ -30,6 +30,10 @@ export interface ReviewStepProps {
   eligibilityChecks: EligibilityCheck[];
   /** Names of the Channels that cannot play this Program's YouTube live. */
   cannotPlay: string[];
+  /** Names of the picked Groups without a screen. */
+  emptyGroups: string[];
+  /** The whole selection reaches no screen, so Publish is refused. */
+  hasNoScreen: boolean;
   isReady: boolean;
   isLoading: boolean;
   aspectRatio: string | null;
@@ -46,6 +50,8 @@ export function ReviewStep({
   conflictsError,
   eligibilityChecks,
   cannotPlay,
+  emptyGroups,
+  hasNoScreen,
   isReady,
   isLoading,
   aspectRatio,
@@ -63,10 +69,9 @@ export function ReviewStep({
   const geometryStatus: EligibilityStatus =
     fitCheckFailed || !aspectRatio || !channelIds.length || geometry.unprofiled.length ? "unknown" : geometry.unfitting.length ? "fail" : "pass";
   // Loose media has no loop length, so its length stays unknown for the phase check.
-  const phaseLines = syncPhaseView(syncPhase, stage.loading ? undefined : (zones?.map((zone) => zone.seconds) ?? null));
-  const offlineNames = toChannelItems(summary.reached)
-    .filter((channel) => channel.status === "offline")
-    .map((channel) => channel.name);
+  const phaseLines = syncPhaseView(syncPhase, summary.zoneSeconds);
+  // A screen that cannot play this Program does not start when it is back online.
+  const startWhenOnline = summary.screens.offline.filter((name) => !cannotPlay.includes(name));
   const statusOf = (id: EligibilityCheck["id"]) => eligibilityChecks.find((check) => check.id === id)?.status ?? "unknown";
 
   return (
@@ -97,7 +102,7 @@ export function ReviewStep({
             <ReviewCard
               index={2}
               title="เล่นที่ไหน"
-              status={cannotPlay.length > 0 ? "fail" : statusOf("targets")}
+              status={cannotPlay.length > 0 || hasNoScreen ? "fail" : statusOf("targets")}
             >
               <ReviewTargets
                 channels={channels}
@@ -164,16 +169,18 @@ export function ReviewStep({
           <ReviewChecklist
             checks={eligibilityChecks}
             cannotPlay={cannotPlay}
+            emptyGroups={emptyGroups}
+            hasNoScreen={hasNoScreen}
             isReady={isReady}
             isLoading={isLoading}
             geometryStatus={geometryStatus}
-            offlineCount={offlineNames.length}
+            offlineCount={summary.screens.offline.length}
           />
           <ReviewWarnings
             conflicts={conflicts}
             checkingConflicts={checkingConflicts}
             conflictsError={conflictsError}
-            offlineNames={offlineNames}
+            offlineNames={startWhenOnline}
             geometry={geometry}
             syncPhaseLines={phaseLines}
           />
