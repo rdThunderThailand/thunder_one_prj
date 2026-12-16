@@ -58,7 +58,7 @@ export function PublicationStepper({
               </div>
             )}
             {index < wizardSteps.length - 1 && (
-              <div className="mx-3 mb-4 h-px flex-1 bg-muted" />
+              <div className="mx-1 mb-4 sm:mx-3 h-px flex-1 bg-muted" />
             )}
           </div>
         );
