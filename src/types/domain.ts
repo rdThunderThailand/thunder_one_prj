@@ -168,6 +168,8 @@ export type PlaylistItem = {
   fit?: "fit" | "fill" | "stretch" | null;
   background_color?: string | null;
   notes?: string | null;
+  /** ADR 0139: the instant the item leaves the Playlist. Null/absent = it stays. */
+  remove_at?: string | null;
 };
 
 export type PlaylistListItem = {

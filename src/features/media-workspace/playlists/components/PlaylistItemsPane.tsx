@@ -15,8 +15,10 @@ import { LibrarySelectionBar } from "../../content-library/LibraryShell";
 import { useConfirmDialog } from "../../content-library/useConfirmDialog";
 import { formatDuration } from "../duration";
 import { itemStartSeconds, totalItemsDurationSeconds } from "../playlist-editor-state";
+import { formatRemoveShort, lastRemoveAtWhenAllSet } from "../remove-on";
 import { useRowDrag } from "../use-row-drag";
 import { inputClasses } from "./form";
+import { RemoveOnLine } from "./RemoveOnField";
 import type { DraftItem, PlaylistPlayback } from "../types";
 
 /** #33 left pane: the items that are in this Playlist, nothing else. Adding is the drawer. */
@@ -56,6 +58,9 @@ export function PlaylistItemsPane({
   const assetById = useMemo(() => Object.fromEntries(assets.map((a) => [a.id, a])), [assets]);
   const startSeconds = useMemo(() => itemStartSeconds(items, assets, playback), [assets, items, playback]);
   const total = formatDuration(totalItemsDurationSeconds(items, assets, playback));
+  const lastRemoveAt = lastRemoveAtWhenAllSet(items);
+  // The year only shows when it is not this one, so one read of the clock per mount is enough.
+  const [now] = useState(() => Date.now());
 
   const needle = query.trim().toLowerCase();
   const visible = needle
@@ -101,7 +106,15 @@ export function PlaylistItemsPane({
           <PlusIcon className="h-4 w-4" />
         </button>
       </div>
-      <p className="mb-3 shrink-0 text-xs text-muted-foreground">{items.length} items · Total {total}</p>
+      <p className={`shrink-0 text-xs text-muted-foreground ${lastRemoveAt ? "mb-2" : "mb-3"}`}>{items.length} items · Total {total}</p>
+      {lastRemoveAt && (
+        <p
+          role="status"
+          className="mb-3 shrink-0 rounded-lg bg-warning-muted px-3 py-2 text-xs text-foreground"
+        >
+          ทุกรายการมีเวลานำออก หลัง {formatRemoveShort(lastRemoveAt, now)} Playlist นี้จะไม่มีอะไรเล่น และ Program ที่เล่นเฉพาะ Playlist นี้จะจบ
+        </p>
+      )}
 
       <div className="relative mb-3 shrink-0">
         <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -151,9 +164,10 @@ export function PlaylistItemsPane({
                     <span className="truncate text-sm font-medium text-foreground">{label}</span>
                     {item.fileDeleted && <Badge variant="neutral" className="shrink-0 px-1.5 py-0 text-2xs">File deleted</Badge>}
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
                     {kindLabel} · {seconds != null ? formatDuration(seconds) : "—"}
                   </span>
+                  {item.removeAt && <RemoveOnLine removeAt={item.removeAt} />}
                 </span>
                 <ItemActions
                   label={label}

@@ -114,4 +114,6 @@ export type DraftItem = {
   fit?: MediaFit;
   backgroundColor?: string;
   notes?: string;
+  /** ADR 0139: ISO instant at which the item leaves the Playlist. Undefined = it stays. */
+  removeAt?: string;
 };
