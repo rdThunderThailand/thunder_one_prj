@@ -5,7 +5,6 @@
  */
 import assert from "node:assert/strict";
 import { airingInterval, buildDayTimeline, clock, placeInView, tickLeft } from "./day-timeline.ts";
-import { overlapGroups } from "./overlap-outcome.ts";
 import type { PublicationSchedule, ScheduleConflict } from "./types/index.ts";
 
 const TZ = "Asia/Bangkok"; // UTC+7, no DST
@@ -69,9 +68,9 @@ const tokyo = (start: string, end: string): PublicationSchedule => ({ starts_at:
 assert.deepEqual(airingInterval(tokyo("10:00", "11:00"), "2026-12-16", TZ), { from: 480, to: 540 });
 assert.deepEqual(airingInterval(tokyo("01:00", "02:00"), "2026-12-16", TZ), { from: 1380, to: 1440 });
 
-// Each overlap says what the screen does (ADR 0068), the one that stops this Program first.
-const groups = overlapGroups([conflict({ would_suppress: true }), conflict({}), conflict({ blocks: true }), conflict({ would_be_suppressed: true }), conflict({})]);
-assert.deepEqual(groups.map((group) => [group.kind, group.conflicts.length]), [["loses", 1], ["latest-only", 1], ["shares", 2], ["wins", 1]]);
-assert.deepEqual(overlapGroups([]), []);
+// An overlap with no effect to tell is still drawn, and gets no line of its own.
+const moot = daily("10:00", "10:10");
+const quiet = buildDayTimeline(self, [moot], NOW, new Set([moot.publication_id]));
+assert.deepEqual([quiet?.others.length, quiet?.overlaps], [1, []]);
 
 console.log("day-timeline.check OK");

@@ -7,7 +7,9 @@ import { acceptedAssetKind, canSelectAsset } from "../content-selection";
 import { useContentSummary } from "../components/edit/use-content-summary";
 import { priorities } from "../mock-data";
 import { CONTENT_TYPE_TEXT, scheduleText, targetText, timezoneText } from "../program-text";
-import { draftToSchedule, isDraftValid } from "../schedule-preset";
+import { formatDmy } from "../schedule";
+import { hasAiringLeft, lastAiring } from "../schedule-airing";
+import { draftToSchedule, isDraftValid, toStoredSchedule } from "../schedule-preset";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import { reachedChannels } from "../target-picker";
 import type { PublicationType } from "../types";
@@ -76,6 +78,10 @@ export function useDraftSummary(channels: ChannelListItem[], assets: MediaAsset[
   // Offline includes a Channel without a Player, the same reading as the Channel list.
   const reachedItems = toChannelItems(reached);
   const stored = isDraftValid(schedule) ? draftToSchedule(schedule) : null;
+  const typed = stored ? null : toStoredSchedule(schedule);
+  const ended = typed && !hasAiringLeft(typed) ? typed : null;
+  const end = ended && lastAiring(ended);
+  const shown = stored ?? (end ? ended : null);
 
   return {
     name: basicInfo.name,
@@ -101,7 +107,9 @@ export function useDraftSummary(channels: ChannelListItem[], assets: MediaAsset[
     reached,
     screens: { total: reachedItems.length, offline: reachedItems.filter((channel) => channel.status === "offline").map((channel) => channel.name) },
     schedule: stored,
-    scheduleText: stored ? scheduleText(stored) : null,
+    /** Also for a schedule that is over; `schedule` is null then. */
+    scheduleText: shown ? scheduleText(shown) : null,
+    endedAt: end ? `${formatDmy(end.date)} ${end.time}` : null,
     timezoneText: timezoneText(schedule.timezone),
     sound,
     repeat,

@@ -27,6 +27,7 @@ import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import { computeEligibility, programGateInputFromDraft } from "../publish-eligibility";
 import { validateStep } from "../step-validation";
 import { classifyApiError, UserFacingError, scheduleEndedMessage, type ClassifiedError, type PublishCause } from "@/lib/api/api-error";
+import { channelsKey } from "../channels-logic";
 import { formatDmy } from "../schedule";
 import type { MediaAsset, Priority, PublicationSchedule, ScheduleConflict, Tag } from "../types";
 import { reachesSyncGroup, runSyncPhaseCheck, type SyncPhaseRows } from "../sync-phase";
@@ -150,7 +151,10 @@ export function usePublishDraft() {
 
   // A failed re-read keeps the list already shown.
   const reloadChannels = useCallback(() => {
-    fetchChannels().then(setChannels).catch(() => {});
+    fetchChannels()
+      // The same list again would restart the overlap check, so only a real change replaces it.
+      .then((next) => setChannels((current) => (channelsKey(current) === channelsKey(next) ? current : next)))
+      .catch(() => {});
   }, []);
 
   const channelIdsStr = channelIds.join(",");

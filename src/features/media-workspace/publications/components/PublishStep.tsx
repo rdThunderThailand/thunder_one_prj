@@ -9,14 +9,15 @@ import type { ChannelListItem } from "../../channels/types";
 import type { MediaAsset, ScheduleConflict } from "../types";
 import { useDraftSummary, type DraftSummary } from "../hooks/useDraftSummary";
 import type { EligibilityCheck } from "../publish-eligibility";
-import { afterPublishSteps, nextAiring, outrankedReach, publishBlocker, publishCaution, type NextAiring, type ScreenReach } from "../publish-outcome";
-import { syncPhaseView, type SyncPhaseRows } from "../sync-phase";
+import { readOverlaps } from "../overlap-reading";
+import { afterPublishSteps, nextAiring, publishBlocker, publishCaution, type NextAiring, type ScreenReach } from "../publish-outcome";
+import { SYNC_PHASE_CHECKING, SYNC_PHASE_FAILED, syncPhaseView, type SyncPhaseRows } from "../sync-phase";
 import { validateBasicInfo } from "../step-validation";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
-import { targetableChannels } from "../target-picker";
 import { NotEnabledBox } from "./NotEnabledBox";
 import { ProgramSummaryRail } from "./ProgramSummaryRail";
-import { OverlapNotice, ScheduleFacts, StepHeading, WarningBox } from "./WizardParts";
+import { SplitSyncGroupNotice } from "./SplitSyncGroupNotice";
+import { OverlapNotice, ScheduleSummary, StepHeading, WarningBox } from "./WizardParts";
 
 export interface PublishStepProps {
   channels: ChannelListItem[];
@@ -34,6 +35,8 @@ export interface PublishStepProps {
   /** The Layout is not Active; the notice above this step carries its fix (ADR 0114). */
   isLayoutBlocked: boolean;
   syncPhase: SyncPhaseRows;
+  /** Ticks while the step stays open, so what it promises stays true. */
+  now: Date;
   onStep: (step: number) => void;
 }
 
@@ -48,9 +51,12 @@ export function PublishStep({
   isLoading,
   isLayoutBlocked,
   syncPhase,
+  now,
   onStep,
 }: PublishStepProps) {
   const basicInfo = usePublicationDraftStore((state) => state.basicInfo);
+  const channelIds = usePublicationDraftStore((s) => s.channelIds);
+  const groupIds = usePublicationDraftStore((s) => s.groupIds);
   const scheduleDraft = usePublicationDraftStore((state) => state.schedule);
   const summary = useDraftSummary(channels, assets);
   const blocker =
@@ -62,15 +68,14 @@ export function PublishStep({
           cannotPlay,
           emptyGroups,
           schedule: scheduleDraft,
+          now,
         });
-  const reach: ScreenReach = {
-    ...summary.screens,
-    ...outrankedReach(targetableChannels(summary.reached), conflicts),
-  };
-  const next = summary.schedule && nextAiring(summary.schedule);
+  const overlaps = readOverlaps(conflicts, summary.schedule, summary.reached, now);
+  const reach: ScreenReach = { ...summary.screens, lost: overlaps.lost };
+  const next = summary.schedule && nextAiring(summary.schedule, now);
   const caution = publishCaution(next, reach);
   const cautionFix = caution?.fix;
-  const phaseLines = syncPhaseView(syncPhase, summary.zoneSeconds);
+  const phaseLines = syncPhaseView(syncPhase, summary.zoneSeconds, overlaps.mootIds);
 
   return (
     <div className="flex flex-col gap-6">
@@ -128,6 +133,7 @@ export function PublishStep({
               <AfterPublishCard
                 summary={summary}
                 reach={reach}
+                now={now}
               />
             )}
             <Card className="flex flex-col gap-4 p-5">
@@ -135,18 +141,16 @@ export function PublishStep({
                 title="เล่นเมื่อไหร่"
                 subtitle="ช่วงเวลาที่ตั้งไว้ในขั้น 3"
               />
-              {summary.scheduleText ? (
-                <ScheduleFacts
-                  text={summary.scheduleText}
-                  timezone={summary.timezoneText}
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground">ยังไม่ได้ตั้งเวลา</p>
-              )}
+              <ScheduleSummary summary={summary} />
               <OverlapNotice
-                conflicts={conflicts}
+                overlaps={overlaps}
                 ending="เวลาทับกันไม่ทำให้เผยแพร่ไม่ได้"
               />
+              {typeof phaseLines === "string" && (
+                <p className="text-sm text-muted-foreground">
+                  {phaseLines === "checking" ? SYNC_PHASE_CHECKING : SYNC_PHASE_FAILED}
+                </p>
+              )}
               {Array.isArray(phaseLines) && phaseLines.length > 0 && (
                 <WarningBox title="จอในกลุ่มซิงค์">
                   {phaseLines.map((line) => (
@@ -159,6 +163,11 @@ export function PublishStep({
                   ))}
                 </WarningBox>
               )}
+              <SplitSyncGroupNotice
+                channels={channels}
+                selection={{ channelIds, groupIds }}
+                zones={summary.type === "composition" ? summary.zones : null}
+              />
             </Card>
             <NotEnabledBox
               title="การแจ้งเตือน"
@@ -203,10 +212,10 @@ function StartText({ next }: { next: NextAiring | null }) {
   );
 }
 
-function AfterPublishCard({ summary, reach }: { summary: DraftSummary; reach: ScreenReach }) {
+function AfterPublishCard({ summary, reach, now }: { summary: DraftSummary; reach: ScreenReach; now: Date }) {
   const steps =
     summary.schedule && summary.target.label
-      ? afterPublishSteps(summary.schedule, { targetLabel: summary.target.label, isMuted: summary.isMuted, reach })
+      ? afterPublishSteps(summary.schedule, { targetLabel: summary.target.label, isMuted: summary.isMuted, reach }, now)
       : [];
   if (steps.length === 0) return null;
 

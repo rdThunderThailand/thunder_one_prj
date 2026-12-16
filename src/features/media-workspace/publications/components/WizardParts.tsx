@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { CalendarIcon, ClockIcon } from "@/components/ui/icons";
-import { overlapGroups } from "../overlap-outcome";
+import type { DraftSummary } from "../hooks/useDraftSummary";
+import { NO_TIME, overlapEffect } from "../overlap-outcome";
+import type { OverlapReading } from "../overlap-reading";
 import type { ScheduleText } from "../program-text";
-import type { ScheduleConflict } from "../types";
 
 // Small pieces steps 3, 4 and 5 of the Create wizard share.
 
@@ -79,18 +80,36 @@ export function WarningBox({ title, children }: { title: string; children: React
   );
 }
 
+/** The schedule set in step 3. One that ran out while the page was open is still shown, marked as over. */
+export function ScheduleSummary({ summary }: { summary: Pick<DraftSummary, "scheduleText" | "timezoneText" | "endedAt"> }) {
+  if (!summary.scheduleText) return <p className="text-sm text-muted-foreground">ยังไม่ได้ตั้งเวลา</p>;
+  return (
+    <>
+      <ScheduleFacts
+        text={summary.scheduleText}
+        timezone={summary.timezoneText}
+      />
+      {summary.endedAt && (
+        <WarningBox title="ช่วงเวลานี้ผ่านไปแล้ว">
+          <p className="mt-0.5">{`จบเมื่อ ${summary.endedAt}`}</p>
+        </WarningBox>
+      )}
+    </>
+  );
+}
+
 /** What the screens do while other Programs run at the same time. An overlap never stops Publish (ADR 0068). */
-export function OverlapNotice({ conflicts, ending }: { conflicts: ScheduleConflict[]; ending: string }) {
-  const groups = overlapGroups(conflicts);
+export function OverlapNotice({ overlaps, ending }: { overlaps: OverlapReading; ending: string }) {
+  const { groups, lost } = overlaps;
   if (groups.length === 0) return null;
   return (
-    <WarningBox title={`มี ${conflicts.length} Program ในเวลาเดียวกัน`}>
+    <WarningBox title={`มี ${groups.reduce((count, group) => count + group.conflicts.length, 0)} Program ในเวลาเดียวกัน`}>
       {groups.map((group) => (
         <p
           key={group.kind}
           className="mt-0.5"
         >
-          {groups.length > 1 ? `${group.conflicts.length} Program: ${group.effect}` : group.effect}
+          {`${groups.length > 1 ? `${group.conflicts.length} Program: ` : ""}${overlapEffect(group, lost ?? NO_TIME)}`}
         </p>
       ))}
       <p className="mt-0.5">{ending}</p>
