@@ -86,4 +86,9 @@ assert.equal(totalItemsDurationSeconds(fadeItems, [], { ...pb, repeat: "once" })
 assert.deepEqual(itemStartSeconds(fadeItems, [], { ...pb, repeat: "once" }), [0, 10, 20]);
 assert.equal(totalItemsDurationSeconds(fadeItems, [], { ...pb, repeat: "loop" }), 30);
 
+// Remove on (ADR 0139): Replace Media clears it, Duplicate keeps it.
+const dated = items.map((i) => (i.key === "k-b" ? { ...i, removeAt: "2026-12-31T11:00:00Z" } : i));
+assert.equal(replaceItem(dated, "k-b", { id: "new", kind: "image" }, pb)[1].removeAt, undefined);
+assert.equal(duplicateItem(dated, "k-b")[2].removeAt, "2026-12-31T11:00:00Z");
+
 console.log("playlist-editor-state.check.mts OK");

@@ -11,8 +11,9 @@ import type { AffectedProgram } from "./publish-changes-api";
 /**
  * ADR 0135 Part 2, editor path: a Playlist / Layout edit changes loop length for every Program that uses it.
  * Names the ones that sit on a split synchronized Group. Neutral on purpose; any failure shows nothing.
+ * `hasRemoveOn`: the edit is a Remove on time, so the loop will get shorter later (ADR 0139).
  */
-export function AffectedSyncSplitNotice({ programs }: { programs: AffectedProgram[] }) {
+export function AffectedSyncSplitNotice({ programs, hasRemoveOn = false }: { programs: AffectedProgram[]; hasRemoveOn?: boolean }) {
   const [lines, setLines] = useState<string[]>([]);
   // The editor reloads the list as the dialog opens; re-check when its Programs change.
   const programIds = programs.map((program) => program.id).join(",");
@@ -41,6 +42,7 @@ export function AffectedSyncSplitNotice({ programs }: { programs: AffectedProgra
       {lines.map((line) => (
         <li key={line}>{line}</li>
       ))}
+      {hasRemoveOn && <li>หลังสื่อถูกนำออก จอในกลุ่มนี้จะเล่นไม่ตรงกัน เพราะความยาวรอบไม่เท่ากัน</li>}
     </ul>
   );
 }

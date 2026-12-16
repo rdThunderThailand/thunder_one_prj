@@ -14,6 +14,7 @@ import { decodeMetadata } from "../metadata";
 import { resolutionLabel } from "../output-profile";
 import { formatDuration, totalDurationSeconds } from "../duration";
 import { paginate } from "../list-filtering";
+import { RemoveOnLine } from "./RemoveOnField";
 import { fetchPlaylistPrograms } from "../services/playlists-api";
 import type { PlaylistDetail, PlaylistProgram } from "../types";
 
@@ -89,8 +90,11 @@ export function ContentTab({ detail }: { detail: PlaylistDetail }) {
             alt={item.title ?? "media"}
             className="h-9 w-12"
           />
-          <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-            {item.title ?? item.media_asset_id.slice(0, 8)}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm text-muted-foreground">
+              {item.title ?? item.media_asset_id.slice(0, 8)}
+            </span>
+            {item.remove_at && <RemoveOnLine removeAt={item.remove_at} />}
           </span>
           <span className="text-xs text-muted-foreground">
             {item.duration_seconds != null ? `${item.duration_seconds}s` : "—"}

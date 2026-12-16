@@ -14,6 +14,7 @@ import {
   type Transition,
 } from "../types";
 import { Field, Select, TextArea } from "./form";
+import { RemoveOnField } from "./RemoveOnField";
 
 type Tab = "item" | "playlist";
 
@@ -97,6 +98,12 @@ export function PlaylistPropertiesPane({
                 </div>
               )}
             </Field>
+
+            <RemoveOnField
+              key={selectedItem.key}
+              removeAt={selectedItem.removeAt}
+              onChange={(removeAt) => onItemPatch({ removeAt })}
+            />
 
             <Field label="Transition">
               <Select

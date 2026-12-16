@@ -40,12 +40,15 @@ export function PublishChangesDialog({
   contentLabel,
   programs,
   onConfirm,
+  hasRemoveOnNote = false,
   onPublished,
   onClose,
 }: {
   contentLabel: "playlist" | "layout";
   programs: AffectedProgram[];
   onConfirm?: () => Promise<PublishChangesResult>;
+  /** Opened by a Save that moved a Playlist item's Remove on time (ADR 0139 §6). */
+  hasRemoveOnNote?: boolean;
   onPublished: () => void;
   onClose: () => void;
 }) {
@@ -83,6 +86,9 @@ export function PublishChangesDialog({
                   : `This ${contentLabel} is used by the following programs.`}
               </DialogDescription>
             </DialogHeader>
+            {hasRemoveOnNote && (
+              <p className="text-sm text-muted-foreground">จอจะรู้เวลานำออกหลังกด Publish Changes</p>
+            )}
             <ul className="max-h-72 space-y-2 overflow-y-auto">
               {programs.map((program) => (
                 <li key={program.id} className="rounded-lg border border-border bg-card px-3 py-2">
@@ -96,7 +102,7 @@ export function PublishChangesDialog({
                 </li>
               ))}
             </ul>
-            {onConfirm && <AffectedSyncSplitNotice programs={programs} />}
+            {onConfirm && <AffectedSyncSplitNotice programs={programs} hasRemoveOn={hasRemoveOnNote} />}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onClose}>
                 {onConfirm ? "Cancel" : "Close"}
