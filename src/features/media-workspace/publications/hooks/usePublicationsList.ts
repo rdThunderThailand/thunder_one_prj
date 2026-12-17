@@ -42,7 +42,7 @@ export function usePublicationsList(params: PublicationListParams, reloadToken: 
   useEffect(() => {
     if (pollMs === null) return;
     let alive = true;
-    const intervalId = setInterval(() => {
+    const poll = () => {
       if (document.hidden) return;
       fetchPublicationsPage(params)
         .then((data) => {
@@ -54,10 +54,14 @@ export function usePublicationsList(params: PublicationListParams, reloadToken: 
         })
         // Keep what is on screen; the next round tries again.
         .catch(() => undefined);
-    }, pollMs);
+    };
+    const intervalId = setInterval(poll, pollMs);
+    // Rounds are skipped while the tab is hidden, so catch up as soon as the operator comes back.
+    document.addEventListener("visibilitychange", poll);
     return () => {
       alive = false;
       clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", poll);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestKey, pollMs]);
