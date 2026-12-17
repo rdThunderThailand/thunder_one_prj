@@ -83,6 +83,7 @@ export function ProgramStep({
                 conflictsError={conflictsError}
                 syncPhase={syncPhase}
                 ownZoneSeconds={summary.zones?.map((zone) => zone.seconds) ?? null}
+                contentEnd={summary.contentEnd}
                 showErrors={showFieldErrors}
               />
             </ProgramColumn>

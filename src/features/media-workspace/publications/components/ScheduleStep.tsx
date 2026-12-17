@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import type { ContentEnd } from "../content-end";
 import { scheduleText, timezoneText } from "../program-text";
 import { draftToSchedule, scheduleToDraft, todayIn, validateDraftNow } from "../schedule-preset";
 import { SYNC_PHASE_FAILED, syncPhaseMismatches, type SyncPhaseRows } from "../sync-phase";
@@ -19,6 +20,8 @@ export interface ScheduleStepProps {
   syncPhase?: SyncPhaseRows;
   /** This Program's Zone lengths from the step's stage preview; null while unknown. */
   ownZoneSeconds?: readonly number[] | null;
+  /** When the media runs out by itself, as the rail says it (ADR 0139). */
+  contentEnd?: ContentEnd | null;
 }
 
 /** Step 3 "เล่นเมื่อไหร่" box: a read-only summary of the draft's schedule. The preset list, fields and
@@ -31,6 +34,7 @@ export function ScheduleStep({
   showErrors = false,
   syncPhase = { status: "idle" },
   ownZoneSeconds = null,
+  contentEnd = null,
 }: ScheduleStepProps) {
   const schedule = usePublicationDraftStore((s) => s.schedule);
   const setSchedule = usePublicationDraftStore((s) => s.setSchedule);
@@ -56,7 +60,7 @@ export function ScheduleStep({
         </ul>
       ) : (
         <ScheduleFacts
-          text={scheduleText(draftToSchedule(schedule))}
+          text={scheduleText(draftToSchedule(schedule), contentEnd)}
           timezone={timezoneText(schedule.timezone)}
         />
       )}
