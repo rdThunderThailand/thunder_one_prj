@@ -1,4 +1,5 @@
 import type { ChannelListItem } from "../channels/types/index.ts";
+import type { Tr } from "./delivery-copy.ts";
 import { scheduleToDraft, type ScheduleDraft } from "./schedule-preset.ts";
 import { formatZoneSeconds } from "./split-sync-groups.ts";
 import { reachedChannels, type TargetSelection } from "./target-picker.ts";
@@ -30,6 +31,9 @@ export const SYNC_PHASE_FAILED = "ตรวจสอบจังหวะกา�
 export const SYNC_PHASE_CHECKING = "กำลังตรวจสอบจังหวะการเล่นของจอในกลุ่มซิงค์…";
 
 const MAX_LINES = 3;
+
+// The wizard is Thai only; the publish confirmations pass their own `tr`.
+const thai: Tr = (th) => th;
 
 type Member = { channel: ChannelListItem; deviceId: string };
 type SyncGroup = { name: string; members: Member[] };
@@ -119,11 +123,11 @@ export type SyncPhaseMismatch = {
 const wholeSeconds = (seconds: readonly number[]) => [...new Set(seconds.filter((s) => s > 0).map(Math.round))];
 
 const startOf = (draft: ScheduleDraft) => draft.dailyStart.slice(0, 5);
-const lengthsText = (seconds: readonly number[]) => seconds.map(formatZoneSeconds).join(" / ");
+const lengthsText = (seconds: readonly number[], tr: Tr) => seconds.map((s) => formatZoneSeconds(s, tr)).join(" / ");
 
-function timeText(draft: ScheduleDraft, showTimezone: boolean): string {
-  if (draft.mode === "continuous") return "ตั้งเวลาแบบ Continuous";
-  return `เริ่ม ${startOf(draft)}${showTimezone ? ` (${draft.timezone})` : ""}`;
+function timeText(draft: ScheduleDraft, showTimezone: boolean, tr: Tr): string {
+  if (draft.mode === "continuous") return tr("ตั้งเวลาแบบ Continuous", "Continuous");
+  return `${tr("เริ่ม", "starts")} ${startOf(draft)}${showTimezone ? ` (${draft.timezone})` : ""}`;
 }
 
 /** `ownZoneSeconds` null = unknown (loading, failed, video/image). */
@@ -132,6 +136,7 @@ export function syncPhaseMismatches(
   ownZoneSeconds: readonly number[] | null,
   rows: readonly ScheduleConflict[],
   mootIds: ReadonlySet<string> = new Set(),
+  tr: Tr = thai,
 ): SyncPhaseMismatch[] {
   const complete = rows.flatMap((row) =>
     row.zones && row.device_ids && row.timezone && row.recurrence
@@ -196,11 +201,11 @@ export function syncPhaseMismatches(
 
     const describe = (draft: ScheduleDraft, lengths: readonly number[]) =>
       [
-        lengthsDiffer ? `ยาว ${lengthsText(lengths)}` : null,
-        timezonesDiffer || startsDiffer || continuous ? timeText(draft, timezonesDiffer) : null,
+        lengthsDiffer ? tr(`ยาว ${lengthsText(lengths, tr)}`, lengthsText(lengths, tr)) : null,
+        timezonesDiffer || startsDiffer || continuous ? timeText(draft, timezonesDiffer, tr) : null,
       ]
         .filter((part) => part !== null)
-        .join(" ");
+        .join(tr(" ", ", "));
     mismatches.push({
       name: row.name,
       placements: isApart ? placements : [],
@@ -213,16 +218,24 @@ export function syncPhaseMismatches(
   return mismatches;
 }
 
-export function syncPhaseLines(mismatches: readonly SyncPhaseMismatch[]): string[] {
+export function syncPhaseLines(mismatches: readonly SyncPhaseMismatch[], tr: Tr = thai): string[] {
   const lines = mismatches.slice(0, MAX_LINES).flatMap((m) => {
     const turns = m.turns.map(
-      (t) => `${t.names.join(", ")} ในกลุ่มซิงค์ ${t.groupName} เล่น Program นี้สลับกับ ${m.name} แต่ ${t.alone.join(", ")} ไม่ได้สลับด้วย จอจะเล่นไม่ตรงจังหวะ`,
+      (t) =>
+        tr(
+          `${t.names.join(", ")} ในกลุ่มซิงค์ ${t.groupName} เล่น Program นี้สลับกับ ${m.name} แต่ ${t.alone.join(", ")} ไม่ได้สลับด้วย จอจะเล่นไม่ตรงจังหวะ`,
+          `In sync Group ${t.groupName}, ${t.names.join(", ")} will alternate this Program with ${m.name} but ${t.alone.join(", ")} will not. The screens will play out of step.`,
+        ),
     );
     if (m.placements.length === 0) return turns;
-    const placements = m.placements.map((p) => `${p.names.join(", ")} ในกลุ่มซิงค์ ${p.groupName}`).join(" และ ");
-    return [...turns, `Program นี้${m.selfDesc} แต่ ${placements} เล่น ${m.name} ${m.showLength ? "" : "ที่"}${m.otherDesc} ในช่วงเดียวกัน จอจะเล่นไม่ตรงจังหวะ`];
+    const placements = m.placements.map((p) => tr(`${p.names.join(", ")} ในกลุ่มซิงค์ ${p.groupName}`, `${p.names.join(", ")} in sync Group ${p.groupName}`)).join(tr(" และ ", " and "));
+    const line = tr(
+      `Program นี้${m.selfDesc} แต่ ${placements} เล่น ${m.name} ${m.showLength ? "" : "ที่"}${m.otherDesc} ในช่วงเดียวกัน จอจะเล่นไม่ตรงจังหวะ`,
+      `This Program (${m.selfDesc}) airs at the same time as ${m.name} (${m.otherDesc}) on ${placements}. The screens will play out of step.`,
+    );
+    return [...turns, line];
   });
-  return mismatches.length > MAX_LINES ? [...lines, `และอีก ${mismatches.length - MAX_LINES} Program`] : lines;
+  return mismatches.length > MAX_LINES ? [...lines, tr(`และอีก ${mismatches.length - MAX_LINES} Program`, `and ${mismatches.length - MAX_LINES} more`)] : lines;
 }
 
 /**
@@ -234,11 +247,12 @@ export function syncPhaseView(
   state: SyncPhaseRows,
   ownZoneSeconds: readonly number[] | null | undefined,
   mootIds?: ReadonlySet<string>,
+  tr: Tr = thai,
 ): string[] | "checking" | "failed" {
   if (state.status === "failed" || state.status === "checking") return state.status;
   if (state.status === "idle") return [];
   if (state.rows.length > 0 && ownZoneSeconds === undefined) return "checking";
-  return syncPhaseLines(syncPhaseMismatches(state.self, ownZoneSeconds ?? null, state.rows, mootIds));
+  return syncPhaseLines(syncPhaseMismatches(state.self, ownZoneSeconds ?? null, state.rows, mootIds, tr), tr);
 }
 
 export function syncSplitNeutralLine(programName: string, groupNames: readonly string[]): string {

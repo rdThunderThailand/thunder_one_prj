@@ -15,9 +15,9 @@ export function saveAction(status: CompositionStatus): { label: "Save Layout" | 
  * accepts only an Active Layout (a Draft or Inactive one raises "composition is not active"), and
  * Core refuses to activate a Layout with unbound Zones, so Active alone covers both.
  */
-export function layoutPublishBlock(status: CompositionStatus): string | null {
+export function layoutPublishBlock(status: CompositionStatus, tr: (th: string, en: string) => string = (th) => th): string | null {
   if (status === "active") return null;
   return status === "draft"
-    ? "Activate Layout ก่อนเผยแพร่"
-    : "Layout นี้ถูกปิดใช้งาน กรุณา Activate Layout ก่อนเผยแพร่";
+    ? tr("Activate Layout ก่อนเผยแพร่", "Activate the Layout before publishing")
+    : tr("Layout นี้ถูกปิดใช้งาน กรุณา Activate Layout ก่อนเผยแพร่", "This Layout is turned off. Activate the Layout before publishing");
 }

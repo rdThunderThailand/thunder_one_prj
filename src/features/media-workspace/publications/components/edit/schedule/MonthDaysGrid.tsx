@@ -1,9 +1,13 @@
 "use client";
 
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../../../delivery-copy";
+
 const MONTH_DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 
 /** 1-31 day picker for the Monthly preset. A month without a chosen day is skipped (Core's rule). */
 export function MonthDaysGrid({ value, onChange }: { value: number[]; onChange: (days: number[]) => void }) {
+  const tr = trFor(useAppLocale());
   return (
     <div className="flex flex-col gap-2">
       <div className="grid grid-cols-7 gap-1.5">
@@ -27,7 +31,7 @@ export function MonthDaysGrid({ value, onChange }: { value: number[]; onChange: 
         })}
       </div>
       {value.some((day) => day > 28) && (
-        <p className="text-xs text-muted-foreground">Months that do not have day 29, 30 or 31 are skipped.</p>
+        <p className="text-xs text-muted-foreground">{tr("เดือนที่ไม่มีวันที่ 29, 30 หรือ 31 จะถูกข้าม", "Months that do not have day 29, 30 or 31 are skipped.")}</p>
       )}
     </div>
   );

@@ -2,9 +2,11 @@
 
 import { PlaySquareIcon as PlaySquare } from "@/components/ui/icons";
 import { useState } from "react";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { Button } from "@/components/ui/Button";
 import { fetchPlaylist, formatDuration } from "@/features/media-workspace/playlists";
 import { fetchComposition } from "@/features/media-workspace/compositions/services/compositions-api";
+import { trFor, type Tr } from "../../delivery-copy";
 import { compositionContent, playlistContent, type ProgramContent, type ProgramEditState } from "../../program-edit";
 import { CompositionPickerModal } from "../CompositionPickerModal";
 import { PlaylistPickerModal } from "../PlaylistPickerModal";
@@ -15,23 +17,24 @@ import { useContentSummary, type ContentSummary } from "./use-content-summary";
 
 type Kind = "playlist" | "composition";
 
-const OPTIONS: { kind: Kind; label: string; hint: string }[] = [
-  { kind: "playlist", label: "Playlist", hint: "เลือก Playlist เพื่อเล่นสื่อแบบต่อเนื่อง" },
-  { kind: "composition", label: "Layout", hint: "เลือก Layout ที่กำหนดรูปแบบการแสดงผล" },
+const options = (tr: Tr): { kind: Kind; label: string; hint: string }[] => [
+  { kind: "playlist", label: "Playlist", hint: tr("เลือก Playlist เพื่อเล่นสื่อแบบต่อเนื่อง", "Pick a Playlist to play media one after another") },
+  { kind: "composition", label: "Layout", hint: tr("เลือก Layout ที่กำหนดรูปแบบการแสดงผล", "Pick a Layout that sets how content is arranged") },
 ];
 
-function metaLine(summary: ContentSummary | null, fallbackCount: number): string {
+function metaLine(summary: ContentSummary | null, fallbackCount: number, tr: Tr): string {
   if (summary?.kind === "layout") {
-    const zones = `${summary.zones.length} zone${summary.zones.length === 1 ? "" : "s"}`;
+    const zones = tr(`${summary.zones.length} Zone`, `${summary.zones.length} zone${summary.zones.length === 1 ? "" : "s"}`);
     return summary.resolution ? `${summary.resolution} · ${zones}` : zones;
   }
   const count = summary?.itemCount ?? fallbackCount;
-  const items = `${count} item${count === 1 ? "" : "s"}`;
-  return summary?.kind === "asset" && summary.durationSeconds ? `${items} | Total ${formatDuration(summary.durationSeconds)}` : items;
+  const items = tr(`${count} ชิ้น`, `${count} item${count === 1 ? "" : "s"}`);
+  return summary?.kind === "asset" && summary.durationSeconds ? `${items} | ${tr("รวม", "Total")} ${formatDuration(summary.durationSeconds)}` : items;
 }
 
 /** Frame 03: the bound Playlist / Layout with its picture, size and tags. */
 function BoundContent({ content }: { content: ProgramContent }) {
+  const tr = trFor(useAppLocale());
   const { summary } = useContentSummary(content);
   return (
     <div className="flex min-w-0 gap-3">
@@ -43,7 +46,7 @@ function BoundContent({ content }: { content: ProgramContent }) {
       />
       <div className="flex min-w-0 flex-col gap-1">
         <p className="truncate text-xs font-semibold text-foreground">{content.name ?? "—"}</p>
-        <p className="text-xs text-muted-foreground">{metaLine(summary, content.items.length)}</p>
+        <p className="text-xs text-muted-foreground">{metaLine(summary, content.items.length, tr)}</p>
         {summary && summary.tags.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {summary.tags.map((tag) => (
@@ -79,6 +82,7 @@ export function ContentSourceCard({
   onChange: (content: ProgramContent) => void;
   onMutedChange: (isMuted: boolean) => void;
 }) {
+  const tr = trFor(useAppLocale());
   const { content } = state;
   const [picking, setPicking] = useState<Kind | null>(null);
   const [changeError, setChangeError] = useState<string | null>(null);
@@ -88,21 +92,24 @@ export function ContentSourceCard({
     setPicking(null);
     setChangeError(null);
     const next = kind === "composition" ? fetchComposition(id).then(compositionContent) : fetchPlaylist(id).then(playlistContent);
-    next.then(onChange).catch(() => setChangeError(`Could not load that ${kind === "composition" ? "Layout" : "Playlist"}. Try again.`));
+    next.then(onChange).catch(() => setChangeError(tr(`โหลด ${kind === "composition" ? "Layout" : "Playlist"} ไม่สำเร็จ ลองอีกครั้ง`, `Could not load that ${kind === "composition" ? "Layout" : "Playlist"}. Try again.`)));
   };
 
   return (
     <EditCard
-      step="2. Content Source"
+      step={tr("2. เล่นอะไร", "2. Content Source")}
       isRequired
       icon={PlaySquare}
-      hint="เลือก Playlist หรือ Layout อย่างใดอย่างหนึ่ง ในการแสดงผล Program นี้"
+      hint={tr("เลือก Playlist หรือ Layout อย่างใดอย่างหนึ่ง ในการแสดงผล Program นี้", "Pick either a Playlist or a Layout to show this Program")}
       error={error ?? changeError ?? undefined}
     >
       {isMedia && (
         <p className="mb-3 rounded-lg border border-primary/40 bg-primary/5 p-3 text-xs text-foreground">
-          <span className="font-semibold capitalize">{content.type}</span> · {content.items.length} item
-          {content.items.length === 1 ? "" : "s"} — pick a Playlist or Layout below to replace them.
+          <span className="font-semibold capitalize">{content.type}</span>{" "}
+          {tr(
+            `· ${content.items.length} ชิ้น เลือก Playlist หรือ Layout ด้านล่างเพื่อแทนที่`,
+            `· ${content.items.length} item${content.items.length === 1 ? "" : "s"} — pick a Playlist or Layout below to replace them.`,
+          )}
         </p>
       )}
       {content.type === "web" && (
@@ -112,10 +119,10 @@ export function ContentSourceCard({
       )}
       <div
         role="radiogroup"
-        aria-label="Content Source"
+        aria-label={tr("เล่นอะไร", "Content Source")}
         className="grid gap-3 md:grid-cols-2"
       >
-        {OPTIONS.map((option) => {
+        {options(tr).map((option) => {
           const isOn = content.type === option.kind;
           return (
             <div
@@ -140,7 +147,7 @@ export function ContentSourceCard({
                 disabled={disabled}
                 onClick={() => setPicking(option.kind)}
               >
-                {isOn ? `Change ${option.label}` : `Use a ${option.label}`}
+                {isOn ? tr(`เปลี่ยน ${option.label}`, `Change ${option.label}`) : tr(`ใช้ ${option.label}`, `Use a ${option.label}`)}
               </Button>
             </div>
           );

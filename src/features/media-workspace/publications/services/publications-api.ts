@@ -143,10 +143,16 @@ export async function duplicatePublication(
 }
 
 /** The warning for a copy that lost deleted Groups; `null` when nothing was dropped (ADR 0132 rule 6). */
-export function droppedGroupsMessage(droppedGroups: { name: string }[] | undefined): string | null {
+export function droppedGroupsMessage(
+  droppedGroups: { name: string }[] | undefined,
+  tr: (th: string, en: string) => string = (th) => th,
+): string | null {
   if (!droppedGroups?.length) return null;
   const names = droppedGroups.map((group) => group.name).join(", ");
-  return `Group ${names} ถูกลบแล้ว จึงไม่ได้ copy ไปด้วย — เลือกปลายทางใหม่ใน Program นี้`;
+  return tr(
+    `Group ${names} ถูกลบแล้ว จึงไม่ได้ copy ไปด้วย — เลือกปลายทางใหม่ใน Program นี้`,
+    `Group ${names} was deleted, so it was not copied. Choose new targets in this Program.`,
+  );
 }
 
 export async function savePublicationContent(

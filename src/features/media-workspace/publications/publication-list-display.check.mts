@@ -6,6 +6,7 @@ import {
   deliveryView,
   isSending,
   keepThumbnails,
+  listPollIntervalMs,
   menuActionsFor,
   rowActionsFor,
   scheduleView,
@@ -112,6 +113,14 @@ const row = (offline: number) => ({ ...base, display_status: "publishing" as con
 assert.ok(isSending(row(1)));
 assert.ok(!isSending(row(2)));
 assert.ok(!isSending({ ...row(0), display_status: "live" }));
+
+// The list kept "Live" on a Program that had ended (QA 2026-12-17): only a page that cannot change by itself rests.
+const status = (display_status: PublicationListItem["display_status"]) => ({ ...base, display_status });
+assert.equal(listPollIntervalMs([status("live"), row(1)]), 15_000);
+for (const idle of ["live", "scheduled", "failed"] as const) assert.equal(listPollIntervalMs([status("draft"), status(idle)]), 60_000);
+assert.equal(listPollIntervalMs([row(2)]), 60_000); // every screen offline
+assert.equal(listPollIntervalMs([status("draft"), status("ended")]), null);
+assert.equal(listPollIntervalMs([]), null);
 
 const thumb = (thumbnail_url: string) => [{ ...base, thumbnail_url }];
 assert.equal(keepThumbnails(thumb("https://s/a.jpg?t=1"), thumb("https://s/a.jpg?t=2"))[0].thumbnail_url, "https://s/a.jpg?t=1");

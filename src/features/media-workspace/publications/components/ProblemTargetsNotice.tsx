@@ -1,7 +1,9 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
+import { useAppLocale } from "@/lib/use-app-locale";
 import type { ChannelListItem } from "../../channels/types";
+import { trFor } from "../delivery-copy";
 import { problemTargetText, unlistedPicksText, type ProblemTarget } from "../problem-targets";
 import { useWizardProblemTargets } from "../hooks/useWizardProblemTargets";
 
@@ -22,6 +24,7 @@ export function ProblemTargetsNotice({
   unlistedCount?: number;
   onRemoveUnlisted?: () => void;
 }) {
+  const tr = trFor(useAppLocale());
   if (targets.length === 0 && unlistedCount === 0) return null;
 
   return (
@@ -31,13 +34,13 @@ export function ProblemTargetsNotice({
     >
       {unlistedCount > 0 && onRemoveUnlisted && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span>{unlistedPicksText(unlistedCount)}</span>
+          <span>{unlistedPicksText(unlistedCount, tr)}</span>
           <Button
             variant="outline"
             size="sm"
             onClick={onRemoveUnlisted}
           >
-            Remove
+            {tr("เอาออก", "Remove")}
           </Button>
         </div>
       )}
@@ -46,13 +49,13 @@ export function ProblemTargetsNotice({
           key={target.id}
           className="flex flex-wrap items-center gap-x-3 gap-y-2"
         >
-          <span>{problemTargetText(target)}</span>
+          <span>{problemTargetText(target, tr)}</span>
           <Button
             variant="outline"
             size="sm"
             onClick={() => onRemove(target.id)}
           >
-            Remove
+            {tr("เอาออก", "Remove")}
           </Button>
         </div>
       ))}

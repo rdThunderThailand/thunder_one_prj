@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../../delivery-copy";
 import { MoreIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import {
@@ -20,6 +22,7 @@ type Props = {
 
 /** The editor's ⋮ menu: Duplicate / View Published Version for published Programs, Delete for Drafts, End when live. */
 export function ProgramEditMenu({ isDraft, isEnded, detailHref, onDuplicate, onDelete, onEnd }: Props) {
+  const tr = trFor(useAppLocale());
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -27,16 +30,16 @@ export function ProgramEditMenu({ isDraft, isEnded, detailHref, onDuplicate, onD
           variant="outline"
           size="icon"
           className="h-8 w-8"
-          aria-label="More actions"
+          aria-label={tr("เมนูเพิ่มเติม", "More actions")}
         >
           <MoreIcon className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {!isDraft && <DropdownMenuItem onSelect={onDuplicate}>Duplicate Program</DropdownMenuItem>}
+        {!isDraft && <DropdownMenuItem onSelect={onDuplicate}>{tr("ทำสำเนา Program", "Duplicate Program")}</DropdownMenuItem>}
         {!isDraft && (
           <DropdownMenuItem asChild>
-            <Link href={detailHref}>View Published Version</Link>
+            <Link href={detailHref}>{tr("ดูเวอร์ชันที่เผยแพร่", "View Published Version")}</Link>
           </DropdownMenuItem>
         )}
         {isDraft && (
@@ -44,7 +47,7 @@ export function ProgramEditMenu({ isDraft, isEnded, detailHref, onDuplicate, onD
             className="text-error focus:text-error"
             onSelect={onDelete}
           >
-            Delete Program
+            {tr("ลบ Program", "Delete Program")}
           </DropdownMenuItem>
         )}
         {!isDraft && !isEnded && (
@@ -54,7 +57,7 @@ export function ProgramEditMenu({ isDraft, isEnded, detailHref, onDuplicate, onD
               className="text-error focus:text-error"
               onSelect={onEnd}
             >
-              End program
+              {tr("จบ Program", "End program")}
             </DropdownMenuItem>
           </>
         )}

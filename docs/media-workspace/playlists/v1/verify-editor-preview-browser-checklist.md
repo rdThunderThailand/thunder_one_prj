@@ -22,7 +22,7 @@ PASS/FAIL and paste anything that doesn't match.
 | B2 | In another tab, open the Playlists list and note the count / newest row | — |
 | B3 | Add 2–3 assets from Content Library, set a name, reorder with the ↑/↓ buttons, edit an image item's duration and a transition | List updates live; order changes stick |
 | B4 | **Before saving**, refresh the Playlists list tab from B2 | **No new Playlist row** exists (row is created only on save — ADR 0060 §1) |
-| B5 | Click **Save Draft** | Toast "บันทึกแล้ว"; the URL becomes `/media-workspace/playlists/<uuid>` **without a full page reload** (no white flash, editor stays mounted, scroll position kept); header now reads "Edit Playlist" |
+| B5 | Click **Save Draft** | Toast "บันทึก Playlist แล้ว"; the URL becomes `/media-workspace/playlists/<uuid>` **without a full page reload** (no white flash, editor stays mounted, scroll position kept); header now reads "Edit Playlist" |
 | B6 | Refresh the Playlists list tab | New Playlist appears with status **Draft** |
 | B7 | Hard-reload the editor URL | Name, items and order come back **exactly** as saved |
 | B8 | Start a second **Create Playlist**, add a name, then navigate away (Cancel) | Confirmation dialog appears ("ยังไม่ได้บันทึก…"); choosing "ออกโดยไม่บันทึก" returns to the list with **no** row created; the Trash has nothing new |

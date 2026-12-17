@@ -1,4 +1,5 @@
 import type { PublishCause } from "@/lib/api/api-error";
+import type { Tr } from "./delivery-copy.ts";
 
 /**
  * ADR 0114: what a refused publish should offer next. `api-error.ts` knows the cause but not the
@@ -18,40 +19,43 @@ export type PublishFixContext = {
 
 const CHANNELS_HREF = "/media-workspace/channels";
 
+// The wizard is Thai only; the Edit page passes its own `tr`.
+const thai: Tr = (th) => th;
+
 /** Where the Playlist or Layout that holds the content lives; image / video files live in step 2. */
-function contentFix(ctx: PublishFixContext): PublishFix | null {
+function contentFix(ctx: PublishFixContext, tr: Tr): PublishFix | null {
   if (ctx.type === "composition" && ctx.compositionId) {
-    return { kind: "link", href: `/media-workspace/layouts/${ctx.compositionId}`, label: "เปิด Layout" };
+    return { kind: "link", href: `/media-workspace/layouts/${ctx.compositionId}`, label: tr("เปิด Layout", "Open Layout") };
   }
   if (ctx.type === "playlist" && ctx.playlistId) {
-    return { kind: "link", href: `/media-workspace/playlists/${ctx.playlistId}`, label: "เปิด Playlist" };
+    return { kind: "link", href: `/media-workspace/playlists/${ctx.playlistId}`, label: tr("เปิด Playlist", "Open Playlist") };
   }
-  if (ctx.type === "image" || ctx.type === "video" || ctx.type === "web") return { kind: "step", step: 2, label: "ไปขั้นตอนเตรียมเนื้อหา" };
+  if (ctx.type === "image" || ctx.type === "video" || ctx.type === "web") return { kind: "step", step: 2, label: tr("ไปขั้นตอนเตรียมเนื้อหา", "Go to Prepare Content") };
   return null;
 }
 
-export function publishCauseFix(cause: PublishCause, ctx: PublishFixContext): PublishFix | null {
+export function publishCauseFix(cause: PublishCause, ctx: PublishFixContext, tr: Tr = thai): PublishFix | null {
   switch (cause) {
     case "schedule-ended":
     case "schedule-invalid":
-      return { kind: "step", step: 3, label: "แก้กำหนดเวลา" };
+      return { kind: "step", step: 3, label: tr("แก้กำหนดเวลา", "Fix the schedule") };
     case "targets":
     case "channels-deleted":
-      return { kind: "step", step: 3, label: "แก้ปลายทาง" };
+      return { kind: "step", step: 3, label: tr("แก้ปลายทาง", "Fix the targets") };
     case "no-content":
-      return { kind: "step", step: 1, label: "เลือกเนื้อหา" };
+      return { kind: "step", step: 1, label: tr("เลือกเนื้อหา", "Choose content") };
     case "layout-not-active":
     case "zones-unbound":
       return ctx.compositionId
-        ? { kind: "link", href: `/media-workspace/layouts/${ctx.compositionId}`, label: "เปิด Layout" }
+        ? { kind: "link", href: `/media-workspace/layouts/${ctx.compositionId}`, label: tr("เปิด Layout", "Open Layout") }
         : null;
     case "nothing-playable":
     case "files":
-      return contentFix(ctx);
+      return contentFix(ctx, tr);
     case "channels-inactive":
     case "channels-no-web":
     case "no-screens":
-      return { kind: "link", href: CHANNELS_HREF, label: "เปิดหน้า Channels" };
+      return { kind: "link", href: CHANNELS_HREF, label: tr("เปิดหน้า Channels", "Open Channels") };
   }
 }
 

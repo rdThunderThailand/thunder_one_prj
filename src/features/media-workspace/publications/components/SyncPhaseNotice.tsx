@@ -1,3 +1,5 @@
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../delivery-copy";
 import { SYNC_PHASE_CHECKING, SYNC_PHASE_FAILED, syncPhaseView, type SyncPhaseRows } from "../sync-phase";
 
 /**
@@ -12,9 +14,10 @@ export function SyncPhaseNotice({
   /** This Program's Zone lengths; `undefined` while loading, null when unknown. */
   zoneSeconds: readonly number[] | null | undefined;
 }) {
-  const view = syncPhaseView(state, zoneSeconds);
-  if (view === "failed") return <p className="text-sm text-muted-foreground">{SYNC_PHASE_FAILED}</p>;
-  if (view === "checking") return <p className="text-sm text-muted-foreground">{SYNC_PHASE_CHECKING}</p>;
+  const tr = trFor(useAppLocale());
+  const view = syncPhaseView(state, zoneSeconds, undefined, tr);
+  if (view === "failed") return <p className="text-sm text-muted-foreground">{tr(SYNC_PHASE_FAILED, "Could not check whether sync Group screens play in step. You can still publish.")}</p>;
+  if (view === "checking") return <p className="text-sm text-muted-foreground">{tr(SYNC_PHASE_CHECKING, "Checking whether sync Group screens play in step…")}</p>;
   if (view.length === 0) return null;
   const lines = view;
   return (

@@ -1,6 +1,9 @@
 "use client";
 
 import { Checkbox } from "@/components/ui/lovable/checkbox";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../../../delivery-copy";
+import { weekdayLabel } from "../../../schedule-copy";
 import { WEEKDAYS } from "../../../schedule";
 import type { DraftErrors, ScheduleDraft } from "../../../schedule-preset";
 import { DatePickerField } from "./DatePickerField";
@@ -29,14 +32,21 @@ export function ScheduleConfigFields({
   isStartLocked?: boolean;
   onChange: (change: Partial<ScheduleDraft>) => void;
 }) {
+  const tr = trFor(useAppLocale());
   return (
     // @container: the wizard shows these fields in a narrow column, so they stack by their own width, not the viewport.
     <div className="@container flex flex-col gap-6">
       {(draft.mode === "weekly" || draft.mode === "monthly") && (
         <Step
           n={1}
-          title={draft.mode === "monthly" ? "Select Days of the Month" : isDateRange ? "Select Date Range" : "Select Days"}
-          hint={isDateRange ? "เลือกช่วงวันที่ต้องการออกอากาศ" : "เลือกวันที่ออกอากาศ"}
+          title={
+            draft.mode === "monthly"
+              ? tr("เลือกวันที่ในเดือน", "Select Days of the Month")
+              : isDateRange
+                ? tr("เลือกช่วงวันที่", "Select Date Range")
+                : tr("เลือกวัน", "Select Days")
+          }
+          hint={isDateRange ? tr("เลือกช่วงวันที่ต้องการออกอากาศ", "Pick the date range to air") : tr("เลือกวันที่ออกอากาศ", "Pick the days to air")}
         >
           <fieldset
             disabled={isStartLocked}
@@ -66,7 +76,7 @@ export function ScheduleConfigFields({
                           : "rounded-md bg-muted px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      {day.label}
+                      {weekdayLabel(day, tr)}
                     </button>
                   );
                 })}
@@ -77,7 +87,7 @@ export function ScheduleConfigFields({
           <div className="grid gap-3 @sm:grid-cols-2">
             <DatePickerField
               id="schedule-start-date"
-              label="Start date"
+              label={tr("วันเริ่ม", "Start date")}
               min={today}
               disabled={isStartLocked}
               value={draft.startDate}
@@ -103,8 +113,8 @@ export function ScheduleConfigFields({
       {draft.mode === "dates" && (
         <Step
           n={1}
-          title="Select Custom Days"
-          hint="เลือกวันที่ต้องการออกอากาศ"
+          title={tr("เลือกวันที่กำหนดเอง", "Select Custom Days")}
+          hint={tr("เลือกวันที่ต้องการออกอากาศ", "Pick the dates to air")}
         >
           <fieldset
             disabled={isStartLocked}
@@ -122,12 +132,12 @@ export function ScheduleConfigFields({
       {draft.mode === "one-time" && (
         <Step
           n={1}
-          title="Select Date"
-          hint="เลือกวันที่ต้องการออกอากาศ"
+          title={tr("เลือกวันที่", "Select Date")}
+          hint={tr("เลือกวันที่ต้องการออกอากาศ", "Pick the date to air")}
         >
           <DatePickerField
             id="schedule-date"
-            label="Date"
+            label={tr("วันที่", "Date")}
             min={today}
             disabled={isStartLocked}
             value={draft.startDate}
@@ -139,13 +149,16 @@ export function ScheduleConfigFields({
       {draft.mode === "continuous" && (
         <Step
           n={1}
-          title="Start and End"
-          hint="ออกอากาศต่อเนื่องตั้งแต่เวลาเริ่ม ไม่มีช่วงเวลาประจำวัน — เล่นข้ามคืน"
+          title={tr("เริ่มและสิ้นสุด", "Start and End")}
+          hint={tr(
+            "ออกอากาศต่อเนื่องตั้งแต่เวลาเริ่ม ไม่มีช่วงเวลาประจำวัน — เล่นข้ามคืน",
+            "Airs continuously from the start time, with no daily hours. It plays overnight.",
+          )}
         >
           <div className="grid gap-3 @sm:grid-cols-2">
             <DatePickerField
               id="schedule-start-date"
-              label="Start date"
+              label={tr("วันเริ่ม", "Start date")}
               min={today}
               disabled={isStartLocked}
               value={draft.startDate}
@@ -153,7 +166,7 @@ export function ScheduleConfigFields({
             />
             <TimeField
               id="schedule-start-time"
-              label="Start time"
+              label={tr("เวลาเริ่ม", "Start time")}
               disabled={isStartLocked}
               value={draft.startTime}
               onChange={(startTime) => onChange({ startTime })}
@@ -166,7 +179,7 @@ export function ScheduleConfigFields({
           >
             <TimeField
               id="schedule-end-time"
-              label="End time"
+              label={tr("เวลาสิ้นสุด", "End time")}
               value={draft.endTime}
               onChange={(endTime) => onChange({ endTime })}
             />
@@ -184,8 +197,12 @@ export function ScheduleConfigFields({
       {draft.mode !== "continuous" && (
         <Step
           n={2}
-          title={draft.mode === "one-time" ? "Time Range" : "Daily Time Range"}
-          hint={draft.mode === "one-time" ? "กำหนดช่วงเวลา (ออกอากาศครั้งเดียว)" : "กำหนดช่วงเวลา (ใช้เหมือนกันทุกวันที่เลือก)"}
+          title={draft.mode === "one-time" ? tr("ช่วงเวลา", "Time Range") : tr("ช่วงเวลาประจำวัน", "Daily Time Range")}
+          hint={
+            draft.mode === "one-time"
+              ? tr("กำหนดช่วงเวลา (ออกอากาศครั้งเดียว)", "Set the hours (airs once)")
+              : tr("กำหนดช่วงเวลา (ใช้เหมือนกันทุกวันที่เลือก)", "Set the hours (the same on every selected day)")
+          }
         >
           <fieldset
             disabled={isStartLocked}
@@ -194,14 +211,14 @@ export function ScheduleConfigFields({
             <div className="grid gap-3 @sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)]">
               <TimeField
                 id="schedule-start-time"
-                label="Start time"
+                label={tr("เวลาเริ่ม", "Start time")}
                 value={draft.allDay ? "00:00" : draft.dailyStart}
                 disabled={draft.allDay}
                 onChange={(dailyStart) => onChange({ dailyStart })}
               />
               <TimeField
                 id="schedule-end-time"
-                label="End time"
+                label={tr("เวลาสิ้นสุด", "End time")}
                 value={draft.allDay ? "23:59" : draft.dailyEnd}
                 disabled={draft.allDay}
                 onChange={(dailyEnd) => onChange({ dailyEnd })}
@@ -225,7 +242,7 @@ export function ScheduleConfigFields({
                   )
                 }
               />
-              All day (00:00 – 24:00)
+              {tr("ทั้งวัน (00:00 – 24:00)", "All day (00:00 – 24:00)")}
             </label>
           </fieldset>
           <FieldError message={errors.time} />
