@@ -14,6 +14,8 @@ import {
   UserIcon as User,
   SearchIcon,
 } from "@/components/ui/icons";
+import type { AppLocale } from "@/lib/app-locale";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { isModShortcut, isSlashShortcut, isTypingTarget, MOD_LABEL, shortcutAria } from "@/lib/keyboard-shortcut";
 import { useShortcutPlatform } from "./ShortcutPlatform";
 import { matchPages } from "./search-index";
@@ -34,11 +36,11 @@ interface Hit {
 
 type GroupKey = "pages" | "people" | "media" | "channels";
 
-const GROUPS: { key: GroupKey; label: string; icon: typeof Search }[] = [
-  { key: "pages", label: "หน้า", icon: LayoutGrid },
-  { key: "people", label: "บุคลากร", icon: User },
-  { key: "media", label: "ไฟล์ใน Media Library", icon: FileText },
-  { key: "channels", label: "Channels", icon: MonitorPlay },
+const GROUPS: { key: GroupKey; label: Record<AppLocale, string>; icon: typeof Search }[] = [
+  { key: "pages", label: { th: "หน้า", en: "Pages" }, icon: LayoutGrid },
+  { key: "people", label: { th: "บุคลากร", en: "People" }, icon: User },
+  { key: "media", label: { th: "ไฟล์ใน Media Library", en: "Media Library files" }, icon: FileText },
+  { key: "channels", label: { th: "Channels", en: "Channels" }, icon: MonitorPlay },
 ];
 
 type Remote = { status: "idle" } | { status: "loading" } | { status: "error" } | {
@@ -87,6 +89,8 @@ function GroupIcon({ group, hit }: { group: GroupKey; hit: Hit }) {
 export function GlobalSearch({ variant }: { variant: "default" | "media" }) {
   const platform = useShortcutPlatform();
   const router = useRouter();
+  const locale = useAppLocale();
+  const tr = (th: string, en: string) => (locale === "th" ? th : en);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -119,8 +123,8 @@ export function GlobalSearch({ variant }: { variant: "default" | "media" }) {
       media: remote.status === "done" ? (remote.media ?? []) : [],
       channels: remote.status === "done" ? (remote.channels ?? []) : [],
     };
-    return GROUPS.map((g) => ({ ...g, hits: byKey[g.key] })).filter((g) => g.hits.length > 0);
-  }, [query, remote]);
+    return GROUPS.map((g) => ({ ...g, label: g.label[locale], hits: byKey[g.key] })).filter((g) => g.hits.length > 0);
+  }, [query, remote, locale]);
 
   const flat = groups.flatMap((g) => g.hits.map((hit) => ({ group: g.key, hit })));
   // Each group's first row index in `flat`, for keyboard selection.
@@ -163,22 +167,22 @@ export function GlobalSearch({ variant }: { variant: "default" | "media" }) {
           <button
             type="button"
             aria-keyshortcuts={`${shortcutAria(platform, "k")} /`}
-            aria-label="ค้นหาทุกอย่างใน ThunderOne"
+            aria-label={tr("ค้นหาทุกอย่างใน ThunderOne", "Search everything in ThunderOne")}
             className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-left text-xs text-muted-foreground hover:border-primary/40 xl:mx-auto xl:w-full xl:max-w-md xl:justify-start xl:pl-9 xl:pr-14"
           >
             <Search className="pointer-events-none h-4 w-4 text-muted-foreground xl:absolute xl:left-3 xl:top-1/2 xl:-translate-y-1/2" />
-            <span className="hidden xl:block">ค้นหาทุกอย่างใน ThunderOne...</span>
+            <span className="hidden xl:block">{tr("ค้นหาทุกอย่างใน ThunderOne...", "Search everything in ThunderOne...")}</span>
             <kbd className="absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-border bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground xl:block pointer-coarse:hidden">{shortcut}</kbd>
           </button>
         ) : (
           <button
             type="button"
             aria-keyshortcuts={`${shortcutAria(platform, "k")} /`}
-            aria-label="ค้นหาทุกอย่างใน ThunderOne"
+            aria-label={tr("ค้นหาทุกอย่างใน ThunderOne", "Search everything in ThunderOne")}
             className="flex h-9 w-9 min-w-0 shrink-0 items-center justify-center gap-2.5 md:w-full md:max-w-[700px] md:justify-start md:shrink rounded-lg bg-accent px-2 md:px-3 text-left hover:bg-accent"
           >
             <SearchIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <span className="hidden w-full truncate text-xs text-muted-foreground md:block">ค้นหาทุกอย่างใน ThunderOne...</span>
+            <span className="hidden w-full truncate text-xs text-muted-foreground md:block">{tr("ค้นหาทุกอย่างใน ThunderOne...", "Search everything in ThunderOne...")}</span>
             <kbd className="hidden shrink-0 whitespace-nowrap text-xs text-muted-foreground lg:block pointer-coarse:hidden">{shortcut}</kbd>
           </button>
         )}
@@ -190,7 +194,7 @@ export function GlobalSearch({ variant }: { variant: "default" | "media" }) {
           aria-describedby={undefined}
           className="fixed left-1/2 top-[12vh] z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-popover shadow-float"
         >
-          <Dialog.Title className="sr-only">ค้นหาใน ThunderOne</Dialog.Title>
+          <Dialog.Title className="sr-only">{tr("ค้นหาใน ThunderOne", "Search ThunderOne")}</Dialog.Title>
           <div className="flex items-center gap-2 border-b border-border px-4">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
             <input
@@ -201,8 +205,8 @@ export function GlobalSearch({ variant }: { variant: "default" | "media" }) {
                 setActive(0);
               }}
               onKeyDown={onInputKeyDown}
-              placeholder="ค้นหาหน้า บุคลากร ไฟล์ หรือ channel..."
-              aria-label="ค้นหา"
+              placeholder={tr("ค้นหาหน้า บุคลากร ไฟล์ หรือ channel...", "Search pages, people, files or channels...")}
+              aria-label={tr("ค้นหา", "Search")}
               role="combobox"
               aria-expanded={flat.length > 0}
               aria-controls="global-search-results"
@@ -220,7 +224,7 @@ export function GlobalSearch({ variant }: { variant: "default" | "media" }) {
           >
             {trimmed.length === 0 && (
               <p className="px-4 py-6 text-center text-xs text-muted-foreground">
-                พิมพ์เพื่อค้นหาหน้า บุคลากร ไฟล์ใน Media Library หรือ channel
+                {tr("พิมพ์เพื่อค้นหาหน้า บุคลากร ไฟล์ใน Media Library หรือ channel", "Type to search pages, people, Media Library files or channels")}
               </p>
             )}
 
@@ -263,23 +267,23 @@ export function GlobalSearch({ variant }: { variant: "default" | "media" }) {
             ))}
 
             {trimmed.length > 0 && searching && flat.length === 0 && (
-              <p className="px-4 py-6 text-center text-xs text-muted-foreground">กำลังค้นหา...</p>
+              <p className="px-4 py-6 text-center text-xs text-muted-foreground">{tr("กำลังค้นหา...", "Searching...")}</p>
             )}
             {nothingFound && (
-              <p className="px-4 py-6 text-center text-xs text-muted-foreground">ไม่พบผลลัพธ์สำหรับ “{trimmed}”</p>
+              <p className="px-4 py-6 text-center text-xs text-muted-foreground">{tr(`ไม่พบผลลัพธ์สำหรับ “${trimmed}”`, `No results for “${trimmed}”`)}</p>
             )}
             {remote.status === "error" && (
               <p className="flex items-center justify-center gap-1.5 px-4 py-3 text-xs text-muted-foreground">
                 <TriangleAlert className="h-3.5 w-3.5" />
-                ค้นหาข้อมูลจากระบบไม่สำเร็จ แสดงเฉพาะผลลัพธ์หน้า
+                {tr("ค้นหาข้อมูลจากระบบไม่สำเร็จ แสดงเฉพาะผลลัพธ์หน้า", "Could not search the system. Showing pages only.")}
               </p>
             )}
           </div>
 
           <div className="flex items-center gap-3 border-t border-border px-4 py-2 text-2xs text-muted-foreground">
-            <span>↑↓ เลือก</span>
-            <span>Enter เปิด</span>
-            <span>Esc ปิด</span>
+            <span>↑↓ {tr("เลือก", "Select")}</span>
+            <span>Enter {tr("เปิด", "Open")}</span>
+            <span>Esc {tr("ปิด", "Close")}</span>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
