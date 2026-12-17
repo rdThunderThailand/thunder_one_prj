@@ -6,6 +6,7 @@ import {
   deliveryView,
   isSending,
   keepThumbnails,
+  menuActionsFor,
   rowActionsFor,
   scheduleView,
 } from "./publication-list-display.ts";
@@ -19,12 +20,22 @@ assert.deepEqual(rowActionsFor("failed"), ["open", "view", "duplicate", "end"]);
 assert.equal(DISPLAY_STATUS_LABELS.failed, "Failed");
 assert.deepEqual(rowActionsFor("ended"), ["view", "duplicate"]);
 assert.ok(!rowActionsFor(undefined).includes("delete"));
+// Every menu opens with "view" (QA 2026-12-17): an Ended row has it as its button too.
+for (const status of ["draft", "publishing", "failed", "scheduled", "live", "ended", undefined] as const) {
+  assert.equal(menuActionsFor(status)[0], "view");
+}
+assert.deepEqual(menuActionsFor("ended"), ["view", "duplicate"]);
+assert.deepEqual(menuActionsFor("live"), ["view", "duplicate", "end"]);
 
 // 2025-05-12 17:00Z is already 13 May 00:00 in Bangkok — the range must read in the Program's zone.
 assert.deepEqual(
   scheduleView({ ...base, timezone: "Asia/Bangkok", starts_at: "2025-05-12T17:00:00Z", ends_at: "2025-05-31T16:00:00Z" }, "th"),
   { range: "13/05/2025 – 31/05/2025", note: null },
 );
+// An all-day end is stored as the next midnight: the last day it plays is the day before (QA 2026-12-17).
+const allDay = { ...base, timezone: "Asia/Bangkok", starts_at: "2026-12-16T17:00:00Z" };
+assert.equal(scheduleView({ ...allDay, ends_at: "2026-12-17T17:00:00Z" }, "th").range, "17/12/2026");
+assert.equal(scheduleView({ ...allDay, ends_at: "2027-01-12T17:00:00Z" }, "th").range, "17/12/2026 – 12/01/2027");
 assert.equal(scheduleView({ ...base, starts_at: null }, "th").range, "ยังไม่ตั้งเวลา");
 assert.deepEqual(scheduleView({ ...base, timezone: "UTC", starts_at: "2025-05-12T00:00:00Z", ends_at: null }, "en"), {
   range: "From 12/05/2025",
@@ -83,6 +94,14 @@ assert.deepEqual(view("publishing", 2, 0, 0, 0), ["in-progress", "กำลั�
 assert.deepEqual(view("publishing", 5, 3, 0, 0), ["in-progress", "เล่นอยู่ 3 จาก 5 จอ", "อีก 2 จอยังไม่เริ่มเล่น"]);
 assert.deepEqual(view("publishing", 5, 3, 1, 0), ["in-progress", "กำลังส่งไปที่จอ", "1 จอขาดการติดต่อ"]);
 assert.equal(view("publishing", 1, 0, 1, 0)[1], "รอจอกลับมาออนไลน์");
+// Online for ten minutes without confirming: the same warning as Detail, counted from the later of the two times.
+const slow = ["warning", "ใช้เวลานานกว่าปกติ", "ยังไม่ยืนยันว่าเล่นเกิน 10 นาทีแล้ว"];
+const opened = { activated_at: "2026-12-16T02:00:00Z", opened_at: "2026-12-16T03:50:00Z" };
+assert.deepEqual(view("publishing", 2, 0, 0, 0, opened), slow);
+assert.deepEqual(view("publishing", 2, 0, 1, 0, opened), [slow[0], slow[1], "ยังไม่ยืนยันว่าเล่นเกิน 10 นาทีแล้ว · 1 จอขาดการติดต่อ"]);
+assert.equal(view("publishing", 2, 0, 0, 0, { ...opened, opened_at: "2026-12-16T03:51:00Z" })[1], "กำลังส่งไปที่จอ");
+assert.equal(view("publishing", 2, 0, 0, 0, { ...opened, activated_at: "2026-12-16T03:55:00Z" })[1], "กำลังส่งไปที่จอ");
+assert.equal(view("publishing", 2, 0, 2, 0, opened)[1], "รอจอกลับมาออนไลน์");
 assert.deepEqual(view("ended", 2, 1, 2, 0), ["neutral", "จบแล้ว", "1 จาก 2 จอยืนยันว่าได้เล่น"]);
 
 const bangkok = { timezone: "Asia/Bangkok", starts_at: "2026-12-20T02:00:00Z", next_airing_at: "2026-12-20T02:00:00Z" };

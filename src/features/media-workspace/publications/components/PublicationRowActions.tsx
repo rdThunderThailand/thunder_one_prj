@@ -21,7 +21,7 @@ import type { AppLocale } from "@/lib/app-locale";
 import { cn } from "@/lib/utils";
 import { trFor } from "../delivery-copy";
 import { detailCopy } from "../detail-copy";
-import { rowActionsFor, type RowAction } from "../publication-list-display";
+import { menuActionsFor, rowActionsFor, type RowAction } from "../publication-list-display";
 import type { PublicationListItem } from "../types";
 
 /** The same words as the buttons on Detail. */
@@ -74,7 +74,7 @@ export function PublicationRowActions({
   /** Only the actions that need a request or a confirm: duplicate, delete, end. */
   onAction: (action: "duplicate" | "delete" | "end", item: PublicationListItem) => void;
 }) {
-  const [primary, ...rest] = rowActionsFor(item.display_status);
+  const [primary] = rowActionsFor(item.display_status);
   const primaryHref = hrefFor(primary, item.id);
   const PrimaryIcon = PRIMARY_ICONS[primary];
   const labels = labelsFor(locale);
@@ -104,7 +104,7 @@ export function PublicationRowActions({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {rest.map((action) => {
+          {menuActionsFor(item.display_status).map((action) => {
             const href = hrefFor(action, item.id);
             const isDestructive = DESTRUCTIVE.includes(action);
             const menuItem = href ? (

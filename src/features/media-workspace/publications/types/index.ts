@@ -86,6 +86,10 @@ export type PublicationListItem = {
   /** Signed for 1 h by the route; null for Layout rows (no cover exists) and empty Playlists. */
   thumbnail_url?: string | null;
   next_airing_at?: string | null;
+  /** When it was last published, and when the current airing opened (null while none is open). A Core before
+   * 2026-12-17 sends neither. */
+  activated_at?: string | null;
+  opened_at?: string | null;
   /** From the newest Job only; null for a Program that never had one. */
   delivery?: PublicationListDelivery | null;
 };

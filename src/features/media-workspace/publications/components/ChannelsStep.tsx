@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { SearchIcon, WarningTriangleIcon } from "@/components/ui/icons";
+import { useAppLocale } from "@/lib/use-app-locale";
 import type { ChannelListItem } from "../../channels/types";
 import type { ChannelItem } from "../mock-data";
 import {
@@ -11,6 +12,7 @@ import {
   summarizeGeometryFit,
   toChannelItems,
 } from "../channels-logic";
+import { trFor } from "../delivery-copy";
 import type { ZoneDuration } from "../content-info";
 import { reachedChannels } from "../target-picker";
 import { useGroupPicks } from "../hooks/useGroupPicks";
@@ -38,6 +40,7 @@ export function ChannelsStep({
   zones,
   shared,
 }: ChannelsStepProps & { zones?: readonly ZoneDuration[] | null; shared: WherePickerShared }) {
+  const tr = trFor(useAppLocale());
   const selectedIds = usePublicationDraftStore((s) => s.channelIds);
   const groupIds = usePublicationDraftStore((s) => s.groupIds);
   const groupNamesById = usePublicationDraftStore((s) => s.groupNamesById);
@@ -143,18 +146,24 @@ export function ChannelsStep({
       {(fitCheckFailed || geometryFit.unfitting.length > 0 || geometryFit.unprofiled.length > 0) && (
         <div className="flex flex-col gap-3 rounded-lg border border-warning/30 bg-warning-muted p-3">
           {fitCheckFailed && (
-            <FitWarning text="Could not check whether these screens fit the Layout." />
+            <FitWarning text={tr("ตรวจไม่สำเร็จว่าจอเหล่านี้พอดีกับ Layout หรือไม่", "Could not check whether these screens fit the Layout.")} />
           )}
           {geometryFit.unfitting.length > 0 && (
             <FitWarning
-              text={`Layout shape mismatch (${geometryFit.unfitting.length})`}
-              detail={`These screens do not match this Layout's shape and will show it distorted or rotated: ${geometryFit.unfitting.join(", ")}. You can still publish.`}
+              text={tr(`สัดส่วนจอไม่ตรงกับ Layout (${geometryFit.unfitting.length} จอ)`, `Layout shape mismatch (${geometryFit.unfitting.length})`)}
+              detail={tr(
+                `ภาพบนจอเหล่านี้อาจบิดเบี้ยวหรือหมุน: ${geometryFit.unfitting.join(", ")} ยังเผยแพร่ได้`,
+                `These screens do not match this Layout's shape and will show it distorted or rotated: ${geometryFit.unfitting.join(", ")}. You can still publish.`,
+              )}
             />
           )}
           {geometryFit.unprofiled.length > 0 && (
             <FitWarning
-              text={`Screen size unknown (${geometryFit.unprofiled.length})`}
-              detail={`These screens have not reported their size yet, so their fit is unknown: ${geometryFit.unprofiled.join(", ")}. You can still publish.`}
+              text={tr(`ยังไม่รู้ขนาดจอ (${geometryFit.unprofiled.length} จอ)`, `Screen size unknown (${geometryFit.unprofiled.length})`)}
+              detail={tr(
+                `จอเหล่านี้ยังไม่ได้รายงานขนาด จึงยังบอกไม่ได้ว่าพอดีกับ Layout หรือไม่: ${geometryFit.unprofiled.join(", ")} ยังเผยแพร่ได้`,
+                `These screens have not reported their size yet, so their fit is unknown: ${geometryFit.unprofiled.join(", ")}. You can still publish.`,
+              )}
             />
           )}
         </div>

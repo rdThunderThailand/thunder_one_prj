@@ -68,6 +68,14 @@ export function ScreenRowDetail({
     (entry): entry is [string, string] => entry[1] !== null,
   );
 
+  if (!reason && percent === null && files.length === 0 && stats.length === 0) {
+    return (
+      <p className="border-t border-border pt-4 text-sm text-muted-foreground">
+        {tr("จอนี้ยังไม่เคยส่งข้อมูลมา จะแสดงรายละเอียดเมื่อจอเชื่อมต่อ", "This screen has not sent any data yet. Details appear once it connects.")}
+      </p>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4 border-t border-border pt-4">
       {reason && (

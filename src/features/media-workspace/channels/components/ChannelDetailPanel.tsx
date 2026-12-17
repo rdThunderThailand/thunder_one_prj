@@ -8,7 +8,13 @@ import { Card } from "@/components/ui/Card";
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { BoxIcon, EditIcon, MonitorIcon, PlayIcon, UsersIcon, XIcon } from "@/components/ui/icons";
 import { channelTypeKey, channelTypeLabel } from "../channel-logic";
-import { nowPlayingAllNames, nowPlayingRemaining, nowPlayingThumbnail, nowPlayingWindow } from "../now-playing";
+import {
+  nowPlayingAllNames,
+  nowPlayingRemaining,
+  nowPlayingThumbnail,
+  nowPlayingUnconfirmed,
+  nowPlayingWindow,
+} from "../now-playing";
 import { fetchChannel } from "../services/channels-api";
 import type { NowNextOccurrence } from "../../publications/now-next";
 import { fetchPublication } from "../../publications/services/publications-api";
@@ -103,6 +109,7 @@ export function ChannelDetailPanel({
   const names = nowPlayingAllNames(occurrence);
   const window_ = nowPlayingWindow(occurrence, displayTimezone);
   const remaining = nowPlayingRemaining(occurrence);
+  const unconfirmed = nowPlayingUnconfirmed(occurrence);
   const screens = channel.display_config?.screens ?? [];
   const resolution =
     screens.length > 1
@@ -210,6 +217,7 @@ export function ChannelDetailPanel({
                 </p>
               ))}
               <p className="mt-0.5 text-xs text-muted-foreground">
+                {unconfirmed && `${unconfirmed} · `}
                 {window_}
                 {remaining ? ` (${remaining})` : ""}
               </p>

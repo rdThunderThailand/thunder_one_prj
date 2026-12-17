@@ -203,6 +203,13 @@ export function deliveryPollIntervalMs(
 /** Playback Proof is read only while a screen is playing, never for a Program nobody is playing. */
 export const shouldReadProof = (rows: ScreenRow[]) => rows.some((row) => row.code === "playing" || row.code === "file-failed");
 
+/** True once the settle window has passed since the Program could first play. `opened_at` is today's daily
+ *  start, which can be hours before a Program published mid-day, so the later of the two counts. */
+export function isPastSettleWindow(activatedAt: string | null | undefined, openedAt: string | null | undefined, now: Date): boolean {
+  const since = [activatedAt, openedAt].filter((at): at is string => Boolean(at)).map((at) => Date.parse(at));
+  return since.length > 0 && now.getTime() - Math.max(...since) >= SLOW_AFTER_MS;
+}
+
 /** Online screens still waiting past the settle window while the window is open: "taking longer than usual". */
 export function isTakingLong(
   detail: Pick<PublicationDetail, "activated_at" | "playback_window">,
@@ -212,9 +219,5 @@ export function isTakingLong(
   const window = detail.playback_window;
   if (window?.state === "before" || window?.state === "between") return false;
   if (!rows.some((row) => MOVING.includes(row.code))) return false;
-  const opened = window?.state === "open" && window.opened_at ? Date.parse(window.opened_at) : null;
-  const activated = detail.activated_at ? Date.parse(detail.activated_at) : null;
-  // opened_at is today's daily start, which can be hours before a Program published mid-day.
-  const anchor = opened !== null && activated !== null ? Math.max(opened, activated) : (opened ?? activated);
-  return anchor !== null && now.getTime() - anchor >= SLOW_AFTER_MS;
+  return isPastSettleWindow(detail.activated_at, window?.state === "open" ? window.opened_at : null, now);
 }
