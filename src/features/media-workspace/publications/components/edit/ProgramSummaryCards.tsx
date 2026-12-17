@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { WEEKDAYS } from "../../schedule";
 import { trFor } from "../../delivery-copy";
+import { scheduleLines } from "../../detail-copy";
 import { describeScheduleTr, weekdayLabel } from "../../schedule-copy";
 import type { ProgramEditState } from "../../program-edit";
 import type { ChannelListItem } from "../../../channels/types";
@@ -119,6 +120,7 @@ export function ScheduleCard({
   state,
   disabled,
   isStartLocked = false,
+  contentEndsAt = null,
   error,
   onChange,
 }: {
@@ -126,12 +128,15 @@ export function ScheduleCard({
   disabled?: boolean;
   /** Live / Publishing: the modal edits only the end (ADR 0090). */
   isStartLocked?: boolean;
+  /** When the published media runs out by itself (ADR 0139); null once other content is picked here. */
+  contentEndsAt?: string | null;
   error?: string;
   onChange: (schedule: PublicationSchedule) => void;
 }) {
-  const tr = trFor(useAppLocale());
+  const locale = useAppLocale();
+  const tr = trFor(locale);
   const schedule = state.schedule;
-  const view = schedule ? describeScheduleTr(schedule, tr) : null;
+  const view = schedule ? { ...describeScheduleTr(schedule, tr), range: scheduleLines(schedule, locale, contentEndsAt).range } : null;
   const [editing, setEditing] = useState(false);
   const editButton = (
     <ChangeButton
