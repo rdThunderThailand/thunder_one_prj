@@ -8,6 +8,8 @@ export type PlaybackPreviewItem = {
   mediaFit?: string | null;
   /** Per-item and nullable: `null` paints none, so the Layout background shows (ADR 0060 §5a). */
   backgroundColor?: string | null;
+  /** When the item leaves the Playlist by itself (ADR 0139); the preview itself ignores it. */
+  removeAt?: string | null;
 };
 
 export type PlaybackPreviewSettings = {

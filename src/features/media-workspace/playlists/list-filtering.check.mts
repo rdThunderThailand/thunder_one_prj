@@ -75,8 +75,9 @@ assert.deepEqual(paginate([], 4, 10), { rows: [], page: 1, totalPages: 1 });
 
 // ADR 0125: "legacy" is stored as active and nothing references it, and it is still Active —
 // use (`in_use_count`) is a tag, not a status, so it never moves a row out of Active.
-assert.deepEqual(summarize(playlists), { total: 3, active: 2, draft: 1 });
-assert.deepEqual(summarize([]), { total: 0, active: 0, draft: 0 });
+assert.deepEqual(summarize(playlists), { total: 3, active: 2, draft: 1, emptyActive: 2 });
+assert.deepEqual(summarize([]), { total: 0, active: 0, draft: 0, emptyActive: 0 });
+assert.equal(summarize(playlists.map((playlist) => ({ ...playlist, item_count: 3 }))).emptyActive, 0);
 assert.deepEqual(filterPlaylists(playlists, { ...all, status: "active" }).map((p) => p.id), ["kfc", "legacy"]);
 assert.deepEqual(filterPlaylists(playlists, { ...all, status: "draft" }).map((p) => p.id), ["coffee"]);
 

@@ -15,6 +15,8 @@ export type PlaylistPreviewItem = {
   mediaFit?: string | null;
   /** Per-item and nullable: `null` paints none, so the Layout background shows (ADR 0060 §5a). */
   backgroundColor?: string | null;
+  /** When the item leaves the Playlist by itself (ADR 0139). */
+  removeAt?: string | null;
 };
 
 /** Playlist-level playback, `metadata.playback` in the editor. `transitionDuration` is counted in
@@ -60,6 +62,7 @@ export function playlistItemToPreview(item: {
   transition_duration_seconds?: number | null;
   fit?: string | null;
   background_color?: string | null;
+  remove_at?: string | null;
 }): PlaylistPreviewItem {
   return {
     mediaAssetId: item.media_asset_id,
@@ -69,6 +72,7 @@ export function playlistItemToPreview(item: {
     transitionDurationSeconds: item.transition_duration_seconds ?? null,
     mediaFit: item.fit ?? null,
     backgroundColor: item.background_color ?? null,
+    removeAt: item.remove_at ?? null,
   };
 }
 
@@ -119,6 +123,7 @@ export function playlistPreviewStage({
           transitionDurationSeconds: item.transitionDurationSeconds ?? null,
           mediaFit: item.mediaFit ?? null,
           backgroundColor: item.backgroundColor ?? null,
+          removeAt: item.removeAt ?? null,
         })),
       },
     ],
