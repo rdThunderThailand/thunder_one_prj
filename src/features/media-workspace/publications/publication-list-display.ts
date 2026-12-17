@@ -116,7 +116,7 @@ export function deliveryView(item: PublicationListItem, locale: AppLocale, now: 
   }
   if (status === "publishing") {
     return reported > 0 && offline === 0
-      ? { tone: "in-progress", title: tr(`เล่นอยู่ ${reported} จาก ${total} จอ`, `Playing on ${reported} of ${total} screens`), detail: tr(`อีก ${total - reported} จอกำลังรับไฟล์`, `${total - reported} still receiving`) }
+      ? { tone: "in-progress", title: tr(`เล่นอยู่ ${reported} จาก ${total} จอ`, `Playing on ${reported} of ${total} screens`), detail: tr(`อีก ${total - reported} จอยังไม่เริ่มเล่น`, `${total - reported} not started yet`) }
       : { tone: "in-progress", title: tr("กำลังส่งไปที่จอ", "Sending to the screens"), detail: lost };
   }
   // Live with nothing failed: one online screen is enough for Live (ADR 0104 amendment 2), so the screens that

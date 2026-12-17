@@ -80,7 +80,7 @@ assert.ok(!isSending(live(2, 2, 0, 0)));
 assert.deepEqual(view("live", 3, 1, 1, 1), ["error", "มี 1 จาก 3 จอขึ้นไม่สำเร็จ", "1 จอขาดการติดต่อ"]);
 assert.equal(view("failed", 2, 0, 0, 2)[1], "ขึ้นจอไม่สำเร็จ");
 assert.deepEqual(view("publishing", 2, 0, 0, 0), ["in-progress", "กำลังส่งไปที่จอ", null]);
-assert.deepEqual(view("publishing", 5, 3, 0, 0), ["in-progress", "เล่นอยู่ 3 จาก 5 จอ", "อีก 2 จอกำลังรับไฟล์"]);
+assert.deepEqual(view("publishing", 5, 3, 0, 0), ["in-progress", "เล่นอยู่ 3 จาก 5 จอ", "อีก 2 จอยังไม่เริ่มเล่น"]);
 assert.deepEqual(view("publishing", 5, 3, 1, 0), ["in-progress", "กำลังส่งไปที่จอ", "1 จอขาดการติดต่อ"]);
 assert.equal(view("publishing", 1, 0, 1, 0)[1], "รอจอกลับมาออนไลน์");
 assert.deepEqual(view("ended", 2, 1, 2, 0), ["neutral", "จบแล้ว", "1 จาก 2 จอยืนยันว่าได้เล่น"]);
