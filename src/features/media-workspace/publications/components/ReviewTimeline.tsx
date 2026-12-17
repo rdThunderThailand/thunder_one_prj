@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { buildDayTimeline, clock, placeInView, tickLeft, type Interval, type TimelineRow } from "../day-timeline";
 import { overlapEffect } from "../overlap-outcome";
+import type { OverlapReading } from "../overlap-reading";
 import { priorities } from "../mock-data";
 import { formatDmy } from "../schedule";
 import type { Priority, PublicationSchedule, ScheduleConflict } from "../types";
@@ -17,18 +18,20 @@ export function ReviewTimeline({
   priority,
   schedule,
   conflicts,
+  overlaps: reading,
   isChecked,
 }: {
   name: string;
   priority: Priority;
   schedule: PublicationSchedule | null;
   conflicts: ScheduleConflict[];
+  overlaps: OverlapReading;
   /** False while the overlap check is running or failed. */
   isChecked: boolean;
 }) {
   const timeline = useMemo(
-    () => (schedule ? buildDayTimeline({ name: name || "Program นี้", priority, schedule }, conflicts) : null),
-    [name, priority, schedule, conflicts],
+    () => (schedule ? buildDayTimeline({ name: name || "Program นี้", priority, schedule }, conflicts, undefined, reading.mootIds) : null),
+    [name, priority, schedule, conflicts, reading],
   );
 
   if (!timeline) {
@@ -41,6 +44,10 @@ export function ReviewTimeline({
   }
 
   const { self, others, view, ticks, overlaps } = timeline;
+  const lineOf = ({ kind, hours }: (typeof overlaps)[number]) => {
+    const text = overlapEffect(reading.groups.find((group) => group.kind === kind) ?? { kind, place: null, by: null }, { isAll: false, hours });
+    return kind === "loses" ? text : `${hours} ${text}`;
+  };
   const day = `วันที่ ${formatDmy(timeline.date)}`;
 
   return (
@@ -81,7 +88,7 @@ export function ReviewTimeline({
           key={`${overlap.kind}-${overlap.hours}`}
           className="mt-3 text-sm text-foreground"
         >
-          {`${overlap.hours} ${overlapEffect(overlap.kind)}`}
+          {lineOf(overlap)}
         </p>
       ))}
     </div>

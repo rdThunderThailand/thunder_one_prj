@@ -12,6 +12,7 @@ import { HowToPlayPanel } from "./HowToPlayPanel";
 import { NotEnabledBox } from "./NotEnabledBox";
 import { ProgramSummaryRail } from "./ProgramSummaryRail";
 import { ScheduleStep } from "./ScheduleStep";
+import { readOverlaps } from "../overlap-reading";
 import type { SyncPhaseRows } from "../sync-phase";
 import { WhereToPlayPanel } from "./WhereToPlayPanel";
 import { CardHeading, StepHeading } from "./WizardParts";
@@ -77,7 +78,7 @@ export function ProgramStep({
               title="เล่นเมื่อไหร่"
             >
               <ScheduleStep
-                conflicts={conflicts}
+                overlaps={readOverlaps(conflicts, summary.schedule, summary.reached)}
                 checkingConflicts={checkingConflicts}
                 conflictsError={conflictsError}
                 syncPhase={syncPhase}

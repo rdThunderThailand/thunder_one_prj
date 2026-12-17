@@ -116,20 +116,30 @@ export function deliveryView(item: PublicationListItem, locale: AppLocale, now: 
   }
   if (status === "publishing") {
     return reported > 0 && offline === 0
-      ? { tone: "in-progress", title: tr(`เล่นอยู่ ${reported} จาก ${total} จอ`, `Playing on ${reported} of ${total} screens`), detail: tr(`อีก ${total - reported} จอกำลังรับไฟล์`, `${total - reported} still receiving`) }
+      ? { tone: "in-progress", title: tr(`เล่นอยู่ ${reported} จาก ${total} จอ`, `Playing on ${reported} of ${total} screens`), detail: tr(`อีก ${total - reported} จอยังไม่เริ่มเล่น`, `${total - reported} not started yet`) }
       : { tone: "in-progress", title: tr("กำลังส่งไปที่จอ", "Sending to the screens"), detail: lost };
   }
-  // Live with nothing failed: Core calls it Live only when no online screen is still waiting, so every
-  // screen that is not offline is playing.
-  const playing = total - offline;
+  // Live with nothing failed: one online screen is enough for Live (ADR 0104 amendment 2), so the screens that
+  // have not started yet are counted apart. An older Core sends no `waiting` and is Live only when there are none.
+  const waiting = item.delivery?.waiting ?? 0;
+  const playing = total - offline - waiting;
+  if (waiting > 0) {
+    const notYet = tr(`อีก ${waiting} จอยังไม่เริ่มเล่น`, `${waiting} not started yet`);
+    return {
+      tone: "in-progress",
+      title: tr(`เล่นอยู่ ${playing} จาก ${total} จอ`, `Playing on ${playing} of ${total} screens`),
+      detail: lost ? `${notYet} · ${lost}` : notYet,
+    };
+  }
   return offline === 0
     ? { tone: "success", title: total === 1 ? tr("เล่นอยู่บนจอ", "Playing on the screen") : tr(`เล่นอยู่ครบทั้ง ${total} จอ`, `Playing on all ${total} screens`), detail: null }
     : { tone: "warning", title: tr(`เล่นอยู่ ${playing} จาก ${total} จอ`, `Playing on ${playing} of ${total} screens`), detail: lost };
 }
 
-/** True while an online screen of this row is still taking its files, i.e. the row is about to change. */
+/** True while an online screen of this row has not started yet, i.e. the row is about to change. */
 export const isSending = ({ display_status, delivery }: PublicationListItem): boolean =>
-  display_status === "publishing" && delivery != null && delivery.offline < delivery.total;
+  delivery != null &&
+  ((display_status === "publishing" && delivery.offline < delivery.total) || (display_status === "live" && (delivery.waiting ?? 0) > 0));
 
 /** Keeps the old signed URL when a refresh only re-signed the same file, so the picture does not reload. */
 export function keepThumbnails(previous: PublicationListItem[], fresh: PublicationListItem[]): PublicationListItem[] {

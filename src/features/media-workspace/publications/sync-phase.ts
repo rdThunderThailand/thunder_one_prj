@@ -7,7 +7,8 @@ import type { Priority, PublicationSchedule, ScheduleConflict } from "./types/in
 
 /**
  * ADR 0135 Part 2: two Programs on a split synchronized Group play out of phase when their loop
- * lengths, daily starts or timezones differ, or when one is Continuous. Advisory only: nothing here blocks.
+ * lengths, daily starts or timezones differ, or when one is Continuous, or when they take turns on some of
+ * the Group's screens only. Advisory only: nothing here blocks.
  */
 
 export type SyncPhaseSelf = {
@@ -106,6 +107,8 @@ export async function runSyncPhaseCheck(
 export type SyncPhaseMismatch = {
   name: string;
   placements: { groupName: string; names: string[] }[];
+  /** Groups where the two take turns on some screens (`names`) and one plays alone on the rest (`alone`). */
+  turns: { groupName: string; names: string[]; alone: string[] }[];
   selfDesc: string;
   otherDesc: string;
   /** Whether the descriptions open with a length; otherwise the other side reads "ที่เริ่ม …". */
@@ -128,6 +131,7 @@ export function syncPhaseMismatches(
   self: SyncPhaseSelf,
   ownZoneSeconds: readonly number[] | null,
   rows: readonly ScheduleConflict[],
+  mootIds: ReadonlySet<string> = new Set(),
 ): SyncPhaseMismatch[] {
   const complete = rows.flatMap((row) =>
     row.zones && row.device_ids && row.timezone && row.recurrence
@@ -148,19 +152,29 @@ export function syncPhaseMismatches(
     const equal = !row.would_suppress && !row.would_be_suppressed;
     const selfKeepsShared = row.would_suppress || (equal && (row.blocks || self.isLayout));
     const placements: SyncPhaseMismatch["placements"] = [];
+    const turns: SyncPhaseMismatch["turns"] = [];
     for (const group of groups) {
       const selfM = group.members.filter((m) => reached.has(m.channel.id));
       const otherM = group.members.filter((m) => deviceIds.includes(m.deviceId));
       const shared = new Set(selfM.filter((m) => otherM.includes(m)).map((m) => m.deviceId));
-      // Equal flat Programs sharing a Player merge into one loop there.
-      if (shared.size > 0 && equal && !row.blocks && !self.isLayout) continue;
+      // Equal flat Programs sharing a Player merge into one longer loop there, so a member that plays one alone drifts.
+      if (shared.size > 0 && equal && !row.blocks && !self.isLayout) {
+        const namesWhere = (isShared: boolean) =>
+          group.members
+            .filter((m) => (selfM.includes(m) || otherM.includes(m)) && shared.has(m.deviceId) === isShared)
+            .map((m) => m.channel.name)
+            .sort(byName);
+        const alone = namesWhere(false);
+        if (alone.length > 0 && !mootIds.has(row.publication_id)) turns.push({ groupName: group.name, names: namesWhere(true), alone });
+        continue;
+      }
       const selfPlays = selfM.filter((m) => !shared.has(m.deviceId) || selfKeepsShared);
       const otherPlays = otherM.filter((m) => !shared.has(m.deviceId) || !selfKeepsShared);
       if (selfPlays.length > 0 && otherPlays.length > 0) {
         placements.push({ groupName: group.name, names: otherPlays.map((m) => m.channel.name).sort(byName) });
       }
     }
-    if (placements.length === 0) continue;
+    if (placements.length === 0 && turns.length === 0) continue;
 
     const otherDraft = scheduleToDraft(
       { starts_at: row.starts_at, ends_at: row.ends_at, timezone, recurrence },
@@ -177,7 +191,8 @@ export function syncPhaseMismatches(
       sameLength && ownLength !== null && (Math.abs(minutesApart(selfDraft) - minutesApart(otherDraft)) * 60000) % (ownLength * 1000) === 0;
     const startsDiffer = startOf(selfDraft) !== startOf(otherDraft) && !wholeLoopsApart;
     const lengthsDiffer = lengthsCompared && !sameLength;
-    if (!lengthsDiffer && !timezonesDiffer && !startsDiffer && !continuous) continue;
+    const isApart = lengthsDiffer || timezonesDiffer || startsDiffer || continuous;
+    if (!isApart && turns.length === 0) continue;
 
     const describe = (draft: ScheduleDraft, lengths: readonly number[]) =>
       [
@@ -188,7 +203,8 @@ export function syncPhaseMismatches(
         .join(" ");
     mismatches.push({
       name: row.name,
-      placements,
+      placements: isApart ? placements : [],
+      turns,
       selfDesc: describe(selfDraft, ownAll),
       otherDesc: describe(otherDraft, otherLengths),
       showLength: lengthsDiffer,
@@ -198,9 +214,13 @@ export function syncPhaseMismatches(
 }
 
 export function syncPhaseLines(mismatches: readonly SyncPhaseMismatch[]): string[] {
-  const lines = mismatches.slice(0, MAX_LINES).map((m) => {
+  const lines = mismatches.slice(0, MAX_LINES).flatMap((m) => {
+    const turns = m.turns.map(
+      (t) => `${t.names.join(", ")} ในกลุ่มซิงค์ ${t.groupName} เล่น Program นี้สลับกับ ${m.name} แต่ ${t.alone.join(", ")} ไม่ได้สลับด้วย จอจะเล่นไม่ตรงจังหวะ`,
+    );
+    if (m.placements.length === 0) return turns;
     const placements = m.placements.map((p) => `${p.names.join(", ")} ในกลุ่มซิงค์ ${p.groupName}`).join(" และ ");
-    return `Program นี้${m.selfDesc} แต่ ${placements} เล่น ${m.name} ${m.showLength ? "" : "ที่"}${m.otherDesc} ในช่วงเดียวกัน จอจะเล่นไม่ตรงจังหวะ`;
+    return [...turns, `Program นี้${m.selfDesc} แต่ ${placements} เล่น ${m.name} ${m.showLength ? "" : "ที่"}${m.otherDesc} ในช่วงเดียวกัน จอจะเล่นไม่ตรงจังหวะ`];
   });
   return mismatches.length > MAX_LINES ? [...lines, `และอีก ${mismatches.length - MAX_LINES} Program`] : lines;
 }
@@ -208,16 +228,17 @@ export function syncPhaseLines(mismatches: readonly SyncPhaseMismatch[]): string
 /**
  * What a surface shows for a check: its lines, "checking" while the calls or this Program's own
  * lengths (`undefined` = still loading) are pending, or "failed". Rows with no own length to wait
- * for show at once.
+ * for show at once. `mootIds`: overlaps that never show (`readOverlaps`), so no screen takes turns.
  */
 export function syncPhaseView(
   state: SyncPhaseRows,
   ownZoneSeconds: readonly number[] | null | undefined,
+  mootIds?: ReadonlySet<string>,
 ): string[] | "checking" | "failed" {
   if (state.status === "failed" || state.status === "checking") return state.status;
   if (state.status === "idle") return [];
   if (state.rows.length > 0 && ownZoneSeconds === undefined) return "checking";
-  return syncPhaseLines(syncPhaseMismatches(state.self, ownZoneSeconds ?? null, state.rows));
+  return syncPhaseLines(syncPhaseMismatches(state.self, ownZoneSeconds ?? null, state.rows, mootIds));
 }
 
 export function syncSplitNeutralLine(programName: string, groupNames: readonly string[]): string {

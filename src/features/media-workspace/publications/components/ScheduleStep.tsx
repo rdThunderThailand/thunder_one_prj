@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/Button";
 import { scheduleText, timezoneText } from "../program-text";
 import { draftToSchedule, scheduleToDraft, todayIn, validateDraftNow } from "../schedule-preset";
 import { SYNC_PHASE_FAILED, syncPhaseMismatches, type SyncPhaseRows } from "../sync-phase";
-import type { ScheduleConflict } from "../types";
+import type { OverlapReading } from "../overlap-reading";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import { EditScheduleModal } from "./edit/EditScheduleModal";
 import { OverlapNotice, ScheduleFacts } from "./WizardParts";
 
 export interface ScheduleStepProps {
-  conflicts?: ScheduleConflict[];
+  overlaps: OverlapReading;
   checkingConflicts?: boolean;
   conflictsError?: string | null;
   showErrors?: boolean;
@@ -25,7 +25,7 @@ export interface ScheduleStepProps {
  *  preview live in the Edit Schedule modal, the same dialog the Edit page uses (ADR 0083); the
  *  overlapping Programs are listed on step 4. */
 export function ScheduleStep({
-  conflicts = [],
+  overlaps,
   checkingConflicts = false,
   conflictsError = null,
   showErrors = false,
@@ -43,7 +43,7 @@ export function ScheduleStep({
 
   const phaseCount =
     syncPhase.status === "done"
-      ? syncPhaseMismatches(syncPhase.self, ownZoneSeconds, syncPhase.rows).length
+      ? syncPhaseMismatches(syncPhase.self, ownZoneSeconds, syncPhase.rows, overlaps.mootIds).length
       : 0;
 
   return (
@@ -74,7 +74,7 @@ export function ScheduleStep({
         <p className="text-sm text-muted-foreground">ตรวจไม่ได้ว่าเวลาทับกับ Program อื่นหรือไม่ ยังเผยแพร่ได้</p>
       ) : (
         <OverlapNotice
-          conflicts={conflicts}
+          overlaps={overlaps}
           ending="ดูรายชื่อได้ในขั้นตรวจสอบ"
         />
       )}

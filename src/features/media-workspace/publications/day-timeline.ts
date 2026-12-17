@@ -31,9 +31,9 @@ export function clock(minutes: number): string {
   return `${String(Math.floor(minutes / HOUR)).padStart(2, "0")}:${String(Math.floor(minutes % HOUR)).padStart(2, "0")}`;
 }
 
-const intervalText = ({ from, to }: Interval) => hoursText(clock(from), clock(to));
+export const intervalText = ({ from, to }: Interval) => hoursText(clock(from), clock(to));
 
-function intersect(a: Interval, b: Interval): Interval | null {
+export function intersect(a: Interval, b: Interval): Interval | null {
   const from = Math.max(a.from, b.from);
   const to = Math.min(a.to, b.to);
   return from < to ? { from, to } : null;
@@ -60,7 +60,7 @@ export function airingInterval(schedule: PublicationSchedule, ymd: string, zone:
   return null;
 }
 
-function mergeIntervals(intervals: readonly Interval[]): Interval[] {
+export function mergeIntervals(intervals: readonly Interval[]): Interval[] {
   const merged: Interval[] = [];
   for (const next of [...intervals].sort((a, b) => a.from - b.from)) {
     const last = merged.at(-1);
@@ -80,11 +80,13 @@ function ticksOf(view: Interval): number[] {
 /**
  * The first airing day that has an overlap, or the first airing day when none has. Only Programs that
  * overlap this one are known (POST /media/publications/conflicts), so only those are drawn beside it.
+ * `mootIds`: overlaps that are drawn but have no effect to tell (`readOverlaps`).
  */
 export function buildDayTimeline(
   self: { name: string; priority: Priority; schedule: PublicationSchedule },
   conflicts: readonly ScheduleConflict[],
   now: Date = new Date(),
+  mootIds: ReadonlySet<string> = new Set(),
 ): DayTimeline | null {
   const zone = self.schedule.timezone || DEFAULT_TIMEZONE;
   const today = utcToZonedParts(now.toISOString(), zone).date;
@@ -119,7 +121,8 @@ export function buildDayTimeline(
     from: Math.max(0, Math.floor((own.from - 1) / HOUR) * HOUR),
     to: Math.min(DAY, Math.ceil((own.to + 1) / HOUR) * HOUR),
   };
-  const kinds = [...new Set(hits.map(({ conflict }) => overlapKind(conflict)))];
+  const telling = hits.filter(({ conflict }) => !mootIds.has(conflict.publication_id));
+  const kinds = [...new Set(telling.map(({ conflict }) => overlapKind(conflict)))];
   return {
     date,
     self: { id: "self", name: self.name, priority: self.priority, hours: intervalText(own), interval: own },
@@ -136,7 +139,7 @@ export function buildDayTimeline(
     ticks: ticksOf(view),
     overlaps: kinds.map((kind) => ({
       kind,
-      hours: mergeIntervals(hits.filter(({ conflict }) => overlapKind(conflict) === kind).map(({ overlap }) => overlap))
+      hours: mergeIntervals(telling.filter(({ conflict }) => overlapKind(conflict) === kind).map(({ overlap }) => overlap))
         .map(intervalText)
         .join(", "),
     })),

@@ -1,20 +1,20 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/Card";
-import { overlapGroups } from "../overlap-outcome";
+import { NO_TIME, overlapEffect, overlapFix } from "../overlap-outcome";
+import type { OverlapReading } from "../overlap-reading";
 import { SYNC_PHASE_CHECKING, SYNC_PHASE_FAILED } from "../sync-phase";
-import type { ScheduleConflict } from "../types";
 
 /** Step 4 "ควรดูก่อนเผยแพร่": everything worth a look that does not stop Publish. Renders nothing when there is none. */
 export function ReviewWarnings({
-  conflicts,
+  overlaps,
   checkingConflicts,
   conflictsError,
   offlineNames,
   geometry,
   syncPhaseLines,
 }: {
-  conflicts: ScheduleConflict[];
+  overlaps: OverlapReading;
   checkingConflicts: boolean;
   conflictsError: string | null;
   offlineNames: string[];
@@ -22,7 +22,7 @@ export function ReviewWarnings({
   /** ADR 0135 Part 2 lines, "checking" while pending, or "failed" when the phase check could not run. */
   syncPhaseLines: string[] | "checking" | "failed";
 }) {
-  const groups = checkingConflicts || conflictsError ? [] : overlapGroups(conflicts);
+  const groups = checkingConflicts || conflictsError ? [] : overlaps.groups;
   const phaseWarnings = typeof syncPhaseLines === "string" ? [] : syncPhaseLines;
   const notes = [
     checkingConflicts && "กำลังตรวจว่าเวลาทับกับ Program อื่นหรือไม่…",
@@ -58,7 +58,7 @@ export function ReviewWarnings({
               </li>
             ))}
           </ul>
-          <p className="mt-1 text-muted-foreground">{`${group.effect} ${group.fix}`}</p>
+          <p className="mt-1 text-muted-foreground">{`${overlapEffect(group, overlaps.lost ?? NO_TIME)} ${overlapFix(group.kind)}`}</p>
         </section>
       ))}
       {phaseWarnings.map((line) => (

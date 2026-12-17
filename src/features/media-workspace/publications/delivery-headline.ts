@@ -208,7 +208,7 @@ function playingText(x: Ctx): Text {
       action: null,
     };
   }
-  const detail = offlineCount(c) > 0 ? offlineNote(x) : tr(`อีก ${c.moving} จอกำลังรับไฟล์`, `${c.moving} still receiving`);
+  const detail = offlineCount(c) > 0 ? offlineNote(x) : tr(`อีก ${c.moving} จอยังไม่เริ่มเล่น`, `${c.moving} not started yet`);
   return {
     tone: offlineCount(c) > 0 ? "warning" : "in-progress",
     icon: offlineCount(c) > 0 ? "alert" : "send",
