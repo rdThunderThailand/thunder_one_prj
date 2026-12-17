@@ -194,6 +194,11 @@ assert.equal(h.tone, "success");
 assert.deepEqual(tones(h), ["success", "success", "success"]);
 assert.equal(h.steps[1].caption, "2 จาก 2 จอ");
 
+// Playing on 1 of 2, the other online screen is busy with a more important Program: it receives no files.
+h = headline(detail({ targets: [playing, target({ device_id: "d2", status: "pending" })] }));
+assert.equal(h.title, "เล่นอยู่ 1 จาก 2 จอ");
+assert.equal(h.detail, "อีก 1 จอยังไม่เริ่มเล่น");
+
 // 2 of 3 playing, one offline: yellow, says it starts by itself, no red, no retry.
 h = headline(detail({ targets: [playing, { ...playing, device_id: "d2" }, target({ device_id: "d3", status: "pending", ...offline, last_heartbeat_at: "2026-12-16T01:41:00Z" })] }));
 assert.equal(h.title, "เล่นอยู่ 2 จาก 3 จอ");
