@@ -54,7 +54,9 @@ export function airingInterval(schedule: PublicationSchedule, ymd: string, zone:
     const day = shiftYmd(ymd, offset);
     if (!airsOn(schedule, day)) continue;
     const end = rule.daily_end === END_OF_DAY ? zonedToUtcIso(shiftYmd(day, 1), "00:00", ownZone) : zonedToUtcIso(day, rule.daily_end, ownZone);
-    const interval = toDay(Date.parse(zonedToUtcIso(day, rule.daily_start, ownZone)), Date.parse(end));
+    // The last day can stop before its window does: media that runs out at 12:01 ends the Program there.
+    const lastMs = schedule.ends_at ? Date.parse(schedule.ends_at) : Infinity;
+    const interval = toDay(Date.parse(zonedToUtcIso(day, rule.daily_start, ownZone)), Math.min(Date.parse(end), lastMs));
     if (interval) return interval;
   }
   return null;

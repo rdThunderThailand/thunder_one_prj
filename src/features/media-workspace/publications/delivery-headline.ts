@@ -225,7 +225,7 @@ function sendingText(x: Ctx): Text {
       tone: "warning",
       icon: "clock",
       title: tr("ใช้เวลานานกว่าปกติ", "Taking longer than usual"),
-      detail: tr("จอออนไลน์อยู่ แต่ยังไม่ยืนยันว่าเล่นเกิน 10 นาทีแล้ว ไฟล์อาจใหญ่หรือเน็ตช้า", "The screens are online but have not confirmed playing after 10 minutes. The files may be large or the network slow."),
+      detail: tr("จอออนไลน์อยู่ แต่ยังไม่ยืนยันว่าเล่นเกิน 10 นาทีแล้ว อาจมี Program ที่สำคัญกว่าเล่นอยู่ ไฟล์ใหญ่ หรือเน็ตช้า", "The screens are online but have not confirmed playing after 10 minutes. A more important Program may be playing, the files may be large, or the network slow."),
       action: null,
     };
   }
