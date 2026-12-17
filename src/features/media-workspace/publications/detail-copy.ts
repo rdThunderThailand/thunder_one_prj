@@ -1,4 +1,5 @@
 import type { AppLocale } from "@/lib/app-locale";
+import { contentEnd, contentEndLine } from "./content-end.ts";
 import { formatStart, trFor, type Tr } from "./delivery-copy.ts";
 import { describeSchedule } from "./schedule-airing.ts";
 import type { PublicationSchedule, PublicationTarget } from "./types/index.ts";
@@ -85,10 +86,14 @@ const TITLES: Record<string, [string, string]> = {
 const word = (text: string, tr: Tr) => (TITLES[text] ? tr(...TITLES[text]) : text);
 
 /** The When block: the title and hours, then the date range, read in the Schedule's own zone (ADR 0128 §7). */
-export function scheduleLines(schedule: PublicationSchedule, locale: AppLocale): { main: string; range: string; days: number[] } {
+export function scheduleLines(schedule: PublicationSchedule, locale: AppLocale, contentEndsAt?: string | null): { main: string; range: string; days: number[] } {
   const tr = trFor(locale);
   const summary = describeSchedule(schedule);
-  const range = summary.range.replace("From ", tr("ตั้งแต่ ", "From ")).replace("No end date", tr("ไม่มีวันจบ", "No end date"));
+  const emptied = contentEnd(schedule, contentEndsAt ?? null);
+  const ending = emptied && contentEndLine(emptied, tr);
+  const dates = summary.range.replace("From ", tr("ตั้งแต่ ", "From "));
+  const isOpen = dates.includes("No end date");
+  const range = isOpen ? dates.replace("No end date", ending ?? tr("ไม่มีวันจบ", "No end date")) : [dates, ending].filter(Boolean).join(" · ");
   return { main: [word(summary.title, tr), word(summary.hours, tr)].filter(Boolean).join(" "), range, days: summary.days };
 }
 

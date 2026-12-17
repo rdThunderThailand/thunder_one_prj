@@ -46,7 +46,7 @@ export function DetailSummaryRail({
 }) {
   const copy = detailCopy(locale);
   const content = contentLines(detail, summary, copy);
-  const schedule = detail.schedule ? scheduleLines(detail.schedule, locale) : null;
+  const schedule = detail.schedule ? scheduleLines(detail.schedule, locale, detail.content_ends_at) : null;
   // Every day already says it; the days are listed only when some are left out.
   const weekdays = schedule && schedule.days.length < 7 ? WEEKDAYS.filter((day) => schedule.days.includes(day.value)).map((day) => day.label).join(", ") : "";
   const targets = detail.publication_targets ?? [];

@@ -61,6 +61,8 @@ export type PublicationListItem = {
    * `timezone` is what "today" must be evaluated in (docs/adr/0065 §3). */
   starts_at?: string | null;
   ends_at?: string | null;
+  /** When the media runs out, every item having a Remove on time (ADR 0139); absent from an older Core. */
+  content_ends_at?: string | null;
   timezone?: string | null;
   /** Targets split by kind, so a row reads `X Channels · Y Devices` rather than
    * counting Devices as Channels. Absent only against a backend older than ADR 0065 §3. */
@@ -231,6 +233,8 @@ export type PublicationDetail = {
   schedule?: PublicationSchedule | null;
   /** Recurrence-aware current/next playback window, derived by the backend. */
   playback_window?: PublicationPlaybackWindow | null;
+  /** As on the list row. */
+  content_ends_at?: string | null;
 };
 
 export type PublicationTarget = {

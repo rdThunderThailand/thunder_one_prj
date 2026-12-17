@@ -5,6 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { contentEnd, contentEndsAt } from "./content-end.ts";
+import { scheduleLines } from "./detail-copy.ts";
 import type { PublicationSchedule } from "./types/index.ts";
 
 const iso = (ymd: string, time: string) => new Date(`${ymd}T${time}:00+07:00`).toISOString();
@@ -31,5 +32,10 @@ const mondays: PublicationSchedule = { ...open, starts_at: iso("2026-12-14", "00
 assert.equal(contentEnd(mondays, late, now)?.isBeforeStart, true);
 assert.equal(contentEnd(mondays, iso("2026-12-21", "09:00"), now)?.isBeforeStart, true);
 assert.equal(contentEnd(mondays, iso("2026-12-21", "11:00"), now)?.isBeforeStart, false);
+
+// Detail: the end replaces "no end date", and follows a later end date.
+assert.equal(scheduleLines(open, "th", late).range, "ตั้งแต่ 17/12/2026 10:00 · จบเมื่อสื่อหมด 17/12/2026 12:01");
+assert.equal(scheduleLines(open, "th").range, "ตั้งแต่ 17/12/2026 10:00 · ไม่มีวันจบ");
+assert.ok(scheduleLines({ ...open, ends_at: iso("2026-12-31", "11:00") }, "en", late).range.endsWith(" · Ends when media runs out, 17/12/2026 12:01"));
 
 console.log("content-end.check OK");

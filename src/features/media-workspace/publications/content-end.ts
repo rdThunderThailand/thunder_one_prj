@@ -1,4 +1,5 @@
 import type { StagePreview } from "../preview/composition-preview.ts";
+import type { Tr } from "./delivery-copy.ts";
 import { nextAiring } from "./publish-outcome.ts";
 import { DEFAULT_TIMEZONE, formatDmy, utcToZonedParts } from "./schedule.ts";
 import type { PublicationSchedule } from "./types/index.ts";
@@ -26,3 +27,6 @@ export function contentEnd(schedule: PublicationSchedule, endsAt: string | null,
   const isBeforeStart = !!next && !next.isNow && `${date} ${time}` <= `${next.date.split("/").reverse().join("-")} ${next.time}`;
   return { at: `${formatDmy(date)} ${time}`, isBeforeStart };
 }
+
+/** The one line the Programs list and Detail say in place of "no end date". */
+export const contentEndLine = (end: ContentEnd, tr: Tr): string => tr(`จบเมื่อสื่อหมด ${end.at}`, `Ends when media runs out, ${end.at}`);

@@ -98,6 +98,8 @@ said "12 hours left" and steps 4-5 said "ไม่มีวันจบ" until t
 - **Now & Next and Calendar** use the earlier of the Schedule's `ends_at` and the latest `remove_at` in the
   newest snapshot (`publication_content_ends_at`). Nothing is written early: the Schedule still changes only
   when the job runs, so clearing a date and publishing again brings the open end back.
+- **The Programs list and Detail** say the same end. Core sends it as `content_ends_at`, null for a Draft and for
+  a Program ended by hand.
 - **Create Program steps 4-5** say when the media runs out, or that nothing is left to play by the start.
 - **A Zone whose Playlist is empty** is not "ready" in the Layout library.
 - **Saving a Playlist without a change** keeps its `revision`, so no Program shows "มีการแก้ไขหลังเผยแพร่".

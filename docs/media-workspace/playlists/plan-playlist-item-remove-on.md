@@ -15,8 +15,9 @@ ClickUp [14ynqxzkrh9](https://app.clickup.com/t/14ynqxzkrh9)
 | 4 | Staging → QA → prod | 🔄 | QA ตอบ 17 ธ.ค.: เช็กลิสต์ 7 ข้อ ผ่าน 6 ผ่านบางส่วน 1 (ยังไม่เห็นการตัดสื่อที่กำลังเล่นอยู่บนจอจริง) · prod ต้องขออนุมัติ และ Core ต้องขึ้นก่อน |
 | 5 | ตั้งวันนำออกให้ทั้งชุดตอน Add Item | ✅ | โค้ดเสร็จ · เทสบน develop ผ่าน 14 ข้อ รวมสื่อหลุดออกเองตามเวลา · ใช้การ์ดเดิม ขึ้นรอบ v1.8.0 ด้วยกัน · อยู่บน Staging แล้ว |
 | 6 | แก้บั๊ก 4 ข้อที่ QA แจ้ง 17 ธ.ค. (ดู Amendments ใน ADR 0139) | 🔄 | [Thunder_Core#594](https://github.com/rdThunderThailand/Thunder_Core/pull/594) ขึ้น develop แล้ว · [#620](https://github.com/rdThunderThailand/thunder_one_prj/pull/620) รอ merge · เทสผ่านเว็บบน develop ครบ: Now & Next, Calendar, Layouts, Save โดยไม่แก้ · ยังไม่ขึ้น Staging |
+| 7 | หน้ารายการ Programs และหน้า Detail บอกเวลาที่สื่อหมดแทน "ไม่มีวันจบ" | 🔄 | [Thunder_Core#596](https://github.com/rdThunderThailand/Thunder_Core/pull/596) (Draft) + #620 · SQL ผ่าน · ยังไม่ได้เทสผ่านเว็บ รอ migration ขึ้น develop |
 
-**ขั้นต่อไป:** merge #620 → Staging → ส่ง QA ตรวจซ้ำ รวมการตัดสื่อที่กำลังเล่นอยู่บนจอจริง (PO ยืนยัน 17 ธ.ค. ให้ตัดทันที)
+**ขั้นต่อไป:** merge Thunder_Core#596 → เทสเฟส 7 ผ่านเว็บ → merge #620 → Staging → ส่ง QA ตรวจซ้ำ รวมการตัดสื่อที่กำลังเล่นอยู่บนจอจริง (PO ยืนยัน 17 ธ.ค. ให้ตัดทันที)
 
 โค้ดเฟส 2 อยู่ใน worktree `thunder_one_prj/.claude/worktrees/playlist-item-remove-on`
 โค้ดเฟส 1 อยู่ใน worktree `Thunder_Core/.claude/worktrees/playlist-item-remove-on` ไฟล์หลักคือ
