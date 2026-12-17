@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchComposition } from "@/features/media-workspace/compositions/services/compositions-api";
 import { layoutPublishBlock } from "@/features/media-workspace/compositions/status-display";
+import type { Tr } from "../delivery-copy";
 import type { CompositionStatus } from "@/features/media-workspace/compositions/types";
 
 export type LayoutPublishGate = {
@@ -20,7 +21,12 @@ export type LayoutPublishGate = {
  * activates the Layout and comes back. In the wizard (`wizardStep` given) it refetches on entering
  * steps 2 and 5 and on window focus, so a Layout set Inactive in another tab is caught (UAT A3/A5).
  */
-export function useLayoutPublishBlock(compositionId: string | null, wizardStep?: number): LayoutPublishGate {
+export function useLayoutPublishBlock(
+  compositionId: string | null,
+  wizardStep?: number,
+  /** Words `reason`; Thai when omitted (the wizard). */
+  tr?: Tr,
+): LayoutPublishGate {
   const [loaded, setLoaded] = useState<{ id: string; status: CompositionStatus; allBound: boolean } | null>(null);
   const latestRequest = useRef<{ id: string } | null>(null);
   const refreshStep = wizardStep === 2 || wizardStep === 5 ? wizardStep : 0;
@@ -59,7 +65,7 @@ export function useLayoutPublishBlock(compositionId: string | null, wizardStep?:
 
   const current = compositionId && loaded?.id === compositionId ? loaded : null;
   return {
-    reason: current?.status ? layoutPublishBlock(current.status) : null,
+    reason: current?.status ? layoutPublishBlock(current.status, tr) : null,
     canActivate: current?.allBound ?? false,
     setStatus,
   };

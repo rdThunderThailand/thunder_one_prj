@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAppLocale } from "@/lib/use-app-locale";
 import {
   ScheduleIcon as CalendarClock,
   ClockIcon as Clock3,
@@ -9,7 +10,8 @@ import {
 } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { WEEKDAYS } from "../../schedule";
-import { describeSchedule } from "../../schedule-airing";
+import { trFor } from "../../delivery-copy";
+import { describeScheduleTr, weekdayLabel } from "../../schedule-copy";
 import type { ProgramEditState } from "../../program-edit";
 import type { ChannelListItem } from "../../../channels/types";
 import type { PublicationSchedule, PublicationTarget } from "../../types";
@@ -19,19 +21,18 @@ import { ChannelAvatars } from "./ChannelAvatars";
 import { EditScheduleModal } from "./EditScheduleModal";
 import { EditCard } from "./EditCard";
 
-const COMING_SOON = "เร็วๆ นี้";
-
 // Frame 03 lists the week Mon → Sun; WEEKDAYS is Sun-first to match Postgres DOW.
 const MONDAY_FIRST = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
 
 function ChangeButton({ label, disabled, onClick }: { label: string; disabled?: boolean; onClick?: () => void }) {
+  const tr = trFor(useAppLocale());
   return (
     <Button
       variant="outline"
       size="sm"
       className="shrink-0 text-primary"
       disabled={disabled || !onClick}
-      title={onClick || disabled ? undefined : COMING_SOON}
+      title={onClick || disabled ? undefined : tr("เร็วๆ นี้", "Coming soon")}
       onClick={onClick}
     >
       {label}
@@ -61,29 +62,30 @@ export function TargetCard({
   error?: string;
   onChange: (targets: PublicationTarget[]) => void;
 }) {
+  const tr = trFor(useAppLocale());
   const { targets } = state;
   const [picking, setPicking] = useState(false);
   const channelCount = targets.filter((t) => t.target_type === "channel").length;
   const groups = targets.filter((t) => t.target_type === "group").length;
   const summary = [
-    channelCount > 0 && `${channelCount} Channel${channelCount > 1 ? "s" : ""}`,
-    groups > 0 && `${groups} Group${groups > 1 ? "s" : ""}`,
+    channelCount > 0 && tr(`${channelCount} Channel`, `${channelCount} Channel${channelCount > 1 ? "s" : ""}`),
+    groups > 0 && tr(`${groups} Group`, `${groups} Group${groups > 1 ? "s" : ""}`),
   ]
     .filter(Boolean)
     .join(" · ");
 
   return (
     <EditCard
-      step="3. Target"
+      step={tr("3. เล่นที่ไหน", "3. Target")}
       isRequired
       icon={Radio}
-      hint="กำหนด Channel หรือ Channel Group ที่ต้องการแสดง Program นี้"
+      hint={tr("กำหนด Channel หรือ Channel Group ที่ต้องการแสดง Program นี้", "Choose the Channel or Channel Group that shows this Program")}
       error={error}
     >
       <div className="flex items-center gap-3">
         <SummaryTile icon={Radio} />
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-foreground">{summary || "No target"}</p>
+          <p className="text-xs font-semibold text-foreground">{summary || tr("ไม่มีเป้าหมาย", "No target")}</p>
           <p className="truncate text-2xs text-muted-foreground">
             {targets.map((t) => t.name).filter(Boolean).join(", ")}
           </p>
@@ -92,7 +94,7 @@ export function TargetCard({
       <ChannelAvatars channels={reachedChannels(channels, selectionFromTargets(targets))} />
       <div className="mt-3">
         <ChangeButton
-          label="Change Target"
+          label={tr("เปลี่ยนเป้าหมาย", "Change Target")}
           disabled={disabled}
           onClick={() => setPicking(true)}
         />
@@ -127,12 +129,13 @@ export function ScheduleCard({
   error?: string;
   onChange: (schedule: PublicationSchedule) => void;
 }) {
+  const tr = trFor(useAppLocale());
   const schedule = state.schedule;
-  const view = schedule ? describeSchedule(schedule) : null;
+  const view = schedule ? describeScheduleTr(schedule, tr) : null;
   const [editing, setEditing] = useState(false);
   const editButton = (
     <ChangeButton
-      label="Edit Schedule"
+      label={tr("แก้ไขเวลา", "Edit Schedule")}
       disabled={disabled}
       onClick={() => setEditing(true)}
     />
@@ -140,10 +143,10 @@ export function ScheduleCard({
 
   return (
     <EditCard
-      step="4. Schedule"
+      step={tr("4. เล่นเมื่อไหร่", "4. Schedule")}
       isRequired
       icon={CalendarClock}
-      hint="กำหนดช่วงเวลาออกอากาศของ Program นี้"
+      hint={tr("กำหนดช่วงเวลาออกอากาศของ Program นี้", "Set when this Program airs")}
       error={error}
     >
       {view ? (
@@ -168,7 +171,7 @@ export function ScheduleCard({
                       : "rounded-md bg-muted px-2.5 py-1 text-2xs text-muted-foreground"
                   }
                 >
-                  {day.label}
+                  {weekdayLabel(day, tr)}
                 </span>
               ))}
             </div>
@@ -177,7 +180,7 @@ export function ScheduleCard({
       ) : (
         <div className="flex items-center gap-3">
           <SummaryTile icon={Clock3} />
-          <p className="flex-1 text-xs text-muted-foreground">Not scheduled</p>
+          <p className="flex-1 text-xs text-muted-foreground">{tr("ยังไม่ได้ตั้งเวลา", "Not scheduled")}</p>
           {editButton}
         </div>
       )}

@@ -18,6 +18,9 @@ assert.equal((publishCauseFix("nothing-playable", video) as { step: number }).st
 assert.notEqual((publishCauseFix("files", playlist) as { kind: string }).kind, "step");
 
 assert.equal((publishCauseFix("schedule-ended", video) as { step: number }).step, 3);
+
+// The Edit page passes its own wording; English is the same fix with another label.
+assert.equal(publishCauseFix("files", layout, (_th, en) => en)?.label, "Open Layout");
 assert.equal((publishCauseFix("targets", layout) as { step: number }).step, 3);
 assert.equal((publishCauseFix("no-content", playlist) as { step: number }).step, 1);
 assert.equal(publishCauseFix("no-screens", layout)?.kind, "link");

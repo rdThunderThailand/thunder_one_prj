@@ -2,10 +2,12 @@
 
 import { FileTextIcon as FileText, XIcon } from "@/components/ui/icons";
 import { useState } from "react";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/lovable/label";
 import { Textarea } from "@/components/ui/lovable/textarea";
 import { PUBLICATION_LIMITS } from "@/config/limits";
+import { trFor } from "../../delivery-copy";
 import type { ProgramEditState } from "../../program-edit";
 import { EditCard } from "./EditCard";
 import { ProgramContentThumb } from "./ProgramContentThumb";
@@ -21,6 +23,7 @@ export function ProgramDetailsCard({
   error?: string;
   onChange: (change: Partial<ProgramEditState>) => void;
 }) {
+  const tr = trFor(useAppLocale());
   const [tagDraft, setTagDraft] = useState("");
 
   const addTag = () => {
@@ -31,7 +34,7 @@ export function ProgramDetailsCard({
 
   return (
     <EditCard
-      step="1. Program Details"
+      step={tr("1. รายละเอียด Program", "1. Program Details")}
       icon={FileText}
       error={error}
     >
@@ -39,7 +42,7 @@ export function ProgramDetailsCard({
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="program-name">
-              Program Name <span className="text-error">*</span>
+              {tr("ชื่อ Program", "Program Name")} <span className="text-error">*</span>
             </Label>
             <Input
               id="program-name"
@@ -50,7 +53,7 @@ export function ProgramDetailsCard({
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="program-description">Description</Label>
+            <Label htmlFor="program-description">{tr("รายละเอียด", "Description")}</Label>
             <Textarea
               id="program-description"
               rows={3}
@@ -64,7 +67,7 @@ export function ProgramDetailsCard({
             </p>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="program-tag">Tags</Label>
+            <Label htmlFor="program-tag">{tr("Tags", "Tags")}</Label>
             <div className="flex flex-wrap items-center gap-2">
               {state.tags.map((tag) => (
                 <span
@@ -75,7 +78,7 @@ export function ProgramDetailsCard({
                   {!disabled && (
                     <button
                       type="button"
-                      aria-label={`Remove tag ${tag}`}
+                      aria-label={tr(`ลบแท็ก ${tag}`, `Remove tag ${tag}`)}
                       onClick={() => onChange({ tags: state.tags.filter((t) => t !== tag) })}
                     >
                       <XIcon className="h-3 w-3" />
@@ -87,7 +90,7 @@ export function ProgramDetailsCard({
                 <Input
                   id="program-tag"
                   className="h-8 w-40 py-1"
-                  placeholder="+ Add tag"
+                  placeholder={tr("+ เพิ่มแท็ก", "+ Add tag")}
                   value={tagDraft}
                   onChange={(event) => setTagDraft(event.target.value)}
                   onKeyDown={(event) => {

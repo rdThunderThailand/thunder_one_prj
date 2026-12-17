@@ -1,17 +1,19 @@
 "use client";
 
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor, type Tr } from "../../../delivery-copy";
 import type { SchedulePreset } from "../../../schedule-preset";
 
 // ADR 0082 §2: the same eight presets in the wizard and here; every stored shape maps onto one.
-const PRESETS: { id: SchedulePreset; label: string; hint: string }[] = [
-  { id: "everyday", label: "Every day", hint: "ออกอากาศทุกวัน" },
-  { id: "weekdays", label: "Weekdays", hint: "จันทร์ - ศุกร์" },
-  { id: "weekends", label: "Weekends", hint: "เสาร์ - อาทิตย์" },
-  { id: "date-range", label: "Date range", hint: "กำหนดช่วงวันที่" },
-  { id: "custom-days", label: "Custom days", hint: "เลือกวันเอง" },
-  { id: "monthly", label: "Monthly", hint: "วันเดิมทุกเดือน" },
-  { id: "one-time", label: "One-time only", hint: "ออกอากาศครั้งเดียว" },
-  { id: "continuous", label: "Continuous", hint: "ออกอากาศต่อเนื่องไม่หยุด" },
+const presets = (tr: Tr): { id: SchedulePreset; label: string; hint: string }[] => [
+  { id: "everyday", label: tr("ทุกวัน", "Every day"), hint: tr("ออกอากาศทุกวัน", "Airs every day") },
+  { id: "weekdays", label: tr("วันธรรมดา", "Weekdays"), hint: tr("จันทร์ - ศุกร์", "Mon - Fri") },
+  { id: "weekends", label: tr("วันหยุดสุดสัปดาห์", "Weekends"), hint: tr("เสาร์ - อาทิตย์", "Sat - Sun") },
+  { id: "date-range", label: tr("ช่วงวันที่", "Date range"), hint: tr("กำหนดช่วงวันที่", "Set a date range") },
+  { id: "custom-days", label: tr("กำหนดวันเอง", "Custom days"), hint: tr("เลือกวันเอง", "Pick your own days") },
+  { id: "monthly", label: tr("รายเดือน", "Monthly"), hint: tr("วันเดิมทุกเดือน", "Same days every month") },
+  { id: "one-time", label: tr("ครั้งเดียวเท่านั้น", "One-time only"), hint: tr("ออกอากาศครั้งเดียว", "Airs once") },
+  { id: "continuous", label: tr("ต่อเนื่อง", "Continuous"), hint: tr("ออกอากาศต่อเนื่องไม่หยุด", "Airs without stopping") },
 ];
 
 function PresetRow({ label, hint, isOn, onClick }: { label: string; hint: string; isOn: boolean; onClick: () => void }) {
@@ -43,14 +45,15 @@ export function SchedulePresetList({
   className?: string;
   onSelect: (preset: SchedulePreset) => void;
 }) {
+  const tr = trFor(useAppLocale());
   return (
     <div
       role="radiogroup"
-      aria-label="Schedule Preset"
+      aria-label={tr("รูปแบบเวลา", "Schedule Preset")}
       className={`flex flex-col gap-2 ${className ?? ""}`}
     >
-      <p className="text-sm font-semibold text-foreground">Schedule Preset</p>
-      {PRESETS.map((p) => (
+      <p className="text-sm font-semibold text-foreground">{tr("รูปแบบเวลา", "Schedule Preset")}</p>
+      {presets(tr).map((p) => (
         <PresetRow
           key={p.id}
           label={p.label}

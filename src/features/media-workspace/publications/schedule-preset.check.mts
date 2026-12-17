@@ -147,6 +147,7 @@ assert.equal(labelFor("00:00", "05:00", "th"), "00:00 – 05:00 (5 ชั่ว�
 assert.equal(labelFor("09:00", "10:01", "en"), "09:00 – 10:01 (1 hour 1 minute)");
 // A daily end of 23:59 runs through the end of the day (#240): 11:00-23:59 airs 13 hours.
 assert.equal(labelFor("11:00", "23:59", "en"), "11:00 – 23:59 (13 hours 0 minutes)");
-assert.equal(windowLabel({ ...weeklyDraft, allDay: true }, "th"), "All day (00:00 – 24:00)");
+assert.equal(windowLabel({ ...weeklyDraft, allDay: true }, "th"), "ทั้งวัน (00:00 – 24:00)");
+assert.equal(windowLabel({ ...weeklyDraft, allDay: true }, "en"), "All day (00:00 – 24:00)");
 
 console.log("schedule-preset: ok");

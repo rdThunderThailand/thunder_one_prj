@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { Label } from "@/components/ui/lovable/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/lovable/popover";
 import { addMonths, monthCells } from "../../../calendar-month";
+import { trFor } from "../../../delivery-copy";
 import { formatDmy } from "../../../schedule";
-import { HEADERS, MONTH } from "./DatesCalendar";
+import { monthLabel, weekHeaders } from "../../../schedule-copy";
 
 /**
  * One date, shown as dd/mm/yyyy on every machine (QA 2026-10-08 #20). A native `type="date"` prints
@@ -22,6 +24,8 @@ export function DatePickerField({ id, label, value, min, disabled, onChange }: {
   disabled?: boolean;
   onChange: (ymd: string) => void;
 }) {
+  const locale = useAppLocale();
+  const tr = trFor(locale);
   const [isOpen, setIsOpen] = useState(false);
   const [month, setMonth] = useState(`${(value || min || new Date().toISOString()).slice(0, 7)}-01`);
 
@@ -41,7 +45,7 @@ export function DatePickerField({ id, label, value, min, disabled, onChange }: {
           disabled={disabled}
           className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-1 text-sm text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <span className={value ? "" : "text-muted-foreground"}>{value ? formatDmy(value) : "dd/mm/yyyy"}</span>
+          <span className={value ? "" : "text-muted-foreground"}>{value ? formatDmy(value) : tr("วว/ดด/ปปปป", "dd/mm/yyyy")}</span>
           <CalendarIcon className="h-4 w-4 text-muted-foreground" />
         </PopoverTrigger>
         <PopoverContent
@@ -51,16 +55,16 @@ export function DatePickerField({ id, label, value, min, disabled, onChange }: {
           <div className="mb-2 flex items-center justify-between">
             <button
               type="button"
-              aria-label="Previous month"
+              aria-label={tr("เดือนก่อนหน้า", "Previous month")}
               className="rounded p-1 text-muted-foreground hover:bg-muted"
               onClick={() => setMonth(addMonths(month, -1))}
             >
               <ChevronLeftIcon className="h-4 w-4" />
             </button>
-            <p className="text-sm font-semibold text-foreground">{MONTH.format(new Date(`${month}T00:00:00Z`))}</p>
+            <p className="text-sm font-semibold text-foreground">{monthLabel(month, locale)}</p>
             <button
               type="button"
-              aria-label="Next month"
+              aria-label={tr("เดือนถัดไป", "Next month")}
               className="rounded p-1 text-muted-foreground hover:bg-muted"
               onClick={() => setMonth(addMonths(month, 1))}
             >
@@ -68,7 +72,7 @@ export function DatePickerField({ id, label, value, min, disabled, onChange }: {
             </button>
           </div>
           <div className="grid grid-cols-7 gap-1 text-center">
-            {HEADERS.map((day) => (
+            {weekHeaders(tr).map((day) => (
               <span
                 key={day}
                 className="py-1 text-xs text-muted-foreground"

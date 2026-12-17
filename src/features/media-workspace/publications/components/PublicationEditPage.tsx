@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ArrowLeftIcon } from "@/components/ui/icons";
 import {
@@ -24,6 +25,7 @@ import {
   duplicatePublication,
 } from "../services/publications-api";
 import { useLeaveGuard } from "../../editor-lifecycle/useLeaveGuard";
+import { trFor } from "../delivery-copy";
 import { useLayoutPublishBlock } from "../hooks/useLayoutPublishBlock";
 import { publishCauseFix, publishFixCard } from "../publish-cause-fix";
 import { LayoutNotActiveNotice } from "./LayoutNotActiveNotice";
@@ -38,7 +40,8 @@ import { programEditSubtitle } from "../program-edit";
 import { computeEligibility, strictWireSchedule } from "../publish-eligibility";
 import { nowIn } from "../schedule-preset";
 import { DEFAULT_TIMEZONE } from "../schedule";
-import { CONFIRM_COPY } from "./edit/confirm-copy";
+import { CONFIRM_COPY, CONFIRM_COPY_TH } from "./edit/confirm-copy";
+import { editPageCopy } from "./edit/edit-page-copy";
 import { ProgramBreadcrumb } from "./edit/ProgramBreadcrumb";
 import { ProgramDetailsCard } from "./edit/ProgramDetailsCard";
 import { ProgramEditMenu } from "./edit/ProgramEditMenu";
@@ -52,6 +55,10 @@ import { ScheduleCard, TargetCard } from "./edit/ProgramSummaryCards";
 type PendingAction = "discard" | "end" | "delete" | null;
 const PROGRAM_HREF = "/media-workspace/program";
 export function PublicationEditPage({ id }: { id: string }) {
+  const locale = useAppLocale();
+  const tr = trFor(locale);
+  const copy = editPageCopy(tr);
+  const confirmCopy = locale === "th" ? CONFIRM_COPY_TH : CONFIRM_COPY;
   const router = useRouter();
   // Set by Now & Next / Calendar so Go Back, Discard, End and a successful publish land where the operator started.
   const returnTo = safeReturnTo(useSearchParams().get("returnTo"));
@@ -59,7 +66,7 @@ export function PublicationEditPage({ id }: { id: string }) {
   const edit = useProgramEdit(id);
   const { detail, state, displayStatus, isDirty, busy, failure } = edit;
   const layoutId = state?.content.type === "composition" ? state.content.compositionId : null;
-  const layoutGate = useLayoutPublishBlock(layoutId);
+  const layoutGate = useLayoutPublishBlock(layoutId, undefined, tr);
   const [pending, setPending] = useState<PendingAction>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -90,20 +97,21 @@ export function PublicationEditPage({ id }: { id: string }) {
     basicInfoOk: state.name.trim().length > 0,
     assets: null,
     loadingRefs: false,
+    tr,
   });
   // Only a first publish activates the Layout; a published Program's edits do not.
   const publishBlock = isDraft ? layoutGate.reason : null;
   // A refusal with a named cause shows once, at page level, next to its fix button.
   const partError = (part: string) => (failure?.part === part && !failure.cause ? failure.message : undefined);
   const causeFix = failure?.cause
-    ? publishCauseFix(failure.cause, { type: state.content.type, playlistId: state.content.playlistId, compositionId: state.content.compositionId })
+    ? publishCauseFix(failure.cause, { type: state.content.type, playlistId: state.content.playlistId, compositionId: state.content.compositionId }, tr)
     : null;
   const goToCard = (step: 1 | 2 | 3) => {
     if (!failure?.cause) return;
     document.getElementById(`edit-card-${publishFixCard(failure.cause, step)}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
   const pageError = failure?.kind === "conflict"
-    ? "This Program was changed elsewhere. Reload to see the latest version."
+    ? copy.conflictPage
     : failure && (!failure.part || failure.cause)
       ? failure.message
       : undefined;
@@ -116,10 +124,10 @@ export function PublicationEditPage({ id }: { id: string }) {
   const contentNotes =
     state.content.type === "composition"
       ? drift.length > 0
-        ? ["The Layout has newer content than the published version; publishing picks it up."]
+        ? [copy.layoutDrift]
         : []
       : drift.some((finding) => finding.level === "playlist")
-        ? ["The Playlist may have newer content than the published version; publishing picks up its current content."]
+        ? [copy.playlistDrift]
         : [];
 
   const goBack = () => {
@@ -131,16 +139,16 @@ export function PublicationEditPage({ id }: { id: string }) {
     setPending(null);
     if (action === "discard") return router.push(leaveTo ?? exitHref);
     const run = action === "end" ? cancelPublication(id) : deletePublication(id);
-    run.then(() => router.push(action === "delete" ? PROGRAM_HREF : exitHref)).catch(() => setActionError("Action failed. Try again."));
+    run.then(() => router.push(action === "delete" ? PROGRAM_HREF : exitHref)).catch(() => setActionError(copy.actionFailed));
   };
   const duplicate = () =>
     duplicatePublication(id)
-      .then((copy) => {
-        const dropped = droppedGroupsMessage(copy.dropped_groups);
+      .then((duplicated) => {
+        const dropped = droppedGroupsMessage(duplicated.dropped_groups, tr);
         if (dropped) toast.warning(dropped);
-        router.push(`${PROGRAM_HREF}/${copy.publication_id}/edit`);
+        router.push(`${PROGRAM_HREF}/${duplicated.publication_id}/edit`);
       })
-      .catch(() => setActionError("Duplicate failed. Try again."));
+      .catch(() => setActionError(copy.duplicateFailed));
   const confirmPublish = () =>
     (isDraft ? edit.saveDraft(true) : edit.publishChanges()).then((failed) => {
       // Only a `[publish]` failure is explained inside the modal; every other outcome closes it.
@@ -152,8 +160,8 @@ export function PublicationEditPage({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title={`Edit Program: ${detail.name}`}
-        subtitle={programEditSubtitle(state)}
+        title={copy.title(detail.name)}
+        subtitle={programEditSubtitle(state, tr)}
         titleInTopbar
       />
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -169,7 +177,7 @@ export function PublicationEditPage({ id }: { id: string }) {
             onClick={goBack}
           >
             <ArrowLeftIcon className="h-3.5 w-3.5" />
-            Go Back
+            {copy.goBack}
           </Button>
           <ProgramPreviewButton
             key={state.content.playlistId ?? state.content.compositionId ?? "items"}
@@ -183,7 +191,7 @@ export function PublicationEditPage({ id }: { id: string }) {
               disabled={!canSave || !isDirty}
               onClick={() => edit.saveDraft(false)}
             >
-              Save
+              {copy.save}
             </Button>
           )}
           {isDraft && (
@@ -193,7 +201,7 @@ export function PublicationEditPage({ id }: { id: string }) {
               title={gate.blockReason ?? publishBlock ?? undefined}
               onClick={() => setPublishOpen(true)}
             >
-              Publish
+              {copy.publish}
             </Button>
           )}
           {!isDraft && !isEnded && (
@@ -203,7 +211,7 @@ export function PublicationEditPage({ id }: { id: string }) {
               title={gate.blockReason ?? undefined}
               onClick={() => setPublishOpen(true)}
             >
-              Publish changes
+              {copy.publishChanges}
             </Button>
           )}
           <ProgramEditMenu
@@ -243,13 +251,13 @@ export function PublicationEditPage({ id }: { id: string }) {
       )}
       {failure?.kind === "conflict" && (
         <p className="text-sm text-muted-foreground">
-          This Program changed elsewhere.{" "}
+          {copy.conflictNote}{" "}
           <button
             type="button"
             className="text-primary underline"
             onClick={() => window.location.reload()}
           >
-            Reload
+            {copy.reload}
           </button>
         </p>
       )}
@@ -327,16 +335,16 @@ export function PublicationEditPage({ id }: { id: string }) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{pending && CONFIRM_COPY[pending].title}</AlertDialogTitle>
-            <AlertDialogDescription>{pending && CONFIRM_COPY[pending].body}</AlertDialogDescription>
+            <AlertDialogTitle>{pending && confirmCopy[pending].title}</AlertDialogTitle>
+            <AlertDialogDescription>{pending && confirmCopy[pending].body}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{pending === "discard" ? "Stay" : "Cancel"}</AlertDialogCancel>
+            <AlertDialogCancel>{pending === "discard" ? copy.stay : copy.cancel}</AlertDialogCancel>
             <AlertDialogAction
               className={buttonVariants({ variant: "destructive" })}
               onClick={confirmPending}
             >
-              {pending && CONFIRM_COPY[pending].action}
+              {pending && confirmCopy[pending].action}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

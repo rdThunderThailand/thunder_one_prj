@@ -64,7 +64,7 @@ assert.deepEqual(targetableChannels(lifecycles as ChannelListItem[]).map((c) => 
 
 // Group facet: a Channel in two Groups counts once per Group, an empty Group is listed, "none" ends it.
 const grouped: ChannelListItem[] = [channel("a", null), channel("b", null, ["g1", "g2"]), channel("c", null, ["g1"])];
-assert.deepEqual(groupFacetOptions(grouped, [{ id: "g1", name: "G1" }, { id: "g2", name: "G2" }, { id: "g3", name: "G3" }]), [
+assert.deepEqual(groupFacetOptions(grouped, [{ id: "g1", name: "G1" }, { id: "g2", name: "G2" }, { id: "g3", name: "G3" }], "Not in a group"), [
   { key: "g1", label: "G1", count: 2 },
   { key: "g2", label: "G2", count: 1 },
   { key: "g3", label: "G3", count: 0 },

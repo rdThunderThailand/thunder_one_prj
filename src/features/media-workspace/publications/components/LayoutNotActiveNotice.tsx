@@ -4,7 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { classifyApiError } from "@/lib/api/api-error";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { setCompositionStatus } from "@/features/media-workspace/compositions/services/compositions-api";
+import { trFor } from "../delivery-copy";
 import type { LayoutPublishGate } from "../hooks/useLayoutPublishBlock";
 
 /**
@@ -13,6 +15,7 @@ import type { LayoutPublishGate } from "../hooks/useLayoutPublishBlock";
  * new-tab link to the Layout editor otherwise so the Draft is kept. Renders nothing when the gate is clear.
  */
 export function LayoutNotActiveNotice({ compositionId, gate }: { compositionId: string; gate: LayoutPublishGate }) {
+  const tr = trFor(useAppLocale());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,7 +28,7 @@ export function LayoutNotActiveNotice({ compositionId, gate }: { compositionId: 
       const result = await setCompositionStatus(compositionId, "active");
       gate.setStatus(result.status);
     } catch (err) {
-      setError(classifyApiError(err, "Activate Layout ไม่สำเร็จ").message);
+      setError(classifyApiError(err, tr("Activate Layout ไม่สำเร็จ", "Could not activate the Layout")).message);
     } finally {
       setBusy(false);
     }
@@ -44,7 +47,7 @@ export function LayoutNotActiveNotice({ compositionId, gate }: { compositionId: 
           onClick={() => void activate()}
           disabled={busy}
         >
-          {busy ? "กำลัง Activate…" : "Activate Layout"}
+          {busy ? tr("กำลัง Activate…", "Activating…") : "Activate Layout"}
         </Button>
       ) : (
         <Link
@@ -53,7 +56,7 @@ export function LayoutNotActiveNotice({ compositionId, gate }: { compositionId: 
           rel="noreferrer"
           className="underline"
         >
-          ผูก Content ให้ครบทุก Zone ที่ Layout
+          {tr("ผูก Content ให้ครบทุก Zone ที่ Layout", "Bind content to every Zone in the Layout")}
         </Link>
       )}
       {error && <span className="w-full text-xs text-error">{error}</span>}

@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo } from "react";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { SearchIcon } from "@/components/ui/icons";
 import { Input } from "@/components/ui/Input";
 import type { ChannelGroup } from "../../../channel-groups/types";
 import { channelStatus, channelTypeKey, channelTypeLabel, filterChannels } from "../../../channels/channel-logic";
 import type { ChannelListItem, ChannelStatusFilter, ChannelTypeFilter } from "../../../channels/types";
+import { trFor } from "../../delivery-copy";
 import { filterByGroup } from "../../channels-logic";
 import type { ZoneDuration } from "../../content-info";
 import type { useGroupPickClicks } from "../../hooks/useGroupPicks";
@@ -60,6 +62,7 @@ export function ChangeTargetChannels({
   filters: ChannelFilters;
   onFilters: (next: ChannelFilters) => void;
 }) {
+  const tr = trFor(useAppLocale());
   const set = (next: Partial<ChannelFilters>) => onFilters({ ...filters, ...next });
 
   const visible = useMemo(
@@ -73,7 +76,7 @@ export function ChangeTargetChannels({
     [channels, filters],
   );
   const reachedIds = useMemo(() => new Set(reachedChannels(channels, selection).map((c) => c.id)), [channels, selection]);
-  const groupOptions = useMemo(() => groupFacetOptions(channels, groups ?? []), [channels, groups]);
+  const groupOptions = groupFacetOptions(channels, groups ?? [], tr("ไม่อยู่ในกลุ่ม", "Not in a group"));
   const typeOptions = useMemo(() => {
     const counts = facetCounts(channels.map(channelTypeKey));
     return [...counts].map(([key, count]) => ({ key, count, label: channelTypeLabel(channels.find((c) => channelTypeKey(c) === key)!) }));
@@ -93,28 +96,28 @@ export function ChangeTargetChannels({
       <aside className="max-h-[26rem] overflow-y-auto">
         <TargetFacet
           label="Group"
-          allLabel="All Groups"
+          allLabel={tr("ทุก Group", "All Groups")}
           value={filters.group}
           options={groupOptions}
           onChange={(group) => set({ group })}
         />
         <TargetFacet
-          label="Type"
-          allLabel="All Types"
+          label={tr("ประเภท", "Type")}
+          allLabel={tr("ทุกประเภท", "All Types")}
           value={filters.type}
           options={typeOptions}
           onChange={(type) => set({ type })}
         />
         <TargetFacet
-          label="Location"
-          allLabel="All Locations"
+          label={tr("สถานที่", "Location")}
+          allLabel={tr("ทุกสถานที่", "All Locations")}
           value={filters.locationId}
           options={locationOptions}
           onChange={(locationId) => set({ locationId })}
         />
         <TargetFacet
-          label="Status"
-          allLabel="All Status"
+          label={tr("สถานะ", "Status")}
+          allLabel={tr("ทุกสถานะ", "All Status")}
           value={filters.status}
           options={statusOptions}
           onChange={(next) => set({ status: next })}
@@ -126,11 +129,11 @@ export function ChangeTargetChannels({
           <Input
             value={filters.search}
             onChange={(event) => set({ search: event.target.value })}
-            placeholder="Search channels, locations…"
+            placeholder={tr("ค้นหา Channel, สถานที่…", "Search channels, locations…")}
             className="pl-9"
           />
         </div>
-        <p className="text-xs font-medium text-muted-foreground">Channels ({visible.length})</p>
+        <p className="text-xs font-medium text-muted-foreground">{tr(`Channel (${visible.length})`, `Channels (${visible.length})`)}</p>
         {status && (
           <p
             role="status"
@@ -151,7 +154,10 @@ export function ChangeTargetChannels({
             const dot = channelStatus(channel);
             const ticked = reachedIds.has(channel.id);
             const via = channel.groups.find((g) => selection.groupIds.includes(g.id))?.name;
-            const viaTitle = `เลือกมาจากทั้งกลุ่ม ${via} · เอาติ๊กออก = แยกจอนี้ออกจากกลุ่ม`;
+            const viaTitle = tr(
+              `เลือกมาจากทั้งกลุ่ม ${via} · เอาติ๊กออก = แยกจอนี้ออกจากกลุ่ม`,
+              `Picked with the whole group ${via} · untick to split this screen from the group`,
+            );
             return (
               <li key={channel.id}>
                 <button
@@ -163,7 +169,7 @@ export function ChangeTargetChannels({
                 >
                   <PickBox
                     checked={ticked}
-                    title={via ? viaTitle : ticked ? "เอาจอนี้ออก" : "เลือกจอนี้"}
+                    title={via ? viaTitle : ticked ? tr("เอาจอนี้ออก", "Remove this screen") : tr("เลือกจอนี้", "Pick this screen")}
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-foreground">{channel.name}</span>
@@ -176,7 +182,7 @@ export function ChangeTargetChannels({
                         />
                       ))}
                       <span className="truncate text-xs text-muted-foreground">
-                        {channel.location?.name ?? "No location"} · {channelTypeLabel(channel)}
+                        {channel.location?.name ?? tr("ไม่มีสถานที่", "No location")} · {channelTypeLabel(channel)}
                       </span>
                     </span>
                   </span>
@@ -186,7 +192,7 @@ export function ChangeTargetChannels({
                         title={viaTitle}
                         className="text-ui font-medium text-primary"
                       >
-                        ผ่านกลุ่ม
+                        {tr("ผ่านกลุ่ม", "Via group")}
                       </span>
                     )}
                     <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[dot]}`} />
@@ -196,7 +202,7 @@ export function ChangeTargetChannels({
               </li>
             );
           })}
-          {visible.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">No channels match these filters.</li>}
+          {visible.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">{tr("ไม่พบ Channel ที่ตรงกับตัวกรอง", "No channels match these filters.")}</li>}
         </ul>
       </div>
     </>

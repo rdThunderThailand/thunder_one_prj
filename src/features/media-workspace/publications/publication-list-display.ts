@@ -159,6 +159,17 @@ export const isSending = ({ display_status, delivery }: PublicationListItem): bo
   delivery != null &&
   ((display_status === "publishing" && delivery.offline < delivery.total) || (display_status === "live" && (delivery.waiting ?? 0) > 0));
 
+/** Slower than Detail's 10 s: one read covers every Program of the tenant, not one. */
+const SENDING_POLL_MS = 15_000;
+const IDLE_POLL_MS = 60_000;
+
+/** How often the list re-reads itself. A Live or Scheduled row changes too: it starts, ends, or loses its screen.
+ *  Null when only Drafts and Ended rows are left, which nothing but the operator changes. */
+export function listPollIntervalMs(items: PublicationListItem[]): number | null {
+  if (items.some(isSending)) return SENDING_POLL_MS;
+  return items.some(({ display_status }) => display_status !== "draft" && display_status !== "ended") ? IDLE_POLL_MS : null;
+}
+
 /** Keeps the old signed URL when a refresh only re-signed the same file, so the picture does not reload. */
 export function keepThumbnails(previous: PublicationListItem[], fresh: PublicationListItem[]): PublicationListItem[] {
   const path = (url?: string | null) => url?.split("?")[0];
