@@ -1,4 +1,5 @@
 import type { AppLocale } from "@/lib/app-locale";
+import { contentEnd, contentEndLine } from "./content-end.ts";
 import { formatStart, trFor } from "./delivery-copy.ts";
 import { isPastSettleWindow, type ScreenTone } from "./delivery-progress.ts";
 import { lastAiringDay } from "./schedule-airing.ts";
@@ -51,10 +52,13 @@ export function scheduleView(item: PublicationListItem, locale: AppLocale): { ra
   if (!item.starts_at) return { range: tr("ยังไม่ตั้งเวลา", "Not scheduled"), note: null };
   const zone = item.timezone || DEFAULT_TIMEZONE;
   const start = formatDmy(utcToZonedParts(item.starts_at, zone).date);
-  const lastDay = lastAiringDay({ starts_at: item.starts_at, ends_at: item.ends_at ?? null, timezone: zone, recurrence: {} });
-  if (!lastDay) return { range: tr(`ตั้งแต่ ${start}`, `From ${start}`), note: tr("ไม่มีวันจบ", "No end date") };
+  const schedule = { starts_at: item.starts_at, ends_at: item.ends_at ?? null, timezone: zone, recurrence: {} };
+  const lastDay = lastAiringDay(schedule);
+  const emptied = contentEnd(schedule, item.content_ends_at ?? null);
+  const note = emptied && contentEndLine(emptied, tr);
+  if (!lastDay) return { range: tr(`ตั้งแต่ ${start}`, `From ${start}`), note: note ?? tr("ไม่มีวันจบ", "No end date") };
   const end = formatDmy(lastDay);
-  return { range: start === end ? start : `${start} – ${end}`, note: null };
+  return { range: start === end ? start : `${start} – ${end}`, note };
 }
 
 /**

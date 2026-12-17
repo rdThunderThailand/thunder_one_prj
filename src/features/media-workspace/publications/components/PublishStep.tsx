@@ -73,7 +73,7 @@ export function PublishStep({
   const overlaps = readOverlaps(conflicts, summary.schedule, summary.reached, now);
   const reach: ScreenReach = { ...summary.screens, lost: overlaps.lost };
   const next = summary.schedule && nextAiring(summary.schedule, now);
-  const caution = publishCaution(next, reach);
+  const caution = publishCaution(next, reach, summary.contentEnd);
   const cautionFix = caution?.fix;
   const phaseLines = syncPhaseView(syncPhase, summary.zoneSeconds, overlaps.mootIds);
 
@@ -215,7 +215,7 @@ function StartText({ next }: { next: NextAiring | null }) {
 function AfterPublishCard({ summary, reach, now }: { summary: DraftSummary; reach: ScreenReach; now: Date }) {
   const steps =
     summary.schedule && summary.target.label
-      ? afterPublishSteps(summary.schedule, { targetLabel: summary.target.label, isMuted: summary.isMuted, reach }, now)
+      ? afterPublishSteps(summary.schedule, { targetLabel: summary.target.label, isMuted: summary.isMuted, reach, contentEnd: summary.contentEnd }, now)
       : [];
   if (steps.length === 0) return null;
 

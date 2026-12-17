@@ -43,6 +43,14 @@ assert.deepEqual(scheduleView({ ...base, timezone: "UTC", starts_at: "2025-05-12
   note: "No end date",
 });
 
+// Every item has a Remove on time (ADR 0139): the note says when the media runs out, unless the schedule ends first.
+const emptying = { ...allDay, content_ends_at: "2026-12-18T04:30:00Z" };
+assert.deepEqual(scheduleView({ ...emptying, ends_at: null }, "th"), { range: "ตั้งแต่ 17/12/2026", note: "จบเมื่อสื่อหมด 18/12/2026 11:30" });
+assert.deepEqual(scheduleView({ ...emptying, ends_at: "2027-01-12T17:00:00Z" }, "en"), { range: "17/12/2026 – 12/01/2027", note: "Ends when media runs out, 18/12/2026 11:30" });
+assert.equal(scheduleView({ ...emptying, ends_at: "2026-12-17T17:00:00Z" }, "th").note, null);
+// The job wrote the same time to the Schedule: the Program has ended with it.
+assert.equal(scheduleView({ ...emptying, ends_at: "2026-12-18T04:30:00Z" }, "th").note, null);
+
 const playlist = { ...base, name: "Promo", playlist_id: "pl", content_name: "December", item_count: 12 };
 assert.deepEqual(contentView(playlist, "th"), { name: "December", kind: "Playlist · 12 สื่อ" });
 // The same name is not written twice.

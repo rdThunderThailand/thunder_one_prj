@@ -22,14 +22,17 @@ export function RemoveOnField({
   const isBatch = batchCount !== undefined;
   // Both places can be on the page at once.
   const id = isBatch ? "add-item-remove-on" : "playlist-item-remove-on";
-  const [hasPastError, setHasPastError] = useState(false);
+  // A pick that is already past stays in the fields, so the hour can be changed before the minute. It is
+  // dropped as soon as the saved time moves under it (undo, reload).
+  const [pastPick, setPastPick] = useState<{ date: string; time: string; saved: string } | null>(null);
   // Picked once per mount: a stale minimum is harmless, `futureRemoveAt` re-checks on every change.
   const [now] = useState(() => Date.now());
-  const parts = removeAt ? removeAtParts(removeAt) : null;
+  const rejected = pastPick && pastPick.saved === removeAt ? pastPick : null;
+  const parts = rejected ?? (removeAt ? removeAtParts(removeAt) : null);
 
   const pick = (date: string, time: string) => {
     const iso = futureRemoveAt(date, time, Date.now());
-    setHasPastError(iso === null);
+    setPastPick(iso === null && removeAt ? { date, time, saved: removeAt } : null);
     if (iso) onChange(iso);
   };
 
@@ -40,7 +43,7 @@ export function RemoveOnField({
           <Checkbox
             checked={!!removeAt}
             onCheckedChange={(checked) => {
-              setHasPastError(false);
+              setPastPick(null);
               onChange(checked === true ? defaultRemoveAt(Date.now()) : undefined);
             }}
           />
@@ -65,12 +68,12 @@ export function RemoveOnField({
               onChange={(time) => pick(parts.date, time)}
             />
           </div>
-          {hasPastError && (
+          {rejected && (
             <p
               role="status"
               className="text-xs text-error"
             >
-              เวลานี้ผ่านไปแล้ว ยังใช้เวลาเดิมอยู่
+              {`เวลานี้ผ่านไปแล้ว ถ้าไม่เปลี่ยน จะใช้ ${formatRemoveFull(removeAt)} ตามเดิม`}
             </p>
           )}
           <div className="text-xs text-muted-foreground">

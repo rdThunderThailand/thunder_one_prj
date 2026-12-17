@@ -58,6 +58,13 @@ assert.equal(caution(open, { offline: ["a", "b", "c"] })?.title, "เผยแ�
 assert.equal(titles(weekdays, open, { offline: ["a", "b", "c"] })[1], "เริ่มเล่นเมื่อจอกลับมาออนไลน์");
 assert.equal(caution(before, { offline: ["a", "b", "c"] }), null); // they may be back by the start
 assert.deepEqual(titles(weekdays, before, { offline: ["a"] }), titles(weekdays, before));
+// Before the start the offline screens are named, but nothing warns (QA 2026-12-16, TC 2).
+assert.deepEqual(steps(weekdays, before, { offline: ["a"] })[1].notes, ["ตอนนี้ออฟไลน์อยู่: a ถ้าถึงเวลาแล้วยังไม่กลับมา จะเริ่มเล่นเมื่อออนไลน์"]);
+// Every item has a Remove on time: the Program stops with its content (QA 2026-12-17).
+const emptied = (isBeforeStart: boolean) =>
+  afterPublishSteps(weekdays, { targetLabel: "a", isMuted: null, reach: reach(), contentEnd: { at: "17/12/2026 12:01", isBeforeStart } }, open).map((step) => step.title);
+assert.equal(emptied(false)[2], "17/12/2026 12:01 หยุดเล่น");
+assert.deepEqual(emptied(true).slice(1), ["ไม่มีสื่อให้เล่น"]);
 // Outranked on every screen wins over offline, before the start too.
 const onAll: LostScreens = { screens: ["a", "b", "c"], by: ["Promo"], isAll: false, hours: null, isNow: true };
 const lost = { lost: onAll };
@@ -119,5 +126,10 @@ assert.deepEqual(blocker({}, ["กรุณากรอกชื่อ Program"]
 assert.deepEqual(blocker({ targets: "fail" }), { reason: "ยังไม่ได้เลือก Channel หรือ Channel Group", fix: { step: 3, label: "ไปเลือกจอ" } });
 const past = { ...schedule, mode: "one-time" as const, startDate: "2026-12-01", allDay: true };
 assert.deepEqual(blocker({ schedule: "fail" }, [], past), { reason: "เวลาที่ตั้งไว้ผ่านไปแล้ว", fix: { step: 3, label: "ไปแก้เวลา" } });
+
+// No media left by the start: the banner never says "พร้อมเผยแพร่", whatever the screens do.
+const emptiedCaution = (isBeforeStart: boolean) => publishCaution(nextAiring(weekdays, before), reach(), { at: "17/12/2026 12:01", isBeforeStart });
+assert.equal(emptiedCaution(true)?.title, "เผยแพร่ได้ แต่จะไม่มีสื่อให้เล่น");
+assert.equal(emptiedCaution(false), null);
 
 console.log("publish-outcome.check OK");

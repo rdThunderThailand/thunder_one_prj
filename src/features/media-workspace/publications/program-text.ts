@@ -1,3 +1,4 @@
+import type { ContentEnd } from "./content-end.ts";
 import { DEFAULT_TIMEZONE, END_OF_DAY, formatDmy } from "./schedule.ts";
 import { scheduleEdges } from "./schedule-airing.ts";
 import { formatDuration } from "../playlists/duration.ts";
@@ -65,18 +66,21 @@ function recurrenceTitle(schedule: PublicationSchedule): string {
   return `ทุกวันที่ ${thaiList([...rule.month_days].sort((a, b) => a - b).map(String))} ของเดือน`;
 }
 
-export function scheduleText(schedule: PublicationSchedule): ScheduleText {
+/** With no end date, the Program still ends when its media runs out (ADR 0139). */
+const openEnd = (contentEnd?: ContentEnd | null): string => (contentEnd ? `จบเมื่อสื่อหมด ${contentEnd.at}` : NO_END);
+
+export function scheduleText(schedule: PublicationSchedule, contentEnd?: ContentEnd | null): ScheduleText {
   const { startDate, startTime, endDate, endTime, windowStart, windowEnd } = scheduleEdges(schedule);
   const title = recurrenceTitle(schedule);
   const from = formatDmy(startDate);
   if ("freq" in schedule.recurrence) {
-    const dates = !endDate ? `เริ่ม ${from} ${NO_END}` : endDate === startDate ? from : `${from} – ${formatDmy(endDate)}`;
+    const dates = !endDate ? `เริ่ม ${from} ${openEnd(contentEnd)}` : endDate === startDate ? from : `${from} – ${formatDmy(endDate)}`;
     return { title, dates, hours: hoursText(windowStart, windowEnd) };
   }
   if (isOneTime(schedule)) return { title, dates: from, hours: hoursText(startTime, endTime ?? END_OF_DAY) };
   return {
     title,
-    dates: endDate ? `${from} ${startTime} – ${formatDmy(endDate)} ${endTime}` : `เริ่ม ${from} ${startTime} ${NO_END}`,
+    dates: endDate ? `${from} ${startTime} – ${formatDmy(endDate)} ${endTime}` : `เริ่ม ${from} ${startTime} ${openEnd(contentEnd)}`,
     hours: null,
   };
 }
@@ -84,18 +88,18 @@ export function scheduleText(schedule: PublicationSchedule): ScheduleText {
 const plain = (text: string): Phrase => ({ text });
 const strong = (text: string): Phrase => ({ text, isStrong: true });
 
-export function schedulePhrases(schedule: PublicationSchedule): Phrase[] {
+export function schedulePhrases(schedule: PublicationSchedule, contentEnd?: ContentEnd | null): Phrase[] {
   const { startDate, startTime, endDate, endTime } = scheduleEdges(schedule);
   const { title, hours } = scheduleText(schedule);
   const from = formatDmy(startDate);
   const time = hours === ALL_DAY ? [strong(` ${ALL_DAY}`)] : [plain(" เวลา "), strong(hours ?? "")];
 
   if (hours === null) {
-    const end = endDate ? [plain(" ถึง "), strong(`${formatDmy(endDate)} ${endTime}`)] : [strong(` ${NO_END}`)];
+    const end = endDate ? [plain(" ถึง "), strong(`${formatDmy(endDate)} ${endTime}`)] : [strong(` ${openEnd(contentEnd)}`)];
     return [strong(title), plain(" ตั้งแต่ "), strong(`${from} ${startTime}`), ...end];
   }
   if (!("freq" in schedule.recurrence)) return [plain("วันที่ "), strong(from), ...time];
-  if (!endDate) return [strong(title), ...time, plain(" เริ่ม "), strong(`${from} ${NO_END}`)];
+  if (!endDate) return [strong(title), ...time, plain(" เริ่ม "), strong(`${from} ${openEnd(contentEnd)}`)];
   if (endDate === startDate) return [strong(title), ...time, plain(" วันที่ "), strong(from)];
   const isPicked = schedule.recurrence.freq === "dates";
   return [strong(title), ...time, plain(isPicked ? " ระหว่าง " : " ตั้งแต่ "), strong(`${from} ถึง ${formatDmy(endDate)}`)];
@@ -125,14 +129,15 @@ export function programSentence(program: {
   content: string | null;
   target: TargetText;
   schedule: PublicationSchedule | null;
+  contentEnd?: ContentEnd | null;
   /** Only a YouTube live sets its sound per Program; null leaves it out. */
   isMuted: boolean | null;
 }): Phrase[] {
-  const { content, target, schedule, isMuted } = program;
+  const { content, target, schedule, contentEnd, isMuted } = program;
   return [
     ...(content ? [plain("เล่น "), strong(content)] : [plain("ยังไม่ได้เลือกสื่อ")]),
     ...(target.label ? [plain(" บน "), strong(target.label), ...(target.reach ? [plain(` (${target.reach})`)] : [])] : [plain(" ยังไม่ได้เลือกจอ")]),
-    ...(schedule ? [plain(" "), ...schedulePhrases(schedule)] : [plain(" ยังไม่ได้ตั้งเวลา")]),
+    ...(schedule ? [plain(" "), ...schedulePhrases(schedule, contentEnd)] : [plain(" ยังไม่ได้ตั้งเวลา")]),
     ...(isMuted === null ? [] : [plain(" แบบ"), strong(isMuted ? "ปิดเสียง" : "มีเสียง")]),
   ];
 }

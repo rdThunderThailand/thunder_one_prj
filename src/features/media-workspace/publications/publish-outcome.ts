@@ -4,6 +4,7 @@ import { toStoredSchedule, validateDraftNow, type ScheduleDraft } from "./schedu
 import { LOSES_FIX, shortNames } from "./overlap-outcome.ts";
 import type { LostScreens } from "./overlap-reading.ts";
 import { scheduleText } from "./program-text.ts";
+import type { ContentEnd } from "./content-end.ts";
 import { canPlayYouTubeLive } from "../channels/player-capabilities.ts";
 import type { ChannelListItem } from "../channels/types/index.ts";
 import type { EligibilityCheck } from "./publish-eligibility.ts";
@@ -40,8 +41,15 @@ export type PublishFix = { step: 1 | 2 | 3; label: string };
 export type PublishCaution = { title: string; detail: string; fix?: PublishFix };
 
 /** Publish is allowed, but not every screen plays as scheduled; null when they all do. Screens offline before a
- *  later start are left to step 4: they may be back by then. */
-export function publishCaution(next: NextAiring | null, { total, offline, lost }: ScreenReach): PublishCaution | null {
+ *  later start only get a note in `startStep`: they may be back by then. */
+export function publishCaution(next: NextAiring | null, { total, offline, lost }: ScreenReach, contentEnd?: ContentEnd | null): PublishCaution | null {
+  if (contentEnd?.isBeforeStart) {
+    return {
+      title: "เผยแพร่ได้ แต่จะไม่มีสื่อให้เล่น",
+      detail: `สื่อทุกชิ้นจะถูกนำออก ${contentEnd.at} ก่อน Program เริ่มเล่น ให้เริ่มเร็วขึ้น หรือแก้เวลานำออกใน Playlist`,
+      fix: { step: 3, label: "ไปแก้เวลา" },
+    };
+  }
   const isOfflineNow = next?.isNow === true && offline.length > 0;
   if (lost) {
     const offlineNote = isOfflineNow ? ` และมี ${offline.length} จอออฟไลน์อยู่` : "";
@@ -79,7 +87,10 @@ function startStep(next: NextAiring, where: string, { total, offline, lost }: Sc
   if (lost && instead && next.isNow && lost.isNow && lost.screens.length >= total) return { title: "ช่วงที่เวลาทับกัน ยังไม่เล่น", detail: instead };
 
   const exception = instead ? [`ยกเว้น${lost.hours && !lost.isAll ? ` ${lost.hours}` : "ช่วงที่เวลาทับกัน"} ${instead}`] : [];
-  if (!next.isNow) return { title: `${next.date} ${next.time} เริ่มเล่น`, detail: where, notes: exception };
+  if (!next.isNow) {
+    const offlineNote = offline.length > 0 ? [`ตอนนี้ออฟไลน์อยู่: ${shortNames(offline, "จอ")} ถ้าถึงเวลาแล้วยังไม่กลับมา จะเริ่มเล่นเมื่อออนไลน์`] : [];
+    return { title: `${next.date} ${next.time} เริ่มเล่น`, detail: where, notes: [...offlineNote, ...exception] };
+  }
   if (offline.length === 0) return { title: "เริ่มเล่นทันที", detail: where, notes: exception };
   if (offline.length >= total) return { title: "เริ่มเล่นเมื่อจอกลับมาออนไลน์", detail: where, notes: exception };
   return {
@@ -89,15 +100,21 @@ function startStep(next: NextAiring, where: string, { total, offline, lost }: Sc
   };
 }
 
+function lastStep(schedule: PublicationSchedule, contentEnd?: ContentEnd | null): PublishStepText {
+  if (contentEnd) return { title: `${contentEnd.at} หยุดเล่น`, detail: "สื่อทุกชิ้นถูกนำออกหมด แล้ว Program จะจบเอง" };
+  const last = lastAiring(schedule);
+  if (!last) return { title: "ไม่มีวันจบ", detail: "เล่นตามตารางนี้ไปจนกว่าจะหยุด Program เอง" };
+  return { title: `${formatDmy(last.date)} ${last.time} หยุดเล่น`, detail: "จอกลับไปเล่น Program อื่นตามตาราง" };
+}
+
 /** The three things that happen after Publish, in order. */
 export function afterPublishSteps(
   schedule: PublicationSchedule,
-  program: { targetLabel: string; isMuted: boolean | null; reach: ScreenReach },
+  program: { targetLabel: string; isMuted: boolean | null; reach: ScreenReach; contentEnd?: ContentEnd | null },
   now: Date = new Date(),
 ): PublishStepText[] {
   const next = nextAiring(schedule, now);
   if (!next) return [];
-  const last = lastAiring(schedule);
   const { title, hours } = scheduleText(schedule);
   const sound = program.isMuted === null ? "" : program.isMuted ? " แบบปิดเสียง" : " แบบมีเสียง";
   const where = `บน ${program.targetLabel}${sound}`;
@@ -105,6 +122,8 @@ export function afterPublishSteps(
   const sent = next.isNow
     ? { title: "ส่ง Program ให้จอ", detail: 'ขึ้นสถานะ "Publishing" จนกว่าจอจะเริ่มเล่น แล้วเป็น "Live"' }
     : { title: "ตั้งเวลาไว้ให้จอ", detail: 'Program ขึ้นสถานะ "Scheduled"' };
+  const { contentEnd } = program;
+  if (contentEnd?.isBeforeStart) return [sent, { title: "ไม่มีสื่อให้เล่น", detail: `สื่อทุกชิ้นจะถูกนำออก ${contentEnd.at} ก่อน Program เริ่มเล่น` }];
   const { lost, total } = program.reach;
   if (lost?.isAll && lost.screens.length >= total) {
     return [
@@ -118,9 +137,7 @@ export function afterPublishSteps(
   return [
     sent,
     startStep(next, isRepeating ? `${where} · ${title} ${hours}` : where, program.reach),
-    last
-      ? { title: `${formatDmy(last.date)} ${last.time} หยุดเล่น`, detail: "จอกลับไปเล่น Program อื่นตามตาราง" }
-      : { title: "ไม่มีวันจบ", detail: "เล่นตามตารางนี้ไปจนกว่าจะหยุด Program เอง" },
+    lastStep(schedule, contentEnd),
   ];
 }
 

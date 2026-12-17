@@ -4,18 +4,20 @@ Decision: [ADR 0139](../../adr/0139-a-playlist-item-leaves-on-its-remove-on-time
 UI: [spec-playlist-item-remove-on-ui.md](spec-playlist-item-remove-on-ui.md) ·
 ClickUp [14ynqxzkrh9](https://app.clickup.com/t/14ynqxzkrh9)
 
-## สถานะ (2026-12-16)
+## สถานะ (2026-12-17)
 
 | เฟส | งาน | สถานะ | ยังไม่เทส / ติดอะไร |
 |---|---|---|---|
 | 0 | ADR + plan + UI spec | ✅ | รีวิวแล้ว 1 รอบ · เจ้าของเคาะครบแล้ว |
 | 1 | Core: migration + route | ✅ | [Thunder_Core#581](https://github.com/rdThunderThailand/Thunder_Core/pull/581) merge แล้ว · function 11 ตัวบน develop ตรงกับไฟล์ |
 | 2 | Frontend: Playlist editor | ✅ | [#606](https://github.com/rdThunderThailand/thunder_one_prj/pull/606) merge เข้า `dev` แล้ว (2026-12-16) |
-| 3 | เทสบน develop ครบเส้น | 🔄 | ผ่านกับจอจำลอง: Save จริง, สื่อหายตรงเวลา, Layout 2 Zone, Program จบเอง, คำเตือนกลุ่มซิงก์, Save Draft · ยังไม่เทส: จอจริง และจอออฟไลน์ข้ามเวลา |
-| 4 | Staging → QA → prod | 🔄 | เฟส 1–3 อยู่บน Staging แล้ว การ์ดอยู่ `qa` · prod ต้องขออนุมัติ และ Core ต้องขึ้นก่อน |
-| 5 | ตั้งวันนำออกให้ทั้งชุดตอน Add Item | 🔄 | โค้ดเสร็จ · เทสบน develop ผ่าน 14 ข้อ รวมสื่อหลุดออกเองตามเวลา · ใช้การ์ดเดิม ขึ้นรอบ v1.8.0 ด้วยกัน · ยังไม่ขึ้น Staging |
+| 3 | เทสบน develop ครบเส้น | ✅ | ผ่านกับจอจำลอง · จอจริงและจอออฟไลน์ข้ามเวลา QA เทสบน Staging แล้ว (17 ธ.ค.) |
+| 4 | Staging → QA → prod | 🔄 | QA ตอบ 17 ธ.ค.: เช็กลิสต์ 7 ข้อ ผ่าน 6 ผ่านบางส่วน 1 (ยังไม่เห็นการตัดสื่อที่กำลังเล่นอยู่บนจอจริง) · prod ต้องขออนุมัติ และ Core ต้องขึ้นก่อน |
+| 5 | ตั้งวันนำออกให้ทั้งชุดตอน Add Item | ✅ | โค้ดเสร็จ · เทสบน develop ผ่าน 14 ข้อ รวมสื่อหลุดออกเองตามเวลา · ใช้การ์ดเดิม ขึ้นรอบ v1.8.0 ด้วยกัน · อยู่บน Staging แล้ว |
+| 6 | แก้บั๊ก 4 ข้อที่ QA แจ้ง 17 ธ.ค. (ดู Amendments ใน ADR 0139) | 🔄 | [Thunder_Core#594](https://github.com/rdThunderThailand/Thunder_Core/pull/594) ขึ้น develop แล้ว · [#620](https://github.com/rdThunderThailand/thunder_one_prj/pull/620) รอ merge · เทสผ่านเว็บบน develop ครบ: Now & Next, Calendar, Layouts, Save โดยไม่แก้ · ยังไม่ขึ้น Staging |
+| 7 | หน้ารายการ Programs และหน้า Detail บอกเวลาที่สื่อหมดแทน "ไม่มีวันจบ" | 🔄 | [Thunder_Core#596](https://github.com/rdThunderThailand/Thunder_Core/pull/596) (Draft) + #620 · SQL ผ่าน · ยังไม่ได้เทสผ่านเว็บ รอ migration ขึ้น develop |
 
-**ขั้นต่อไป:** เอาเฟส 5 ขึ้น Staging แล้วให้ QA เทสส่วน B ต่อจากเดิมตาม [UAT checklist](../uat-playlist-item-remove-on.md)
+**ขั้นต่อไป:** merge Thunder_Core#596 → เทสเฟส 7 ผ่านเว็บ → merge #620 → Staging → ส่ง QA ตรวจซ้ำ รวมการตัดสื่อที่กำลังเล่นอยู่บนจอจริง (PO ยืนยัน 17 ธ.ค. ให้ตัดทันที)
 
 โค้ดเฟส 2 อยู่ใน worktree `thunder_one_prj/.claude/worktrees/playlist-item-remove-on`
 โค้ดเฟส 1 อยู่ใน worktree `Thunder_Core/.claude/worktrees/playlist-item-remove-on` ไฟล์หลักคือ

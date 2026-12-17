@@ -243,6 +243,17 @@ approved A-lite on 2026-12-03, and the owner chose it over B2 (two Groups) the s
   do not matter for daily Programs. The warning becomes a neutral line naming the left-out screens,
   plus a warning for a Layout with unequal Zones until `14ynqxzmb7t` is fixed. No Core change.
 
+#### Amendment 2 (2026-12-17, Playback Mode applies at once)
+
+QA case 24 of the Create Program round. The owner decided that a new Playback Mode reaches the screens that
+are already playing, on their next poll (about a minute), with no re-publish. This is what `media_job_poll`
+already did: it reads `sync_enabled` from the live Group membership. The Edit Group form now says so.
+
+- **Not chosen: from the next publish.** A mode change is not drift, so the Program page offers no
+  Re-publish, and the mode would have to be frozen per target for Programs that target a Channel directly.
+- Only the phase-lock follows the live mode. The activation barrier (ADR 0017) still reads the frozen
+  `publication_snapshot_group_members`.
+
 ### 6. A Group is stored intent, expanded into a frozen snapshot at activation
 
 **Design evidence:** `01 - Channel Group - UI Flow & Actions.png` modal A ("Target: Channels /

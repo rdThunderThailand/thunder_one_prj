@@ -81,7 +81,7 @@ export function WarningBox({ title, children }: { title: string; children: React
 }
 
 /** The schedule set in step 3. One that ran out while the page was open is still shown, marked as over. */
-export function ScheduleSummary({ summary }: { summary: Pick<DraftSummary, "scheduleText" | "timezoneText" | "endedAt"> }) {
+export function ScheduleSummary({ summary }: { summary: Pick<DraftSummary, "scheduleText" | "timezoneText" | "endedAt" | "contentEnd"> }) {
   if (!summary.scheduleText) return <p className="text-sm text-muted-foreground">ยังไม่ได้ตั้งเวลา</p>;
   return (
     <>
@@ -92,6 +92,15 @@ export function ScheduleSummary({ summary }: { summary: Pick<DraftSummary, "sche
       {summary.endedAt && (
         <WarningBox title="ช่วงเวลานี้ผ่านไปแล้ว">
           <p className="mt-0.5">{`จบเมื่อ ${summary.endedAt}`}</p>
+        </WarningBox>
+      )}
+      {summary.contentEnd && (
+        <WarningBox title="สื่อทุกชิ้นมีเวลานำออก">
+          <p className="mt-0.5">
+            {summary.contentEnd.isBeforeStart
+              ? `สื่อจะหมด ${summary.contentEnd.at} ก่อน Program เริ่มเล่น จอจะไม่มีสื่อให้เล่น`
+              : `สื่อจะหมด ${summary.contentEnd.at} แล้ว Program จะจบเอง`}
+          </p>
         </WarningBox>
       )}
     </>
