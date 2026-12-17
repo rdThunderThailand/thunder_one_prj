@@ -11,6 +11,7 @@ assert.deepEqual(saveAction("inactive"), { label: "Save", canActivate: false });
 
 assert.equal(layoutPublishBlock("active"), null);
 assert.ok(layoutPublishBlock("draft")?.includes("Activate"));
+assert.equal(layoutPublishBlock("draft", (_th, en) => en), "Activate the Layout before publishing");
 assert.ok(layoutPublishBlock("inactive")?.includes("ปิดใช้งาน")); // Core refuses Inactive too, not only Draft
 
 console.log("status-display.check.mts — all assertions passed");

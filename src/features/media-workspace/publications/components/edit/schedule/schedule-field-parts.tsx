@@ -1,9 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { Checkbox } from "@/components/ui/lovable/checkbox";
 import { Label } from "@/components/ui/lovable/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/lovable/select";
+import { trFor } from "../../../delivery-copy";
 import { shiftYmd, TIMEZONES } from "../../../schedule";
 import type { ScheduleDraft } from "../../../schedule-preset";
 import { DatePickerField } from "./DatePickerField";
@@ -30,16 +32,17 @@ export function FieldError({ message }: { message?: string }) {
 }
 
 export function TimezoneField({ value, disabled, onChange }: { value: string; disabled?: boolean; onChange: (timezone: string) => void }) {
+  const tr = trFor(useAppLocale());
   const zones = TIMEZONES.some((z) => z.id === value) ? TIMEZONES : [...TIMEZONES, { id: value, label: value }];
   return (
     <div className="flex flex-col gap-1.5">
-      <Label>Time Zone</Label>
+      <Label>{tr("เขตเวลา", "Time Zone")}</Label>
       <Select
         value={value}
         disabled={disabled}
         onValueChange={onChange}
       >
-        <SelectTrigger aria-label="Time Zone">
+        <SelectTrigger aria-label={tr("เขตเวลา", "Time Zone")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -65,6 +68,7 @@ const SELECT_CLASS =
 
 /** A 24-hour "HH:mm" field. A native `<input type="time">` follows the OS locale and shows AM/PM, which a page cannot override (#338). */
 export function TimeField({ id, label, value, disabled, onChange }: { id: string; label: string; value: string; disabled?: boolean; onChange: (v: string) => void }) {
+  const tr = trFor(useAppLocale());
   const [hour, minute] = /^\d{2}:\d{2}$/.test(value) ? value.split(":") : ["00", "00"];
   return (
     <div className="flex flex-col gap-1.5">
@@ -76,7 +80,7 @@ export function TimeField({ id, label, value, disabled, onChange }: { id: string
       >
         <select
           id={id}
-          aria-label={`${label} (hour)`}
+          aria-label={`${label} (${tr("ชั่วโมง", "hour")})`}
           className={SELECT_CLASS}
           value={hour}
           disabled={disabled}
@@ -93,7 +97,7 @@ export function TimeField({ id, label, value, disabled, onChange }: { id: string
         </select>
         <span aria-hidden="true">:</span>
         <select
-          aria-label={`${label} (minute)`}
+          aria-label={`${label} (${tr("นาที", "minute")})`}
           className={SELECT_CLASS}
           value={minute}
           disabled={disabled}
@@ -125,6 +129,7 @@ export function EndDateToggle({ draft, today, children, onChange }: {
   children?: ReactNode;
   onChange: (change: Partial<ScheduleDraft>) => void;
 }) {
+  const tr = trFor(useAppLocale());
   const hasEnd = draft.endDate !== "";
   const earliest = draft.startDate > today ? draft.startDate : today;
   return (
@@ -134,13 +139,13 @@ export function EndDateToggle({ draft, today, children, onChange }: {
           checked={hasEnd}
           onCheckedChange={(checked) => onChange({ endDate: checked === true ? shiftYmd(earliest, 30) : "" })}
         />
-        Set end date
+        {tr("กำหนดวันสิ้นสุด", "Set end date")}
       </label>
       {hasEnd && (
         <div className="grid gap-3 @sm:grid-cols-2">
           <DatePickerField
             id="schedule-end-date"
-            label="End date"
+            label={tr("วันสิ้นสุด", "End date")}
             min={earliest}
             value={draft.endDate}
             onChange={(endDate) => onChange({ endDate })}

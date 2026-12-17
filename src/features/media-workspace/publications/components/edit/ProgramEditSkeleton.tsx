@@ -1,4 +1,6 @@
 import { cn } from "@/lib/utils";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../../delivery-copy";
 
 const CARD = "rounded-xl border border-border bg-card p-4 shadow-panel";
 
@@ -34,9 +36,10 @@ function RailRows({ count }: { count: number }) {
 
 /** The Edit page's first paint: same header row, four cards and rail as the loaded page. */
 export function ProgramEditSkeleton() {
+  const tr = trFor(useAppLocale());
   return (
     <div role="status" aria-busy="true" aria-live="polite" className="flex flex-col gap-4">
-      <span className="sr-only">Loading Program</span>
+      <span className="sr-only">{tr("กำลังโหลด Program", "Loading Program")}</span>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Bar className="h-3 w-56" />
         <div className="flex gap-2">

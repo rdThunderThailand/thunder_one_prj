@@ -17,8 +17,13 @@ export const CONFIRM_COPY = {
   },
 } as const;
 
-/** Thai wording of the same dialogs, for Program Detail (ADR 0138 decision 11). */
+/** Thai wording of the same dialogs, for Program Detail and the Edit page (ADR 0138 decision 11). */
 export const CONFIRM_COPY_TH = {
+  discard: {
+    title: "ทิ้งการแก้ไข?",
+    body: "มีการแก้ไขที่ยังไม่ได้บันทึก ออกจากหน้านี้จริงหรือไม่",
+    action: "ทิ้งการแก้ไข",
+  },
   end: {
     title: "จบ Program นี้?",
     body: "ทุกจอจะหยุดเล่น และเปิดกลับมาใหม่ไม่ได้ ถ้าจะเล่นอีกต้องทำสำเนา",

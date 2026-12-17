@@ -1,6 +1,10 @@
 import type { PublicationTarget } from "./types";
+import type { Tr } from "./delivery-copy.ts";
 import type { ChannelListItem } from "../channels/types";
 import { canBeProgramTarget } from "../channels/lifecycle-actions.ts";
+
+// The wizard is Thai only; the Edit page passes its own `tr`.
+const thai: Tr = (th) => th;
 
 export type ProblemTarget = { id: string; name: string; deleted: boolean };
 
@@ -42,13 +46,16 @@ export function selectedProblemTargets(
 }
 
 /** The one line for every unlisted pick: the draft keeps no Channel names to show. */
-export function unlistedPicksText(count: number): string {
-  return `ช่องทางที่เลือกไว้ ${count} รายการไม่มีในระบบแล้ว — นำออกก่อนบันทึกหรือเผยแพร่`;
+export function unlistedPicksText(count: number, tr: Tr = thai): string {
+  return tr(
+    `ช่องทางที่เลือกไว้ ${count} รายการไม่มีในระบบแล้ว — นำออกก่อนบันทึกหรือเผยแพร่`,
+    `${count} selected Channel${count === 1 ? " is" : "s are"} no longer in the system. Remove ${count === 1 ? "it" : "them"} before saving or publishing.`,
+  );
 }
 
 /** The notice's one line for a problem target, in the Thai of the other publish notices. */
-export function problemTargetText(target: ProblemTarget): string {
+export function problemTargetText(target: ProblemTarget, tr: Tr = thai): string {
   return target.deleted
-    ? `ช่องทาง ${target.name} ถูกลบแล้ว — นำออกก่อนเผยแพร่`
-    : `ช่องทาง ${target.name} ยังไม่เปิดใช้งาน — เลือกช่องทางอื่นก่อนเผยแพร่`;
+    ? tr(`ช่องทาง ${target.name} ถูกลบแล้ว — นำออกก่อนเผยแพร่`, `Channel ${target.name} was deleted. Remove it before publishing.`)
+    : tr(`ช่องทาง ${target.name} ยังไม่เปิดใช้งาน — เลือกช่องทางอื่นก่อนเผยแพร่`, `Channel ${target.name} is not active. Pick another Channel before publishing.`);
 }

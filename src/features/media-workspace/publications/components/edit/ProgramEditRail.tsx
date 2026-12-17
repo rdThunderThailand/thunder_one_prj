@@ -11,6 +11,9 @@ import {
   SelectValue,
 } from "@/components/ui/lovable/select";
 import { Badge } from "@/components/ui/Badge";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../../delivery-copy";
+import { priorityLabel } from "../../edit-copy";
 import { fetchNowNext, type NowNextRow } from "../../now-next";
 import { DEFAULT_TIMEZONE, utcToZonedParts } from "../../schedule";
 import { mediaStatus } from "../../../media-status";
@@ -34,9 +37,10 @@ function StatusCard({
   channelCount: number;
   unpublished: boolean;
 }) {
+  const tr = trFor(useAppLocale());
   return (
     <div className="rounded-xl border border-border bg-card p-4 shadow-panel">
-      <h2 className="mb-3 text-sm font-bold text-foreground">Program Status</h2>
+      <h2 className="mb-3 text-sm font-bold text-foreground">{tr("สถานะ Program", "Program Status")}</h2>
       <Badge
         variant="pill"
         color={mediaStatus(status).color}
@@ -46,18 +50,20 @@ function StatusCard({
       </Badge>
       {status === "live" && (
         <p className="mt-2 text-xs text-muted-foreground">
-          Playing on {channelCount} channel{channelCount === 1 ? "" : "s"}
+          {tr(`เล่นอยู่บน ${channelCount} Channel`, `Playing on ${channelCount} channel${channelCount === 1 ? "" : "s"}`)}
         </p>
       )}
       {unpublished && status !== "draft" && status !== "ended" && (
         <p className="mt-3 rounded-lg bg-info-muted px-3 py-2 text-xs text-info">
-          Changes will be applied after publishing. Current playback will continue until the new
-          schedule takes effect.
+          {tr(
+            "การแก้ไขจะมีผลหลังเผยแพร่ ที่เล่นอยู่จะเล่นต่อไปจนกว่าตารางใหม่จะเริ่ม",
+            "Changes will be applied after publishing. Current playback will continue until the new schedule takes effect.",
+          )}
         </p>
       )}
       {status === "ended" && (
         <p className="mt-3 text-xs text-muted-foreground">
-          This Program has ended and cannot be edited. Duplicate it to air it again.
+          {tr("Program นี้จบแล้วและแก้ไขไม่ได้ ถ้าจะเล่นอีกให้ทำสำเนา", "This Program has ended and cannot be edited. Duplicate it to air it again.")}
         </p>
       )}
     </div>
@@ -67,6 +73,7 @@ function StatusCard({
 /** Next hour on one Channel, from Now & Next — what is on screen now and what follows (ADR 0065).
  *  `channels` are the Channels the targets reach, directly or through a Group. */
 function PlaybackPreview({ channels }: { channels: readonly ChannelListItem[] }) {
+  const tr = trFor(useAppLocale());
   const [channelId, setChannelId] = useState<string | null>(null);
   const [rows, setRows] = useState<NowNextRow[] | null>(null);
   const selected = channelId ?? channels[0]?.id ?? null;
@@ -91,7 +98,8 @@ function PlaybackPreview({ channels }: { channels: readonly ChannelListItem[] })
   return (
     <div className="rounded-xl border border-border bg-card p-4 shadow-panel">
       <h2 className="mb-3 text-sm font-bold text-foreground">
-        Playback Preview <span className="text-xs font-normal text-muted-foreground">(Next 1 Hour)</span>
+        {tr("ตัวอย่างการเล่น", "Playback Preview")}{" "}
+        <span className="text-xs font-normal text-muted-foreground">{tr("(1 ชั่วโมงถัดไป)", "(Next 1 Hour)")}</span>
       </h2>
       {channels.length > 0 ? (
         <Select
@@ -113,17 +121,21 @@ function PlaybackPreview({ channels }: { channels: readonly ChannelListItem[] })
           </SelectContent>
         </Select>
       ) : (
-        <p className="text-xs text-muted-foreground">Add a Channel or a Group with Channels as the target to see its next hour.</p>
+        <p className="text-xs text-muted-foreground">
+          {tr("เลือก Channel หรือ Group ที่มี Channel เป็นเป้าหมาย เพื่อดู 1 ชั่วโมงถัดไป", "Add a Channel or a Group with Channels as the target to see its next hour.")}
+        </p>
       )}
       {rows === null && (
         <div role="status" aria-busy="true" className="flex flex-col gap-2">
-          <span className="sr-only">Loading next hour</span>
+          <span className="sr-only">{tr("กำลังโหลด 1 ชั่วโมงถัดไป", "Loading next hour")}</span>
           <div className="h-3 w-full animate-pulse rounded bg-muted" />
           <div className="h-3 w-4/5 animate-pulse rounded bg-muted" />
         </div>
       )}
       {rows !== null && channels.length > 0 && occurrences.length === 0 && (
-        <p className="text-xs text-muted-foreground">Nothing scheduled on this Channel in the next hour.</p>
+        <p className="text-xs text-muted-foreground">
+          {tr("ไม่มีรายการเล่นใน Channel นี้ใน 1 ชั่วโมงถัดไป", "Nothing scheduled on this Channel in the next hour.")}
+        </p>
       )}
       <ul className="flex flex-col gap-2">
         {occurrences.map((o) => {
@@ -140,7 +152,7 @@ function PlaybackPreview({ channels }: { channels: readonly ChannelListItem[] })
               <span className="truncate text-foreground">
                 {o.publications.map((p) => p.name).join(", ")}
               </span>
-              {o.scheduled_now && <Badge variant="success">NOW</Badge>}
+              {o.scheduled_now && <Badge variant="success">{tr("ตอนนี้", "NOW")}</Badge>}
             </li>
           );
         })}
@@ -169,6 +181,7 @@ function ProgramInformation({
   disabled: boolean;
   onPriority: (priority: Priority) => void;
 }) {
+  const tr = trFor(useAppLocale());
   const [copied, setCopied] = useState(false);
   const shortId = detail.id.slice(0, 8);
 
@@ -184,21 +197,21 @@ function ProgramInformation({
 
   return (
     <div className="rounded-xl border border-border bg-card p-4 shadow-panel">
-      <h2 className="mb-2 text-sm font-bold text-foreground">Program Information</h2>
+      <h2 className="mb-2 text-sm font-bold text-foreground">{tr("ข้อมูล Program", "Program Information")}</h2>
       <InfoRow label="Program ID">
         <span className="inline-flex items-center gap-1.5 font-mono text-xs">
           {shortId}
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Copy Program ID"
+            aria-label={tr("คัดลอก Program ID", "Copy Program ID")}
             onClick={copy}
           >
-            {copied ? <CheckIcon className="h-3.5 w-3.5" /> : <span className="text-xs">Copy</span>}
+            {copied ? <CheckIcon className="h-3.5 w-3.5" /> : <span className="text-xs">{tr("คัดลอก", "Copy")}</span>}
           </Button>
         </span>
       </InfoRow>
-      <InfoRow label="Priority">
+      <InfoRow label={tr("ความสำคัญ", "Priority")}>
         <Select
           value={state.priority}
           disabled={disabled}
@@ -214,15 +227,15 @@ function ProgramInformation({
                 value={p}
                 className="capitalize"
               >
-                {p}
+                {priorityLabel(p, tr)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </InfoRow>
-      <InfoRow label="Created by">{detail.created_by?.display_name ?? "—"}</InfoRow>
-      <InfoRow label="Created on">{formatDateTime(detail.created_at)}</InfoRow>
-      <InfoRow label="Last updated">{formatDateTime(detail.updated_at)}</InfoRow>
+      <InfoRow label={tr("สร้างโดย", "Created by")}>{detail.created_by?.display_name ?? "—"}</InfoRow>
+      <InfoRow label={tr("สร้างเมื่อ", "Created on")}>{formatDateTime(detail.created_at)}</InfoRow>
+      <InfoRow label={tr("แก้ไขล่าสุด", "Last updated")}>{formatDateTime(detail.updated_at)}</InfoRow>
     </div>
   );
 }

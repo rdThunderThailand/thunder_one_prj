@@ -109,7 +109,8 @@ export function usePlaylistEditorRow({
       }
       // Save & Activate reads Active at once, whether or not a Program uses it yet (ADR 0125).
       if (intent?.activate) setStatus((current) => (current === "draft" ? "active" : current));
-      const savedText = intent?.activate && status === "draft" ? "บันทึกและเปิดใช้งานแล้ว" : "บันทึกแล้ว";
+      // Names what was saved: the toast outlives this page when the operator moves on at once.
+      const savedText = intent?.activate && status === "draft" ? "บันทึกและเปิดใช้งาน Playlist แล้ว" : "บันทึก Playlist แล้ว";
       toast.success(droppedKeys.length > 0 ? `${savedText} · นำออกตามเวลา ${droppedKeys.length} รายการ` : savedText);
       if (intent?.shouldOfferPublish && hasChange) onRemoveOnSaved?.(id);
     },

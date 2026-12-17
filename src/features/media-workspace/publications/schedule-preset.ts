@@ -274,7 +274,7 @@ function durationLabel(totalMinutes: number, locale: AppLocale): string {
 }
 
 export function windowLabel(draft: ScheduleDraft, locale: AppLocale): string {
-  if (draft.allDay) return "All day (00:00 – 24:00)";
+  if (draft.allDay) return locale === "th" ? "ทั้งวัน (00:00 – 24:00)" : "All day (00:00 – 24:00)";
   const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
   // A daily end of 23:59 runs through the end of the day (ADR 0012, #240), so it counts to 24:00.
   const end = draft.dailyEnd === END_OF_DAY ? 24 * 60 : minutes(draft.dailyEnd);

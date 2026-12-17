@@ -1,12 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { addMonths, monthCells, selectDateRange } from "../../../calendar-month";
-
-const HEADERS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+import { trFor } from "../../../delivery-copy";
+import { monthLabel, weekHeaders } from "../../../schedule-copy";
 
 /** Frame 08: two clicks select an inclusive range, without changing the daily airing window. */
 export function DateRangeCalendar({ startDate, endDate, today, onChange }: {
@@ -15,6 +15,8 @@ export function DateRangeCalendar({ startDate, endDate, today, onChange }: {
   today: string;
   onChange: (change: { startDate: string; endDate: string }) => void;
 }) {
+  const locale = useAppLocale();
+  const tr = trFor(locale);
   const hintId = useId();
   const [anchor, setAnchor] = useState<string | null>(null);
   const [view, setView] = useState({ startDate, month: `${(startDate || today).slice(0, 7)}-01` });
@@ -34,7 +36,7 @@ export function DateRangeCalendar({ startDate, endDate, today, onChange }: {
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Previous month"
+          aria-label={tr("เดือนก่อนหน้า", "Previous month")}
           onClick={() => setView({ startDate, month: addMonths(month, -1) })}
         >
           <ChevronLeftIcon className="h-4 w-4" />
@@ -42,7 +44,7 @@ export function DateRangeCalendar({ startDate, endDate, today, onChange }: {
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Next month"
+          aria-label={tr("เดือนถัดไป", "Next month")}
           onClick={() => setView({ startDate, month: addMonths(month, 1) })}
         >
           <ChevronRightIcon className="h-4 w-4" />
@@ -52,14 +54,14 @@ export function DateRangeCalendar({ startDate, endDate, today, onChange }: {
         {[month, addMonths(month, 1)].map((visibleMonth) => (
           <section
             key={visibleMonth}
-            aria-label={MONTH.format(new Date(`${visibleMonth}T00:00:00Z`))}
+            aria-label={monthLabel(visibleMonth, locale)}
             className="min-w-0 rounded-lg border border-border p-2"
           >
             <h4 className="mb-2 text-center text-sm font-semibold text-foreground">
-              {MONTH.format(new Date(`${visibleMonth}T00:00:00Z`))}
+              {monthLabel(visibleMonth, locale)}
             </h4>
             <div className="grid grid-cols-7 gap-0.5 text-center">
-              {HEADERS.map((day) => (
+              {weekHeaders(tr).map((day) => (
                 <span key={day} className="py-1 text-2xs text-muted-foreground">
                   {day}
                 </span>
@@ -89,7 +91,9 @@ export function DateRangeCalendar({ startDate, endDate, today, onChange }: {
         ))}
       </div>
       <p id={hintId} role="status" className="text-xs text-muted-foreground">
-        {isChoosingEnd ? "เลือกวันสุดท้ายของช่วงวันที่" : "เลือกวันเริ่มต้น แล้วเลือกวันสุดท้าย หรือกรอกวันที่ด้านบน"}
+        {isChoosingEnd
+          ? tr("เลือกวันสุดท้ายของช่วงวันที่", "Pick the last day of the range")
+          : tr("เลือกวันเริ่มต้น แล้วเลือกวันสุดท้าย หรือกรอกวันที่ด้านบน", "Pick the first day, then the last day, or enter the dates above")}
       </p>
     </div>
   );

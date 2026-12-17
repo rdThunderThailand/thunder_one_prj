@@ -2,7 +2,9 @@
 
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { contentStill } from "@/features/media-workspace/compositions/content-preview";
+import { trFor } from "../../delivery-copy";
 import type { ProgramContent } from "../../program-edit";
 import { ProgramPreviewButton } from "./ProgramPreviewButton";
 import { useContentSummary, type ContentSummary } from "./use-content-summary";
@@ -19,6 +21,7 @@ export function ContentPicture({
   className?: string;
   isCompact?: boolean;
 }) {
+  const tr = trFor(useAppLocale());
   const assetId = summary?.kind === "asset" ? summary.assetId : undefined;
   const previews = usePreviewUrls(assetId ? [assetId] : []);
   const still =
@@ -48,7 +51,7 @@ export function ContentPicture({
           thumbnailUrl={still?.thumbnailUrl}
           kind={still?.kind}
           mimeType={still?.mimeType}
-          alt={name ?? "Program content"}
+          alt={name ?? tr("เนื้อหาของ Program", "Program content")}
           className="h-full w-full rounded-none"
         />
       )}
@@ -63,6 +66,7 @@ export function ContentPicture({
 
 /** Frame 03's picture beside Program Details, with Open Preview. */
 export function ProgramContentThumb({ content }: { content: ProgramContent }) {
+  const tr = trFor(useAppLocale());
   const { key, summary } = useContentSummary(content);
   // A media Program is bound to a generated Playlist whose name is `pub:<id>`; show the clip's own.
   const isMedia = content.type !== "playlist" && content.type !== "composition";
@@ -81,7 +85,7 @@ export function ProgramContentThumb({ content }: { content: ProgramContent }) {
         <ProgramPreviewButton
           key={key}
           content={content}
-          label="Open Preview"
+          label={tr("เปิดตัวอย่าง", "Open Preview")}
           size="sm"
         />
       </div>

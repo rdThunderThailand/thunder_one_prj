@@ -67,4 +67,5 @@ assert.equal(
 );
 assert.ok(unequalZoneText({ groupNames: ["S"], zones: [z("main", 90), z("side", 20)] }).includes(`main ${formatDuration(90)}`));
 assert.ok(formatDuration(90) === "00:01:30");
+assert.ok(unequalZoneText({ groupNames: ["S"], zones: unequal }, (_th, en) => en).includes("(main 30 s · side 20 s)"));
 console.log("split-sync-groups ok");

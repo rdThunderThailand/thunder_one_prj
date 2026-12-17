@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { classifyApiError, type ClassifiedError } from "@/lib/api/api-error";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { fetchPlaylist } from "@/features/media-workspace/playlists";
 import { fetchChannels } from "../../channels/services/channels-api";
+import { trFor } from "../delivery-copy";
 import type { ChannelListItem } from "../../channels/types";
 import {
   buildUpdatePublishedBody,
@@ -26,6 +28,12 @@ import type { PublicationDetail, ScheduleConflict } from "../types";
 
 /** Owns the Edit page's one state object (ADR 0080): load, dirty tracking, save and publish. */
 export function useProgramEdit(id: string) {
+  // Read inside effects and callbacks, so a language switch never refetches the Program.
+  const locale = useAppLocale();
+  const localeRef = useRef(locale);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
   const [detail, setDetail] = useState<PublicationDetail | null>(null);
   const [state, setState] = useState<ProgramEditState | null>(null);
   const [baseline, setBaseline] = useState<ProgramEditState | null>(null);
@@ -48,7 +56,7 @@ export function useProgramEdit(id: string) {
         setBaseline(next);
       })
       .catch((err) => {
-        if (alive) setLoadError(classifyApiError(err, "โหลด Program ไม่สำเร็จ"));
+        if (alive) setLoadError(classifyApiError(err, trFor(localeRef.current)("โหลด Program ไม่สำเร็จ", "Could not load this Program")));
       });
     // The Channel list is only needed for the advisory conflict check; a failure there must not
     // block editing, so it is swallowed here and the check reports "could not check" instead.
@@ -91,7 +99,7 @@ export function useProgramEdit(id: string) {
       await action();
       return null;
     } catch (err) {
-      const next = classifyApiError(err, "บันทึก Program ไม่สำเร็จ กรุณาลองใหม่");
+      const next = classifyApiError(err, trFor(localeRef.current)("บันทึก Program ไม่สำเร็จ กรุณาลองใหม่", "Could not save this Program. Please try again."));
       setFailure(next);
       return next;
     } finally {

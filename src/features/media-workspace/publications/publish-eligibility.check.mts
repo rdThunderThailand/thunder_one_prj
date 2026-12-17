@@ -266,6 +266,7 @@ const noTargets = gate({ program: { ...wire, targets: [] } });
 assert.equal(noTargets.canPublish, false);
 assert.equal(statusOf(noTargets, "targets"), "fail");
 assert.equal(noTargets.blockReason, TARGETS_BLOCK);
+assert.equal(gate({ program: { ...wire, targets: [] }, tr: (th) => th }).blockReason, "เลือก Channel หรือ Channel Group อย่างน้อย 1 รายการก่อนเผยแพร่");
 
 const wireComposition = (compositionId: string | null): ProgramGateInput => ({
   ...wire,

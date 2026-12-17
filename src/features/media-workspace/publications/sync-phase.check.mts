@@ -165,4 +165,9 @@ assert.deepEqual(syncPhaseView({ ...done, rows: [] }, undefined), []);
 assert.equal(reachesSyncGroup(channels, { channelIds: ["c3"], groupIds: [] }), true);
 assert.equal(reachesSyncGroup(indep, { channelIds: ["c3"], groupIds: [] }), false);
 
+// 16. The same line in English; Thai stays the default.
+assert.deepEqual(syncPhaseView(done, [30], undefined, (_th, en) => en), [
+  "This Program (30 s) airs at the same time as Promo A (45 s) on จอ1, จอ2 in sync Group SRC Main Pylon. The screens will play out of step.",
+]);
+
 console.log("sync-phase.check OK");
