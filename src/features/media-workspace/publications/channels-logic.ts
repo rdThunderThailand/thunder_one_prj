@@ -118,3 +118,11 @@ export function summarizeGeometryFit(
     unprofiled: [...unprofiled].sort(),
   };
 }
+
+// Change with every heartbeat and say nothing about what the screens can play.
+const HEARTBEAT_FIELDS = new Set(["last_heartbeat_at", "sync_phase_error_ms", "sync_loop_duration_seconds"]);
+
+/** Equal for two reads of the Channels that differ only by a heartbeat. */
+export function channelsKey(channels: readonly ChannelListItem[]): string {
+  return JSON.stringify(channels, (key, value) => (HEARTBEAT_FIELDS.has(key) ? undefined : value));
+}

@@ -101,6 +101,8 @@ export type PublicationListDelivery = {
   total: number;
   stage3_done: number;
   offline: number;
+  /** Online screens that have not started yet. A Core before ADR 0104 amendment 2 does not send it. */
+  waiting?: number;
   failed: number;
 };
 

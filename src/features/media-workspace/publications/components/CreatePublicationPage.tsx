@@ -16,6 +16,8 @@ import { usePublishDraft } from "../hooks/usePublishDraft";
 import { useLayoutAspectRatio } from "../hooks/useLayoutAspectRatio";
 import { useCannotPlayChannels } from "../hooks/useCannotPlayChannels";
 import { useEmptyGroups } from "../hooks/useEmptyGroups";
+import { useNowTick } from "../hooks/useNowTick";
+import { useScreenRefresh } from "../hooks/useScreenRefresh";
 import { useLayoutPublishBlock } from "../hooks/useLayoutPublishBlock";
 import { publishCauseFix } from "../publish-cause-fix";
 import { LayoutNotActiveNotice } from "./LayoutNotActiveNotice";
@@ -198,6 +200,9 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
   } = usePublishDraft();
   const cannotPlay = useCannotPlayChannels(channels, assets, step >= 4);
   const emptyGroups = useEmptyGroups(loadingRefs || channelsError ? null : channels, reloadChannels);
+  useScreenRefresh(step >= 4, reloadChannels);
+  // A schedule can run out while the page is open: each tick re-reads the checks above.
+  const now = useNowTick(10_000);
   const isPublishReady =
     canPublish && !layoutGate.reason && !cannotPlay.isLoading && cannotPlay.names.length === 0 && !emptyGroups.hasNoScreen;
 
@@ -512,6 +517,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
           isLoading={loadingRefs || assetsLoading || cannotPlay.isLoading}
           isLayoutBlocked={!!layoutGate.reason}
           syncPhase={syncPhase}
+          now={now}
           onStep={jumpToFix}
         />
       )}

@@ -11,6 +11,7 @@ import type { EligibilityCheck, EligibilityStatus } from "../publish-eligibility
 import { summarizeGeometryFit } from "../channels-logic";
 import { useDraftSummary, type DraftSummary } from "../hooks/useDraftSummary";
 import { programSentence } from "../program-text";
+import { readOverlaps } from "../overlap-reading";
 import { syncPhaseView, type SyncPhaseRows } from "../sync-phase";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import { ReviewChecklist } from "./ReviewChecklist";
@@ -19,7 +20,7 @@ import { ReviewTargets } from "./ReviewTargets";
 import { ReviewTimeline } from "./ReviewTimeline";
 import { ReviewWarnings } from "./ReviewWarnings";
 import { SplitSyncGroupNotice } from "./SplitSyncGroupNotice";
-import { CardHeading, FactRows, ScheduleFacts, StepHeading } from "./WizardParts";
+import { CardHeading, FactRows, ScheduleSummary, StepHeading } from "./WizardParts";
 
 export interface ReviewStepProps {
   channels: ChannelListItem[];
@@ -64,12 +65,13 @@ export function ReviewStep({
   const groupNamesById = usePublicationDraftStore((state) => state.groupNamesById);
   const summary = useDraftSummary(channels, assets);
   const { stage, zones } = summary;
+  const overlaps = readOverlaps(conflicts, summary.schedule, summary.reached);
 
   const geometry = useMemo(() => summarizeGeometryFit(channels, channelIds, aspectRatio), [channels, channelIds, aspectRatio]);
   const geometryStatus: EligibilityStatus =
     fitCheckFailed || !aspectRatio || !channelIds.length || geometry.unprofiled.length ? "unknown" : geometry.unfitting.length ? "fail" : "pass";
   // Loose media has no loop length, so its length stays unknown for the phase check.
-  const phaseLines = syncPhaseView(syncPhase, summary.zoneSeconds);
+  const phaseLines = syncPhaseView(syncPhase, summary.zoneSeconds, overlaps.mootIds);
   // A screen that cannot play this Program does not start when it is back online.
   const startWhenOnline = summary.screens.offline.filter((name) => !cannotPlay.includes(name));
   const statusOf = (id: EligibilityCheck["id"]) => eligibilityChecks.find((check) => check.id === id)?.status ?? "unknown";
@@ -116,14 +118,7 @@ export function ReviewStep({
               title="เล่นเมื่อไหร่"
               status={statusOf("schedule")}
             >
-              {summary.scheduleText ? (
-                <ScheduleFacts
-                  text={summary.scheduleText}
-                  timezone={summary.timezoneText}
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground">ยังไม่ได้ตั้งเวลา</p>
-              )}
+              <ScheduleSummary summary={summary} />
             </ReviewCard>
             <ReviewCard
               index={4}
@@ -151,6 +146,7 @@ export function ReviewStep({
               priority={summary.priority.id as Priority}
               schedule={summary.schedule}
               conflicts={conflicts}
+              overlaps={overlaps}
               isChecked={!checkingConflicts && !conflictsError}
             />
           </Card>
@@ -177,7 +173,7 @@ export function ReviewStep({
             offlineCount={summary.screens.offline.length}
           />
           <ReviewWarnings
-            conflicts={conflicts}
+            overlaps={overlaps}
             checkingConflicts={checkingConflicts}
             conflictsError={conflictsError}
             offlineNames={startWhenOnline}

@@ -9,15 +9,15 @@ import {
   cannotPlayReason,
   cannotPlayYouTubeLive,
   nextAiring,
-  outrankedReach,
   publishBlocker,
   publishCaution,
   type ScreenReach,
 } from "./publish-outcome.ts";
 import { defaultScheduleDraft } from "./schedule-preset.ts";
 import type { ChannelListItem } from "../channels/types/index.ts";
+import type { LostScreens } from "./overlap-reading.ts";
 import type { EligibilityCheck, EligibilityStatus } from "./publish-eligibility.ts";
-import type { PublicationSchedule, ScheduleConflict } from "./types/index.ts";
+import type { PublicationSchedule } from "./types/index.ts";
 
 const TZ = "Asia/Bangkok"; // UTC+7, no DST
 const at = (ymd: string, time: string) => new Date(`${ymd}T${time}:00+07:00`);
@@ -38,7 +38,7 @@ assert.deepEqual(nextAiring(weekdays, at("2026-12-15", "09:00")), { date: "15/12
 assert.deepEqual(nextAiring(weekdays, at("2026-12-15", "18:00")), { date: "16/12/2026", time: "10:00", isNow: false });
 assert.deepEqual(nextAiring(weekdays, at("2026-12-18", "19:00")), { date: "21/12/2026", time: "10:00", isNow: false });
 
-const reach = (patch: Partial<ScreenReach> = {}): ScreenReach => ({ total: 3, offline: [], outranked: [], outrankedBy: [], ...patch });
+const reach = (patch: Partial<ScreenReach> = {}): ScreenReach => ({ total: 3, offline: [], lost: null, ...patch });
 const steps = (schedule: PublicationSchedule, now: Date, patch?: Partial<ScreenReach>) =>
   afterPublishSteps(schedule, { targetLabel: "จอหน้าร้าน 2", isMuted: true, reach: reach(patch) }, now);
 const titles = (...args: Parameters<typeof steps>) => steps(...args).map((step) => step.title);
@@ -59,24 +59,33 @@ assert.equal(titles(weekdays, open, { offline: ["a", "b", "c"] })[1], "เริ
 assert.equal(caution(before, { offline: ["a", "b", "c"] }), null); // they may be back by the start
 assert.deepEqual(titles(weekdays, before, { offline: ["a"] }), titles(weekdays, before));
 // Outranked on every screen wins over offline, before the start too.
-const lost = { outranked: ["a", "b", "c"], outrankedBy: ["Promo"] };
+const onAll: LostScreens = { screens: ["a", "b", "c"], by: ["Promo"], isAll: false, hours: null, isNow: true };
+const lost = { lost: onAll };
 assert.equal(caution(open, { offline: ["a"], ...lost })?.fix?.step, 3);
 assert.ok(caution(open, { offline: ["a"], ...lost })?.detail.endsWith("และมี 1 จอออฟไลน์อยู่"));
 assert.deepEqual(steps(weekdays, open, lost)[1], { title: "ช่วงที่เวลาทับกัน ยังไม่เล่น", detail: "a, b, c เล่น Promo แทน" });
 assert.equal(caution(before, lost)?.title, "เผยแพร่ได้ แต่จะไม่ได้เล่นช่วงที่เวลาทับกัน");
 assert.equal(titles(weekdays, before, lost)[1], "15/12/2026 10:00 เริ่มเล่น");
 // Outranked on one screen of three: the other two still play, so nothing says the whole Program does not.
-const lostOne = { outranked: ["c"], outrankedBy: ["Promo"] };
+const lostOne = { lost: { ...onAll, screens: ["c"] } };
 assert.equal(caution(open, lostOne)?.title, "เผยแพร่ได้ แต่ 1 จาก 3 จอจะไม่ได้เล่นช่วงที่เวลาทับกัน");
 assert.ok(caution(open, lostOne)?.detail.startsWith("Promo ความสำคัญสูงกว่าบน c "));
 assert.equal(titles(weekdays, open, lostOne)[1], "เริ่มเล่นทันที");
 assert.deepEqual(steps(weekdays, open, { offline: ["a"], ...lostOne })[1].notes, ["รอออนไลน์: a", "ยกเว้นช่วงที่เวลาทับกัน c เล่น Promo แทน"]);
 
-const onDevice = (name: string, id: string) => ({ name, player: { id } }) as ChannelListItem;
-const overlap = (name: string, would_be_suppressed: boolean, device_ids?: string[]) => ({ name, would_be_suppressed, device_ids }) as ScheduleConflict;
-const screens = [onDevice("a", "d1"), onDevice("b", "d2")];
-assert.deepEqual(outrankedReach(screens, [overlap("Promo", true, ["d2"]), overlap("Equal", false, ["d1"])]), { outranked: ["b"], outrankedBy: ["Promo"] });
-assert.deepEqual(outrankedReach(screens, [overlap("Promo", true)]).outranked, ["a", "b"]); // older Core: no device_ids
+// Lost for part of the time: the hours are named, and before them the screens do play (QA 2026-12-16, TC 21).
+const noon = { lost: { ...onAll, hours: "12:00 – 13:00", isNow: false } };
+assert.equal(caution(open, noon)?.title, "เผยแพร่ได้ แต่ 12:00 – 13:00 จะไม่ได้เล่น");
+assert.ok(caution(open, noon)?.detail.includes("ในช่วงนั้น เวลาอื่นเล่นตามปกติ"));
+assert.equal(titles(weekdays, open, noon)[1], "เริ่มเล่นทันที");
+assert.deepEqual(steps(weekdays, open, noon)[1].notes, ["ยกเว้น 12:00 – 13:00 a, b, c เล่น Promo แทน"]);
+// Lost for all of it: no box says it starts (TC 11).
+const never = { lost: { ...onAll, hours: "10:00 – 10:10", isAll: true, isNow: false } };
+assert.equal(caution(open, never)?.title, "เผยแพร่ได้ แต่ Program นี้จะไม่ได้เล่นเลย");
+assert.deepEqual(titles(once, at("2026-12-15", "17:00"), never), ["ตั้งเวลาไว้ให้จอ", "16/12/2026 10:00 – 10:10 ไม่ได้เล่น"]);
+assert.deepEqual(titles(weekdays, open, never), ["ส่ง Program ให้จอ", "ไม่ได้เล่นตามเวลาที่ตั้งไว้"]);
+// All of it, on one screen of three: the Program still plays on the others.
+assert.equal(titles(once, at("2026-12-15", "17:00"), { lost: { ...never.lost, screens: ["c"] } })[1], "16/12/2026 10:00 เริ่มเล่น");
 
 const checks = (patch: Partial<Record<EligibilityCheck["id"], EligibilityStatus>> = {}): EligibilityCheck[] =>
   (["content", "targets", "schedule", "policy", "conflicts"] as const).map((id) => ({ id, status: patch[id] ?? "pass" }));

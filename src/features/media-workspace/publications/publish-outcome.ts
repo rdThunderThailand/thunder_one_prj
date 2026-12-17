@@ -1,12 +1,13 @@
 import { END_OF_DAY, formatDmy, utcToZonedParts, DEFAULT_TIMEZONE } from "./schedule.ts";
 import { hasAiringLeft, lastAiring, scheduleEdges, upcomingDays } from "./schedule-airing.ts";
 import { toStoredSchedule, validateDraftNow, type ScheduleDraft } from "./schedule-preset.ts";
-import { overlapKind } from "./overlap-outcome.ts";
+import { LOSES_FIX, shortNames } from "./overlap-outcome.ts";
+import type { LostScreens } from "./overlap-reading.ts";
 import { scheduleText } from "./program-text.ts";
 import { canPlayYouTubeLive } from "../channels/player-capabilities.ts";
 import type { ChannelListItem } from "../channels/types/index.ts";
 import type { EligibilityCheck } from "./publish-eligibility.ts";
-import type { PublicationSchedule, ScheduleConflict } from "./types/index.ts";
+import type { PublicationSchedule } from "./types/index.ts";
 
 // What step 5 says before the click: when the screens start and stop, or why Publish is refused.
 
@@ -31,37 +32,20 @@ export type ScreenReach = {
   total: number;
   /** Names of the offline Channels; they start by themselves once back online. */
   offline: readonly string[];
-  /** Names of the Channels where a more important Program runs at the same time, and of those Programs. */
-  outranked: readonly string[];
-  outrankedBy: readonly string[];
+  /** The Channels where a more important Program runs at the same time; null when none. */
+  lost: LostScreens | null;
 };
-
-/** The Channels and Programs of the overlaps this Program loses. A Core without `device_ids` counts for every Channel. */
-export function outrankedReach(reached: readonly ChannelListItem[], conflicts: readonly ScheduleConflict[]): Pick<ScreenReach, "outranked" | "outrankedBy"> {
-  const lost = conflicts.filter((conflict) => overlapKind(conflict) === "loses");
-  const isLost = (channel: ChannelListItem) =>
-    lost.some(({ device_ids }) => !device_ids || (!!channel.player && device_ids.includes(channel.player.id)));
-  const outranked = reached.filter(isLost).map((channel) => channel.name);
-  return { outranked, outrankedBy: outranked.length > 0 ? lost.map((conflict) => conflict.name) : [] };
-}
 
 export type PublishFix = { step: 1 | 2 | 3; label: string };
 export type PublishCaution = { title: string; detail: string; fix?: PublishFix };
 
 /** Publish is allowed, but not every screen plays as scheduled; null when they all do. Screens offline before a
  *  later start are left to step 4: they may be back by then. */
-export function publishCaution(next: NextAiring | null, { total, offline, outranked, outrankedBy }: ScreenReach): PublishCaution | null {
+export function publishCaution(next: NextAiring | null, { total, offline, lost }: ScreenReach): PublishCaution | null {
   const isOfflineNow = next?.isNow === true && offline.length > 0;
-  if (outrankedBy.length > 0) {
-    const isPartial = outranked.length < total;
+  if (lost) {
     const offlineNote = isOfflineNow ? ` และมี ${offline.length} จอออฟไลน์อยู่` : "";
-    return {
-      title: isPartial
-        ? `เผยแพร่ได้ แต่ ${outranked.length} จาก ${total} จอจะไม่ได้เล่นช่วงที่เวลาทับกัน`
-        : "เผยแพร่ได้ แต่จะไม่ได้เล่นช่วงที่เวลาทับกัน",
-      detail: `${shortNames(outrankedBy, "Program")} ความสำคัญสูงกว่า${isPartial ? `บน ${shortNames(outranked, "จอ")}` : ""} ถ้าอยากให้ Program นี้ได้เล่น ให้เปลี่ยนเวลาหรือเพิ่มความสำคัญ${offlineNote}`,
-      fix: { step: 3, label: "ไปแก้เวลา" },
-    };
+    return { ...lostCaution(lost, total, offlineNote), fix: { step: 3, label: "ไปแก้เวลา" } };
   }
   if (!isOfflineNow) return null;
   if (offline.length >= total) {
@@ -73,13 +57,28 @@ export function publishCaution(next: NextAiring | null, { total, offline, outran
   };
 }
 
+function lostCaution(lost: LostScreens, total: number, offlineNote: string): Pick<PublishCaution, "title" | "detail"> {
+  const by = `${shortNames(lost.by, "Program")} ความสำคัญสูงกว่า`;
+  const end = `${LOSES_FIX}${offlineNote}`;
+  const when = lost.hours && !lost.isAll ? ` ${lost.hours}` : "ช่วงที่เวลาทับกัน";
+  if (lost.screens.length < total) {
+    return {
+      title: `เผยแพร่ได้ แต่ ${lost.screens.length} จาก ${total} จอจะไม่ได้เล่น${when}`,
+      detail: `${by}บน ${shortNames(lost.screens, "จอ")} ${end}`,
+    };
+  }
+  if (lost.isAll) return { title: "เผยแพร่ได้ แต่ Program นี้จะไม่ได้เล่นเลย", detail: `${by} และเล่นเต็มช่วงเวลาที่ตั้งไว้ ${end}` };
+  if (lost.hours) return { title: `เผยแพร่ได้ แต่ ${lost.hours} จะไม่ได้เล่น`, detail: `${by}ในช่วงนั้น เวลาอื่นเล่นตามปกติ ${end}` };
+  return { title: `เผยแพร่ได้ แต่จะไม่ได้เล่น${when}`, detail: `${by} ${end}` };
+}
+
 export type PublishStepText = { title: string; detail: string; notes?: string[] };
 
-function startStep(next: NextAiring, where: string, { total, offline, outranked, outrankedBy }: ScreenReach): PublishStepText {
-  const instead = outrankedBy.length > 0 ? `${shortNames(outranked, "จอ")} เล่น ${shortNames(outrankedBy, "Program")} แทน` : null;
-  if (next.isNow && instead && outranked.length >= total) return { title: "ช่วงที่เวลาทับกัน ยังไม่เล่น", detail: instead };
+function startStep(next: NextAiring, where: string, { total, offline, lost }: ScreenReach): PublishStepText {
+  const instead = lost && `${shortNames(lost.screens, "จอ")} เล่น ${shortNames(lost.by, "Program")} แทน`;
+  if (lost && instead && next.isNow && lost.isNow && lost.screens.length >= total) return { title: "ช่วงที่เวลาทับกัน ยังไม่เล่น", detail: instead };
 
-  const exception = instead ? [`ยกเว้นช่วงที่เวลาทับกัน ${instead}`] : [];
+  const exception = instead ? [`ยกเว้น${lost.hours && !lost.isAll ? ` ${lost.hours}` : "ช่วงที่เวลาทับกัน"} ${instead}`] : [];
   if (!next.isNow) return { title: `${next.date} ${next.time} เริ่มเล่น`, detail: where, notes: exception };
   if (offline.length === 0) return { title: "เริ่มเล่นทันที", detail: where, notes: exception };
   if (offline.length >= total) return { title: "เริ่มเล่นเมื่อจอกลับมาออนไลน์", detail: where, notes: exception };
@@ -103,10 +102,21 @@ export function afterPublishSteps(
   const sound = program.isMuted === null ? "" : program.isMuted ? " แบบปิดเสียง" : " แบบมีเสียง";
   const where = `บน ${program.targetLabel}${sound}`;
   const isRepeating = "freq" in schedule.recurrence;
+  const sent = next.isNow
+    ? { title: "ส่ง Program ให้จอ", detail: 'ขึ้นสถานะ "Publishing" จนกว่าจอจะเริ่มเล่น แล้วเป็น "Live"' }
+    : { title: "ตั้งเวลาไว้ให้จอ", detail: 'Program ขึ้นสถานะ "Scheduled"' };
+  const { lost, total } = program.reach;
+  if (lost?.isAll && lost.screens.length >= total) {
+    return [
+      sent,
+      {
+        title: !isRepeating && hours ? `${next.date} ${hours} ไม่ได้เล่น` : "ไม่ได้เล่นตามเวลาที่ตั้งไว้",
+        detail: `${shortNames(lost.screens, "จอ")} เล่น ${shortNames(lost.by, "Program")} แทน`,
+      },
+    ];
+  }
   return [
-    next.isNow
-      ? { title: "ส่ง Program ให้จอ", detail: 'ขึ้นสถานะ "Publishing" จนกว่าจอจะเริ่มเล่น แล้วเป็น "Live"' }
-      : { title: "ตั้งเวลาไว้ให้จอ", detail: 'Program ขึ้นสถานะ "Scheduled"' },
+    sent,
     startStep(next, isRepeating ? `${where} · ${title} ${hours}` : where, program.reach),
     last
       ? { title: `${formatDmy(last.date)} ${last.time} หยุดเล่น`, detail: "จอกลับไปเล่น Program อื่นตามตาราง" }
@@ -120,13 +130,6 @@ export function cannotPlayYouTubeLive(reached: readonly ChannelListItem[]): stri
   return reached
     .filter((channel) => channel.player?.capabilities && !canPlayYouTubeLive(channel.player.capabilities))
     .map((channel) => channel.name);
-}
-
-const NAMES_SHOWN = 3;
-
-function shortNames(names: readonly string[], unit: string): string {
-  const more = names.length > NAMES_SHOWN ? ` และอีก ${names.length - NAMES_SHOWN} ${unit}` : "";
-  return `${names.slice(0, NAMES_SHOWN).join(", ")}${more}`;
 }
 
 export function cannotPlayReason(names: readonly string[]): string {
