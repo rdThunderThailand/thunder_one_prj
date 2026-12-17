@@ -3,8 +3,10 @@ import type { NowNextContent, NowNextOccurrence, NowNextRow } from "./now-next";
 export type RowStatus = { label: "Live" | "Playback stale" | "Scheduled"; tone: "success" | "warning" | "neutral" };
 
 /** ADR 0084 §3: "Live" only when a Player confirmed it; a row with no current Program is simply not live. */
-export function rowStatus(row: NowNextRow): RowStatus {
-  const state = row.current?.playback_state;
+export const rowStatus = (row: NowNextRow): RowStatus => occurrenceStatus(row.current);
+
+export function occurrenceStatus(occurrence: NowNextOccurrence | null | undefined): RowStatus {
+  const state = occurrence?.playback_state;
   if (state === "confirmed") return { label: "Live", tone: "success" };
   if (state === "stale") return { label: "Playback stale", tone: "warning" };
   return { label: "Scheduled", tone: "neutral" };

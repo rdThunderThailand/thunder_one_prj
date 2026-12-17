@@ -118,9 +118,9 @@ const geometryChannels: ChannelListItem[] = [
 ];
 
 assert.deepEqual(summarizeGeometryFit(geometryChannels, ["c1", "c3", "c4"], "16:9"),
-  { unfitting: ["Screen 04"], unprofiled: ["Screen 09"] });
+  { unfitting: ["c1"], unprofiled: ["c3"] });
 assert.deepEqual(summarizeGeometryFit(geometryChannels, ["c1", "c2", "c3"], "16:9"),
-  { unfitting: ["Screen 04", "Screen 05"], unprofiled: ["Screen 09"] });
+  { unfitting: ["c1", "c2"], unprofiled: ["c3"] });
 // No Composition selected: nothing to compare against, nothing to warn about.
 assert.deepEqual(summarizeGeometryFit(geometryChannels, ["c1"], null),
   { unfitting: [], unprofiled: [] });

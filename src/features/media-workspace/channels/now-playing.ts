@@ -1,4 +1,5 @@
 import type { NowNextOccurrence, NowNextRow } from "../publications/now-next.ts";
+import { occurrenceStatus } from "../publications/now-next-view.ts";
 
 /** Only "channel" rows carry a Channel id; a `null` value means the Channel is in the response
  *  but nothing is airing right now — distinct from a Channel absent from `rows` entirely. */
@@ -46,6 +47,14 @@ export function nowPlayingWindow(
   return occurrence.closes_at
     ? `${format(occurrence.opens_at)} – ${format(occurrence.closes_at)}`
     : format(occurrence.opens_at);
+}
+
+/** "Scheduled" or "Playback stale" when no screen confirms it plays now, e.g. an offline one; null when it is
+ *  confirmed. Same words as Now & Next (ADR 0084 §3). */
+export function nowPlayingUnconfirmed(occurrence: NowNextOccurrence | null | undefined): string | null {
+  if (!occurrence || occurrence.publications.length === 0) return null;
+  const { label } = occurrenceStatus(occurrence);
+  return label === "Live" ? null : label;
 }
 
 /** "1h 20m left" / "20m left" / "1h left" — mirrors `formatChannelLastSeen`'s rounding style. */

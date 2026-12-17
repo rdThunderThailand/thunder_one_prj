@@ -1,6 +1,7 @@
 import type { AppLocale } from "@/lib/app-locale";
 import { formatStart, trFor } from "./delivery-copy.ts";
-import type { ScreenTone } from "./delivery-progress.ts";
+import { isPastSettleWindow, type ScreenTone } from "./delivery-progress.ts";
+import { lastAiringDay } from "./schedule-airing.ts";
 import { DEFAULT_TIMEZONE, formatDmy, utcToZonedParts } from "./schedule.ts";
 import type { PublicationDisplayStatus, PublicationListItem } from "./types";
 
@@ -37,14 +38,22 @@ export function rowActionsFor(status: PublicationDisplayStatus | undefined): Row
   }
 }
 
+/** The row's menu. "view" stays in it even when it is also the row's button, so the first entry never turns
+ *  into Duplicate on an Ended row. */
+export function menuActionsFor(status: PublicationDisplayStatus | undefined): RowAction[] {
+  const [primary, ...rest] = rowActionsFor(status);
+  return primary === "view" ? [primary, ...rest] : rest;
+}
+
 /** Two lines, like the "When" box on Detail. The row carries no hours or recurrence, so none are shown. */
 export function scheduleView(item: PublicationListItem, locale: AppLocale): { range: string; note: string | null } {
   const tr = trFor(locale);
   if (!item.starts_at) return { range: tr("ยังไม่ตั้งเวลา", "Not scheduled"), note: null };
   const zone = item.timezone || DEFAULT_TIMEZONE;
   const start = formatDmy(utcToZonedParts(item.starts_at, zone).date);
-  if (!item.ends_at) return { range: tr(`ตั้งแต่ ${start}`, `From ${start}`), note: tr("ไม่มีวันจบ", "No end date") };
-  const end = formatDmy(utcToZonedParts(item.ends_at, zone).date);
+  const lastDay = lastAiringDay({ starts_at: item.starts_at, ends_at: item.ends_at ?? null, timezone: zone, recurrence: {} });
+  if (!lastDay) return { range: tr(`ตั้งแต่ ${start}`, `From ${start}`), note: tr("ไม่มีวันจบ", "No end date") };
+  const end = formatDmy(lastDay);
   return { range: start === end ? start : `${start} – ${end}`, note: null };
 }
 
@@ -115,7 +124,16 @@ export function deliveryView(item: PublicationListItem, locale: AppLocale, now: 
       : { tone: "warning", title: tr("รอจอกลับมาออนไลน์", "Waiting for the screens to come back online"), detail: tr("จะเริ่มเล่นเอง ไม่ต้อง Publish ใหม่", "It starts by itself, no need to Publish again") };
   }
   if (status === "publishing") {
-    return reported > 0 && offline === 0
+    const isPartlyPlaying = reported > 0 && offline === 0;
+    if (!isPartlyPlaying && isPastSettleWindow(item.activated_at, item.opened_at, now)) {
+      const unconfirmed = tr("ยังไม่ยืนยันว่าเล่นเกิน 10 นาทีแล้ว", "Not confirmed playing after 10 minutes");
+      return {
+        tone: "warning",
+        title: tr("ใช้เวลานานกว่าปกติ", "Taking longer than usual"),
+        detail: lost ? `${unconfirmed} · ${lost}` : unconfirmed,
+      };
+    }
+    return isPartlyPlaying
       ? { tone: "in-progress", title: tr(`เล่นอยู่ ${reported} จาก ${total} จอ`, `Playing on ${reported} of ${total} screens`), detail: tr(`อีก ${total - reported} จอยังไม่เริ่มเล่น`, `${total - reported} not started yet`) }
       : { tone: "in-progress", title: tr("กำลังส่งไปที่จอ", "Sending to the screens"), detail: lost };
   }
