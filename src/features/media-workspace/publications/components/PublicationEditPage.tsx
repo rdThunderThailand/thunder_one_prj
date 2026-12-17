@@ -294,6 +294,7 @@ export function PublicationEditPage({ id }: { id: string }) {
                 state={state}
                 disabled={isEnded}
                 isStartLocked={isOnAir}
+                contentEndsAt={isPublishedContent ? detail.content_ends_at : null}
                 error={partError("schedule")}
                 onChange={(schedule) => edit.patch({ schedule })}
               />
