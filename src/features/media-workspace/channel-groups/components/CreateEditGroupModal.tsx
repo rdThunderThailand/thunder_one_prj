@@ -142,6 +142,16 @@ export function CreateEditGroupModal({
               );
             })}
           </div>
+          {/* media_job_poll reads the live mode on every poll (ADR 0074 Amendment 2). */}
+          {group && mode !== group.playback_mode && (
+            <p
+              role="status"
+              className="mt-2 flex gap-2 rounded-lg bg-accent px-3 py-2 text-xs text-primary"
+            >
+              <InfoIcon className="h-4 w-4 shrink-0" />
+              มีผลกับจอที่กำลังเล่นอยู่ภายในประมาณ 1 นาทีหลังบันทึก ไม่ต้องเผยแพร่ Program ใหม่
+            </p>
+          )}
         </div>
 
         {!group && (
