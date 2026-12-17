@@ -70,4 +70,7 @@ assert.equal(
 );
 assert.equal(join(programSentence({ content: null, target: targetText([], [], 0), schedule: null, isMuted: null })), "ยังไม่ได้เลือกสื่อ ยังไม่ได้เลือกจอ ยังไม่ได้ตั้งเวลา");
 
+assert.equal(scheduleText(endless, { at: "17/12/2026 12:01", isBeforeStart: false }).dates, "เริ่ม 16/12/2026 10:00 จบเมื่อสื่อหมด 17/12/2026 12:01");
+assert.ok(join(schedulePhrases(weekly(everyDay), { at: "17/12/2026 12:01", isBeforeStart: false })).endsWith("จบเมื่อสื่อหมด 17/12/2026 12:01"));
+
 console.log("program-text.check OK");

@@ -80,10 +80,24 @@ and the Player source copies on disk:
   because staying in phase needs equal loop lengths (ADR 0135). The Publish Changes dialog says so when it
   opens for a date.
 - A Program that the job ended is like any ended Program: to air it again, the operator adds items and gives
-  it a new end date. Until the job ends it, Calendar shows the Program running past its last item, and the
-  conflict check counts it there.
+  it a new end date. Until the job ends it, the conflict check counts it past its last item (Calendar and
+  Now & Next do not, see Amendments).
 - `media_publication_download_report` must accept a report without the removed items. Otherwise a screen
   that comes online after the time can never report its download, and its Program stays on "downloading".
 - The removed Asset still counts as used by the Program until that Program ends or is published again, so
   Permanent delete stays blocked until then (ADR 0101).
 - No start date per item. The ticket does not ask for one.
+
+## Amendments
+
+### 2026-12-17: the end shows before it happens (QA round 2)
+
+When every item has a date, the end of the Program is known from the moment it is published, but Now & Next
+said "12 hours left" and steps 4-5 said "ไม่มีวันจบ" until the job wrote the end. Decided by the owner:
+
+- **Now & Next and Calendar** use the earlier of the Schedule's `ends_at` and the latest `remove_at` in the
+  newest snapshot (`publication_content_ends_at`). Nothing is written early: the Schedule still changes only
+  when the job runs, so clearing a date and publishing again brings the open end back.
+- **Create Program steps 4-5** say when the media runs out, or that nothing is left to play by the start.
+- **A Zone whose Playlist is empty** is not "ready" in the Layout library.
+- **Saving a Playlist without a change** keeps its `revision`, so no Program shows "มีการแก้ไขหลังเผยแพร่".

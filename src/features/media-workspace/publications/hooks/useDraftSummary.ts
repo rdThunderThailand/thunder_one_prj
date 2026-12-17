@@ -2,6 +2,7 @@ import type { MediaAsset } from "@/types/domain";
 import { decodeMetadata } from "@/features/media-workspace/playlists";
 import type { ChannelListItem } from "../../channels/types";
 import { toChannelItems } from "../channels-logic";
+import { contentEnd, contentEndsAt } from "../content-end";
 import { compositionZonePlayback } from "../content-info";
 import { acceptedAssetKind, canSelectAsset } from "../content-selection";
 import { useContentSummary } from "../components/edit/use-content-summary";
@@ -82,6 +83,8 @@ export function useDraftSummary(channels: ChannelListItem[], assets: MediaAsset[
   const ended = typed && !hasAiringLeft(typed) ? typed : null;
   const end = ended && lastAiring(ended);
   const shown = stored ?? (end ? ended : null);
+  // Every item has a Remove on time, so the Program ends with its content (ADR 0139 §7).
+  const emptied = stored && stage.preview ? contentEnd(stored, contentEndsAt(stage.preview.zones)) : null;
 
   return {
     name: basicInfo.name,
@@ -108,7 +111,8 @@ export function useDraftSummary(channels: ChannelListItem[], assets: MediaAsset[
     screens: { total: reachedItems.length, offline: reachedItems.filter((channel) => channel.status === "offline").map((channel) => channel.name) },
     schedule: stored,
     /** Also for a schedule that is over; `schedule` is null then. */
-    scheduleText: shown ? scheduleText(shown) : null,
+    scheduleText: shown ? scheduleText(shown, emptied) : null,
+    contentEnd: emptied,
     endedAt: end ? `${formatDmy(end.date)} ${end.time}` : null,
     timezoneText: timezoneText(schedule.timezone),
     sound,
