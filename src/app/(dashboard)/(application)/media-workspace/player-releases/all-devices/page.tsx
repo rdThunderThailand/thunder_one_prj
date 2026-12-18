@@ -25,7 +25,9 @@ export default async function AllDevicesPage() {
           </Link>
         }
       />
-      <AllDevicesPanel devices={devices} offerLabel={offered ? `${offered.display_name} · ${offered.version}` : null} />
+      <AllDevicesPanel devices={devices} offerLabel={offered ? `${offered.display_name} · ${offered.version}` : null}
+        servedTenantIds={session.availableTenants.map((tenant) => tenant.id)}
+      />
     </div>
   );
 }
