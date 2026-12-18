@@ -13,10 +13,11 @@ import { assetCoverUrl } from "@/lib/youtube";
 import type { MediaAsset } from "@/types/domain";
 import { LibrarySelectionBar } from "../../content-library/LibraryShell";
 import { useConfirmDialog } from "../../content-library/useConfirmDialog";
-import { formatDuration } from "../duration";
+import { formatDuration, hasUnknownLength } from "../duration";
 import { itemStartSeconds, totalItemsDurationSeconds } from "../playlist-editor-state";
 import { formatRemoveShort, lastRemoveAtWhenAllSet } from "../remove-on";
 import { useRowDrag } from "../use-row-drag";
+import { itemRowId } from "../use-unknown-length-focus";
 import { inputClasses } from "./form";
 import { RemoveOnLine } from "./RemoveOnField";
 import type { DraftItem, PlaylistPlayback } from "../types";
@@ -139,15 +140,17 @@ export function PlaylistItemsPane({
             const kindLabel = MEDIA_KIND_LABEL[mediaKindOf({ kind: item.kind ?? asset?.kind, file: asset?.file })];
             const seconds = item.durationSeconds ?? asset?.duration_seconds ?? null;
             const isSelected = selectedId === item.key;
+            const isUnknownLength = hasUnknownLength(item, asset);
             return (
               <li
                 key={item.key}
+                id={itemRowId(item.key)}
                 onClick={() => onSelect(item.key)}
                 onPointerDown={onPointerDown}
                 onDragStart={(event) => event.preventDefault()}
                 className={`mb-1 flex cursor-grab select-none items-center gap-1.5 rounded-lg p-2 transition-colors data-dragging:relative data-dragging:z-10 data-dragging:cursor-grabbing data-dragging:bg-card data-dragging:shadow-float data-dragging:ring-1 data-dragging:ring-primary/40 ${
                   isSelected ? "bg-accent" : "hover:bg-muted hover:shadow-sm"
-                }`}
+                } ${isUnknownLength ? "ring-2 ring-inset ring-error" : ""}`}
               >
                 <span data-drag-handle className="w-3 touch-none self-stretch content-center text-xs text-muted-foreground" aria-hidden="true">::</span>
                 <Checkbox
@@ -167,6 +170,7 @@ export function PlaylistItemsPane({
                   <span className="block text-xs text-muted-foreground">
                     {kindLabel} · {seconds != null ? formatDuration(seconds) : "—"}
                   </span>
+                  {isUnknownLength && <span className="block text-xs text-error">ไม่รู้ความยาวคลิป ใส่ Duration</span>}
                   {item.removeAt && <RemoveOnLine removeAt={item.removeAt} />}
                 </span>
                 <ItemActions

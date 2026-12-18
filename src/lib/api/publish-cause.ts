@@ -129,6 +129,8 @@ export const deletedFileMessage = (names: string) =>
 
 const failedFilesMessage = (names: string) => `ไฟล์ที่แปลงไม่สำเร็จ (${names}) กรุณาเปลี่ยนเป็นไฟล์อื่นก่อนเผยแพร่`;
 const processingFilesMessage = (names: string) => `ไฟล์กำลังแปลง (${names}) กรุณารอให้เสร็จแล้วลองเผยแพร่อีกครั้ง`;
+const unknownLengthMessage = (names: string) =>
+  `ระบบยังไม่รู้ความยาวของวิดีโอ (${names}) กรุณาใส่ Duration ให้รายการนี้ใน Playlist/Layout ก่อนเผยแพร่`;
 
 /**
  * The `cannot activate — …` refusal joins every file problem with "; " (failed, processing, trashed,
@@ -145,10 +147,12 @@ function fileRefusalMessage(message: string): string | null {
     const processing = names("wait — conversion in flight: ");
     const trashed = names("remove or restore from Trash: ");
     const deleted = names("file was deleted, replace it: ");
+    const unknownLength = names("unknown length, set a duration: ");
     if (failed) parts.push(failedFilesMessage(failed));
     else if (processing) parts.push(processingFilesMessage(processing));
     else if (trashed) parts.push(trashedAssetMessage(trashed));
     else if (deleted) parts.push(deletedFileMessage(deleted));
+    else if (unknownLength) parts.push(unknownLengthMessage(unknownLength));
   }
   return parts.length ? parts.join(" · ") : null;
 }
