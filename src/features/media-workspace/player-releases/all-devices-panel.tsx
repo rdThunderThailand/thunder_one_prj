@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/lovable/checkbox";
 import { Input } from "@/components/ui/Input";
+import { canvasOutputSummary, parseScreenCanvas } from "../channels/canvas-output";
 import { addPilotMember, listAllDevices } from "./actions";
 import { BlockerDialog } from "./blocker-dialog";
 import { countVersions, formatTime, isWindows, osOf, pilotBlocker, resolveVersion, type FleetDevice } from "./device-state";
@@ -160,12 +161,13 @@ export function AllDevicesPanel({ devices, offerLabel }: {
               <th className="p-3">OS</th>
               <th className="p-3">Version</th>
               <th className="p-3">Status</th>
+              <th className="p-3">Canvas output</th>
               <th className="p-3">Update group</th>
             </tr>
           </thead>
           <tbody>
             {shown.length === 0 && (
-              <tr><td colSpan={8} className="p-6 text-center text-muted-foreground">No devices match.</td></tr>
+              <tr><td colSpan={9} className="p-6 text-center text-muted-foreground">No devices match.</td></tr>
             )}
             {shown.map((device) => <DeviceRow key={device.id} device={device} isPicked={picked.has(device.id)} isDisabled={isBusy} onToggle={toggle} />)}
           </tbody>
@@ -209,6 +211,7 @@ function DeviceRow({ device, isPicked, isDisabled, onToggle }: {
 }) {
   const blocker = pilotBlocker(device);
   const resolved = resolveVersion(device);
+  const canvas = parseScreenCanvas(device.canvas);
   return (
     <tr className="border-b border-border last:border-0">
       <td className="p-3">
@@ -230,6 +233,18 @@ function DeviceRow({ device, isPicked, isDisabled, onToggle }: {
       <td className="p-3">
         <Badge variant={HEALTH[device.health]}>{device.health[0].toUpperCase() + device.health.slice(1)}</Badge>
         <span className="block text-xs text-muted-foreground">{formatTime(device.last_heartbeat_at)}</span>
+      </td>
+      <td className="p-3">
+        {canvas ? (
+          <>
+            {canvasOutputSummary(canvas)}
+            <span className="block text-xs text-muted-foreground">
+              {canvas.supported ? `${canvas.displays.length} ${canvas.displays.length === 1 ? "display" : "displays"} reported` : "Not supported by this Player yet"}
+            </span>
+          </>
+        ) : (
+          "—"
+        )}
       </td>
       <td className="p-3">
         {device.ring ? (
