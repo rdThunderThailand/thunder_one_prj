@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { SearchIcon } from "@/components/ui/icons";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { MEDIA_KIND_LABEL } from "@/lib/media-kind";
 import { assetCoverUrl } from "@/lib/youtube";
 import type { ContentFolder, MediaAsset, Tag } from "@/types/domain";
+import { ASSET_SORT_OPTIONS, DEFAULT_ASSET_SORT, sortAssets, type AssetSortKey } from "../../assets/asset-sort";
 import { FolderFilter } from "../../content-library/FolderFilter";
 import { folderPath } from "../../content-library/folder-tree";
 import { pickerFolderMatcher, selectionSpansFolders } from "../../publications/picker-folder";
@@ -33,6 +34,7 @@ export function AssetPicker({
   loading,
   selectedIds,
   onToggle,
+  onSelectMany,
   folders,
   tags,
   filters,
@@ -42,6 +44,8 @@ export function AssetPicker({
   loading: boolean;
   selectedIds: string[];
   onToggle: (asset: MediaAsset) => void;
+  /** When passed, a Select all checkbox ticks or clears every asset the filters show. */
+  onSelectMany?: (ids: string[], selected: boolean) => void;
   /** When passed, a Folder filter is shown. */
   folders?: ContentFolder[];
   /** When passed, a Tag filter is shown. */
@@ -52,17 +56,22 @@ export function AssetPicker({
   // "" is the drawer's stored "all folders"; a folder includes everything nested under it.
   const folderKey = filters.folderId || "all";
   const showFolderPath = folders != null && selectionSpansFolders(folderKey, folders);
+  // Local, not in `filters`: the drawer stays mounted between opens, so it is remembered anyway.
+  const [sort, setSort] = useState<AssetSortKey>(DEFAULT_ASSET_SORT);
   const filtered = useMemo(() => {
     const needle = filters.query.trim().toLowerCase();
     const inFolder = pickerFolderMatcher(folderKey, folders ?? []);
-    return assets.filter((a) => {
+    const matches = assets.filter((a) => {
       if (filters.kind && a.kind !== filters.kind) return false;
       if (!inFolder(a.folder_id)) return false;
       if (filters.tagId && !(a.tags ?? []).some((t) => t.id === filters.tagId)) return false;
       if (!needle) return true;
       return (a.title ?? a.file?.original_filename ?? "").toLowerCase().includes(needle);
     });
-  }, [assets, filters, folderKey, folders]);
+    return sortAssets(matches, sort);
+  }, [assets, filters, folderKey, folders, sort]);
+  const shownSelected = filtered.filter((a) => selectedIds.includes(a.id)).length;
+  const isAllShownSelected = filtered.length > 0 && shownSelected === filtered.length;
 
   // Only rows that have scrolled near the viewport are signed — a 500-asset library would
   // otherwise queue five slow batches before the first thumbnail paints.
@@ -99,7 +108,29 @@ export function AssetPicker({
             />
           )}
         </div>
-        <span className="text-sm text-muted-foreground">เลือกแล้ว {selectedIds.length} ชิ้น</span>
+        <div className="flex items-center gap-3">
+          {onSelectMany && (
+            <label className="flex items-center gap-2 text-sm text-foreground">
+              <input
+                type="checkbox"
+                checked={isAllShownSelected}
+                ref={(el) => { if (el) el.indeterminate = shownSelected > 0 && !isAllShownSelected; }}
+                disabled={loading || filtered.length === 0}
+                onChange={() => onSelectMany(filtered.map((a) => a.id), !isAllShownSelected)}
+                className="h-4 w-4 accent-primary"
+              />
+              Select all
+            </label>
+          )}
+          <span className="flex-1 text-sm text-muted-foreground">เลือกแล้ว {selectedIds.length} ชิ้น</span>
+          <Select
+            aria-label="Sort media"
+            value={sort}
+            options={[...ASSET_SORT_OPTIONS]}
+            onChange={(e) => setSort(e.target.value as AssetSortKey)}
+            className="py-1.5 text-xs"
+          />
+        </div>
       </div>
 
       {loading ? (
