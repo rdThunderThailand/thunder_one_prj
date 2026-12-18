@@ -19,16 +19,19 @@ import { Input } from "@/components/ui/Input";
 import { canvasOutputSummary, parseScreenCanvas } from "../channels/canvas-output";
 import { addPilotMember, listAllDevices } from "./actions";
 import { BlockerDialog } from "./blocker-dialog";
+import { CanvasOutputDialog } from "./canvas-output-dialog";
 import { countVersions, formatTime, isWindows, osOf, pilotBlocker, resolveVersion, type FleetDevice } from "./device-state";
 
 const SELECT = "h-9 rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const HEALTH = { online: "success", warning: "warning", offline: "neutral" } as const;
 
 /** ADR 0028 §11 items 3 and 4: every Media Device, its version, and a way to add devices to the update group. */
-export function AllDevicesPanel({ devices, offerLabel }: {
+export function AllDevicesPanel({ devices, offerLabel, servedTenantIds }: {
   devices: Awaited<ReturnType<typeof listAllDevices>>;
   /** The version the update group is offered right now, or null when none is set. */
   offerLabel: string | null;
+  /** Tenants Thunder One serves (session's available tenants). Canvas output can be changed only there. */
+  servedTenantIds: string[];
 }) {
   const router = useRouter();
   const [text, setText] = useState("");
@@ -41,6 +44,7 @@ export function AllDevicesPanel({ devices, offerLabel }: {
   const [added, setAdded] = useState(0);
   const [isConfirming, setIsConfirming] = useState(false);
 
+  const served = useMemo(() => new Set(servedTenantIds), [servedTenantIds]);
   const all = useMemo(() => ("data" in devices ? devices.data : []), [devices]);
   const counts = useMemo(() => countVersions(all), [all]);
   const tenants = useMemo(() => [...new Map(all.map((device) => [device.tenant_id, device.tenant_name ?? "Unnamed tenant"]))].sort((a, b) => a[1].localeCompare(b[1])), [all]);
@@ -169,7 +173,7 @@ export function AllDevicesPanel({ devices, offerLabel }: {
             {shown.length === 0 && (
               <tr><td colSpan={9} className="p-6 text-center text-muted-foreground">No devices match.</td></tr>
             )}
-            {shown.map((device) => <DeviceRow key={device.id} device={device} isPicked={picked.has(device.id)} isDisabled={isBusy} onToggle={toggle} />)}
+            {shown.map((device) => <DeviceRow key={device.id} device={device} isPicked={picked.has(device.id)} isDisabled={isBusy} canSetCanvas={served.has(device.tenant_id)} onToggle={toggle} />)}
           </tbody>
         </table>
       </div>
@@ -203,10 +207,11 @@ export function AllDevicesPanel({ devices, offerLabel }: {
   );
 }
 
-function DeviceRow({ device, isPicked, isDisabled, onToggle }: {
+function DeviceRow({ device, isPicked, isDisabled, canSetCanvas, onToggle }: {
   device: FleetDevice;
   isPicked: boolean;
   isDisabled: boolean;
+  canSetCanvas: boolean;
   onToggle: (id: string, isOn: boolean) => void;
 }) {
   const blocker = pilotBlocker(device);
@@ -241,6 +246,13 @@ function DeviceRow({ device, isPicked, isDisabled, onToggle }: {
             <span className="block text-xs text-muted-foreground">
               {canvas.supported ? `${canvas.displays.length} ${canvas.displays.length === 1 ? "display" : "displays"} reported` : "Not supported by this Player yet"}
             </span>
+            {canSetCanvas ? (
+              <CanvasOutputDialog device={device} canvas={canvas} />
+            ) : (
+              <span className="block text-xs text-muted-foreground" title="Core only takes canvas output for tenants this app serves.">
+                Not served by Thunder One
+              </span>
+            )}
           </>
         ) : (
           "—"
