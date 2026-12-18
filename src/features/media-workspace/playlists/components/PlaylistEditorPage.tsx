@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { fetchMediaAssets } from "@/lib/api/media-api";
 import type { MediaAsset } from "@/types/domain";
 import type { ZonePreviewFrame } from "@/features/media-workspace/preview/preview-clock";
 import { PlaylistPreviewModal } from "@/features/media-workspace/preview/PlaylistPreviewModal";
@@ -12,6 +11,8 @@ import type { AddPlacement } from "../add-placement";
 import { useUndoShortcuts } from "../use-undo-shortcuts";
 import { useUndoableState } from "../use-undoable-state";
 import { usePlaylistPreviewHandoff } from "../use-playlist-preview-handoff";
+import { useMediaAssets } from "../use-media-assets";
+import { useUnknownLengthFocus } from "../use-unknown-length-focus";
 import {
   addItems,
   duplicateItem,
@@ -43,8 +44,7 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
   const { present } = history;
 
   const [info, setInfo] = useState<PlaylistInfo>({ playlistType: "standard" });
-  const [assets, setAssets] = useState<MediaAsset[]>([]);
-  const [assetsLoading, setAssetsLoading] = useState(true);
+  const { assets, loading: assetsLoading } = useMediaAssets();
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [nowPlayingItemId, setNowPlayingItemId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -70,17 +70,6 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
   };
 
   useUndoShortcuts(history);
-
-  useEffect(() => {
-    let alive = true;
-    fetchMediaAssets()
-      .then((data) => alive && setAssets(data))
-      .catch(() => undefined)
-      .finally(() => alive && setAssetsLoading(false));
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const setName = (name: string) => history.commit((s) => ({ ...s, name }));
   const setPlayback = (patch: Partial<PlaylistPlayback>) =>
@@ -117,6 +106,7 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
     setSelectedItemId(key);
     setPropTab("item");
   };
+  const unknownLength = useUnknownLengthFocus(present.items, assets, selectItem);
 
   const referencedAssets = useMemo(() => {
     const ids = new Set(present.items.map((i) => i.mediaAssetId));
@@ -216,6 +206,7 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
           programs={affected.programs}
           onConfirm={publishDialog === "list" ? undefined : publishPlaylistChanges}
           hasRemoveOnNote={publishDialog === "saved-dates"}
+          fixAction={unknownLength.keys.length ? { label: "ไปที่สื่อ", run: () => { setPublishDialog(null); unknownLength.focusFirst(); } } : undefined}
           onPublished={affected.reload}
           onClose={() => setPublishDialog(null)}
         />

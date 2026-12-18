@@ -10,7 +10,8 @@ const video: PublishFixContext = { type: "video", playlistId: null, compositionI
 
 // A file problem is fixed where the files live: the Layout, the Playlist, or step 2 for an image/video.
 assert.deepEqual(publishCauseFix("files", layout), { kind: "link", href: "/media-workspace/layouts/c1", label: "เปิด Layout" });
-assert.deepEqual(publishCauseFix("files", playlist), { kind: "link", href: "/media-workspace/playlists/p1", label: "เปิด Playlist" });
+assert.deepEqual(publishCauseFix("files", playlist), { kind: "link", href: "/media-workspace/playlists/p1?focus=unknown-length", label: "เปิด Playlist" });
+assert.deepEqual(publishCauseFix("nothing-playable", playlist), { kind: "link", href: "/media-workspace/playlists/p1", label: "เปิด Playlist" });
 assert.equal(publishCauseFix("nothing-playable", video)?.kind, "step");
 assert.equal((publishCauseFix("nothing-playable", video) as { step: number }).step, 2);
 

@@ -18,3 +18,15 @@ export function totalDurationSeconds(
     return sum + Math.max(0, resolved);
   }, 0);
 }
+
+/** `?focus=unknown-length` — the Program page's fix link for a refused publish (ADR 0114, CU-14ynqxzqht6). */
+export const FOCUS_UNKNOWN_LENGTH = "unknown-length";
+
+/** Mirrors Core's activate refusal (CU-14ynqxzqht6): no Duration of its own and an asset with no known
+ *  length leaves the screen nothing to time it by. An asset not loaded yet is not flagged. */
+export function hasUnknownLength(
+  item: Pick<DraftItem, "durationSeconds">,
+  asset: { duration_seconds?: number | null } | undefined
+): boolean {
+  return item.durationSeconds == null && asset != null && asset.duration_seconds == null;
+}

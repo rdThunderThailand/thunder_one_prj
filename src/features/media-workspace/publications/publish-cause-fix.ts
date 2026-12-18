@@ -1,5 +1,6 @@
 import type { PublishCause } from "@/lib/api/api-error";
 import type { Tr } from "./delivery-copy.ts";
+import { FOCUS_UNKNOWN_LENGTH } from "../playlists/duration.ts";
 
 /**
  * ADR 0114: what a refused publish should offer next. `api-error.ts` knows the cause but not the
@@ -50,8 +51,12 @@ export function publishCauseFix(cause: PublishCause, ctx: PublishFixContext, tr:
         ? { kind: "link", href: `/media-workspace/layouts/${ctx.compositionId}`, label: tr("เปิด Layout", "Open Layout") }
         : null;
     case "nothing-playable":
-    case "files":
       return contentFix(ctx, tr);
+    case "files": {
+      // The editor jumps to a row it flags itself (CU-14ynqxzqht6); with none flagged the link just opens it.
+      const fix = contentFix(ctx, tr);
+      return fix?.kind === "link" && ctx.type === "playlist" ? { ...fix, href: `${fix.href}?focus=${FOCUS_UNKNOWN_LENGTH}` } : fix;
+    }
     case "channels-inactive":
     case "channels-no-web":
     case "no-screens":
