@@ -20,6 +20,8 @@ export type FleetDevice = {
   is_recent_check: boolean | null;
   production_outcome: "in_flight" | "healthy" | "failed" | "timed_out" | "unsupported" | null;
   target_report: { state: string; error_stage: string | null; error_code: string | null; received_at: string } | null;
+  /** Canvas output block (Core 20261218031955); absent from an older Core. Read with parseScreenCanvas. */
+  canvas?: unknown;
 };
 
 export type ResolvedVersion = { version: string; source: "update report" | "update check" | "device record" };
