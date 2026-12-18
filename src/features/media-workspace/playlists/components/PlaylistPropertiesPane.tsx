@@ -13,6 +13,7 @@ import {
   type PlaylistPlayback,
   type Transition,
 } from "../types";
+import { hasUnknownLength } from "../duration";
 import { Field, Select, TextArea } from "./form";
 import { RemoveOnField } from "./RemoveOnField";
 
@@ -86,7 +87,7 @@ export function PlaylistPropertiesPane({
             </div>
 
             <Field label="Duration">
-              {isVideo ? (
+              {isVideo && !(asset && asset.duration_seconds == null) ? (
                 <p className="text-xs text-muted-foreground">ตามความยาวคลิป</p>
               ) : (
                 <div className="relative">
@@ -95,9 +96,13 @@ export function PlaylistPropertiesPane({
                     min={1}
                     value={selectedItem.durationSeconds ?? ""}
                     onChange={(e) => onItemPatch({ durationSeconds: Math.max(1, Number(e.target.value) || 1) })}
-                    className="h-9 w-full rounded-lg border border-border pl-3 pr-10 text-xs outline-none focus:border-ring"
+                    aria-invalid={hasUnknownLength(selectedItem, asset) || undefined}
+                    className="h-9 w-full rounded-lg border border-border pl-3 pr-10 text-xs outline-none focus:border-ring aria-invalid:border-error"
                   />
                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">sec</span>
+                  {hasUnknownLength(selectedItem, asset) && (
+                    <p className="mt-1 text-xs text-error">ระบบไม่รู้ความยาวคลิปนี้ ใส่จำนวนวินาทีที่ต้องการให้เล่นก่อนเผยแพร่</p>
+                  )}
                 </div>
               )}
             </Field>

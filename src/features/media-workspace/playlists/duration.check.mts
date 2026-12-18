@@ -1,6 +1,6 @@
 /** Run: node src/features/media-workspace/playlists/duration.check.mts */
 import assert from "node:assert/strict";
-import { formatDuration, totalDurationSeconds } from "./duration.ts";
+import { formatDuration, hasUnknownLength, totalDurationSeconds } from "./duration.ts";
 
 assert.equal(formatDuration(0), "00:00:00");
 assert.equal(formatDuration(140), "00:02:20");
@@ -20,5 +20,11 @@ assert.equal(totalDurationSeconds(items), 10);
 assert.equal(totalDurationSeconds([]), 0);
 // A null in the lookup is as good as missing.
 assert.equal(totalDurationSeconds(items, { "a-2": null }), 10);
+
+// CU-14ynqxzqht6: same rule as Core's activate refusal — COALESCE(item, asset) IS NULL, once the asset is known.
+assert.equal(hasUnknownLength({ durationSeconds: null }, { duration_seconds: null }), true);
+assert.equal(hasUnknownLength({ durationSeconds: 15 }, { duration_seconds: null }), false, "a Duration on the item is enough");
+assert.equal(hasUnknownLength({ durationSeconds: null }, { duration_seconds: 15 }), false);
+assert.equal(hasUnknownLength({ durationSeconds: null }, undefined), false, "library not loaded yet is not a problem");
 
 console.log("duration.check.mts — all assertions passed");

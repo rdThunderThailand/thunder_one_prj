@@ -41,6 +41,7 @@ export function PublishChangesDialog({
   programs,
   onConfirm,
   hasRemoveOnNote = false,
+  fixAction,
   onPublished,
   onClose,
 }: {
@@ -49,6 +50,8 @@ export function PublishChangesDialog({
   onConfirm?: () => Promise<PublishChangesResult>;
   /** Opened by a Save that moved a Playlist item's Remove on time (ADR 0139 §6). */
   hasRemoveOnNote?: boolean;
+  /** Shown beside Close when a publish fails and the editor can point at what to fix (CU-14ynqxzqht6). */
+  fixAction?: { label: string; run: () => void };
   onPublished: () => void;
   onClose: () => void;
 }) {
@@ -152,6 +155,7 @@ export function PublishChangesDialog({
             </DialogHeader>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onClose}>Close</Button>
+              {fixAction && <Button type="button" onClick={fixAction.run}>{fixAction.label}</Button>}
             </DialogFooter>
           </>
         )}
