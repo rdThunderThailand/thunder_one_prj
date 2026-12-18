@@ -31,8 +31,8 @@
 <!-- regression · migration · compatibility · security · performance · ไม่มีก็เขียน "ไม่มี" -->
 - 
 
-## 📸 Screenshots
-<!-- ใส่เมื่อ UI เปลี่ยน ไม่มีก็ลบหัวข้อนี้ -->
+## 📸 Screenshots (optional)
+<!-- optional: ใส่เมื่อ UI เปลี่ยนเท่านั้น ถ้า UI ไม่เปลี่ยนให้ลบหัวข้อนี้ทิ้ง ไม่ต้องเขียน "ไม่มี" (AI ข้ามได้เลย ประหยัด token) -->
 
 ## 📚 Docs
 - [x] <doc ที่แก้: ADR / CONTEXT.md / plan / UAT checklist / docs/agents> <!-- หรือ "N/A — เหตุผล" (docs/agents/docs-sop.md) -->
