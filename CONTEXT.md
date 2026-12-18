@@ -97,8 +97,8 @@ Whether a registered video Asset can be published now, separate from whether its
 _Avoid_: Completed (that is the upload outcome), certified
 
 **Playlist**:
-An ordered sequence of Assets, with per-item duration and transition settings. Has no scheduling or targeting responsibility of its own. Item duration and transition reach the screen together with the Playlist's play mode, repeat behavior and start position (ADR 0031); media fit, volume and failure handling remain stored intent that no player reads yet (ADR 0010). It carries a **Cover**, which is a reference to one of the Assets already in the Playlist (never a separately uploaded file) and falls back to the first item when none is picked, and a **creator**, recorded once at creation and never reassigned by later edits. Active/inactive remains its operational lifecycle; removing it from the library is the separate, reversible move to Trash.
-_Avoid_: Schedule, rotation, Cover image (implies an uploaded file — a Cover is a pointer to a member Asset)
+An ordered sequence of Assets, with per-item duration and transition settings. Has no scheduling or targeting responsibility of its own. Item duration and transition reach the screen together with the Playlist's play mode, repeat behavior and start position (ADR 0031); media fit, volume and failure handling remain stored intent that no player reads yet (ADR 0010). It carries a **Cover**, which is a reference to one of the Assets already in the Playlist (never a separately uploaded file) and falls back to the first item when none is picked, and a **creator**, recorded once at creation and never reassigned by later edits. Active/inactive remains its operational lifecycle; removing it from the library is the separate, reversible move to Trash. An item may carry a **Remove on** time: at that instant it stops playing on every Program published with that time, and the item leaves the Playlist. The Asset itself stays in the library (ADR 0139).
+_Avoid_: Schedule (that decides when a Program airs), rotation, Cover image (implies an uploaded file — a Cover is a pointer to a member Asset), Expiry, Expired (the Asset does not expire)
 
 **UI vocabulary for Layout and Composition — read this before the next two entries**:
 The operator-facing words are deliberately the inverse of the contract words, and both are correct in
@@ -222,6 +222,10 @@ A technical delivery run generated for one Publication. Its target rows track do
 
 **Publish Job Target**:
 The per-Media-Device delivery state inside a Publish Job. It owns `pending → downloading → delivered → playing` or `failed`, retry generation (`retry_count`), and per-asset `file_statuses`. Delivery Progress reads these rows as its source of truth: `delivered|playing` proves Media Delivered, while only `playing` proves Playback Confirmed.
+
+**Screen Status**:
+What Program Detail says about one screen of a published Program: Playing, Ready, Waiting, Unconfirmed, Error and so on. It combines the Publish Job Target, the Media Device's health and the playback window, because `playing` on the target only proves that the screen confirmed playback once, not that it is playing now. A screen that confirmed playback and then went offline is **Unconfirmed**: it may still be playing from its own storage (`docs/adr/0138-program-detail-answers-whether-it-is-on-the-screens.md`).
+_Avoid_: Program status (the badge), Player Status
 
 **Publication Download Report**:
 The success-only player callback sent after every distinct Asset in one Publication snapshot is locally available. It records file diagnostics on the current Publish Job Target and advances that target to `delivered`; it never replaces the existing `playing` or `failed` ACK paths. `downloaded=false` means the player reused a valid cache entry and is still a successful delivery. `checksum=null` with `verified=false` means verification was unavailable, not that it failed.

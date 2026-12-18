@@ -1,5 +1,7 @@
+import { useAppLocale } from "@/lib/use-app-locale";
 import type { ChannelListItem } from "../../channels/types";
 import type { ZoneDuration } from "../content-info";
+import { trFor } from "../delivery-copy";
 import {
   splitSyncGroups,
   splitSyncGroupText,
@@ -30,6 +32,7 @@ export function SplitSyncGroupNotice({
   onPickWholeGroup?: (groupId: string) => void;
   pickableGroupIds?: ReadonlySet<string>;
 }) {
+  const tr = trFor(useAppLocale());
   const splits = showSplits ? splitSyncGroups(channels, selection) : [];
   const unequal = unequalZoneSyncWarning(channels, selection, zones);
   if (splits.length === 0 && !unequal) return null;
@@ -44,22 +47,25 @@ export function SplitSyncGroupNotice({
           key={split.groupId}
           className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"
         >
-          <p>{splitSyncGroupText(split)}</p>
+          <p>{splitSyncGroupText(split, tr)}</p>
           {onPickWholeGroup && pickableGroupIds?.has(split.groupId) && (
             <button
               type="button"
-              title={`เพิ่ม ${split.missing.join(", ")} แล้วนับเป็นทั้งกลุ่ม · จอจะเริ่มเล่นพร้อมกัน`}
+              title={tr(
+                `เพิ่ม ${split.missing.join(", ")} แล้วนับเป็นทั้งกลุ่ม · จอจะเริ่มเล่นพร้อมกัน`,
+                `Adds ${split.missing.join(", ")} and counts as the whole group · screens start together`,
+              )}
               onClick={() => onPickWholeGroup(split.groupId)}
               className="rounded font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
             >
-              เลือกครบกลุ่ม
+              {tr("เลือกครบกลุ่ม", "Pick the whole group")}
             </button>
           )}
         </div>
       ))}
       {unequal && (
         <p className="rounded-lg bg-warning-muted px-4 py-3 text-sm text-warning">
-          {unequalZoneText(unequal)}
+          {unequalZoneText(unequal, tr)}
         </p>
       )}
     </div>

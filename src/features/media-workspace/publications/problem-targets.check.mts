@@ -37,6 +37,7 @@ assert.deepEqual(
 );
 
 assert.equal(problemTargetText(flagged[0]), "ช่องทาง Lobby ถูกลบแล้ว — นำออกก่อนเผยแพร่");
+assert.equal(problemTargetText(flagged[0], (_th, en) => en), "Channel Lobby was deleted. Remove it before publishing.");
 assert.equal(problemTargetText(flagged[1]), "ช่องทาง Floor 2 ยังไม่เปิดใช้งาน — เลือกช่องทางอื่นก่อนเผยแพร่");
 
 // The wizard's selected problem targets (ADR 0122 rule 17, 2026-11-24).

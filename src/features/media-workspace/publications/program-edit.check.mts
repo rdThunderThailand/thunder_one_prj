@@ -15,7 +15,11 @@ import {
   removedTargetLabels,
   targetDeviceIds,
 } from "./program-edit.ts";
+import { trFor } from "./delivery-copy.ts";
 import type { PublicationDetail, PublicationTarget } from "./types";
+
+const en = trFor("en");
+const th = trFor("th");
 
 const detail = {
   id: "p1",
@@ -34,9 +38,10 @@ const detail = {
 } as PublicationDetail;
 
 const base = detailToEditState(detail);
-assert.equal(programEditSubtitle(base), "Playlist: PL · 1 Channel · 1 Group");
-assert.equal(programEditSubtitle({ ...base, content: compositionContent({ id: "layout", name: "New Layout" }), targets: [] }), "Layout: New Layout · No target");
-assert.equal(programEditSubtitle({ ...base, targets: [{ target_type: "device", device_id: "d1" }, { target_type: "device", device_id: "d2" }] }), "Playlist: PL · 2 Devices");
+assert.equal(programEditSubtitle(base, en), "Playlist: PL · 1 Channel · 1 Group");
+assert.equal(programEditSubtitle({ ...base, targets: [] }, th), "Playlist: PL · ไม่มีเป้าหมาย");
+assert.equal(programEditSubtitle({ ...base, content: compositionContent({ id: "layout", name: "New Layout" }), targets: [] }, en), "Layout: New Layout · No target");
+assert.equal(programEditSubtitle({ ...base, targets: [{ target_type: "device", device_id: "d1" }, { target_type: "device", device_id: "d2" }] }, en), "Playlist: PL · 2 Devices");
 
 // 1. untouched state is not dirty; any edit is
 assert.equal(isProgramDirty(base, detailToEditState(detail)), false);

@@ -5,6 +5,7 @@
  */
 import assert from "node:assert/strict";
 import {
+  channelsKey,
   computeCategoryCounts,
   computeStatusCounts,
   filterBySearch,
@@ -117,9 +118,9 @@ const geometryChannels: ChannelListItem[] = [
 ];
 
 assert.deepEqual(summarizeGeometryFit(geometryChannels, ["c1", "c3", "c4"], "16:9"),
-  { unfitting: ["Screen 04"], unprofiled: ["Screen 09"] });
+  { unfitting: ["c1"], unprofiled: ["c3"] });
 assert.deepEqual(summarizeGeometryFit(geometryChannels, ["c1", "c2", "c3"], "16:9"),
-  { unfitting: ["Screen 04", "Screen 05"], unprofiled: ["Screen 09"] });
+  { unfitting: ["c1", "c2"], unprofiled: ["c3"] });
 // No Composition selected: nothing to compare against, nothing to warn about.
 assert.deepEqual(summarizeGeometryFit(geometryChannels, ["c1"], null),
   { unfitting: [], unprofiled: [] });
@@ -137,5 +138,12 @@ const canvasSetChannels: ChannelListItem[] = [
   channel({ id: "c2", name: "c2", expected_resolution: "1920x1080", player: device("Screen 02", "online", null) }),
 ];
 assert.deepEqual(summarizeGeometryFit(canvasSetChannels, ["c1", "c2"], "16:9"), { unfitting: [], unprofiled: [] });
+
+// A heartbeat alone is the same list; a screen that drops off is not.
+const beat = [channel({ id: "c1", name: "c1", player: { ...device("Screen 01", "online", null), last_heartbeat_at: "2026-12-16T10:00:00Z" } })];
+const sameScreen = [{ ...beat[0], player: { ...beat[0].player!, last_heartbeat_at: "2026-12-16T10:00:30Z" } }];
+const dropped = [{ ...beat[0], player: { ...beat[0].player!, health: "offline" as const } }];
+assert.equal(channelsKey(beat), channelsKey(sameScreen));
+assert.notEqual(channelsKey(beat), channelsKey(dropped));
 
 console.log("channels-logic.check.mts — all assertions passed");

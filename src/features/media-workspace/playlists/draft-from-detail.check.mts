@@ -66,4 +66,15 @@ const bare = playlistDetailToDraftFields({ ...detail, metadata: undefined });
 assert.deepEqual(bare.info, {});
 assert.deepEqual(bare.playback, {});
 
+// remove_at (ADR 0139) becomes the draft's removeAt in the form the editor writes; null leaves it unset.
+const dated = playlistDetailToDraftFields({
+  ...detail,
+  items: [
+    { media_asset_id: "a", position: 0, remove_at: "2026-12-31T18:00:00+07:00" },
+    { media_asset_id: "b", position: 1, remove_at: null },
+  ],
+});
+assert.equal(dated.items[0].removeAt, "2026-12-31T11:00:00.000Z");
+assert.equal("removeAt" in dated.items[1], false);
+
 console.log("draft-from-detail.check.mts — all assertions passed");

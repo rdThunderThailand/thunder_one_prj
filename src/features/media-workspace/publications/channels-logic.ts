@@ -91,7 +91,8 @@ export function statusPercent(count: number, total: number): number {
   return total === 0 ? 0 : Math.round((count / total) * 100);
 }
 
-/** Which selected Devices to warn about at steps 3 and 5 (ADR 0055 — advisory, never a block).
+/** Which selected Channels to warn about at steps 3 and 5, by the name the operator picked (ADR 0055 — advisory,
+ *  never a block).
  *  A null aspectRatio means no Composition is selected, so there is nothing to fit against. */
 export function summarizeGeometryFit(
   channels: readonly ChannelListItem[],
@@ -110,11 +111,19 @@ export function summarizeGeometryFit(
     // the fallback for a Channel with no canvas declared; `unknown` remains the label for neither.
     if (channel.player === null) continue;
     const fit = deviceFit(channel.expected_resolution ?? channel.player.resolution, aspectRatio);
-    if (fit === "unknown") unprofiled.add(channel.player.name);
-    else if (fit !== "fits") unfitting.add(channel.player.name);
+    if (fit === "unknown") unprofiled.add(channel.name);
+    else if (fit !== "fits") unfitting.add(channel.name);
   }
   return {
     unfitting: [...unfitting].sort(),
     unprofiled: [...unprofiled].sort(),
   };
+}
+
+// Change with every heartbeat and say nothing about what the screens can play.
+const HEARTBEAT_FIELDS = new Set(["last_heartbeat_at", "sync_phase_error_ms", "sync_loop_duration_seconds"]);
+
+/** Equal for two reads of the Channels that differ only by a heartbeat. */
+export function channelsKey(channels: readonly ChannelListItem[]): string {
+  return JSON.stringify(channels, (key, value) => (HEARTBEAT_FIELDS.has(key) ? undefined : value));
 }

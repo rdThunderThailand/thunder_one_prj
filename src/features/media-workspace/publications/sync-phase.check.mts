@@ -95,8 +95,15 @@ assert.ok(whole[0].includes("แต่ จอ3 ในกลุ่มซิงค
 const layout = lines(self({ isLayout: true }), [30], [row({ device_ids: onAll, blocks: true })]);
 assert.ok(layout[0].includes("จอ1, จอ2 ในกลุ่มซิงค์"));
 
-// 7. Equal, flat on both sides, sharing d3: the two merge, no warning from this Group.
-assert.deepEqual(lines(self(), [30], [row({ device_ids: ["d2", "d3"] })]), []);
+// 7. Equal, flat on both sides, sharing d3: the two merge there, so d2 alone drifts, even at equal lengths (QA TC 7, 10).
+const turns = "จอ3 ในกลุ่มซิงค์ SRC Main Pylon เล่น Program นี้สลับกับ Promo A แต่ จอ2 ไม่ได้สลับด้วย จอจะเล่นไม่ตรงจังหวะ";
+assert.deepEqual(lines(self(), [30], [row({ device_ids: ["d2", "d3"] })]), [turns]);
+assert.deepEqual(lines(self(), [45], [row({ device_ids: ["d2", "d3"] })]), [turns]);
+const everyone = self({ selection: { channelIds: [], groupIds: ["G"] } });
+assert.ok(lines(everyone, null, [row({ device_ids: ["d3"] })])[0].includes("แต่ จอ1, จอ2 ไม่ได้สลับด้วย"));
+// Both on the same members: every screen takes the same turns. An overlap that never shows takes none.
+assert.deepEqual(lines(everyone, [30], [row({ device_ids: onAll })]), []);
+assert.deepEqual(syncPhaseMismatches(self(), [30], [row({ device_ids: ["d2", "d3"] })], new Set(["A"])), []);
 
 // 8. A 0 s Zone is dropped on both sides.
 assert.deepEqual(lines(self(), [45, 0], [row({ zones: [{ loop_duration_ms: 45000 }, { loop_duration_ms: 0 }] })]), []);
@@ -157,5 +164,10 @@ assert.equal((syncPhaseView(done, [30]) as string[]).length, 1);
 assert.deepEqual(syncPhaseView({ ...done, rows: [] }, undefined), []);
 assert.equal(reachesSyncGroup(channels, { channelIds: ["c3"], groupIds: [] }), true);
 assert.equal(reachesSyncGroup(indep, { channelIds: ["c3"], groupIds: [] }), false);
+
+// 16. The same line in English; Thai stays the default.
+assert.deepEqual(syncPhaseView(done, [30], undefined, (_th, en) => en), [
+  "This Program (30 s) airs at the same time as Promo A (45 s) on จอ1, จอ2 in sync Group SRC Main Pylon. The screens will play out of step.",
+]);
 
 console.log("sync-phase.check OK");

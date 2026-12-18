@@ -1,3 +1,4 @@
+import type { Tr } from "./delivery-copy.ts";
 import type { DraftFields } from "./store/usePublicationDraftStore.ts";
 import type { MediaAsset, PublicationSchedule, ScheduleConflict } from "./types/index.ts";
 import type { ProgramContent, ProgramEditState } from "./program-edit.ts";
@@ -55,42 +56,6 @@ export function strictWireSchedule(
   return Object.keys(errors).length === 0 ? schedule : null;
 }
 
-export interface PriorityConflictSummary {
-  higherPriorityCount: number;
-  lowerPriorityCount: number;
-  equalPriorityCount: number;
-  /** Equal-priority overlaps where either side is a Composition — one screen cannot show both,
-   *  so only the most recently activated Publication airs for the overlap (ADR 0068). */
-  exclusiveOverlapCount: number;
-}
-
-export function summarizePriorityConflicts(conflicts: ScheduleConflict[]): PriorityConflictSummary {
-  let higherPriorityCount = 0;
-  let lowerPriorityCount = 0;
-  let equalPriorityCount = 0;
-  let exclusiveOverlapCount = 0;
-
-  for (const conflict of conflicts) {
-    if (conflict.blocks) {
-      exclusiveOverlapCount += 1;
-    }
-    if (conflict.would_be_suppressed) {
-      higherPriorityCount += 1;
-    } else if (conflict.would_suppress) {
-      lowerPriorityCount += 1;
-    } else {
-      equalPriorityCount += 1;
-    }
-  }
-
-  return {
-    higherPriorityCount,
-    lowerPriorityCount,
-    equalPriorityCount,
-    exclusiveOverlapCount,
-  };
-}
-
 export function isAllGatingPassed(checks: EligibilityCheck[]): boolean {
   return ["content", "targets", "schedule"].every(
     (id) => checks.find((check) => check.id === id)?.status === "pass",
@@ -106,8 +71,10 @@ export function computeEligibility(params: {
   conflicts?: ScheduleConflict[];
   conflictsError?: string | null;
   checkingConflicts?: boolean;
+  /** Words `blockReason`; English when omitted (the wizard's tooltip). */
+  tr?: Tr;
 }): EligibilityResult {
-  const { program, basicInfoOk, assets, loadingRefs, conflicts, conflictsError, checkingConflicts } = params;
+  const { program, basicInfoOk, assets, loadingRefs, conflicts, conflictsError, checkingConflicts, tr = (_th, en) => en } = params;
   const { content } = program;
 
   let contentCheckStatus: EligibilityStatus;
@@ -158,13 +125,13 @@ export function computeEligibility(params: {
   // First definite failure, in the order an operator fixes them. "unknown" never names a reason.
   let blockReason: string | null = null;
   if (!basicInfoOk) {
-    blockReason = "Give this Program a name before publishing.";
+    blockReason = tr("ตั้งชื่อ Program ก่อนเผยแพร่", "Give this Program a name before publishing.");
   } else if (contentCheckStatus === "fail") {
-    blockReason = "Choose content for this Program before publishing.";
+    blockReason = tr("เลือกเนื้อหาของ Program ก่อนเผยแพร่", "Choose content for this Program before publishing.");
   } else if (channelsCheckStatus === "fail") {
-    blockReason = "Choose at least one Channel or Channel Group before publishing.";
+    blockReason = tr("เลือก Channel หรือ Channel Group อย่างน้อย 1 รายการก่อนเผยแพร่", "Choose at least one Channel or Channel Group before publishing.");
   } else if (scheduleCheckStatus === "fail") {
-    blockReason = "Set a schedule that starts today or later before publishing.";
+    blockReason = tr("ตั้งเวลาที่เริ่มวันนี้หรือหลังจากนี้ก่อนเผยแพร่", "Set a schedule that starts today or later before publishing.");
   }
 
   return {

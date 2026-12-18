@@ -24,6 +24,11 @@ export function reachedChannels(channels: readonly ChannelListItem[], selection:
   );
 }
 
+/** Picked Groups without a screen. Core refuses Publish only when the whole selection reaches none. */
+export function emptyGroupIds(channels: readonly ChannelListItem[], groupIds: readonly string[]): string[] {
+  return groupIds.filter((id) => targetableChannels(reachedChannels(channels, { channelIds: [], groupIds: [id] })).length === 0);
+}
+
 /** Target Summary (frame 07): Channels + Locations. No screen count — one Player per Channel (ADR 0074). */
 export function targetSummary(channels: readonly ChannelListItem[], selection: TargetSelection) {
   const reached = reachedChannels(channels, selection);
@@ -73,13 +78,14 @@ export function facetCounts<T extends string>(values: readonly T[]): Map<T, numb
   return counts;
 }
 
-/** Group facet of Change Target: one option per Group (a Channel in two Groups counts in both, 0 allowed), then "Not in a group". */
+/** Group facet of Change Target: one option per Group (a Channel in two Groups counts in both, 0 allowed), then the Channels in no Group. */
 export function groupFacetOptions(
   channels: readonly ChannelListItem[],
   groups: readonly { id: string; name: string }[],
+  noGroupLabel: string,
 ): { key: string; label: string; count: number }[] {
   return [
     ...groups.map((g) => ({ key: g.id, label: g.name, count: channels.filter((c) => c.groups?.some((x) => x.id === g.id)).length })),
-    { key: "none", label: "Not in a group", count: channels.filter((c) => (c.groups ?? []).length === 0).length },
+    { key: "none", label: noGroupLabel, count: channels.filter((c) => (c.groups ?? []).length === 0).length },
   ];
 }

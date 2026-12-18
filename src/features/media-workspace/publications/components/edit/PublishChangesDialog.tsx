@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { Button } from "@/components/ui/Button";
 import {
   Dialog,
@@ -11,9 +12,11 @@ import {
   DialogTitle,
 } from "@/components/ui/Dialog";
 import type { ChannelListItem } from "../../../channels/types";
+import { trFor } from "../../delivery-copy";
+import { editOverlapLines } from "../../edit-overlaps";
 import { checkScheduleConflicts } from "../../services/publications-api";
 import { reachesSyncGroup, runSyncPhaseCheck, type SyncPhaseRows } from "../../sync-phase";
-import type { TargetSelection } from "../../target-picker";
+import { reachedChannels, type TargetSelection } from "../../target-picker";
 import type { Priority, PublicationSchedule, ScheduleConflict } from "../../types";
 import type { ProgramContent } from "../../program-edit";
 import { SplitSyncGroupNotice } from "../SplitSyncGroupNotice";
@@ -53,9 +56,11 @@ function ConfirmBody({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const tr = trFor(useAppLocale());
   const [conflicts, setConflicts] = useState<ConflictState>({ status: "checking" });
   const [phase, setPhase] = useState<SyncPhaseRows>({ status: "idle" });
   const layoutZones = useProgramZoneDurations(content);
+  const overlaps = conflicts.status === "done" ? editOverlapLines(conflicts.list, schedule, reachedChannels(channels, selection), tr) : [];
 
   useEffect(() => {
     let alive = true;
@@ -88,17 +93,20 @@ function ConfirmBody({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{isFirstPublish ? "Publish Program?" : "Publish changes?"}</DialogTitle>
+        <DialogTitle>{isFirstPublish ? tr("เผยแพร่ Program?", "Publish Program?") : tr("เผยแพร่การแก้ไข?", "Publish changes?")}</DialogTitle>
         <DialogDescription>
           {isFirstPublish
-            ? "This publishes the Program. Screens start playing it on their next poll."
-            : "This updates the published Program. Every change is published together, and screens switch to the new version on their next poll."}
+            ? tr("Program จะถูกเผยแพร่ จอจะเริ่มเล่นเมื่อเช็คข้อมูลรอบถัดไป", "This publishes the Program. Screens start playing it on their next poll.")
+            : tr(
+                "Program ที่เผยแพร่อยู่จะถูกอัปเดต ทุกการแก้ไขจะเผยแพร่พร้อมกัน และจอจะเปลี่ยนเป็นเวอร์ชันใหม่เมื่อเช็คข้อมูลรอบถัดไป",
+                "This updates the published Program. Every change is published together, and screens switch to the new version on their next poll.",
+              )}
         </DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-3 text-sm">
         {removedTargets.length > 0 && (
           <p className="rounded-lg bg-warning-muted px-3 py-2 text-warning">
-            Will remove {removedTargets.length} target{removedTargets.length > 1 ? "s" : ""}:{" "}
+            {tr(`จะเอาเป้าหมายออก ${removedTargets.length} รายการ:`, `Will remove ${removedTargets.length} target${removedTargets.length > 1 ? "s" : ""}:`)}{" "}
             {removedTargets.join(", ")}
           </p>
         )}
@@ -116,22 +124,17 @@ function ConfirmBody({
           zones={layoutZones}
         />
         {conflicts.status === "checking" && (
-          <p className="text-muted-foreground">Checking schedule conflicts…</p>
+          <p className="text-muted-foreground">{tr("กำลังเช็คว่าเวลาทับกับ Program อื่นหรือไม่…", "Checking schedule conflicts…")}</p>
         )}
         {conflicts.status === "failed" && (
           <p className="text-muted-foreground">
-            Could not check schedule conflicts. You can still publish.
+            {tr("เช็คเวลาที่ทับกันไม่สำเร็จ ยังเผยแพร่ได้", "Could not check schedule conflicts. You can still publish.")}
           </p>
         )}
-        {conflicts.status === "done" && conflicts.list.length > 0 && (
+        {overlaps.length > 0 && (
           <ul className="flex flex-col gap-1.5 rounded-lg bg-warning-muted px-3 py-2 text-warning">
-            {conflicts.list.map((c) => (
-              <li key={c.publication_id}>
-                Overlaps “{c.name}” ({c.priority})
-                {c.blocks && " — cannot share a screen with this Program"}
-                {!c.blocks && c.would_be_suppressed && " — this Program would be suppressed"}
-                {!c.blocks && c.would_suppress && " — this Program would take over"}
-              </li>
+            {overlaps.map(({ id, text }) => (
+              <li key={id}>{text}</li>
             ))}
           </ul>
         )}
@@ -154,13 +157,13 @@ function ConfirmBody({
           onClick={onCancel}
           disabled={busy}
         >
-          Cancel
+          {tr("ยกเลิก", "Cancel")}
         </Button>
         <Button
           onClick={onConfirm}
           disabled={busy}
         >
-          {busy ? "Publishing…" : "Publish"}
+          {busy ? tr("กำลังเผยแพร่…", "Publishing…") : tr("เผยแพร่", "Publish")}
         </Button>
       </DialogFooter>
     </>

@@ -61,6 +61,8 @@ export type PublicationListItem = {
    * `timezone` is what "today" must be evaluated in (docs/adr/0065 §3). */
   starts_at?: string | null;
   ends_at?: string | null;
+  /** When the media runs out, every item having a Remove on time (ADR 0139); absent from an older Core. */
+  content_ends_at?: string | null;
   timezone?: string | null;
   /** Targets split by kind, so a row reads `X Channels · Y Devices` rather than
    * counting Devices as Channels. Absent only against a backend older than ADR 0065 §3. */
@@ -86,6 +88,10 @@ export type PublicationListItem = {
   /** Signed for 1 h by the route; null for Layout rows (no cover exists) and empty Playlists. */
   thumbnail_url?: string | null;
   next_airing_at?: string | null;
+  /** When it was last published, and when the current airing opened (null while none is open). A Core before
+   * 2026-12-17 sends neither. */
+  activated_at?: string | null;
+  opened_at?: string | null;
   /** From the newest Job only; null for a Program that never had one. */
   delivery?: PublicationListDelivery | null;
 };
@@ -101,6 +107,8 @@ export type PublicationListDelivery = {
   total: number;
   stage3_done: number;
   offline: number;
+  /** Online screens that have not started yet. A Core before ADR 0104 amendment 2 does not send it. */
+  waiting?: number;
   failed: number;
 };
 
@@ -172,6 +180,13 @@ export type PublicationDeliveryTarget = {
   /** Group name(s) this target was reached through, frozen at activation (ADR 0074 §6).
    *  Absent/empty means the Publication targeted this device directly. */
   via_groups?: string[];
+  /** The Player's own heartbeat report, e.g. `"Downloading: 45%"`. Absent from a Core that does not
+   *  return the Player's status yet (ADR 0138 decision 13). */
+  sync_status?: string | null;
+  /** When the Player sent `sync_status` and the disk figures below. */
+  player_status_at?: string | null;
+  storage_free_bytes?: number | null;
+  storage_total_bytes?: number | null;
 };
 
 export type PublicationDetail = {
@@ -218,6 +233,8 @@ export type PublicationDetail = {
   schedule?: PublicationSchedule | null;
   /** Recurrence-aware current/next playback window, derived by the backend. */
   playback_window?: PublicationPlaybackWindow | null;
+  /** As on the list row. */
+  content_ends_at?: string | null;
 };
 
 export type PublicationTarget = {

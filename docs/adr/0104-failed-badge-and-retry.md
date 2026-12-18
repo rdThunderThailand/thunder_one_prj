@@ -147,3 +147,30 @@ partitions are fixed.
 - Filtering by Failed changes with the clock, like Live and Scheduled.
 - Pre-existing, not changed here: the retry RPC recomputes the status of every Job of the Program, not
   only the newest. It is idempotent.
+
+## Amendment — the UI offers Retry only for failed targets (2026-12-16)
+
+ADR 0138 removes the Retry button from offline screens on Program Detail. The RPC is unchanged: a retry
+without `device_ids` still resets `pending` targets on offline devices.
+
+## Amendment 2 — one online screen that plays makes a Program Live (2026-12-16)
+
+Decided by the owner after QA round two of v1.8.0 (ClickUp `14ynqxzpp51`, case 19). Publishing won over Live while
+any online target had not started. A screen that was offline at publish and came back therefore turned a Live
+Program to Publishing, although the other screens had played it all along, and a screen showing a more important
+Program kept it Publishing for as long as that lasted.
+
+- Inside an open window the badge is **Live as soon as one online target is `playing`**. It is Publishing while an
+  online target has not started and no online target plays, or while no target plays at all. Failed, the
+  precedence and the window rules are unchanged.
+- **The trade-off:** a new Program on ten screens reads Live when the first one plays. The badge answers "is it on
+  air"; how many screens play stays in the Programs list and on Program Detail.
+- So `media_publications_list` gains `delivery.waiting`: online targets that have not started. The list says "เล่นอยู่
+  1 จาก 2 จอ · อีก 1 จอยังไม่เริ่มเล่น" and keeps refreshing while it is above 0. Without it (an older Core) the
+  list reads Live as before: every online screen plays.
+- **Release order:** ThunderOne may ship first or together with Core. Core first would make today's list say
+  "เล่นอยู่ครบทั้ง 2 จอ" while one has not started.
+
+Not chosen: keeping Publishing and explaining it to QA (a Live Program would still look broken each time a screen
+comes back), and telling a returning screen from a new one (Core does not store which screens were online at
+publish).

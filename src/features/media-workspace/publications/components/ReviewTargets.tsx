@@ -3,10 +3,22 @@
 import { useState } from "react";
 import { MonitorIcon, UsersIcon } from "@/components/ui/icons";
 import type { ChannelListItem } from "../../channels/types";
-import { toChannelItems } from "../channels-logic";
+import { selectedGroupItems, toChannelItems } from "../channels-logic";
+import { reachedChannels } from "../target-picker";
 
-type TargetTab = "screens" | "channels" | "groups";
+type ChannelRow = ReturnType<typeof toChannelItems>[number];
 
+const MAX_ROWS = 3;
+
+const STATUS_TEXT: Record<ChannelRow["status"], { label: string; className: string }> = {
+  online: { label: "ออนไลน์", className: "text-success" },
+  // Core: no heartbeat for more than 2 minutes, not yet long enough to read as offline.
+  warning: { label: "เพิ่งขาดการติดต่อ", className: "text-warning" },
+  offline: { label: "ออฟไลน์", className: "text-error" },
+};
+const STATUS_ORDER: ChannelRow["status"][] = ["offline", "warning", "online"];
+
+/** Step 4 "เล่นที่ไหน": every picked Group with its Channels, then the Channels picked one by one. */
 export function ReviewTargets({
   channels,
   channelIds,
@@ -18,90 +30,96 @@ export function ReviewTargets({
   groupIds: string[];
   groupNamesById: Record<string, string>;
 }) {
-  const [activeTab, setActiveTab] = useState<TargetTab>(groupIds.length > 0 ? "groups" : "channels");
-  const itemsById = new Map(toChannelItems(channels).map((channel) => [channel.id, channel]));
-  const selectedGroupIds = new Set(groupIds);
-  const impactedChannels = channels
-    .filter(
-      (channel) =>
-        channelIds.includes(channel.id) ||
-        channel.groups.some((group) => selectedGroupIds.has(group.id)),
-    )
-    .map((channel) => ({ source: channel, item: itemsById.get(channel.id) }))
-    .filter((channel) => channel.item !== undefined);
-  const selectedGroups = groupIds.map((id) => ({
-    id,
-    name: groupNamesById[id] ?? channels.flatMap((channel) => channel.groups).find((group) => group.id === id)?.name ?? id,
-    members: channels.filter((channel) => channel.groups.some((group) => group.id === id)).length,
-  }));
+  if (channelIds.length + groupIds.length === 0) return <p className="text-sm text-muted-foreground">ยังไม่ได้เลือกจอ</p>;
+
+  const title = [groupIds.length > 0 && `${groupIds.length} Group`, channelIds.length > 0 && `${channelIds.length} Channel`]
+    .filter(Boolean)
+    .join(" + ");
+  const reached = toChannelItems(reachedChannels(channels, { channelIds, groupIds }));
+  const offlineCount = reached.filter((channel) => channel.status === "offline").length;
+  const direct = toChannelItems(channels.filter((channel) => channelIds.includes(channel.id)));
+  const playerNames = Object.fromEntries(channels.map((channel) => [channel.id, channel.player?.name]));
 
   return (
-    <div className="space-y-3">
-      {/* QA 2026-10-08 #18: fixed fr columns + nowrap overflowed the narrow Review card; wrap instead. */}
-      <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1" role="tablist" aria-label="Review target type">
-        <TargetTabButton label="Screens" active={activeTab === "screens"} disabled onClick={() => undefined} />
-        <TargetTabButton label={`Channels (${impactedChannels.length})`} active={activeTab === "channels"} onClick={() => setActiveTab("channels")} />
-        <TargetTabButton label={`Groups (${selectedGroups.length})`} active={activeTab === "groups"} onClick={() => setActiveTab("groups")} />
+    <div className="flex flex-col gap-3 text-sm">
+      <div>
+        <p className="text-base font-semibold text-foreground">{title}</p>
+        {reached.length > 0 && (groupIds.length > 0 || (offlineCount > 0 && reached.length > 1)) && (
+          <p className="text-xs text-muted-foreground">
+            {`เล่นบน ${reached.length} Channel${offlineCount > 0 ? ` · ออฟไลน์ ${offlineCount}` : ""}`}
+          </p>
+        )}
       </div>
-
-      {activeTab === "channels" && (
-        <div className="space-y-1.5">
-          {impactedChannels.map(({ source, item }) => {
-            const inheritedGroups = source.groups.filter((group) => selectedGroupIds.has(group.id));
-            const isDirect = channelIds.includes(source.id);
-            return (
-              <div key={source.id} className="flex items-center gap-2 rounded-lg border border-border bg-muted px-2.5 py-2">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-accent text-primary">
-                  <MonitorIcon className="h-3.5 w-3.5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-foreground" title={item?.name}>{item?.name}</p>
-                  <p className="truncate text-2xs text-muted-foreground">
-                    {isDirect ? "Direct" : inheritedGroups.map((group) => group.name).join(", ")} · {item?.subLabel}
-                  </p>
-                </div>
-                <span className={`h-2 w-2 shrink-0 rounded-full ${item?.status === "online" ? "bg-success" : item?.status === "warning" ? "bg-warning" : "bg-error"}`} title={item?.status} />
-              </div>
-            );
-          })}
-          {impactedChannels.length === 0 && <EmptyTargets label="No impacted channels" />}
+      {selectedGroupItems(channels, groupIds, groupNamesById).map((group) => (
+        <div key={group.id}>
+          <div className="flex items-center gap-2">
+            <UsersIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span
+              className="min-w-0 flex-1 truncate font-semibold text-foreground"
+              title={group.name}
+            >
+              {group.name}
+            </span>
+            <span className="shrink-0 text-xs text-muted-foreground">{`${group.channelCount} Channel`}</span>
+          </div>
+          <div className="ml-2 mt-1 border-l border-border pl-4">
+            <ChannelRows rows={toChannelItems(channels.filter((channel) => channel.groups?.some((item) => item.id === group.id)))} />
+          </div>
         </div>
-      )}
-
-      {activeTab === "groups" && (
-        <div className="space-y-1.5">
-          {selectedGroups.map((group) => (
-            <div key={group.id} className="flex items-center gap-2 rounded-lg border border-border bg-muted px-2.5 py-2">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-t1-purple-50 text-t1-purple-700">
-                <UsersIcon className="h-3.5 w-3.5" />
-              </span>
-              <p className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground" title={group.name}>{group.name}</p>
-              <span className="shrink-0 text-2xs text-muted-foreground">{group.members} channels</span>
-            </div>
-          ))}
-          {selectedGroups.length === 0 && <EmptyTargets label="No channel groups selected" />}
+      ))}
+      {direct.length > 0 && (
+        <div className={groupIds.length > 0 ? "border-t border-border pt-3" : ""}>
+          <ChannelRows
+            rows={direct}
+            playerNames={playerNames}
+          />
         </div>
       )}
     </div>
   );
 }
 
-function TargetTabButton({ label, active, disabled = false, onClick }: { label: string; active: boolean; disabled?: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      disabled={disabled}
-      title={disabled ? "ยังไม่เปิดใช้งาน" : undefined}
-      onClick={onClick}
-      className={`flex-1 whitespace-nowrap rounded-md px-2 py-1.5 text-2xs font-medium transition-colors ${active ? "bg-card text-foreground shadow-sm" : disabled ? "cursor-not-allowed text-muted-foreground" : "text-muted-foreground hover:text-foreground"}`}
-    >
-      {label}
-    </button>
-  );
-}
+/** `playerNames` marks the Channels picked one by one: they stand alone, so they show an icon and their Player. */
+function ChannelRows({ rows, playerNames }: { rows: ChannelRow[]; playerNames?: Record<string, string | undefined> }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  // Offline first: it is the row worth acting on, and only the first few show.
+  const sorted = [...rows].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
+  const shown = isExpanded ? sorted : sorted.slice(0, MAX_ROWS);
 
-function EmptyTargets({ label }: { label: string }) {
-  return <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">{label}</p>;
+  return (
+    <>
+      <ul>
+        {shown.map((channel) => (
+          <li
+            key={channel.id}
+            className="flex items-start gap-2 py-1"
+          >
+            {playerNames && <MonitorIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}
+            <span className="min-w-0 flex-1">
+              <span
+                className={`block truncate text-foreground ${playerNames ? "font-semibold" : ""}`}
+                title={channel.name}
+              >
+                {channel.name}
+              </span>
+              {playerNames?.[channel.id] && <span className="block truncate text-xs text-muted-foreground">{playerNames[channel.id]}</span>}
+            </span>
+            <span className={`shrink-0 text-xs font-medium leading-5 ${STATUS_TEXT[channel.status].className}`}>
+              {STATUS_TEXT[channel.status].label}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {rows.length > MAX_ROWS && (
+        <button
+          type="button"
+          onClick={() => setIsExpanded((value) => !value)}
+          aria-expanded={isExpanded}
+          className="min-h-8 rounded text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {isExpanded ? "แสดงน้อยลง" : `ดูทั้งหมด ${rows.length} Channel`}
+        </button>
+      )}
+    </>
+  );
 }

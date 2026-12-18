@@ -7,13 +7,15 @@ import type { MediaAsset, ScheduleConflict } from "../types";
 import type { ChannelListItem } from "../../channels/types";
 import { priorities } from "../mock-data";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
-import { compositionZoneDurations } from "../content-info";
-import { usePublicationStagePreview } from "../hooks/usePublicationStagePreview";
+import { useDraftSummary } from "../hooks/useDraftSummary";
 import { HowToPlayPanel } from "./HowToPlayPanel";
+import { NotEnabledBox } from "./NotEnabledBox";
 import { ProgramSummaryRail } from "./ProgramSummaryRail";
 import { ScheduleStep } from "./ScheduleStep";
+import { readOverlaps } from "../overlap-reading";
 import type { SyncPhaseRows } from "../sync-phase";
 import { WhereToPlayPanel } from "./WhereToPlayPanel";
+import { CardHeading, StepHeading } from "./WizardParts";
 
 export interface ProgramStepProps {
   channels: ChannelListItem[];
@@ -44,90 +46,85 @@ export function ProgramStep({
 }: ProgramStepProps) {
   // Bumped when How to Play changes the Playlist's or Layout's playback, so the rail reloads its preview (ADR 0083).
   const [contentRevision, setContentRevision] = useState(0);
-  // shortcut: a third preview fetch in step 3, lift one preview into ProgramStep if it is slow
-  const { preview, branch } = usePublicationStagePreview(assets, true, contentRevision);
-  // A Playlist stage is one Zone; loose media has no loop length.
-  const stageZones =
-    branch !== "media" && preview
-      ? compositionZoneDurations(preview, Object.fromEntries(assets.map((asset) => [asset.id, asset])))
-      : null;
-  const layoutZones = branch === "composition" ? stageZones : null;
+  const summary = useDraftSummary(channels, assets, contentRevision);
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-extrabold tracking-tight text-foreground">Step 3 — Program</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">กำหนดที่ / เวลา / วิธีเล่น</p>
-        </div>
-        <DisabledControl label="Load from Template" />
-      </div>
+      <StepHeading
+        step={3}
+        title="ตั้งค่า Program"
+        subtitle="เลือกจอ เวลา และวิธีเล่น"
+      />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex flex-col gap-6">
           <div className="grid grid-cols-1 gap-6 min-[1400px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
-            <ProgramColumn index={1} title="Where to Play" subtitle="เลือกช่องทาง / หน้าจอ">
+            <ProgramColumn
+              index={1}
+              title="เล่นที่ไหน"
+            >
               <WhereToPlayPanel
                 channels={channels}
                 loadingChannels={loadingChannels}
                 channelsError={channelsError}
                 aspectRatio={aspectRatio}
                 fitCheckFailed={fitCheckFailed}
-                zones={layoutZones}
+                zones={summary.type === "composition" ? summary.zones : null}
               />
             </ProgramColumn>
 
-            <ProgramColumn index={2} title="When to Play" subtitle="กำหนดช่วงเวลา">
+            <ProgramColumn
+              index={2}
+              title="เล่นเมื่อไหร่"
+            >
               <ScheduleStep
-                conflicts={conflicts}
+                overlaps={readOverlaps(conflicts, summary.schedule, summary.reached)}
                 checkingConflicts={checkingConflicts}
                 conflictsError={conflictsError}
                 syncPhase={syncPhase}
-                ownZoneSeconds={stageZones?.map((zone) => zone.seconds) ?? null}
+                ownZoneSeconds={summary.zones?.map((zone) => zone.seconds) ?? null}
+                contentEnd={summary.contentEnd}
                 showErrors={showFieldErrors}
               />
             </ProgramColumn>
 
-            <ProgramColumn index={3} title="How to Play" subtitle="ตั้งค่าการเล่น">
-              <HowToPlayPanel assets={assets} refreshKey={contentRevision} onContentChanged={() => setContentRevision((n) => n + 1)} />
+            <ProgramColumn
+              index={3}
+              title="เล่นแบบไหน"
+            >
+              <HowToPlayPanel
+                assets={assets}
+                summary={summary}
+                onContentChanged={() => setContentRevision((n) => n + 1)}
+              />
             </ProgramColumn>
           </div>
 
           <AdditionalSettings />
         </div>
 
-        <ProgramSummaryRail channels={channels} assets={assets} refreshKey={contentRevision} />
+        <ProgramSummaryRail
+          title="สรุป Program"
+          summary={summary}
+        />
       </div>
     </div>
   );
 }
 
-function ProgramColumn({
-  index,
-  title,
-  subtitle,
-  children,
-}: {
-  index: number;
-  title: string;
-  subtitle: string;
-  children: ReactNode;
-}) {
+function ProgramColumn({ index, title, children }: { index: number; title: string; children: ReactNode }) {
   return (
     <Card className="flex flex-col gap-4 p-5">
-      <div className="flex items-baseline gap-2 border-b border-border pb-3">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-primary">
-          {index}
-        </span>
-        <div>
-          <h2 className="text-base font-semibold text-foreground">{title}</h2>
-          <p className="text-xs text-muted-foreground">{subtitle}</p>
-        </div>
-      </div>
+      <CardHeading
+        index={index}
+        title={title}
+      />
       {children}
     </Card>
   );
 }
+
+const OFFLINE_OPTIONS = ["เล่นเนื้อหาล่าสุดที่เก็บไว้ในเครื่อง", "แสดงข้อความว่าจอออฟไลน์", "ไม่ทำอะไร"];
 
 /** Priority lived on step 2 (Frame 2) deliberately; ver02 moves it here. `basicInfo.priorityId`
  *  is unchanged — only the control's home moves. */
@@ -137,83 +134,51 @@ function AdditionalSettings() {
   const priorityId = basicInfo.priorityId;
 
   return (
-    <Card className="p-5">
-      <h2 className="text-base font-semibold text-foreground">
-        Additional Settings <span className="text-sm font-normal text-muted-foreground">(optional)</span>
-      </h2>
-      <p className="mt-0.5 text-xs text-muted-foreground">ตั้งค่าเพิ่มเติม</p>
-
-      <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-muted-foreground">Priority</label>
-          <p className="text-xs text-muted-foreground">ตั้งลำดับความสำคัญของการเล่น (สำหรับกรณีเนื้อหาทับกัน)</p>
-          <div className="relative">
-            <span
-              className={`pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full ${
-                priorities.find((p) => p.id === priorityId)?.color ?? "bg-success"
-              }`}
-            />
-            <select
-              value={priorityId}
-              onChange={(e) => setBasicInfo({ ...basicInfo, priorityId: e.target.value })}
-              className="w-full appearance-none rounded-lg border border-border bg-card py-2.5 pl-7 pr-9 text-sm text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30"
-            >
-              {priorities.map((p) => (
-                <option key={p.id} value={p.id}>{p.label}</option>
-              ))}
-            </select>
-            <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-1.5 opacity-60">
-          <label className="text-sm font-medium text-muted-foreground">
-            Playback Behaviour when offline
-          </label>
-          <p className="text-xs text-muted-foreground">ยังไม่เปิดใช้งาน</p>
-          <div className="mt-1 flex flex-col gap-2">
-            {[
-              ["Play last cached content", "เล่นเนื้อหาล่าสุดที่แคชไว้"],
-              ["Show offline message", "แสดงข้อความเมื่อออฟไลน์"],
-              ["Do nothing", "ไม่ทำอะไร"],
-            ].map(([label, sublabel], i) => (
-              <label
-                key={label}
-                title="ยังไม่เปิดใช้งาน"
-                className="flex cursor-not-allowed items-start gap-2 text-sm text-muted-foreground"
+    <Card className="grid grid-cols-1 gap-6 p-5 md:grid-cols-2">
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor="program-priority"
+          className="text-base font-semibold text-foreground"
+        >
+          ความสำคัญ
+        </label>
+        <p
+          id="program-priority-hint"
+          className="text-sm text-muted-foreground"
+        >
+          ถ้าเวลาทับกับ Program อื่น Program ที่ความสำคัญสูงกว่าจะได้เล่น
+        </p>
+        <div className="relative mt-1">
+          <span
+            className={`pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full ${
+              priorities.find((p) => p.id === priorityId)?.color ?? "bg-success"
+            }`}
+          />
+          <select
+            id="program-priority"
+            aria-describedby="program-priority-hint"
+            value={priorityId}
+            onChange={(e) => setBasicInfo({ ...basicInfo, priorityId: e.target.value })}
+            className="w-full appearance-none rounded-lg border border-border bg-card py-2.5 pl-7 pr-9 text-sm text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30"
+          >
+            {priorities.map((p) => (
+              <option
+                key={p.id}
+                value={p.id}
               >
-                <input
-                  type="radio"
-                  name="offline-behaviour"
-                  disabled
-                  checked={i === 0}
-                  readOnly
-                  className="mt-0.5 h-4 w-4"
-                />
-                <span>
-                  {label}
-                  <span className="block text-xs text-muted-foreground">{sublabel}</span>
-                </span>
-              </label>
+                {p.label}
+              </option>
             ))}
-          </div>
+          </select>
+          <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         </div>
       </div>
-    </Card>
-  );
-}
 
-/** DISABLED, not built yet — precedent `ScheduleStep.tsx` advanced-options block. */
-function DisabledControl({ label }: { label: string }) {
-  return (
-    <button
-      type="button"
-      disabled
-      title="ยังไม่เปิดใช้งาน"
-      className="flex shrink-0 cursor-not-allowed items-center gap-2 rounded-lg border border-border bg-muted px-3 py-1.5 text-sm text-muted-foreground"
-    >
-      {label}
-      <ChevronDownIcon className="h-4 w-4" />
-    </button>
+      <NotEnabledBox
+        title="เมื่อจอออฟไลน์"
+        type="radio"
+        options={OFFLINE_OPTIONS}
+      />
+    </Card>
   );
 }

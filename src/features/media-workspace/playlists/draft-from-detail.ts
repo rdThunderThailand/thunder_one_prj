@@ -32,6 +32,8 @@ function detailToDraftItems(items: PlaylistItem[]): DraftItem[] {
       ...(item.fit ? { fit: item.fit } : {}),
       ...(item.background_color ? { backgroundColor: item.background_color } : {}),
       ...(item.notes ? { notes: item.notes } : {}),
+      // One form for one instant: Core sends +00:00 and the editor writes Z, which would read as a change.
+      ...(item.remove_at ? { removeAt: new Date(item.remove_at).toISOString() } : {}),
     }));
 }
 

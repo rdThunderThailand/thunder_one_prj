@@ -17,39 +17,46 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/lovable/dropdown-menu";
+import type { AppLocale } from "@/lib/app-locale";
 import { cn } from "@/lib/utils";
-import { rowActionsFor, type RowAction } from "../publication-list-display";
+import { trFor } from "../delivery-copy";
+import { detailCopy } from "../detail-copy";
+import { menuActionsFor, rowActionsFor, type RowAction } from "../publication-list-display";
 import type { PublicationListItem } from "../types";
 
-const LABELS: Record<RowAction, string> = {
-  edit: "Edit",
-  open: "Open",
-  view: "View",
-  publish: "Publish",
-  duplicate: "Duplicate",
-  delete: "Delete",
-  end: "End program",
+/** The same words as the buttons on Detail. */
+const labelsFor = (locale: AppLocale): Record<RowAction, string> => {
+  const tr = trFor(locale);
+  const { edit, duplicate, end, delete: remove } = detailCopy(locale);
+  return {
+    edit: tr("แก้ไข Draft", "Edit Draft"),
+    open: edit,
+    view: tr("ดูรายละเอียด", "View details"),
+    duplicate,
+    delete: remove,
+    end,
+  };
 };
 
 const DESTRUCTIVE: RowAction[] = ["delete", "end"];
 
 /** QA 2026-10-08 #8: the primary action is an icon, one per kind of edit, named by tooltip + aria-label. */
-const PRIMARY_ICONS: Partial<Record<RowAction, { icon: Icon; label: string }>> = {
-  edit: { icon: FilePenLine, label: "แก้ไข Draft" },
-  open: { icon: CalendarCog, label: "แก้ไข Program" },
-  view: { icon: Eye, label: "ดู Program" },
+const PRIMARY_ICONS: Partial<Record<RowAction, Icon>> = {
+  edit: FilePenLine,
+  open: CalendarCog,
+  view: Eye,
 };
 
-// Open/View land on the Edit page (read-only for Ended). Draft Edit/Publish resume the wizard, which
-// is where a Draft's content, targets and schedule are still set.
+// Open lands on the Edit page, View on Detail. Draft Edit resumes the wizard, where a Draft's content,
+// targets and schedule are still set and where it is published.
 function hrefFor(action: RowAction, id: string): string | null {
   switch (action) {
     case "edit":
-    case "publish":
       return `/media-workspace/program/create?id=${id}`;
     case "open":
-    case "view":
       return `/media-workspace/program/${id}/edit`;
+    case "view":
+      return `/media-workspace/program/${id}`;
     default:
       return null;
   }
@@ -57,28 +64,31 @@ function hrefFor(action: RowAction, id: string): string | null {
 
 export function PublicationRowActions({
   item,
+  locale,
   busy,
   onAction,
 }: {
   item: PublicationListItem;
+  locale: AppLocale;
   busy: boolean;
   /** Only the actions that need a request or a confirm: duplicate, delete, end. */
   onAction: (action: "duplicate" | "delete" | "end", item: PublicationListItem) => void;
 }) {
-  const [primary, ...rest] = rowActionsFor(item.display_status);
+  const [primary] = rowActionsFor(item.display_status);
   const primaryHref = hrefFor(primary, item.id);
-  const primaryIcon = PRIMARY_ICONS[primary];
+  const PrimaryIcon = PRIMARY_ICONS[primary];
+  const labels = labelsFor(locale);
 
   return (
     <div className="flex items-center justify-end gap-1">
-      {primaryHref && primaryIcon && (
+      {primaryHref && PrimaryIcon && (
         <Link
           href={primaryHref}
-          title={primaryIcon.label}
-          aria-label={`${primaryIcon.label}: ${item.name}`}
+          title={labels[primary]}
+          aria-label={`${labels[primary]}: ${item.name}`}
           className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "h-8 w-8 text-muted-foreground hover:text-primary")}
         >
-          <primaryIcon.icon className="h-4 w-4" />
+          <PrimaryIcon className="h-4 w-4" />
         </Link>
       )}
       <DropdownMenu>
@@ -88,13 +98,13 @@ export function PublicationRowActions({
             size="icon"
             className="h-8 w-8"
             disabled={busy}
-            aria-label={`Actions for ${item.name}`}
+            aria-label={`${trFor(locale)("ตัวเลือกอื่น", "More actions")}: ${item.name}`}
           >
             <MoreIcon className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {rest.map((action) => {
+          {menuActionsFor(item.display_status).map((action) => {
             const href = hrefFor(action, item.id);
             const isDestructive = DESTRUCTIVE.includes(action);
             const menuItem = href ? (
@@ -102,7 +112,7 @@ export function PublicationRowActions({
                 key={action}
                 asChild
               >
-                <Link href={href}>{LABELS[action]}</Link>
+                <Link href={href}>{labels[action]}</Link>
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem
@@ -110,7 +120,7 @@ export function PublicationRowActions({
                 className={isDestructive ? "text-error focus:text-error" : undefined}
                 onSelect={() => onAction(action as "duplicate" | "delete" | "end", item)}
               >
-                {LABELS[action]}
+                {labels[action]}
               </DropdownMenuItem>
             );
             return isDestructive ? (

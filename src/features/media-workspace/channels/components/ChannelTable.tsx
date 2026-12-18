@@ -3,7 +3,7 @@
 import { Badge } from "@/components/ui/Badge";
 import { BoxIcon, MonitorIcon } from "@/components/ui/icons";
 import { channelStatus, channelTypeKey, channelTypeLabel } from "../channel-logic";
-import { nowPlayingName, nowPlayingRemaining, nowPlayingThumbnail } from "../now-playing";
+import { nowPlayingName, nowPlayingRemaining, nowPlayingThumbnail, nowPlayingUnconfirmed } from "../now-playing";
 import type { Sort, SortKey } from "../list-filtering";
 import type { NowNextOccurrence } from "../../publications/now-next";
 import { mediaStatus } from "../../media-status";
@@ -66,7 +66,7 @@ function ChannelRow({
   const TypeIcon = TYPE_ICON[channelTypeKey(channel)];
   const thumbnail = nowPlayingThumbnail(occurrence);
   const groups = channel.groups ?? [];
-  const remaining = nowPlayingRemaining(occurrence);
+  const airing = [nowPlayingUnconfirmed(occurrence), nowPlayingRemaining(occurrence)].filter(Boolean).join(" · ");
 
   return (
     <tr
@@ -134,7 +134,7 @@ function ChannelRow({
         <p className="max-w-40 truncate font-medium text-muted-foreground">
           {nowPlayingName(occurrence)}
         </p>
-        {remaining && <p className="mt-0.5 text-muted-foreground">{remaining}</p>}
+        {airing && <p className="mt-0.5 text-muted-foreground">{airing}</p>}
       </td>
       <td className="px-4 py-3 text-right" onClick={(event) => event.stopPropagation()}>
         <ChannelRowActionsMenu channel={channel} onChanged={onChanged} onDeleted={onDeleted} />

@@ -1,308 +1,223 @@
+import { failedProof, type ProofFile, type ProofIndex } from "./delivery-files.ts";
 import type {
   PublicationDeliveryTarget,
+  PublicationDetail,
   PublicationPlaybackWindow,
   PublicationSchedule,
-} from "./types";
+} from "./types/index.ts";
 
-export type Stage2Status =
-  | "queued"
-  | "in-progress"
-  | "blocked-offline"
-  | "expired"
-  | "completed"
-  | "failed";
+// What each screen has confirmed, in one status per screen (ADR 0138 decision 2).
 
-export type Stage3Status = "not-reached" | "pending" | "waiting-scheduled" | "confirmed";
+export type ScreenStatusCode =
+  | "finished"
+  | "error"
+  | "missed"
+  | "unconfirmed"
+  | "reconnecting"
+  | "ready"
+  | "file-failed"
+  | "playing"
+  | "starting"
+  | "downloading"
+  | "waiting";
 
-export type DeviceResult = "success" | "processing" | "warning" | "error";
+export type ScreenTone = "neutral" | "error" | "warning" | "info" | "success" | "in-progress";
 
-export type DeviceProgress = {
-  deviceId: string;
-  deviceName: string;
-  stage2: Stage2Status;
-  stage3: Stage3Status;
-  result: DeviceResult;
-  /** Which stage an error happened in. `publish_job_targets.status` only holds the current
-   * state, not history, so a target that fails after being delivered is indistinguishable from
-   * one that never delivered — both surface here as "delivery".
-   * ponytail: attribute all target-level failures to delivery; a status-history table would be
-   * needed to tell delivery failures from playback failures, add if that distinction is asked for. */
-  errorStage: "delivery" | null;
+export const SCREEN_TONE: Record<ScreenStatusCode, ScreenTone> = {
+  finished: "neutral",
+  error: "error",
+  missed: "warning",
+  unconfirmed: "warning",
+  reconnecting: "warning",
+  ready: "info",
+  "file-failed": "error",
+  playing: "success",
+  starting: "in-progress",
+  downloading: "in-progress",
+  waiting: "in-progress",
 };
 
-export type DeliveryRow = { target: PublicationDeliveryTarget; progress: DeviceProgress };
+/** Problems first, then what is still moving, then what is fine. */
+const SCREEN_ORDER: ScreenStatusCode[] = [
+  "error",
+  "file-failed",
+  "unconfirmed",
+  "reconnecting",
+  "missed",
+  "waiting",
+  "downloading",
+  "starting",
+  "ready",
+  "playing",
+  "finished",
+];
 
-export type PublishResult =
-  | "Publishing"
-  | "Published Successfully"
-  | "Completed with Warnings"
-  | "Publish Failed"
-  | "Cancelled";
+export type ScreenContext = { isEnded: boolean; isWindowOpen: boolean };
 
-export type DeliverySummary = {
-  total: number;
-  stage2Done: number;
-  stage3Done: number;
-  overallPercent: number;
-  failed: number;
-  result: PublishResult;
-  /** When the run reached `result`, or null while it's still `Publishing`. There is no stored
-   * "completed at" column — for Cancelled this reads `publications.cancelled_at`; for every other
-   * settled result it's the latest target `updated_at`/`acked_at`, i.e. whenever the last device
-   * to report in did so. */
-  completedAt: string | null;
-};
+export const isOffline = (target: PublicationDeliveryTarget) => target.status_level === "offline";
 
-// ponytail: fixed window — tie to next_poll_after_seconds if the device poll cadence changes.
-const SETTLE_WINDOW_MS = 10 * 60_000;
+export const hasFiles = (target: PublicationDeliveryTarget) => target.status === "delivered" || target.status === "playing";
 
-function isOffline(target: PublicationDeliveryTarget): boolean {
-  return target.status_level === "offline";
-}
-
-/** media_job_poll only ever hands out jobs while `now() < schedule.ends_at` — once that passes,
- * a target still stuck at pending/downloading will never be picked up again, online device or
- * not. Without this check that target reads "queued" forever with no explanation and no retry
- * offered, when it's actually dead. */
-function isScheduleExpired(schedule: PublicationSchedule | null | undefined, now: Date): boolean {
-  return Boolean(schedule?.ends_at && new Date(schedule.ends_at).getTime() <= now.getTime());
-}
-
-export function deriveDeviceProgress(
+/** `failedFileCount` is the screen's files whose newest Playback Proof entry is `failed`. */
+export function screenStatus(
   target: PublicationDeliveryTarget,
-  schedule: PublicationSchedule | null | undefined,
-  now: Date,
-  playbackWindow?: PublicationPlaybackWindow | null
-): DeviceProgress {
-  const deviceId = target.device_id;
-  const deviceName = target.device_name ?? deviceId;
-  const expired = isScheduleExpired(schedule, now);
-
-  let stage2: Stage2Status;
-  switch (target.status) {
-    case "playing":
-    case "delivered":
-      stage2 = "completed";
-      break;
-    case "downloading":
-      stage2 = expired ? "expired" : "in-progress";
-      break;
-    case "failed":
-      stage2 = "failed";
-      break;
-    default:
-      stage2 = expired ? "expired" : isOffline(target) ? "blocked-offline" : "queued";
-  }
-
-  let stage3: Stage3Status = "not-reached";
-  if (stage2 === "completed") {
-    if (target.status === "playing") {
-      stage3 = "confirmed";
-    } else {
-      const startsAt = schedule?.starts_at ? new Date(schedule.starts_at) : null;
-      const isWaitingForWindow =
-        playbackWindow?.state === "before" || playbackWindow?.state === "between";
-      stage3 = isWaitingForWindow || (startsAt && startsAt.getTime() > now.getTime())
-        ? "waiting-scheduled"
-        : "pending";
-    }
-  }
-
-  const errorStage: DeviceProgress["errorStage"] = stage2 === "failed" ? "delivery" : null;
-
-  let result: DeviceResult;
-  if (stage2 === "failed") {
-    result = "error";
-  } else if (stage2 === "blocked-offline" || stage2 === "expired") {
-    result = "warning";
-  } else if (stage3 === "confirmed") {
-    result = "success";
-  } else {
-    result = "processing";
-  }
-
-  return { deviceId, deviceName, stage2, stage3, result, errorStage };
+  ctx: ScreenContext,
+  failedFileCount = 0,
+): ScreenStatusCode {
+  const isConfirmed = target.status === "playing";
+  if (ctx.isEnded && isConfirmed) return "finished";
+  if (target.status === "failed") return "error";
+  if (ctx.isEnded) return "missed";
+  // Outside its hours nothing should be playing, so there is nothing to confirm.
+  if (isOffline(target)) return isConfirmed && ctx.isWindowOpen ? "unconfirmed" : "reconnecting";
+  if (hasFiles(target) && !ctx.isWindowOpen) return "ready";
+  if (isConfirmed) return failedFileCount > 0 ? "file-failed" : "playing";
+  if (target.status === "delivered") return "starting";
+  return target.status === "downloading" ? "downloading" : "waiting";
 }
 
-/** Retry is only offered for states retrying can actually fix. A "failed" ack can be resent;
- * an offline device may come back and pick the reset target up on its next poll. An "expired"
- * target cannot be fixed by retry alone — the schedule window has to move first — so it is
- * deliberately excluded here even though the backend RPC would technically reset it. */
-export function canRetryTarget(progress: DeviceProgress): boolean {
-  return progress.stage2 === "failed" || progress.stage2 === "blocked-offline";
-}
+/** Retry is for a screen that reported an error, and only while the Program can still air. */
+export const canRetryScreen = (code: ScreenStatusCode, ctx: ScreenContext) => code === "error" && !ctx.isEnded;
 
-export type DeviceStatusTone = "success" | "info" | "in-progress" | "warning" | "error";
-
-export type DeviceStatus = { label: string; tone: DeviceStatusTone; detail: string | null };
-
-/** One operator-facing line per device: what state it is in and why, so the table needs no
- * separate Delivery / Playback / Result columns. Tones follow the media profile's DS-04 map. */
-export function deviceStatus(progress: DeviceProgress, errorMessage?: string | null): DeviceStatus {
-  switch (progress.stage2) {
-    case "failed":
-      return { label: "ส่งไม่สำเร็จ", tone: "error", detail: errorMessage ?? null };
-    case "blocked-offline":
-      return { label: "เครื่อง offline · ยังไม่ได้รับงาน", tone: "warning", detail: null };
-    case "expired":
-      return { label: "หมดช่วงเวลาออกอากาศก่อนส่งถึง", tone: "warning", detail: null };
-    case "in-progress":
-      return { label: "กำลังดาวน์โหลด", tone: "in-progress", detail: null };
-    case "queued":
-      return { label: "รอเครื่องรับงาน", tone: "in-progress", detail: null };
-  }
-  if (progress.stage3 === "confirmed") return { label: "เล่นแล้ว", tone: "success", detail: null };
-  if (progress.stage3 === "waiting-scheduled") {
-    return { label: "ส่งถึงแล้ว · รอเวลาเริ่มเล่น", tone: "info", detail: null };
-  }
-  return { label: "ส่งถึงแล้ว · รอยืนยันการเล่น", tone: "in-progress", detail: null };
-}
-
-const RESULT_ORDER: Record<DeviceResult, number> = { error: 0, warning: 1, processing: 2, success: 3 };
-
-/** Devices that need attention first, then by name, so a large Group's problems sit on top. */
-export function sortDeliveryRows(rows: DeliveryRow[]): DeliveryRow[] {
-  return [...rows].sort(
-    (a, b) =>
-      RESULT_ORDER[a.progress.result] - RESULT_ORDER[b.progress.result] ||
-      a.progress.deviceName.localeCompare(b.progress.deviceName)
+export function isProgramEnded(
+  publication: Pick<PublicationDetail, "status" | "effective_status" | "display_status" | "playback_window">,
+): boolean {
+  return (
+    publication.status === "cancelled" ||
+    publication.display_status === "ended" ||
+    publication.effective_status === "ended" ||
+    publication.playback_window?.state === "ended"
   );
 }
 
-export function buildDeliveryRows(
-  targets: PublicationDeliveryTarget[],
+/** A Core that sends no window is read from the schedule: open once the start has passed. */
+export function isWindowOpen(
+  window: PublicationPlaybackWindow | null | undefined,
   schedule: PublicationSchedule | null | undefined,
   now: Date,
-  playbackWindow?: PublicationPlaybackWindow | null
-): DeliveryRow[] {
-  return targets.map((target) => ({
-    target,
-    progress: deriveDeviceProgress(target, schedule, now, playbackWindow),
-  }));
+): boolean {
+  if (window) return window.state === "open";
+  return !schedule?.starts_at || Date.parse(schedule.starts_at) <= now.getTime();
 }
 
-export function filterDeliveryRows(
-  rows: DeliveryRow[],
-  query: string,
-  resultFilter: DeviceResult | "all"
-): DeliveryRow[] {
-  const q = query.trim().toLowerCase();
-  return rows.filter(({ target, progress }) => {
-    if (resultFilter !== "all" && progress.result !== resultFilter) return false;
-    if (q && !target.device_name?.toLowerCase().includes(q) && !target.device_id.toLowerCase().includes(q)) {
-      return false;
-    }
-    return true;
+export type ScreenRow = {
+  target: PublicationDeliveryTarget;
+  code: ScreenStatusCode;
+  tone: ScreenTone;
+  /** The Channel the operator chose, else the player's name. */
+  name: string;
+  /** The player's name under the Channel; null when there is no Channel. */
+  playerName: string | null;
+  failedFiles: ProofFile[];
+};
+
+export type ScreenChannel = { id: string; channel: string; player: string | null };
+
+/** The Channels each Player belongs to, by device id: one Player can serve several. A screen that matches no
+ *  Channel keeps the player's name. */
+export type ChannelNames = ReadonlyMap<string, ScreenChannel[]>;
+
+type ProgramClock = Pick<PublicationDetail, "schedule" | "playback_window" | "status" | "effective_status" | "display_status">;
+
+export const screenContext = (detail: ProgramClock, now: Date): ScreenContext => ({
+  isEnded: isProgramEnded(detail),
+  isWindowOpen: isWindowOpen(detail.playback_window, detail.schedule, now),
+});
+
+export function buildScreens(
+  detail: ProgramClock & Pick<PublicationDetail, "targets" | "publication_targets">,
+  proof: ProofIndex | null,
+  channels: ChannelNames | null,
+  now: Date,
+): ScreenRow[] {
+  const ctx = screenContext(detail, now);
+  const chosen = new Set((detail.publication_targets ?? []).map((target) => target.channel_id));
+  return (detail.targets ?? []).map((target) => {
+    const failedFiles = failedProof(proof, target.device_id);
+    const code = screenStatus(target, ctx, failedFiles.length);
+    const player = target.device_name ?? target.device_id;
+    const all = channels?.get(target.device_id) ?? [];
+    const picked = all.filter((channel) => chosen.has(channel.id));
+    const named = picked.length > 0 ? picked : all;
+    return {
+      target,
+      code,
+      tone: SCREEN_TONE[code],
+      name: named.map((channel) => channel.channel).join(", ") || player,
+      playerName: named.length > 0 ? (named[0].player ?? player) : null,
+      failedFiles,
+    };
   });
 }
 
-function latestTargetActivity(targets: PublicationDeliveryTarget[]): string | null {
-  let latest: number | null = null;
-  for (const t of targets) {
-    for (const ts of [t.updated_at, t.acked_at]) {
-      if (!ts) continue;
-      const ms = new Date(ts).getTime();
-      if (latest === null || ms > latest) latest = ms;
-    }
-  }
-  return latest === null ? null : new Date(latest).toISOString();
+export function sortScreens(rows: ScreenRow[]): ScreenRow[] {
+  return [...rows].sort(
+    (a, b) => SCREEN_ORDER.indexOf(a.code) - SCREEN_ORDER.indexOf(b.code) || a.name.localeCompare(b.name),
+  );
 }
 
-export function summarizeDelivery(
-  targets: PublicationDeliveryTarget[],
-  publication: {
-    status?: string;
-    activated_at?: string | null;
-    cancelled_at?: string | null;
-    playback_window?: PublicationPlaybackWindow | null;
-  },
-  schedule: PublicationSchedule | null | undefined,
-  now: Date
-): DeliverySummary {
-  const total = targets.length;
-  const stage2Done = targets.filter((t) => t.status === "delivered" || t.status === "playing").length;
-  const stage3Done = targets.filter((t) => t.status === "playing").length;
-  const overallPercent = total === 0 ? 0 : Math.floor((stage3Done / total) * 100);
+export type ScreenFilter = "all" | "problem" | "moving" | "ok";
 
-  const failed = targets.filter((t) => t.status === "failed").length;
+const PROBLEM: ScreenStatusCode[] = ["error", "file-failed", "unconfirmed", "reconnecting", "missed"];
+const MOVING: ScreenStatusCode[] = ["waiting", "downloading", "starting"];
 
-  let result: PublishResult;
-  if (publication.status === "cancelled") {
-    result = "Cancelled";
-  } else if (total === 0) {
-    result = "Publish Failed";
-  } else {
-    const hasOutstanding = targets.some((t) => t.status !== "playing" && t.status !== "failed");
-    const window = publication.playback_window;
-    const openedAt = window?.state === "open" && window.opened_at ? new Date(window.opened_at).getTime() : null;
-    const activatedAt = publication.activated_at ? new Date(publication.activated_at).getTime() : null;
-    // opened_at is today's daily start, which can be hours before a Program published mid-day.
-    const settleAnchor =
-      openedAt !== null && activatedAt !== null ? Math.max(openedAt, activatedAt) : (openedAt ?? activatedAt);
-    const isWaitingForWindow = window?.state === "before" || window?.state === "between";
-    const hasEnded = window?.state === "ended";
-    const withinSettleWindow =
-      !hasEnded && (settleAnchor === null || now.getTime() - settleAnchor < SETTLE_WINDOW_MS);
-
-    if ((isWaitingForWindow && stage3Done < total) || (hasOutstanding && withinSettleWindow)) {
-      result = "Publishing";
-    } else if (stage3Done === total) {
-      result = "Published Successfully";
-    } else if (stage3Done === 0) {
-      result = "Publish Failed";
-    } else {
-      result = "Completed with Warnings";
-    }
-  }
-
-  const completedAt =
-    result === "Publishing"
-      ? null
-      : result === "Cancelled"
-        ? (publication.cancelled_at ?? null)
-        : latestTargetActivity(targets);
-
-  return {
-    total,
-    stage2Done,
-    stage3Done,
-    overallPercent,
-    failed,
-    result,
-    completedAt,
-  };
+export function filterScreens(rows: ScreenRow[], query: string, filter: ScreenFilter): ScreenRow[] {
+  const q = query.trim().toLowerCase();
+  return rows.filter(({ code, name, playerName, target }) => {
+    if (filter === "problem" && !PROBLEM.includes(code)) return false;
+    if (filter === "moving" && !MOVING.includes(code)) return false;
+    if (filter === "ok" && (PROBLEM.includes(code) || MOVING.includes(code))) return false;
+    return !q || [name, playerName, target.device_id].some((text) => text?.toLowerCase().includes(q));
+  });
 }
+
+/** Above this many screens the list gets its search box and filter. */
+export const LONG_SCREEN_LIST = 10;
+
+/** The player's own percent of the file it is downloading. It describes the screen, not one Program, so it is
+ *  shown only on a target that is downloading, online, and reported after that acknowledgement. */
+export function downloadPercent(target: PublicationDeliveryTarget): number | null {
+  if (target.status !== "downloading" || isOffline(target)) return null;
+  const match = /^Downloading: (\d{1,3})%$/.exec(target.sync_status ?? "");
+  if (!match || Number(match[1]) > 100) return null;
+  if (!target.player_status_at || !target.acked_at) return null;
+  return Date.parse(target.player_status_at) > Date.parse(target.acked_at) ? Number(match[1]) : null;
+}
+
+// ponytail: fixed window — tie to next_poll_after_seconds if the device poll cadence changes.
+export const SLOW_AFTER_MS = 10 * 60_000;
 
 export const FAST_DELIVERY_POLL_MS = 10_000;
 export const SLOW_DELIVERY_POLL_MS = 60_000;
 
-/** Keep late reports visible without polling a future/weekly schedule every ten seconds. */
+/** Poll fast while an online screen is still taking the job, once a minute otherwise, so a screen that drops
+ *  is noticed even when all are playing. Nothing to poll for once the Program ended or before it was published. */
 export function deliveryPollIntervalMs(
-  targets: PublicationDeliveryTarget[],
-  publication: {
-    status?: string;
-    effective_status?: string;
-    playback_window?: PublicationPlaybackWindow | null;
-  },
-  summary: DeliverySummary
+  detail: Pick<PublicationDetail, "status" | "effective_status" | "display_status" | "playback_window">,
+  rows: ScreenRow[],
 ): number | null {
-  if (
-    publication.status === "cancelled" ||
-    publication.status === "ended" ||
-    publication.effective_status === "ended" ||
-    publication.playback_window?.state === "ended"
-  ) {
-    return null;
-  }
+  if (detail.status === "draft" || isProgramEnded(detail)) return null;
+  return rows.some((row) => MOVING.includes(row.code)) ? FAST_DELIVERY_POLL_MS : SLOW_DELIVERY_POLL_MS;
+}
 
-  const hasUnresolved = targets.some((target) =>
-    target.status !== "playing" && target.status !== "failed"
-  );
-  if (!hasUnresolved) return null;
+/** Playback Proof is read only while a screen is playing, never for a Program nobody is playing. */
+export const shouldReadProof = (rows: ScreenRow[]) => rows.some((row) => row.code === "playing" || row.code === "file-failed");
 
-  const windowState = publication.playback_window?.state;
-  if (windowState === "before" || windowState === "between") {
-    return SLOW_DELIVERY_POLL_MS;
-  }
-  return summary.result === "Publishing" ? FAST_DELIVERY_POLL_MS : SLOW_DELIVERY_POLL_MS;
+/** True once the settle window has passed since the Program could first play. `opened_at` is today's daily
+ *  start, which can be hours before a Program published mid-day, so the later of the two counts. */
+export function isPastSettleWindow(activatedAt: string | null | undefined, openedAt: string | null | undefined, now: Date): boolean {
+  const since = [activatedAt, openedAt].filter((at): at is string => Boolean(at)).map((at) => Date.parse(at));
+  return since.length > 0 && now.getTime() - Math.max(...since) >= SLOW_AFTER_MS;
+}
+
+/** Online screens still waiting past the settle window while the window is open: "taking longer than usual". */
+export function isTakingLong(
+  detail: Pick<PublicationDetail, "activated_at" | "playback_window">,
+  rows: ScreenRow[],
+  now: Date,
+): boolean {
+  const window = detail.playback_window;
+  if (window?.state === "before" || window?.state === "between") return false;
+  if (!rows.some((row) => MOVING.includes(row.code))) return false;
+  return isPastSettleWindow(detail.activated_at, window?.state === "open" ? window.opened_at : null, now);
 }

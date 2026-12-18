@@ -140,9 +140,11 @@ and the row's flags:
   alone. ThunderOne reads that from `blocks` or from this Program's own kind: Core takes this
   Program's kind from the stored row, which a new Program does not have yet.
 - Two flat Programs of equal priority merge on a member both reach (this Program is flat, the
-  priorities are equal and `blocks` is false). ThunderOne skips that pair: the overlap warning
-  (ADR 0068) already names it, and on a split Group the merged loop always differs from a member that
-  plays one of them alone.
+  priorities are equal and `blocks` is false). When every member of the Group merges the same Programs,
+  the loops stay equal and ThunderOne says nothing: the overlap warning (ADR 0068) already names the
+  pair. When another member plays one of them alone, its loop always differs from the merged one, so
+  ThunderOne warns that those members take turns and the others do not (amended 2026-12-16; before, it
+  skipped every such pair).
 - Otherwise the pair is compared when each of the two plays on at least one member of the Group. A
   whole-Group pick needs only the first call for this: with Program B on member 3 at a higher
   priority, this Program on the whole Group plays on members 1–2 and B on member 3.
@@ -343,3 +345,6 @@ gets no line there.
   Re-publish, no start-time button yet; then a review tightened the skip rule. A second review
   added the whole-Group case and one source for this Program's lengths; for the editor path the
   owner chose a neutral line over leaving it unchecked.
+- 2026-12-16: after QA round two of v1.8.0 (ClickUp `14ynqxzpp51`), two flat Programs that merge on only
+  some members now warn, and step 5 (เผยแพร่) repeats the "ไม่รวม" line of a split Group next to the phase
+  lines, so both steps say the same.

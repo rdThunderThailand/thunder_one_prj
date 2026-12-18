@@ -62,11 +62,16 @@ export function paginate<T>(items: T[], page: number, perPage: number): Page<T> 
   return { rows: items.slice(start, start + perPage), page: current, totalPages };
 }
 
-export type Summary = { total: number; active: number; draft: number };
+/** `emptyActive`: Active but with no media left, so Publish refuses them (ADR 0139 can empty a Playlist). */
+export type Summary = { total: number; active: number; draft: number; emptyActive: number };
 
 export function summarize(playlists: PlaylistListItem[]): Summary {
-  const summary: Summary = { total: playlists.length, active: 0, draft: 0 };
-  for (const p of playlists) summary[playlistDisplayStatus(p)] += 1;
+  const summary: Summary = { total: playlists.length, active: 0, draft: 0, emptyActive: 0 };
+  for (const p of playlists) {
+    const status = playlistDisplayStatus(p);
+    summary[status] += 1;
+    if (status === "active" && p.item_count === 0) summary.emptyActive += 1;
+  }
   return summary;
 }
 

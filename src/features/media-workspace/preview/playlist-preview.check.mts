@@ -55,6 +55,10 @@ const withBackground = playlistPreviewStage({ name: "x", items: [{ mediaAssetId:
 assert.equal(withBackground.zones[0].items[0].backgroundColor, "#ff0000");
 assert.equal(withOverrides.zones[0].items[0].backgroundColor, null);
 
+// ADR 0139: steps 4-5 read the Remove on time off the stage.
+const leaving = playlistItemToPreview({ media_asset_id: "a", remove_at: "2026-12-17T05:00:00Z" });
+assert.equal(playlistPreviewStage({ name: "x", items: [leaving] }).zones[0].items[0].removeAt, "2026-12-17T05:00:00Z");
+
 // draftItemToPreview: camelCase DraftItem -> canonical shape, `fit` renamed to `mediaFit`.
 assert.deepEqual(
   draftItemToPreview({ mediaAssetId: "a", title: "Intro", durationSeconds: 10, transition: "cut", transitionDurationSeconds: 3, fit: "stretch", backgroundColor: "#112233" }),
@@ -69,7 +73,7 @@ assert.deepEqual(
 // playlistItemToPreview: snake_case PlaylistItem -> canonical shape.
 assert.deepEqual(
   playlistItemToPreview({ media_asset_id: "c", title: "Outro", duration_seconds: 8, transition: "fade", transition_duration_seconds: 1.5, fit: "fit", background_color: "#11223380" }),
-  { mediaAssetId: "c", title: "Outro", durationSeconds: 8, transition: "fade", transitionDurationSeconds: 1.5, mediaFit: "fit", backgroundColor: "#11223380" },
+  { mediaAssetId: "c", title: "Outro", durationSeconds: 8, transition: "fade", transitionDurationSeconds: 1.5, mediaFit: "fit", backgroundColor: "#11223380", removeAt: null },
 );
 
 console.log("playlist-preview.check.mts OK");

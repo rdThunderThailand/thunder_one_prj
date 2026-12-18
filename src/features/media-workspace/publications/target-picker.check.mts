@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { ChannelListItem } from "../channels/types/index.ts";
 import { filterByGroup } from "./channels-logic.ts";
 import {
+  emptyGroupIds,
   facetCounts,
   groupFacetOptions,
   reachedChannels,
@@ -34,6 +35,9 @@ assert.deepEqual(selection, { channelIds: ["a"], groupIds: ["g9"] });
 assert.deepEqual(reachedChannels(channels, { channelIds: ["b"], groupIds: ["g1"] }).map((c) => c.id), ["b", "c"]);
 assert.deepEqual(targetSummary(channels, { channelIds: ["a", "d"], groupIds: ["g1"] }), { channels: 4, locations: 2 });
 
+assert.deepEqual(emptyGroupIds(channels, ["g1", "g9"]), ["g9"]);
+assert.deepEqual(emptyGroupIds(channels, ["g1"]), []);
+
 const next = targetsFromSelection(current, { channelIds: ["b"], groupIds: ["g9"] }, channels, [{ id: "g1", name: "G1" }]);
 assert.deepEqual(next.map((t) => `${t.target_type}:${t.name}`), ["device:Legacy", "channel:Ch b", "group:Old group"]);
 
@@ -60,7 +64,7 @@ assert.deepEqual(targetableChannels(lifecycles as ChannelListItem[]).map((c) => 
 
 // Group facet: a Channel in two Groups counts once per Group, an empty Group is listed, "none" ends it.
 const grouped: ChannelListItem[] = [channel("a", null), channel("b", null, ["g1", "g2"]), channel("c", null, ["g1"])];
-assert.deepEqual(groupFacetOptions(grouped, [{ id: "g1", name: "G1" }, { id: "g2", name: "G2" }, { id: "g3", name: "G3" }]), [
+assert.deepEqual(groupFacetOptions(grouped, [{ id: "g1", name: "G1" }, { id: "g2", name: "G2" }, { id: "g3", name: "G3" }], "Not in a group"), [
   { key: "g1", label: "G1", count: 2 },
   { key: "g2", label: "G2", count: 1 },
   { key: "g3", label: "G3", count: 0 },

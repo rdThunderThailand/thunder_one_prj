@@ -14,12 +14,13 @@ import {
 
 export type SharedSubject = "Playlist" | "Layout";
 
-/** The sentence shown next to Apply, whether or not a dialog follows (ADR 0083). */
-export function SharedWriteNote({ subject }: { subject: SharedSubject }) {
+/** Shown next to Save once the choice differs, whether or not a dialog follows (ADR 0083). */
+export function SharedWriteNote({ subject, programCount = null }: { subject: SharedSubject; programCount?: number | null }) {
   return (
-    <p className="rounded-md bg-warning-muted px-3 py-2 text-xs text-warning">
-      การเปลี่ยนนี้บันทึกลง {subject} ทันทีเมื่อกด Apply และจะไม่ย้อนกลับแม้ทิ้ง draft นี้
-    </p>
+    <div className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-warning">
+      {programCount !== null && programCount > 0 && <p className="font-semibold">{`${subject} นี้ใช้อยู่ใน ${programCount} Program`}</p>}
+      <p>{`กดบันทึกแล้วเปลี่ยนที่ ${subject} ทันที ถึงจะทิ้งแบบร่างนี้ก็ไม่ย้อนกลับ Program ที่เผยแพร่อยู่จะเปลี่ยนเมื่อกด "Publish Changes"`}</p>
+    </div>
   );
 }
 
@@ -51,16 +52,14 @@ export function useSharedWriteConfirm(subject: SharedSubject): {
     <AlertDialog open={asking !== null} onOpenChange={(open) => !open && settle(false)}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>เปลี่ยนรูปแบบการเล่นของ {subject}?</AlertDialogTitle>
+          <AlertDialogTitle>{`เปลี่ยนลำดับการเล่นของ ${subject}?`}</AlertDialogTitle>
           <AlertDialogDescription>
-            {subject} นี้ถูกใช้โดย {asking} Program ที่ active หรือ scheduled อยู่ การกด Apply จะบันทึกรูปแบบใหม่ลง {subject} ทันที
-            แม้ภายหลังจะทิ้ง draft นี้ ค่าที่บันทึกแล้วก็จะยังอยู่ Program ที่เผยแพร่แล้วจะใช้รูปแบบใหม่เมื่อมีการ Publish Changes
-            ที่ครอบคลุม Program นั้น
+            {`${subject} นี้ใช้อยู่ใน ${asking} Program ที่เผยแพร่หรือตั้งเวลาไว้ กดบันทึกแล้วเปลี่ยนที่ ${subject} ทันที ถึงจะทิ้งแบบร่างนี้ค่าที่บันทึกก็ยังอยู่ ส่วน Program ที่เผยแพร่อยู่จะเปลี่ยนเมื่อกด "Publish Changes"`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-          <AlertDialogAction onClick={() => settle(true)}>Apply</AlertDialogAction>
+          <AlertDialogAction onClick={() => settle(true)}>{`บันทึกลง ${subject}`}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

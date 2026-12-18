@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { Button } from "@/components/ui/Button";
 import {
   Dialog,
@@ -14,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { fetchChannelGroups } from "../../../channel-groups/services/channel-groups-api";
 import type { ChannelGroup } from "../../../channel-groups/types";
 import type { ChannelListItem } from "../../../channels/types";
+import { trFor } from "../../delivery-copy";
 import { groupMemberIds } from "../../group-picks";
 import { useGroupPickClicks } from "../../hooks/useGroupPicks";
 import {
@@ -47,6 +49,7 @@ export function ChangeTargetModal({
   onClose: () => void;
   onApply: (targets: PublicationTarget[]) => void;
 }) {
+  const tr = trFor(useAppLocale());
   const channels = useMemo(() => targetableChannels(allChannels), [allChannels]);
   const [selection, setSelection] = useState<TargetSelection>(() => selectionFromTargets(targets));
   const [groups, setGroups] = useState<ChannelGroup[] | null>(null);
@@ -75,8 +78,8 @@ export function ChangeTargetModal({
   // Selected list shows what Apply will store, so a Group whose name is gone still reads.
   const selectedRows = applied.filter((t) => t.target_type !== "device");
   const tabs = [
-    { id: "channels", label: "Channels", count: selection.channelIds.length, title: `เลือกแบบรายจอ ${selection.channelIds.length} จอ` },
-    { id: "groups", label: "Channel Groups", count: selection.groupIds.length, title: `เลือกแบบทั้งกลุ่ม ${selection.groupIds.length} กลุ่ม` },
+    { id: "channels", label: "Channels", count: selection.channelIds.length, title: tr(`เลือกแบบรายจอ ${selection.channelIds.length} จอ`, `${selection.channelIds.length} picked one by one`) },
+    { id: "groups", label: "Channel Groups", count: selection.groupIds.length, title: tr(`เลือกแบบทั้งกลุ่ม ${selection.groupIds.length} กลุ่ม`, `${selection.groupIds.length} picked as a whole group`) },
   ];
   const statusLine = status && (
     <p
@@ -94,8 +97,8 @@ export function ChangeTargetModal({
     >
       <DialogContent className="max-w-6xl gap-0 p-0">
         <DialogHeader className="border-b border-border px-6 py-4">
-          <DialogTitle>Change Target</DialogTitle>
-          <DialogDescription>เลือก Channel หรือ Channel Group ที่ต้องการแสดง Program นี้</DialogDescription>
+          <DialogTitle>{tr("เปลี่ยนเป้าหมาย", "Change Target")}</DialogTitle>
+          <DialogDescription>{tr("เลือก Channel หรือ Channel Group ที่ต้องการแสดง Program นี้", "Choose the Channel or Channel Group that shows this Program")}</DialogDescription>
         </DialogHeader>
         <div className="grid min-h-[30rem] grid-cols-[minmax(0,1fr)_20rem]">
           <Tabs
@@ -144,7 +147,7 @@ export function ChangeTargetModal({
               <GroupPickList
                 channels={allChannels}
                 groups={activeGroups}
-                groupsError={groupsError ? "Could not load Channel Groups." : null}
+                groupsError={groupsError ? tr("โหลด Channel Group ไม่สำเร็จ", "Could not load Channel Groups.") : null}
                 selection={selection}
                 onTickGroup={picks.onTickGroup}
                 onTickChannel={picks.onTickChannel}
@@ -185,13 +188,13 @@ export function ChangeTargetModal({
             variant="outline"
             onClick={onClose}
           >
-            Cancel
+            {tr("ยกเลิก", "Cancel")}
           </Button>
           <Button
             disabled={selectedRows.length === 0}
             onClick={() => onApply(applied)}
           >
-            Apply ({reachedCount} {reachedCount === 1 ? "channel" : "channels"})
+            {tr(`นำไปใช้ (${reachedCount} Channel)`, `Apply (${reachedCount} ${reachedCount === 1 ? "channel" : "channels"})`)}
           </Button>
         </DialogFooter>
       </DialogContent>

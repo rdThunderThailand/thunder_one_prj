@@ -27,6 +27,7 @@ import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import { computeEligibility, programGateInputFromDraft } from "../publish-eligibility";
 import { validateStep } from "../step-validation";
 import { classifyApiError, UserFacingError, scheduleEndedMessage, type ClassifiedError, type PublishCause } from "@/lib/api/api-error";
+import { channelsKey } from "../channels-logic";
 import { formatDmy } from "../schedule";
 import type { MediaAsset, Priority, PublicationSchedule, ScheduleConflict, Tag } from "../types";
 import { reachesSyncGroup, runSyncPhaseCheck, type SyncPhaseRows } from "../sync-phase";
@@ -147,6 +148,14 @@ export function usePublishDraft() {
   useEffect(() => {
     void reloadAssets();
   }, [reloadAssets]);
+
+  // A failed re-read keeps the list already shown.
+  const reloadChannels = useCallback(() => {
+    fetchChannels()
+      // The same list again would restart the overlap check, so only a real change replaces it.
+      .then((next) => setChannels((current) => (channelsKey(current) === channelsKey(next) ? current : next)))
+      .catch(() => {});
+  }, []);
 
   const channelIdsStr = channelIds.join(",");
   // The stored shape is the one thing a conflict depends on: any field of any preset
@@ -342,7 +351,7 @@ export function usePublishDraft() {
     }
     setSaving(true);
     setError(null);
-    // ADR 0086 §10: once a save found the id stale, the same button reads "Save as new draft".
+    // ADR 0086 §10: once a save found the id stale, the same button reads "บันทึกเป็นแบบร่างใหม่".
     const asNew = isStaleDraft;
     try {
       const result = await persistDraft(false, { asNew });
@@ -405,6 +414,7 @@ export function usePublishDraft() {
     tags,
     assets,
     reloadAssets,
+    reloadChannels,
     assetsLoading,
     assetsError,
     loadingRefs,

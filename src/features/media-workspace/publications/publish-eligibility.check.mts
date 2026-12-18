@@ -13,7 +13,6 @@ import {
   computeEligibility,
   programGateInputFromDraft,
   strictWireSchedule,
-  summarizePriorityConflicts,
   type ProgramGateInput,
 } from "./publish-eligibility.ts";
 import { applyPreset, defaultScheduleDraft, draftToSchedule } from "./schedule-preset.ts";
@@ -160,15 +159,6 @@ const withMixedPriorities = fromDraft({
 });
 assert.equal(statusOf(withMixedPriorities, "conflicts"), "fail");
 assert.equal(withMixedPriorities.canPublish, true);
-assert.deepEqual(
-  summarizePriorityConflicts([lowerPriorityConflict, samePriorityConflict, higherPriorityConflict]),
-  {
-    higherPriorityCount: 1,
-    lowerPriorityCount: 1,
-    equalPriorityCount: 1,
-    exclusiveOverlapCount: 0,
-  }
-);
 
 // --- ADR 0068: equal-priority overlap where either side is a Composition still publishes,
 // but only the most recently activated publication airs for the overlap ---
@@ -182,14 +172,6 @@ const exclusiveOverlap: ScheduleConflict = {
 const withExclusiveOverlap = fromDraft({ ...base, conflicts: [exclusiveOverlap] });
 assert.equal(statusOf(withExclusiveOverlap, "conflicts"), "pass");
 assert.equal(withExclusiveOverlap.canPublish, true);
-
-// `blocks` is counted on its own axis and does not stop the equal-priority tally.
-assert.deepEqual(summarizePriorityConflicts([samePriorityConflict, exclusiveOverlap]), {
-  higherPriorityCount: 0,
-  lowerPriorityCount: 0,
-  equalPriorityCount: 2,
-  exclusiveOverlapCount: 1,
-});
 
 // --- invalid schedule ---
 const invalidSchedule = fromDraft({
@@ -284,6 +266,7 @@ const noTargets = gate({ program: { ...wire, targets: [] } });
 assert.equal(noTargets.canPublish, false);
 assert.equal(statusOf(noTargets, "targets"), "fail");
 assert.equal(noTargets.blockReason, TARGETS_BLOCK);
+assert.equal(gate({ program: { ...wire, targets: [] }, tr: (th) => th }).blockReason, "เลือก Channel หรือ Channel Group อย่างน้อย 1 รายการก่อนเผยแพร่");
 
 const wireComposition = (compositionId: string | null): ProgramGateInput => ({
   ...wire,

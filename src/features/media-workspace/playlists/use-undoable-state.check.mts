@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { commitHistory, initHistory, redoHistory, undoHistory } from "./use-undoable-state.ts";
+import { commitHistory, initHistory, mapHistory, redoHistory, undoHistory } from "./use-undoable-state.ts";
 
 let h = initHistory({ n: 0 });
 assert.deepEqual(h, { past: [], present: { n: 0 }, future: [] });
@@ -35,3 +35,9 @@ assert.equal(undoHistory(base).present, 0);
 assert.equal(redoHistory(base).present, 0);
 
 console.log("use-undoable-state.check.mts OK");
+
+// mapHistory rewrites every state and adds no undo step.
+let m = commitHistory(commitHistory(initHistory({ n: 0 }), { n: 1 }), { n: 2 });
+m = undoHistory(m);
+const doubled = mapHistory(m, (v) => ({ n: v.n * 2 }));
+assert.deepEqual(doubled, { past: [{ n: 0 }], present: { n: 2 }, future: [{ n: 4 }] });

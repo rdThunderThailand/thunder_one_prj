@@ -6,6 +6,7 @@ import {
   nowPlayingName,
   nowPlayingRemaining,
   nowPlayingThumbnail,
+  nowPlayingUnconfirmed,
   nowPlayingWindow,
 } from "./now-playing.ts";
 import type { NowNextOccurrence, NowNextRow } from "../publications/now-next.ts";
@@ -110,5 +111,11 @@ assert.deepEqual(nowPlayingAllNames(undefined), []);
 assert.equal(nowPlayingWindow(single, "Asia/Bangkok"), "19:00 – 21:00");
 assert.equal(nowPlayingWindow({ ...single, closes_at: null }, "Asia/Bangkok"), "19:00");
 assert.equal(nowPlayingWindow(null, "Asia/Bangkok"), null);
+
+// Nothing confirms it plays, e.g. the screen is offline: the row says so (QA 2026-12-17).
+assert.equal(nowPlayingUnconfirmed(single), null);
+assert.equal(nowPlayingUnconfirmed({ ...single, playback_state: "not_confirmed" }), "Scheduled");
+assert.equal(nowPlayingUnconfirmed({ ...single, playback_state: "stale" }), "Playback stale");
+assert.equal(nowPlayingUnconfirmed(null), null);
 
 console.log("now-playing.check.mts — all assertions passed");

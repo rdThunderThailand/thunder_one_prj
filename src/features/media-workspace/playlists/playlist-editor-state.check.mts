@@ -46,6 +46,14 @@ assert.deepEqual(place(1, 2, "x", "y").map((i) => i.mediaAssetId), ["x", "y", "x
 assert.deepEqual(place(5, 1, "x").map((i) => i.mediaAssetId), ["a", "b", "c", "d", "x"]);
 assert.equal(new Set(place(2, 3, "x").map((i) => i.key)).size, 7);
 
+// addItems with a Remove on time: every added copy gets it, the rows already there are not touched (ADR 0139).
+const removeAt = "2027-01-15T16:59:00.000Z";
+assert.deepEqual(
+  addItems(items, [{ id: "x" }, { id: "y" }], pb, { position: 2, quantity: 2, removeAt }).map((i) => i.removeAt),
+  [undefined, removeAt, removeAt, removeAt, removeAt, undefined, undefined, undefined],
+);
+assert.equal("removeAt" in place(1, 1, "x")[0], false);
+
 // duplicateItem: the copy keeps its overrides, lands right after, under a new key.
 const withOverride = items.map((i) => (i.key === "k-b" ? { ...i, durationSeconds: 7, notes: "x" } : i));
 const duped = duplicateItem(withOverride, "k-b");
@@ -85,5 +93,10 @@ const fadeItems = ["a", "b", "c"].map((id) => ({ key: id, mediaAssetId: id, dura
 assert.equal(totalItemsDurationSeconds(fadeItems, [], { ...pb, repeat: "once" }), 30);
 assert.deepEqual(itemStartSeconds(fadeItems, [], { ...pb, repeat: "once" }), [0, 10, 20]);
 assert.equal(totalItemsDurationSeconds(fadeItems, [], { ...pb, repeat: "loop" }), 30);
+
+// Remove on (ADR 0139): Replace Media clears it, Duplicate keeps it.
+const dated = items.map((i) => (i.key === "k-b" ? { ...i, removeAt: "2026-12-31T11:00:00Z" } : i));
+assert.equal(replaceItem(dated, "k-b", { id: "new", kind: "image" }, pb)[1].removeAt, undefined);
+assert.equal(duplicateItem(dated, "k-b")[2].removeAt, "2026-12-31T11:00:00Z");
 
 console.log("playlist-editor-state.check.mts OK");
