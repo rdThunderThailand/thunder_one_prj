@@ -1,5 +1,5 @@
 /**
- * Canvas output (Core 20261218031955, CU-14ynqxzq8at): which display of a Windows Player the Canvas starts on,
+ * Canvas output (Core 20261218093000, CU-14ynqxzq8at): which display of a Windows Player the Canvas starts on,
  * and the X/Y offset on it. Stored per Player device, never per Channel or Program. Absent setting = the Player
  * places the Canvas automatically, as before.
  */

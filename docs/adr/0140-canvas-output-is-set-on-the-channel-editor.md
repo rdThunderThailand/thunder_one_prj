@@ -3,7 +3,7 @@
 Status: accepted (2026-12-18, owner; ClickUp `14ynqxzq8at`)
 **Workspace:** media
 **Builds on:** ADR 0074 (one Channel = one Player), ADR 0028 §11 (All devices page)
-**Needs:** Thunder_Core migration `20261218031955_device_canvas_output.sql` (PR #598)
+**Needs:** Thunder_Core migration `20261218093000_device_canvas_output.sql` (PR #598)
 
 ## Context
 
