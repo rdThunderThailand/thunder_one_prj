@@ -141,12 +141,18 @@ export function displayLabel(display: CanvasDisplay): string {
   return `${display.device_name} · ${display.width_px} × ${display.height_px}${display.is_primary ? " · primary" : ""}`;
 }
 
+/** Where a saved setting points, in words: `null` = whole desktop, `primary` = whichever display is primary. */
+function outputTargetLabel(name: string | null): string {
+  if (name === null) return "Virtual desktop";
+  return name.toLowerCase() === "primary" ? "Primary display" : name;
+}
+
 /** One line for read-only places (Channel rail, All devices). */
 export function canvasOutputSummary(canvas: ScreenCanvas | undefined): string {
   if (!canvas) return "–";
   const output = canvas.output;
   const placement = output
-    ? `${output.display_device_name ?? "Virtual desktop"} (${output.x_px}, ${output.y_px})`
+    ? `${outputTargetLabel(output.display_device_name)} (${output.x_px}, ${output.y_px})`
     : "Automatic";
   return canvas.local_override ? `${placement} · overridden at the device` : placement;
 }
