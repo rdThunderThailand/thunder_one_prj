@@ -73,4 +73,9 @@ const moot = daily("10:00", "10:10");
 const quiet = buildDayTimeline(self, [moot], NOW, new Set([moot.publication_id]));
 assert.deepEqual([quiet?.others.length, quiet?.overlaps], [1, []]);
 
+// A repeating Program whose media ran out at 12:01 took the screen until 12:01, not all day.
+const ranOut = daily("00:00", "23:59", { ends_at: at("2026-12-16", "12:01") });
+assert.deepEqual(airingInterval({ ...ranOut, timezone: TZ, recurrence: ranOut.recurrence! }, "2026-12-16", TZ), { from: 0, to: 721 });
+assert.deepEqual(airingInterval({ ...ranOut, timezone: TZ, recurrence: ranOut.recurrence! }, "2026-12-15", TZ), { from: 0, to: 1440 });
+
 console.log("day-timeline.check OK");

@@ -1,4 +1,5 @@
 import { requestApi } from "@/lib/api/media-api";
+import { hasEnded } from "../overlap-outcome";
 import { buildPublicationListQuery } from "../publication-list-query";
 
 // Shared media endpoints live in the lib layer; re-exported so existing call sites
@@ -241,5 +242,5 @@ export async function checkScheduleConflicts(payload: {
     "/media/publications/conflicts",
     payload
   );
-  return Array.isArray(data) ? data : [];
+  return Array.isArray(data) ? data.filter((conflict) => !hasEnded(conflict)) : [];
 }
