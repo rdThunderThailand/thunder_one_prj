@@ -4,6 +4,7 @@ import { GridIcon as Grid2X2, ListIcon as LayoutList } from "@/components/ui/ico
 import { Button } from "@/components/ui/Button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/lovable/select";
 import { LibrarySearch } from "../../content-library/LibraryShell";
+import { ASSET_SORT_OPTIONS, type AssetSortKey } from "../asset-sort";
 
 export type AssetKindFilter = "" | "image" | "video" | "web";
 
@@ -16,13 +17,15 @@ const KIND_ITEMS: Array<{ value: "all" | Exclude<AssetKindFilter, "">; label: st
 ];
 
 /** Lovable Media Library toolbar, limited to the filters this page really has. */
-export function LibraryToolbar({ search, onSearch, kind, onKind, isGrid, onIsGrid }: {
+export function LibraryToolbar({ search, onSearch, kind, onKind, isGrid, onIsGrid, sort, onSort }: {
   search: string;
   onSearch: (value: string) => void;
   kind: AssetKindFilter;
   onKind: (value: AssetKindFilter) => void;
   isGrid: boolean;
   onIsGrid: (value: boolean) => void;
+  sort: AssetSortKey;
+  onSort: (value: AssetSortKey) => void;
 }) {
   return (
     <>
@@ -38,6 +41,14 @@ export function LibraryToolbar({ search, onSearch, kind, onKind, isGrid, onIsGri
         </SelectContent>
       </Select>
       <LibraryViewToggle isGrid={isGrid} onIsGrid={onIsGrid} />
+      <Select value={sort} onValueChange={(value) => onSort(value as AssetSortKey)}>
+        <SelectTrigger className="h-9 w-30 text-2xs shadow-none" aria-label="Sort media"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {ASSET_SORT_OPTIONS.map((option) => (
+            <SelectItem key={option.value} value={option.value} className="text-xs">{option.label}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </>
   );
 }

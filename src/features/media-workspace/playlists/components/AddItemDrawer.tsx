@@ -92,6 +92,9 @@ export function AddItemDrawer({
       if (s.includes(asset.id)) return s.filter((id) => id !== asset.id);
       return replacing ? [asset.id] : [...s, asset.id];
     });
+  // Ticks in list order after what is already staged; clearing drops only the shown ones.
+  const selectMany = (ids: string[], selected: boolean) =>
+    setStaged((s) => (selected ? [...s, ...ids.filter((id) => !s.includes(id))] : s.filter((id) => !ids.includes(id))));
 
   // Only the staged selection is dropped on close — keeping it would pre-tick assets the
   // commit just added. The filters around it are the part worth remembering.
@@ -160,6 +163,7 @@ export function AddItemDrawer({
               loading={loading}
               selectedIds={staged}
               onToggle={toggle}
+              onSelectMany={replacing ? undefined : selectMany}
               folders={folders}
               tags={tags}
               filters={pickerFilters}

@@ -40,6 +40,7 @@ import { LibraryEmpty, LibraryGridSkeleton, LibraryPagination, LibrarySummary, L
 import { LibrarySelectionBar, LibraryShell } from "../content-library/LibraryShell";
 import { LibraryToolbar, type AssetKindFilter } from "./components/LibraryToolbar";
 import { AddYouTubeLiveDialog } from "./youtube-live/AddYouTubeLiveDialog";
+import { DEFAULT_ASSET_SORT, sortAssets, type AssetSortKey } from "./asset-sort";
 import { toast } from "sonner";
 
 type Collection = FolderCollection;
@@ -55,6 +56,7 @@ export function MediaLibraryPage() {
   const [collection, setCollection] = useState<Collection>("all");
   const [kind, setKind] = useState<AssetKindFilter>("");
   const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<AssetSortKey>(DEFAULT_ASSET_SORT);
   const [page, setPage] = useState(1);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [folders, setFolders] = useState<ContentFolder[]>([]);
@@ -86,8 +88,8 @@ export function MediaLibraryPage() {
       return `${asset.title ?? ""} ${asset.file?.original_filename ?? ""}`.toLocaleLowerCase().includes(query);
     });
     if (tagId) result = filterByTag(result, tagId);
-    return result;
-  }, [assets, collection, folderId, kind, search, tagId]);
+    return sortAssets(result, sort);
+  }, [assets, collection, folderId, kind, search, tagId, sort]);
   const totalPages = Math.max(1, Math.ceil(filteredAssets.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const visibleAssets = filteredAssets.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -135,6 +137,7 @@ export function MediaLibraryPage() {
   const selectTag = (next: string | null) => { setTagId(next); setCollection("all"); setPage(1); };
   const handleSearch = (value: string) => { setSearch(value); setPage(1); };
   const handleKind = (value: AssetKindFilter) => { setKind(value); setPage(1); };
+  const handleSort = (value: AssetSortKey) => { setSort(value); setPage(1); };
   const toggleSelected = (id: string, checked: boolean) => setSelectedIds((current) => { const next = new Set(current); if (checked) next.add(id); else next.delete(id); return next; });
   const runBatch = async (mode: "trash" | "restore", ids: string[]) => {
     if (!ids.length) return;
@@ -211,7 +214,7 @@ export function MediaLibraryPage() {
       )}
 
       <LibraryShell
-        toolbar={<LibraryToolbar search={search} onSearch={handleSearch} kind={kind} onKind={handleKind} isGrid={isGrid} onIsGrid={setIsGrid} />}
+        toolbar={<LibraryToolbar search={search} onSearch={handleSearch} kind={kind} onKind={handleKind} isGrid={isGrid} onIsGrid={setIsGrid} sort={sort} onSort={handleSort} />}
         selection={selectedIds.size > 0 && (
           <LibrarySelectionBar count={selectedIds.size} onClear={() => setSelectedIds(new Set())}>
             {isTrash ? (
