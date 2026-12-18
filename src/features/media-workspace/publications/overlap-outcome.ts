@@ -36,6 +36,10 @@ export type OverlapGroup = {
 export type LostTime = { isAll: boolean; hours: string | null };
 export const NO_TIME: LostTime = { isAll: false, hours: null };
 
+/** Core still lists a Program that ended by itself: its stored status stays "active". */
+export const hasEnded = ({ ends_at }: Pick<ScheduleConflict, "ends_at">, now: Date = new Date()): boolean =>
+  ends_at !== null && Date.parse(ends_at) <= now.getTime();
+
 export function overlapKind(conflict: ScheduleConflict): OverlapKind {
   if (conflict.would_be_suppressed) return "loses";
   if (conflict.would_suppress) return "wins";

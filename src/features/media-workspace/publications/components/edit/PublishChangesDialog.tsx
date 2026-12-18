@@ -13,10 +13,10 @@ import {
 } from "@/components/ui/Dialog";
 import type { ChannelListItem } from "../../../channels/types";
 import { trFor } from "../../delivery-copy";
-import { priorityLabel } from "../../edit-copy";
+import { editOverlapLines } from "../../edit-overlaps";
 import { checkScheduleConflicts } from "../../services/publications-api";
 import { reachesSyncGroup, runSyncPhaseCheck, type SyncPhaseRows } from "../../sync-phase";
-import type { TargetSelection } from "../../target-picker";
+import { reachedChannels, type TargetSelection } from "../../target-picker";
 import type { Priority, PublicationSchedule, ScheduleConflict } from "../../types";
 import type { ProgramContent } from "../../program-edit";
 import { SplitSyncGroupNotice } from "../SplitSyncGroupNotice";
@@ -60,6 +60,7 @@ function ConfirmBody({
   const [conflicts, setConflicts] = useState<ConflictState>({ status: "checking" });
   const [phase, setPhase] = useState<SyncPhaseRows>({ status: "idle" });
   const layoutZones = useProgramZoneDurations(content);
+  const overlaps = conflicts.status === "done" ? editOverlapLines(conflicts.list, schedule, reachedChannels(channels, selection), tr) : [];
 
   useEffect(() => {
     let alive = true;
@@ -130,15 +131,10 @@ function ConfirmBody({
             {tr("เช็คเวลาที่ทับกันไม่สำเร็จ ยังเผยแพร่ได้", "Could not check schedule conflicts. You can still publish.")}
           </p>
         )}
-        {conflicts.status === "done" && conflicts.list.length > 0 && (
+        {overlaps.length > 0 && (
           <ul className="flex flex-col gap-1.5 rounded-lg bg-warning-muted px-3 py-2 text-warning">
-            {conflicts.list.map((c) => (
-              <li key={c.publication_id}>
-                {tr(`เวลาทับกับ “${c.name}” (${priorityLabel(c.priority, tr)})`, `Overlaps “${c.name}” (${c.priority})`)}
-                {c.blocks && tr(" ใช้จอเดียวกับ Program นี้ไม่ได้", " — cannot share a screen with this Program")}
-                {!c.blocks && c.would_be_suppressed && tr(" Program นี้จะไม่ได้เล่น", " — this Program would be suppressed")}
-                {!c.blocks && c.would_suppress && tr(" Program นี้จะได้เล่นแทน", " — this Program would take over")}
-              </li>
+            {overlaps.map(({ id, text }) => (
+              <li key={id}>{text}</li>
             ))}
           </ul>
         )}

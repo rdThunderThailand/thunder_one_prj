@@ -24,7 +24,7 @@ const THAI_DAYS = ["อาทิตย์", "จันทร์", "อังค�
 /** The title of a schedule that airs once. */
 export const ONE_TIME = "ครั้งเดียว";
 const NO_END = "ไม่มีวันจบ";
-const ALL_DAY = "ทั้งวัน";
+export const ALL_DAY = "ทั้งวัน";
 
 function thaiList(items: readonly string[]): string {
   return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} และ ${items[items.length - 1]}`;
