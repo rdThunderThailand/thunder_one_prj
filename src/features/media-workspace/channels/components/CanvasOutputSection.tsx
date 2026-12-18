@@ -122,7 +122,8 @@ export function CanvasOutputSection({
   );
 }
 
-function CanvasOutputFields({
+/** The picker itself, also used by Player releases › All devices. */
+export function CanvasOutputFields({
   canvas,
   draft,
   errors,
