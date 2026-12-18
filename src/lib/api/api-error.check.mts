@@ -232,6 +232,7 @@ const causeCases: [string, number, PublishCause][] = [
   ["Invalid input: these channels cannot play web content yet — update their player: Lobby (group Floor 1, player 1.0.12); Kiosk 03 (player version unknown)", 400, "channels-no-web"],
   ["Invalid input: the targets have no screens — add a screen", 400, "no-screens"],
   ["Invalid input: cannot activate — replace this file: A.mp4", 400, "files"],
+  ["Invalid input: cannot activate — unknown length, set a duration: A.mp4", 400, "files"],
 ];
 for (const [raw, status, cause] of causeCases) {
   const c = classifyApiError(new ApiError(raw, status), FALLBACK);
@@ -258,6 +259,12 @@ const mixed = classifyApiError(
 assert.equal(mixed.cause, "files");
 for (const name of ["A.mp4", "B.mp4", "C.mp4", "D.mp4"]) assert.ok(mixed.message.includes(name), name);
 assert.ok(!/replace this file|conversion in flight|Trash:/.test(mixed.message));
+
+// CU-14ynqxzqht6: a video with no known length is named, with the fix, in the editor's own words.
+assert.equal(
+  classifyApiError(new ApiError("Invalid input: cannot activate — unknown length, set a duration: Pole 288x576.mp4", 400), FALLBACK).message,
+  "ระบบยังไม่รู้ความยาวของวิดีโอ (Pole 288x576.mp4) กรุณาใส่ Duration ให้รายการนี้ใน Playlist/Layout ก่อนเผยแพร่",
+);
 
 assert.ok(scheduleEndedMessage("01/12/2026 09:00").includes("01/12/2026 09:00"));
 assert.ok(!scheduleEndedMessage().includes("undefined"));

@@ -8,7 +8,7 @@ import type { BlockingProgram, ChannelLocationOption, ChannelOutputKind } from "
 import { OutputMappingTable } from "./create-wizard/OutputMappingTable";
 import { PlayerPickerField } from "./create-wizard/PlayerPickerField";
 
-const fieldClasses =
+export const fieldClasses =
   "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30";
 
 const OUTPUT_KIND_LABEL: Record<ChannelOutputKind, string> = {
@@ -17,7 +17,7 @@ const OUTPUT_KIND_LABEL: Record<ChannelOutputKind, string> = {
   kiosk: "Kiosk (Interactive)",
 };
 
-function EditorSection({
+export function EditorSection({
   number,
   title,
   subtitle,

@@ -16,6 +16,8 @@ import {
   nowPlayingWindow,
 } from "../now-playing";
 import { fetchChannel } from "../services/channels-api";
+import { canvasOutputSummary, type ScreenCanvas } from "../canvas-output";
+import { fetchScreenCanvas } from "../services/canvas-output-api";
 import type { NowNextOccurrence } from "../../publications/now-next";
 import { fetchPublication } from "../../publications/services/publications-api";
 import { mediaStatus } from "../../media-status";
@@ -100,6 +102,20 @@ export function ChannelDetailPanel({
   }, [viaGroupsKey, publicationId, deviceId]);
 
   const viaGroups = viaGroupsResult?.key === viaGroupsKey ? viaGroupsResult.groups : null;
+
+  // Canvas output is set on the edit page; the rail only shows it. Keyed by device like viaGroups above.
+  const [canvasResult, setCanvasResult] = useState<{ deviceId: string; canvas: ScreenCanvas | undefined } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    if (!deviceId) return;
+    fetchScreenCanvas(deviceId)
+      .then((canvas) => alive && setCanvasResult({ deviceId, canvas }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [deviceId, channel.updated_at]);
+  const canvas = deviceId && canvasResult?.deviceId === deviceId ? canvasResult.canvas : undefined;
 
   const status = mediaStatus(channel.health ?? "no_player");
   const lifecycle = mediaStatus(channel.lifecycle);
@@ -280,6 +296,7 @@ export function ChannelDetailPanel({
           {channel.player?.app_version !== undefined && (
             <DetailItem label="Player version" value={<PlayerVersion player={channel.player} />} />
           )}
+          {canvas && <DetailItem label="Canvas output" value={canvasOutputSummary(canvas)} />}
           <DetailItem label="Created" value={formatDateTime(createdAt)} />
           <DetailItem label="Last Updated" value={formatDateTime(channel.updated_at)} />
         </dl>
