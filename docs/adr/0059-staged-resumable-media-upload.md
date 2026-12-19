@@ -56,6 +56,17 @@ Replaces "at most two files upload concurrently" and extends "a failure affects 
 - **The queue follows conversions it started.** While a row's Asset is `processing` and the page is open, one request every 5 seconds covers all such rows and stops when none remain. The row shows its queue position, then a percentage while encoding. Nothing is restored after a refresh. A `ready` Asset gets no bar. ADR 0071 owns where the values come from.
 - The single-file picker in `useAssetUpload` shares these bounds. It has no `Retry`, so its stall message does not offer one.
 
+## Amendment — files are read when picked, and a video needs a length (2026-12-19)
+
+- **Why:** Chrome does not load a `<video>` in a hidden tab. An operator who pressed `Start Upload` and switched tabs
+  lost the length, size and thumbnail of every file whose turn came later; Publish then refused those videos.
+- **The queue reads each file when it is picked**, one after another, while the operator is still on the page. The
+  upload uses that read, and reads again only when it missed something.
+- **Length and size come from the MP4's own `moov` box first** (`mp4-header.ts`), which needs no decoder. The `<video>`
+  read is the fallback for a header that does not state them (fragmented MP4), and the only source of the thumbnail.
+- **A video whose length nobody could read ends as `Failed`**, before any bytes are sent. This replaces "on expiry the
+  upload continues without those optional values" for the length; size and thumbnail stay optional.
+
 ## Considered options
 
 - Auto-start was rejected because it makes the selected Folder and `Start Upload` control race with active work.

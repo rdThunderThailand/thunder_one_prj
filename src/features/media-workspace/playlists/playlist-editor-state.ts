@@ -137,6 +137,12 @@ export function replaceItem(
   );
 }
 
+/** A row whose file is missing from the loaded library is in Trash: the library lists every other file.
+ *  An empty library is still loading or failed to load, so it says nothing about the row. */
+export function isInTrash(item: Pick<DraftItem, "mediaAssetId" | "fileDeleted">, assets: Pick<MediaAsset, "id">[]): boolean {
+  return !item.fileDeleted && assets.length > 0 && !assets.some((a) => a.id === item.mediaAssetId);
+}
+
 /** The row's copy, with all its overrides, lands right after it under a new key. */
 export function duplicateItem(items: DraftItem[], key: string): DraftItem[] {
   const index = items.findIndex((item) => item.key === key);
