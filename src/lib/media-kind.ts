@@ -30,6 +30,11 @@ export function mediaKindOf(asset: { kind?: MediaKind; file?: { mime_type?: stri
   return asset.file?.mime_type?.startsWith("video/") ? "video" : "image";
 }
 
+/** The label for a file the caller may know nothing about (in Trash, or still loading): "—", never a guessed "Image". */
+export function mediaKindLabel(asset: Parameters<typeof mediaKindOf>[0] | undefined): string {
+  return asset?.kind || asset?.file?.mime_type ? MEDIA_KIND_LABEL[mediaKindOf(asset)] : "—";
+}
+
 /** ADR 0020 §6: how long a YouTube live plays next to other items unless its Asset says otherwise. */
 export const WEB_DEFAULT_SECONDS = 3600;
 

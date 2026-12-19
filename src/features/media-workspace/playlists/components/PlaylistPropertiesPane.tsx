@@ -1,7 +1,7 @@
 "use client";
 
 import { MediaThumb } from "@/components/ui/MediaThumb";
-import { MEDIA_KIND_LABEL, mediaKindOf } from "@/lib/media-kind";
+import { mediaKindLabel } from "@/lib/media-kind";
 import { assetCoverUrl } from "@/lib/youtube";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import type { MediaAsset } from "@/types/domain";
@@ -24,6 +24,7 @@ export function PlaylistPropertiesPane({
   onTab,
   selectedItem,
   asset,
+  isTrashed,
   info,
   playback,
   onItemPatch,
@@ -34,6 +35,7 @@ export function PlaylistPropertiesPane({
   onTab: (tab: Tab) => void;
   selectedItem: DraftItem | null;
   asset: MediaAsset | undefined;
+  isTrashed: boolean;
   info: PlaylistInfo;
   playback: PlaylistPlayback;
   onItemPatch: (patch: Partial<DraftItem>) => void;
@@ -78,7 +80,8 @@ export function PlaylistPropertiesPane({
                 <p className="truncate text-xs font-medium text-foreground">
                   {selectedItem.title ?? asset?.title ?? selectedItem.mediaAssetId}
                 </p>
-                <p className="text-xs text-muted-foreground">{MEDIA_KIND_LABEL[mediaKindOf({ kind: selectedItem.kind ?? asset?.kind, file: asset?.file })]}</p>
+                <p className="text-xs text-muted-foreground">{mediaKindLabel({ kind: selectedItem.kind ?? asset?.kind, file: asset?.file })}</p>
+                {isTrashed && <p className="text-xs text-error">ไฟล์นี้อยู่ใน Trash กู้คืนไฟล์ก่อน หรือเปลี่ยนเป็นไฟล์อื่น</p>}
               </div>
             </div>
 
