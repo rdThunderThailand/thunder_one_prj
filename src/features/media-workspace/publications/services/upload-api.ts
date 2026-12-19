@@ -1,8 +1,8 @@
 import { requestApi } from "@/lib/api/media-api";
 import { resolveUploadMimeType } from "../upload-limits";
-import { captureVideoThumbnail, readMediaDimensions, readVideoDuration } from "./media-file-read";
+import { readMediaFile } from "./media-file-read";
 import { uploadToStorage } from "./tus-upload";
-import { abortError, boundedRequest, throwIfAborted } from "./upload-bounds";
+import { abortError, boundedRequest, namedError, throwIfAborted } from "./upload-bounds";
 import type { ProbeVerdict } from "@/types/domain";
 
 export { EXPIRED_UPLOAD_ERROR } from "./tus-upload";
@@ -90,13 +90,12 @@ export async function uploadAndRegisterAsset(
   if (options.target && options.registration) return register(options.target, options.registration);
 
   throwIfAborted(signal);
-  const isVideoFile = file.type.startsWith("video/");
-  const duration = isVideoFile ? await readVideoDuration(file) : undefined;
+  const { durationSeconds, width, height, thumbnail } = await readMediaFile(file);
   throwIfAborted(signal);
-  const dimensions = await readMediaDimensions(file);
-  throwIfAborted(signal);
-  const thumbnailBlob = isVideoFile ? await captureVideoThumbnail(file) : undefined;
-  throwIfAborted(signal);
+  // Publish refuses a video without a length, so it stops here, before any bytes are sent.
+  if (resolveUploadMimeType(file).startsWith("video/") && !durationSeconds) {
+    throw namedError("UnknownLengthError", "อ่านความยาววิดีโอไม่ได้ เปิดแท็บนี้ค้างไว้แล้วลองอีกครั้ง ถ้ายังไม่ได้ให้แปลงไฟล์เป็น MP4 ใหม่");
+  }
 
   const shouldResume = Boolean(options.target);
   const target = options.target ?? (await fetchUploadUrl(file));
@@ -108,7 +107,10 @@ export async function uploadAndRegisterAsset(
   onTarget?.(target);
   await uploadToStorage(target, file, onProgress, signal, shouldResume);
 
-  let draft: RegistrationDraft = { ...(duration ? { duration_seconds: duration } : {}), ...(dimensions ?? {}) };
+  let draft: RegistrationDraft = {
+    ...(durationSeconds ? { duration_seconds: durationSeconds } : {}),
+    ...(width && height ? { width, height } : {}),
+  };
   // From here a Retry only registers: the transfer is done.
   onTransferred?.(draft);
 
@@ -116,9 +118,9 @@ export async function uploadAndRegisterAsset(
   // The queue tracks only the original file's reservation, so a thumbnail that fails or is canceled
   // leaves one small object for the nightly sweep. Carry a second stored target if that ever
   // becomes real backlog rather than a handful of thumbnails a day.
-  if (thumbnailBlob) {
+  if (thumbnail) {
     try {
-      const thumbFile = new File([thumbnailBlob], `${file.name}.thumb.jpg`, { type: "image/jpeg" });
+      const thumbFile = new File([thumbnail], `${file.name}.thumb.jpg`, { type: "image/jpeg" });
       const thumbTarget = await fetchUploadUrl(thumbFile);
       await uploadToStorage(thumbTarget, thumbFile, () => {}, signal);
       draft = { ...draft, thumbnail_storage_key: thumbTarget.storage_key };
