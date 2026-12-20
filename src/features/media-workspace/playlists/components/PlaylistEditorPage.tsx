@@ -17,6 +17,7 @@ import {
   addItems,
   duplicateItem,
   emptyEditorState,
+  isInTrash,
   moveItem,
   replaceItem,
   savedStateLabel,
@@ -257,6 +258,7 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
           onTab={setPropTab}
           selectedItem={selectedItem}
           asset={selectedItem ? assets.find((a) => a.id === selectedItem.mediaAssetId) : undefined}
+          isTrashed={selectedItem ? isInTrash(selectedItem, assets) : false}
           info={info}
           playback={present.playback}
           onItemPatch={(patch) => selectedItem && patchItem(selectedItem.key, patch)}

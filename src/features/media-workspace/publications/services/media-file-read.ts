@@ -1,78 +1,75 @@
+import { resolveUploadMimeType } from "../upload-limits";
+import { readMp4Header } from "./mp4-header";
+
 /** Reads from a file the browser has to decode (ADR 0059 amendment 2026-11-04): none of them waits on
  *  the decoder for more than `MEDIA_READ_TIMEOUT_MS`, so a file it cannot play cannot hold an upload slot. */
 const MEDIA_READ_TIMEOUT_MS = 15_000;
 
-// ponytail: the browser has already decoded the file by the time it reports these, so the
-// dimensions the playlist compatibility check needs (ADR 0019) are free here. Undefined when
-// the file cannot be decoded or does not answer within MEDIA_READ_TIMEOUT_MS — the asset registers
-// without them and the check stays silent.
-export function readMediaDimensions(
-  file: File
-): Promise<{ width: number; height: number } | undefined> {
-  const url = URL.createObjectURL(file);
-  const isVideo = file.type.startsWith("video/");
+/** What registration needs from the file itself. A field is undefined when nothing could read it. */
+export type MediaFileRead = {
+  /** Whole seconds, at least 1. */
+  durationSeconds?: number;
+  width?: number;
+  height?: number;
+  /** JPEG of the first frame (ADR 0016), video only. */
+  thumbnail?: Blob;
+};
 
-  return new Promise((resolve) => {
-    const done = (size?: { width: number; height: number }) => {
-      clearTimeout(timer);
-      URL.revokeObjectURL(url);
-      resolve(size?.width && size.height ? size : undefined);
-    };
-    const timer = setTimeout(() => done(), MEDIA_READ_TIMEOUT_MS);
+const reads = new WeakMap<File, Promise<MediaFileRead>>();
 
-    if (isVideo) {
-      const video = document.createElement("video");
-      video.preload = "metadata";
-      video.onloadedmetadata = () => done({ width: video.videoWidth, height: video.videoHeight });
-      video.onerror = () => done();
-      video.src = url;
-      return;
-    }
-
-    const image = new Image();
-    image.onload = () => done({ width: image.naturalWidth, height: image.naturalHeight });
-    image.onerror = () => done();
-    image.src = url;
+/** One read per file, shared by whoever asks: the queue when the file is picked, the upload when its turn comes.
+ *  A read that missed something is forgotten once it settles, so the next call tries again. */
+export function readMediaFile(file: File): Promise<MediaFileRead> {
+  const known = reads.get(file);
+  if (known) return known;
+  const isVideo = resolveUploadMimeType(file).startsWith("video/");
+  const read = (isVideo ? readVideo(file) : readImage(file)).then((result) => {
+    if (isVideo ? !result.thumbnail || !result.durationSeconds : !result.width) reads.delete(file);
+    return result;
   });
+  reads.set(file, read);
+  return read;
 }
 
-// ponytail: reads duration from a detached <video>; returns undefined for anything the
-// browser can't decode or that does not answer in time — duration_seconds is optional on the
-// backend, so that's fine.
-export function readVideoDuration(file: File): Promise<number | undefined> {
+/** Reads picked files one after another while the operator is still on the page: Chrome does not load a
+ *  <video> in a hidden tab, so a file first read when its turn comes is lost if they switched tabs. */
+export async function prepareMediaFiles(files: File[]): Promise<void> {
+  for (const file of files) await readMediaFile(file);
+}
+
+/** The file's own header wins; the decoder is the fallback, and the only source of the thumbnail. */
+async function readVideo(file: File): Promise<MediaFileRead> {
+  const [header, frame] = await Promise.all([readMp4Header(file), readFirstFrame(file)]);
+  const seconds = header?.durationSeconds ?? frame.durationSeconds;
+  const size = header?.width && header.height ? header : frame;
+  return {
+    ...(seconds ? { durationSeconds: Math.max(1, Math.round(seconds)) } : {}),
+    ...(size.width && size.height ? { width: size.width, height: size.height } : {}),
+    ...(frame.thumbnail ? { thumbnail: frame.thumbnail } : {}),
+  };
+}
+
+// Draws the first frame to a canvas. On an error or a timeout it answers with what it has so far.
+function readFirstFrame(file: File): Promise<MediaFileRead> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
-    const done = (secs?: number) => {
+    let result: MediaFileRead = {};
+    const done = () => {
       clearTimeout(timer);
       URL.revokeObjectURL(url);
-      resolve(secs !== undefined && Number.isFinite(secs) && secs > 0 ? secs : undefined);
+      resolve(result);
     };
-    const timer = setTimeout(() => done(), MEDIA_READ_TIMEOUT_MS);
-    video.preload = "metadata";
-    video.onloadedmetadata = () => done(Math.round(video.duration));
-    video.onerror = () => done();
-    video.src = url;
-  });
-}
-
-// ponytail: draws the first frame to a canvas and exports it as a JPEG blob (ADR 0016).
-// A separate detached <video> from readVideoDuration's — decoding twice per upload is
-// cheap next to the multi-MB payload it replaces on every later render of this asset.
-export function captureVideoThumbnail(file: File): Promise<Blob | undefined> {
-  return new Promise((resolve) => {
-    const url = URL.createObjectURL(file);
-    const video = document.createElement("video");
-    const done = (blob?: Blob) => {
-      clearTimeout(timer);
-      URL.revokeObjectURL(url);
-      resolve(blob);
-    };
-    const timer = setTimeout(() => done(), MEDIA_READ_TIMEOUT_MS);
+    const timer = setTimeout(done, MEDIA_READ_TIMEOUT_MS);
     video.preload = "metadata";
     video.muted = true;
     video.playsInline = true;
     video.onloadedmetadata = () => {
+      result = {
+        durationSeconds: Number.isFinite(video.duration) && video.duration > 0 ? video.duration : undefined,
+        width: video.videoWidth,
+        height: video.videoHeight,
+      };
       video.currentTime = Math.min(0.1, video.duration || 0);
     };
     video.onseeked = () => {
@@ -82,9 +79,29 @@ export function captureVideoThumbnail(file: File): Promise<Blob | undefined> {
       const ctx = canvas.getContext("2d");
       if (!ctx || !canvas.width || !canvas.height) return done();
       ctx.drawImage(video, 0, 0);
-      canvas.toBlob((blob) => done(blob ?? undefined), "image/jpeg", 0.8);
+      canvas.toBlob((blob) => {
+        if (blob) result = { ...result, thumbnail: blob };
+        done();
+      }, "image/jpeg", 0.8);
     };
-    video.onerror = () => done();
+    video.onerror = done;
     video.src = url;
+  });
+}
+
+// The dimensions feed the playlist compatibility check (ADR 0019); without them it stays silent.
+function readImage(file: File): Promise<MediaFileRead> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    const done = () => {
+      clearTimeout(timer);
+      URL.revokeObjectURL(url);
+      resolve(image.naturalWidth && image.naturalHeight ? { width: image.naturalWidth, height: image.naturalHeight } : {});
+    };
+    const timer = setTimeout(done, MEDIA_READ_TIMEOUT_MS);
+    image.onload = done;
+    image.onerror = done;
+    image.src = url;
   });
 }

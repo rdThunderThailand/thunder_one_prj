@@ -3,7 +3,7 @@
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { formatDuration } from "@/features/media-workspace/playlists/duration";
-import { MEDIA_KIND_LABEL, mediaKindOf } from "@/lib/media-kind";
+import { mediaKindLabel } from "@/lib/media-kind";
 import type { MediaAsset } from "@/types/domain";
 import { type PlaybackPreviewItem, type PlaybackPreviewSettings, type ZonePreviewFrame } from "./preview-clock";
 
@@ -57,7 +57,7 @@ export function PlaylistPreviewPanel({
               />
               <div className="min-w-0">
                 <p className={`truncate text-sm font-semibold ${valueClass}`}>{nowPlaying.label ?? "Untitled item"}</p>
-                <p className={labelClass}>{MEDIA_KIND_LABEL[mediaKindOf(asset ?? {})]} · {formatDuration(nowPlaying.durationSeconds ?? 0)}</p>
+                <p className={labelClass}>{mediaKindLabel(asset)} · {formatDuration(nowPlaying.durationSeconds ?? 0)}</p>
               </div>
             </div>
             <dl className="space-y-2 text-sm">
