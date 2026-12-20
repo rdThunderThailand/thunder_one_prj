@@ -9,7 +9,7 @@ import { draftItemToPreview, playlistPreviewStage } from "@/features/media-works
 import type { ZonePreviewFrame } from "@/features/media-workspace/preview/preview-clock";
 import type { MediaAsset } from "@/types/domain";
 import { formatDuration } from "../duration";
-import { itemStartSeconds, totalItemsDurationSeconds } from "../playlist-editor-state";
+import { isInTrash, itemStartSeconds, totalItemsDurationSeconds } from "../playlist-editor-state";
 import type { DraftItem, PlaylistPlayback } from "../types";
 
 const shortDuration = (seconds: number) => seconds < 60
@@ -47,10 +47,13 @@ export function PlaylistTimelinePane({
     () =>
       playlistPreviewStage({
         name,
-        items: items.map(draftItemToPreview),
+        // The stage shows only the label of a file it cannot find, so the label says why.
+        items: items.map((item) =>
+          draftItemToPreview(isInTrash(item, assets) ? { ...item, title: `${item.title ?? "Untitled"} (In Trash)` } : item),
+        ),
         playback,
       }),
-    [name, items, playback],
+    [name, items, playback, assets],
   );
   const previews = usePreviewUrls(useMemo(() => [...new Set(items.map((i) => i.mediaAssetId))], [items]));
   const assetById = useMemo(() => Object.fromEntries(assets.map((a) => [a.id, a])), [assets]);

@@ -4,6 +4,7 @@ import {
   defaultPlayback,
   duplicateItem,
   emptyEditorState,
+  isInTrash,
   itemStartSeconds,
   moveItem,
   replaceItem,
@@ -98,5 +99,11 @@ assert.equal(totalItemsDurationSeconds(fadeItems, [], { ...pb, repeat: "loop" })
 const dated = items.map((i) => (i.key === "k-b" ? { ...i, removeAt: "2026-12-31T11:00:00Z" } : i));
 assert.equal(replaceItem(dated, "k-b", { id: "new", kind: "image" }, pb)[1].removeAt, undefined);
 assert.equal(duplicateItem(dated, "k-b")[2].removeAt, "2026-12-31T11:00:00Z");
+
+// In Trash: missing from a loaded library. An empty library (loading, failed) says nothing, and a deleted file has its own badge.
+assert.equal(isInTrash(items[0], [{ id: "b" }]), true);
+assert.equal(isInTrash(items[1], [{ id: "b" }]), false);
+assert.equal(isInTrash(items[0], []), false);
+assert.equal(isInTrash({ ...items[0], fileDeleted: true }, [{ id: "b" }]), false);
 
 console.log("playlist-editor-state.check.mts OK");

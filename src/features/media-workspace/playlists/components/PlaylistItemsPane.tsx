@@ -8,13 +8,13 @@ import { Checkbox } from "@/components/ui/lovable/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/lovable/dropdown-menu";
 import { ChevronDownIcon, ClipboardIcon, EyeIcon, MoreIcon, PlusIcon, SearchIcon, TransferIcon, TrashIcon } from "@/components/ui/icons";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
-import { MEDIA_KIND_LABEL, mediaKindOf } from "@/lib/media-kind";
+import { mediaKindLabel } from "@/lib/media-kind";
 import { assetCoverUrl } from "@/lib/youtube";
 import type { MediaAsset } from "@/types/domain";
 import { LibrarySelectionBar } from "../../content-library/LibraryShell";
 import { useConfirmDialog } from "../../content-library/useConfirmDialog";
 import { formatDuration, hasUnknownLength } from "../duration";
-import { itemStartSeconds, totalItemsDurationSeconds } from "../playlist-editor-state";
+import { isInTrash, itemStartSeconds, totalItemsDurationSeconds } from "../playlist-editor-state";
 import { formatRemoveShort, lastRemoveAtWhenAllSet } from "../remove-on";
 import { useRowDrag } from "../use-row-drag";
 import { itemRowId } from "../use-unknown-length-focus";
@@ -137,7 +137,7 @@ export function PlaylistItemsPane({
             const index = indexByKey.get(item.key) ?? 0;
             const asset = assetById[item.mediaAssetId];
             const label = item.title ?? asset?.title ?? item.mediaAssetId;
-            const kindLabel = MEDIA_KIND_LABEL[mediaKindOf({ kind: item.kind ?? asset?.kind, file: asset?.file })];
+            const kindLabel = mediaKindLabel({ kind: item.kind ?? asset?.kind, file: asset?.file });
             const seconds = item.durationSeconds ?? asset?.duration_seconds ?? null;
             const isSelected = selectedId === item.key;
             const isUnknownLength = hasUnknownLength(item, asset);
@@ -168,7 +168,7 @@ export function PlaylistItemsPane({
                     {item.fileDeleted && <Badge variant="neutral" className="shrink-0 px-1.5 py-0 text-2xs">File deleted</Badge>}
                   </span>
                   <span className="block text-xs text-muted-foreground">
-                    {kindLabel} · {seconds != null ? formatDuration(seconds) : "—"}
+                    {isInTrash(item, assets) ? <span className="text-error">In Trash</span> : kindLabel} · {seconds != null ? formatDuration(seconds) : "—"}
                   </span>
                   {isUnknownLength && <span className="block text-xs text-error">ไม่รู้ความยาวคลิป ใส่ Duration</span>}
                   {item.removeAt && <RemoveOnLine removeAt={item.removeAt} />}

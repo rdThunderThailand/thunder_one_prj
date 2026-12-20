@@ -11,6 +11,8 @@ import {
   uploadAndRegisterAsset,
   type UploadTarget,
 } from "@/features/media-workspace/publications/services/upload-api";
+import { prepareMediaFiles } from "@/features/media-workspace/publications/services/media-file-read";
+import { rejectUploadReason } from "@/features/media-workspace/publications/upload-limits";
 import {
   MAX_WORKERS,
   aggregateAction,
@@ -49,6 +51,7 @@ export function useUploadQueue(initialFolderId: string | null = null) {
   }, []);
 
   const addFiles = useCallback((files: File[]) => {
+    void prepareMediaFiles(files.filter((file) => !rejectUploadReason(file)));
     setItems((current) => {
       const { items: next, rejections: nextRejections } = stageFiles(
         current,
