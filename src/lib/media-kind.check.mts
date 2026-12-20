@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { isVideoUrl, MEDIA_KIND_LABEL, mediaKindOf, startDurationSeconds, WEB_DEFAULT_SECONDS } from "./media-kind.ts";
+import { isVideoUrl, MEDIA_KIND_LABEL, mediaKindLabel, mediaKindOf, startDurationSeconds, WEB_DEFAULT_SECONDS } from "./media-kind.ts";
 
 // The bug this guards: a signed URL for an .mp4 cover reached next/image and the optimizer
 // returned 500. Real URL shape, token and all.
@@ -46,6 +46,12 @@ assert.equal(mediaKindOf({ file: { mime_type: "video/mp4" } }), "video");
 assert.equal(mediaKindOf({ file: { mime_type: "image/png" } }), "image");
 assert.equal(mediaKindOf({}), "image");
 assert.equal(MEDIA_KIND_LABEL.web, "YouTube live");
+
+// mediaKindLabel: a file nothing is known about (a trashed video in a Playlist) is not called an Image.
+assert.equal(mediaKindLabel(undefined), "—");
+assert.equal(mediaKindLabel({ kind: undefined, file: undefined }), "—");
+assert.equal(mediaKindLabel({ kind: "video" }), "Video");
+assert.equal(mediaKindLabel({ file: { mime_type: "image/png" } }), "Image");
 
 // startDurationSeconds: video plays to its end, YouTube live keeps its Asset's default, image gets the editor's.
 assert.equal(startDurationSeconds({ kind: "video" }, 10), null);
