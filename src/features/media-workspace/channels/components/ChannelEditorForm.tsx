@@ -57,6 +57,7 @@ export function ChannelEditorForm({
   allowNoPlayer,
   allowNoResolution,
   blockingPrograms,
+  isPlayerLocked,
   onChange,
   onRefreshCandidates,
 }: {
@@ -70,8 +71,10 @@ export function ChannelEditorForm({
   allowNoPlayer: boolean;
   /** "Not set" is offered only while the saved Channel has no resolution. */
   allowNoResolution: boolean;
-  /** Live or scheduled Programs lock the Player (ADR 0122 rule 7). */
+  /** Live or scheduled Programs that use this Channel. */
   blockingPrograms: BlockingProgram[];
+  /** Those Programs lock the Player, unless the Channel has none (ADR 0122 rule 5). */
+  isPlayerLocked: boolean;
   onChange: (next: CreateChannelDraft) => void;
   onRefreshCandidates: () => void;
 }) {
@@ -204,7 +207,9 @@ export function ChannelEditorForm({
       <EditorSection number={3} title="Player & Output Mapping" subtitle="Assign the Player device and configure each screen output.">
         {blockingPrograms.length > 0 && (
           <p role="status" className="mb-3 rounded-lg border border-warning/30 bg-warning-muted px-3 py-2 text-sm text-foreground">
-            Player is locked while these Programs are live or scheduled:{" "}
+            {isPlayerLocked
+              ? "Player is locked while these Programs are live or scheduled: "
+              : "This Channel has no Player. After you save a new one, open these Programs and republish them: "}
             {blockingPrograms.map((program, index) => (
               <span key={program.id}>
                 {index > 0 && ", "}
@@ -213,7 +218,7 @@ export function ChannelEditorForm({
                 </Link>
               </span>
             ))}
-            . Cancel them or wait for them to end.
+            {isPlayerLocked && ". Cancel them or wait for them to end."}
           </p>
         )}
         <PlayerPickerField
@@ -222,7 +227,7 @@ export function ChannelEditorForm({
           loading={candidatesLoading}
           excludeChannelId={excludeChannelId}
           allowNone={allowNoPlayer}
-          disabled={blockingPrograms.length > 0}
+          disabled={isPlayerLocked}
           onSelect={(candidate) => onChange({ ...draft, playerId: candidate.id })}
           onClear={() => onChange(withoutPlayer(draft))}
           onRefresh={onRefreshCandidates}

@@ -10,6 +10,9 @@
  * fired on every Layout save while missing every real content change.
  */
 
+import type { ChannelNames } from "./delivery-progress";
+import type { PublicationDetail } from "./types";
+
 /** One Channel named in a Group's `added`/`removed` set (ADR 0074 §6). */
 export type PublicationDriftGroupChannel = { channel_id: string; name: string };
 
@@ -47,7 +50,8 @@ export type DriftFinding =
   | { level: "composition" }
   | { level: "layout" }
   | { level: "playlist"; zoneName: string | null; playlistName: string }
-  | { level: "group"; groupName: string; added: string[]; removed: string[] };
+  | { level: "group"; groupName: string; added: string[]; removed: string[] }
+  | { level: "screen"; channelName: string };
 
 /**
  * Every level that no longer matches what is airing, in the order an operator reads them:
@@ -96,6 +100,37 @@ export function publicationDrift(publication: {
   }
 
   return findings;
+}
+
+/**
+ * Channels this Program targets whose Player is not in its newest Job: their screen was deleted and a new
+ * one bound since, and only a re-publish sends to it. Core's `drift_check` does not cover this, so it is read
+ * from the Channel list (`null` until loaded). A Channel new to a Group is already named by the Group finding.
+ */
+export function newScreenDrift(
+  publication: Pick<PublicationDetail, "status" | "targets" | "publication_targets" | "drift_check">,
+  channels: ChannelNames | null,
+): DriftFinding[] {
+  if (publication.status !== "active" || channels === null) return [];
+
+  const targets = publication.publication_targets ?? [];
+  const sentTo = new Set((publication.targets ?? []).map((target) => target.device_id));
+  const addedToGroup = new Set((publication.drift_check?.groups ?? []).flatMap((group) => group.added.map((c) => c.channel_id)));
+
+  return [...channels].flatMap(([deviceId, onDevice]) =>
+    sentTo.has(deviceId)
+      ? []
+      : onDevice
+          .filter(
+            (channel) =>
+              channel.isActive &&
+              !addedToGroup.has(channel.id) &&
+              targets.some((t) =>
+                t.target_type === "group" ? channel.groupIds.includes(t.group_id ?? "") : t.channel_id === channel.id,
+              ),
+          )
+          .map((channel) => ({ level: "screen" as const, channelName: channel.channel })),
+  );
 }
 
 /**

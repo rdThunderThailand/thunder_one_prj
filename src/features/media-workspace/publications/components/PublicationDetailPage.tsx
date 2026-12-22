@@ -21,7 +21,7 @@ import { useChannelNames } from "../hooks/useChannelNames";
 import { useDeliveryProgress } from "../hooks/useDeliveryProgress";
 import { useNowTick } from "../hooks/useNowTick";
 import { useProgramFiles } from "../hooks/useProgramFiles";
-import { publicationDrift } from "../publication-drift";
+import { newScreenDrift, publicationDrift } from "../publication-drift";
 import { backLink, safeReturnTo } from "../return-to";
 import { DEFAULT_TIMEZONE } from "../schedule";
 import {
@@ -133,7 +133,7 @@ function DetailBody({
   const ctx = screenContext(detail, now);
   const rows = buildScreens(detail, progress.proof, channels, now);
   const headline = programHeadline(detail, rows, isEnded, locale, now);
-  const drift = publicationDrift(detail);
+  const drift = [...publicationDrift(detail), ...newScreenDrift(detail, channels)];
   const back = backLink(returnTo);
   const editHref =
     kind === "draft"

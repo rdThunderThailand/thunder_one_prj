@@ -111,7 +111,7 @@ export type ScreenRow = {
   failedFiles: ProofFile[];
 };
 
-export type ScreenChannel = { id: string; channel: string; player: string | null };
+export type ScreenChannel = { id: string; channel: string; player: string | null; isActive: boolean; groupIds: string[] };
 
 /** The Channels each Player belongs to, by device id: one Player can serve several. A screen that matches no
  *  Channel keeps the player's name. */
