@@ -15,6 +15,8 @@ const status = (change: Partial<FleetDevice>, t = target) => rolloutOf({ ...base
 assert.equal(status({}), "waiting");
 assert.equal(status({ ring: "pilot", production_outcome: "healthy" }), "test_group");
 assert.equal(status({ production_outcome: "healthy" }), "updated");
+assert.equal(status({ device_target: { release_id: "r", version: "1.0.6", release_status: "ready", set_at: "x", report: null } }), "own_version");
+assert.equal(status({ device_target: null }), "waiting");
 assert.equal(status({ production_outcome: "in_flight" }), "updating");
 assert.equal(status({ production_outcome: "unsupported" }), "unsupported");
 assert.equal(status({}, { version: null, isPaused: false }), "no_version");

@@ -22,16 +22,32 @@ export type FleetDevice = {
   target_report: { state: string; error_stage: string | null; error_code: string | null; received_at: string } | null;
   /** Canvas output block (Core 20261218093000); absent from an older Core. Read with parseScreenCanvas. */
   canvas?: unknown;
+  // Core ADR 0039; absent from an older Core.
+  player_capabilities?: Record<string, unknown> | null;
+  /** The version set on this device alone, which replaces its update group's. */
+  device_target?: {
+    release_id: string;
+    version: string;
+    release_status: "ready" | "revoked";
+    set_at: string;
+    report: { state: string; error_stage: string | null; error_code: string | null; received_at: string } | null;
+  } | null;
 };
 
 export type ResolvedVersion = { version: string; source: "update report" | "update check" | "device record" };
 
 const RETIRED = new Set(["DECOMMISSIONED", "RETIRED", "DISPOSED"]);
 
-/** Same order as the Pilot page: the newest report's running version, then the last update-check, then the device record. */
+const THAI_TIME = new Intl.DateTimeFormat("th-TH-u-ca-gregory", { dateStyle: "medium", timeStyle: "short", hourCycle: "h23", timeZone: "Asia/Bangkok" });
+export const formatThaiTime = (value: string | null | undefined) => (value ? THAI_TIME.format(new Date(value)) : "ไม่เคย");
+
+const REGISTRY: Record<string, string> = { registered: "ลงทะเบียนแล้ว", active: "ใช้งานอยู่", pending: "รอเปิดใช้งาน", unregistered: "ยกเลิกแล้ว" };
+export const registryLabel = (status: string) => REGISTRY[status] ?? status;
+
+/** The last update-check first: a hand install does not refresh the update report (ADR 0028 amendment 5 item 6). */
 export function resolveVersion(device: FleetDevice): ResolvedVersion | null {
-  if (device.reported_version) return { version: device.reported_version, source: "update report" };
   if (device.last_check) return { version: device.last_check.app_version, source: "update check" };
+  if (device.reported_version) return { version: device.reported_version, source: "update report" };
   if (device.app_version) return { version: device.app_version, source: "device record" };
   return null;
 }
@@ -70,67 +86,67 @@ const PASS_TRACK = "windows-x64";
  */
 export function pilotChecks(device: FleetDevice): PilotCheck[] {
   const check = device.last_check;
-  const checkedAt = check ? formatTime(check.checked_at) : "";
+  const checkedAt = check ? formatThaiTime(check.checked_at) : "";
   const isConnected = ["active", "registered"].includes(device.registry_status) || !!device.last_heartbeat_at || !!check;
   const isRetired = !!device.lifecycle_status && RETIRED.has(device.lifecycle_status.toUpperCase());
   const status = (isFail: boolean, isKnown = true): CheckStatus => (isFail ? "fail" : isKnown ? "pass" : "unknown");
   return [
     {
-      label: "Not in an update group yet",
+      label: "ยังไม่อยู่ในกลุ่มอัปเดต",
       status: status(!!device.ring),
-      reason: "Already in the update group",
-      note: device.ring ? `It is in the ${device.ring} group. Remove it on the Pilot page first to add it again.` : "Not a member of any group.",
+      reason: "อยู่ในกลุ่มอัปเดตแล้ว",
+      note: device.ring ? `อยู่ในกลุ่ม ${device.ring} ถ้าจะเพิ่มใหม่ ให้เอาออกในหน้า Pilot ก่อน` : "ไม่อยู่ในกลุ่มใด",
     },
     {
       // ADR 0028 amendment 7: the Player picker's rule. Core writes pending, then active; registered is legacy seed data.
-      label: "Still registered with its tenant",
+      label: "ยังลงทะเบียนกับ Tenant",
       status: status(device.registry_status === "unregistered"),
-      reason: "Unregistered",
+      reason: "ยกเลิกการลงทะเบียนแล้ว",
       note: device.registry_status === "unregistered"
-        ? "This device was unregistered from its tenant. Register it again before adding it."
-        : `Registration is ${device.registry_status}.`,
+        ? "เครื่องนี้ถูกยกเลิกการลงทะเบียน ลงทะเบียนใหม่ก่อนเพิ่ม"
+        : `สถานะการลงทะเบียน: ${registryLabel(device.registry_status)}`,
     },
     {
-      label: "Has connected to Core",
+      label: "เคยเชื่อมต่อกับ Core",
       status: status(!isConnected),
-      reason: "Never connected",
+      reason: "ไม่เคยเชื่อมต่อ",
       note: isConnected
-        ? "A heartbeat, an update check or an active registration was seen."
-        : `Registration is ${device.registry_status} and no heartbeat or update check has arrived. Activate the Player on the device and let it connect once.`,
+        ? "พบสัญญาณจากเครื่อง การเช็คอัปเดต หรือการลงทะเบียนที่ใช้งานอยู่"
+        : `สถานะการลงทะเบียน: ${registryLabel(device.registry_status)} และยังไม่มีสัญญาณจากเครื่อง เปิดใช้งาน Player ที่เครื่องให้เชื่อมต่อก่อนหนึ่งครั้ง`,
     },
     {
-      label: "In service",
+      label: "ยังใช้งานอยู่",
       status: status(isRetired),
-      reason: "Decommissioned",
-      note: isRetired ? `Its lifecycle status is ${device.lifecycle_status}. Only devices in service can be added.` : `Lifecycle status is ${device.lifecycle_status ?? "not set"}.`,
+      reason: "เลิกใช้งานแล้ว",
+      note: isRetired ? `สถานะเครื่อง: ${device.lifecycle_status} เพิ่มได้เฉพาะเครื่องที่ยังใช้งานอยู่` : `สถานะเครื่อง: ${device.lifecycle_status ?? "ไม่ได้ตั้งไว้"}`,
     },
     {
-      label: `Updates the ${PASS_TRACK} track`,
+      label: `อัปเดตผ่าน track ${PASS_TRACK}`,
       status: status(!!check && check.update_track !== PASS_TRACK, !!check),
-      reason: `Updates ${check?.update_track}, not ${PASS_TRACK}`,
+      reason: `อัปเดตผ่าน ${check?.update_track} ไม่ใช่ ${PASS_TRACK}`,
       note: !check
-        ? "No update check yet, so this is not known. It does not block."
+        ? "ยังไม่เคยเช็คอัปเดต จึงยังไม่ทราบ แต่เพิ่มได้"
         : check.update_track !== PASS_TRACK
-          ? `Its last update check (${checkedAt}) reported track ${check.update_track}. The update group only offers ${PASS_TRACK} builds.`
-          : `Its last update check (${checkedAt}) reported ${check.update_track}.`,
+          ? `การเช็คอัปเดตล่าสุด (${checkedAt}) รายงาน track ${check.update_track} แต่กลุ่มอัปเดตมีเฉพาะ ${PASS_TRACK}`
+          : `การเช็คอัปเดตล่าสุด (${checkedAt}) รายงาน ${check.update_track}`,
     },
     {
-      label: "Installs updates itself",
+      label: "ติดตั้งอัปเดตเองได้",
       status: status(!!check && check.update_install_mode !== PASS_MODE, !!check),
-      reason: `Install mode ${check?.update_install_mode}`,
+      reason: `โหมดติดตั้ง ${check?.update_install_mode}`,
       note: !check
-        ? "No update check yet, so this is not known. It does not block."
+        ? "ยังไม่เคยเช็คอัปเดต จึงยังไม่ทราบ แต่เพิ่มได้"
         : check.update_install_mode !== PASS_MODE
-          ? `Its last update check (${checkedAt}) reported install mode ${check.update_install_mode}. The device must install updates itself (${PASS_MODE}).`
-          : `Its last update check (${checkedAt}) reported ${check.update_install_mode}.`,
+          ? `การเช็คอัปเดตล่าสุด (${checkedAt}) รายงานโหมด ${check.update_install_mode} เครื่องต้องติดตั้งอัปเดตเองได้ (${PASS_MODE})`
+          : `การเช็คอัปเดตล่าสุด (${checkedAt}) รายงาน ${check.update_install_mode}`,
     },
     {
-      label: "Not on 1.0.4",
+      label: "ไม่ได้ใช้ 1.0.4",
       status: status(currentVersion(device) === "1.0.4"),
-      reason: "Install 1.0.5 by hand first",
+      reason: "ต้องติดตั้ง 1.0.5 ที่เครื่องก่อน",
       note: currentVersion(device) === "1.0.4"
-        ? "It runs 1.0.4, which only accepts signed updates. Install 1.0.5 by hand, then add it."
-        : `Version is ${currentVersion(device) ?? "unknown"}.`,
+        ? "เครื่องใช้ 1.0.4 ซึ่งรับเฉพาะอัปเดตที่มีลายเซ็น ติดตั้ง 1.0.5 ที่เครื่องก่อนแล้วค่อยเพิ่ม"
+        : `เวอร์ชัน: ${currentVersion(device) ?? "ไม่ทราบ"}`,
     },
   ];
 }
