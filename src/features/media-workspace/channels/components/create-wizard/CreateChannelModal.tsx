@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { classifyApiError } from "@/lib/api/api-error";
 import {
   DEFAULT_CREATE_CHANNEL_DRAFT,
   geometryMismatch,
+  resolutionError,
   step1Valid,
   toCreateChannelPayload,
   type CreateChannelDraft,
@@ -102,8 +104,9 @@ export function CreateChannelModal({
       .finally(() => setCandidatesLoading(false));
   }, []);
 
+  const locale = useAppLocale();
   const selectedPlayer = candidates.find((c) => c.id === draft.playerId) ?? null;
-  const geometryWarning = geometryMismatch(draft, selectedPlayer);
+  const geometryWarning = geometryMismatch(draft, selectedPlayer, locale);
   const mismatchKey = geometryWarning ? `${draft.playerId}:${geometryWarning}` : null;
   const mismatchConfirmed = mismatchKey !== null && confirmedMismatchKey === mismatchKey;
 
@@ -158,7 +161,7 @@ export function CreateChannelModal({
           </Button>
         </div>
       ) : (
-        <Button onClick={handleNext}>
+        <Button onClick={handleNext} disabled={step === 2 && resolutionError(draft) !== null}>
           Next →
         </Button>
       )}

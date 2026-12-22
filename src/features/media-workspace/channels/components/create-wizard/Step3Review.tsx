@@ -1,6 +1,8 @@
 import { resolutionLabel } from "@/features/media-workspace/playlists";
 import { CheckCircleIcon, ClipboardIcon, EditIcon, MonitorIcon } from "@/components/ui/icons";
-import { arrangementByKey } from "../../display-config";
+import { trFor } from "@/features/media-workspace/publications/delivery-copy";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { arrangementByKey, arrangementLabelTh } from "../../display-config";
 import { canvasResolutionFor, type CreateChannelDraft } from "../../create-wizard-state";
 import type { ChannelPlayerCandidate } from "../../player-candidates";
 import type { ChannelLocationOption } from "../../types";
@@ -76,6 +78,8 @@ export function Step3Review({
   onEditChannel: () => void;
   onEditSetup: () => void;
 }) {
+  const tr = trFor(useAppLocale());
+  const arrangement = arrangementByKey(draft.arrangementKey);
   const canvas = canvasResolutionFor(draft);
   const locationName = locations.find((l) => l.id === draft.locationId)?.name ?? "Unassigned";
   const typeLabel =
@@ -98,16 +102,16 @@ export function Step3Review({
           <ReviewRow label="Description" value={draft.description.trim() || "—"} />
         </ReviewSection>
 
-        <ReviewSection title="Display Configuration" icon={MonitorIcon} onEdit={onEditSetup}>
-          <ReviewRow label="Display Mode" value={draft.displayMode === "single" ? "Single-screen" : "Multi-screen"} />
+        <ReviewSection title={tr("การตั้งค่าจอ", "Display Configuration")} icon={MonitorIcon} onEdit={onEditSetup}>
+          <ReviewRow label={tr("รูปแบบจอ", "Display Mode")} value={draft.displayMode === "single" ? tr("จอเดียว", "Single-screen") : tr("หลายจอ", "Multi-screen")} />
           {draft.displayMode === "multi" && (
-            <ReviewRow label="Arrangement" value={arrangementByKey(draft.arrangementKey).label} />
+            <ReviewRow label={tr("การจัดเรียง", "Arrangement")} value={tr(arrangementLabelTh(arrangement), arrangement.label)} />
           )}
           <ReviewRow
-            label={draft.displayMode === "multi" ? "Resolution (per screen)" : "Resolution"}
+            label={draft.displayMode === "multi" ? tr("ความละเอียดต่อจอ", "Resolution (per screen)") : tr("ความละเอียด", "Resolution")}
             value={resolutionLabel(draft.screenResolution)}
           />
-          {draft.displayMode === "multi" && <ReviewRow label="Total Resolution" value={resolutionLabel(canvas)} />}
+          {draft.displayMode === "multi" && <ReviewRow label={tr("ความละเอียดรวม", "Total Resolution")} value={resolutionLabel(canvas)} />}
         </ReviewSection>
       </div>
 
