@@ -56,7 +56,7 @@ export function EditScheduleModal({
   const [applyError, setApplyError] = useState<string | null>(null);
 
   const preset = presetOf(draft);
-  const errors = validateDraftNow(draft, isStartLocked);
+  const errors = validateDraftNow(draft, isStartLocked, tr);
   const hasErrors = Object.keys(errors).length > 0;
   const update = (change: Partial<ScheduleDraft>) => setDraft((current) => ({ ...current, ...change }));
 
