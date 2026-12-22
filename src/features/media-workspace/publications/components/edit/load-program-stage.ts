@@ -5,7 +5,9 @@ import { playlistItemToPreview, playlistPreviewStage } from "@/features/media-wo
 import type { MediaAsset } from "@/types/domain";
 import type { ProgramContent } from "../../program-edit";
 
-async function loadPreview(content: ProgramContent): Promise<StagePreview> {
+type StageSource = Pick<ProgramContent, "type" | "playlistId" | "compositionId">;
+
+async function loadPreview(content: StageSource): Promise<StagePreview> {
   if (content.type === "composition" && content.compositionId) {
     return loadCompositionPreview(content.compositionId);
   }
@@ -21,7 +23,7 @@ async function loadPreview(content: ProgramContent): Promise<StagePreview> {
 }
 
 /** The Program's stage plus every asset its Zones reference. Fetches on call, never on import. */
-export async function loadProgramStage(content: ProgramContent): Promise<{ preview: StagePreview; assets: MediaAsset[] }> {
+export async function loadProgramStage(content: StageSource): Promise<{ preview: StagePreview; assets: MediaAsset[] }> {
   const preview = await loadPreview(content);
   const ids = [...new Set(preview.zones.flatMap((z) => z.items.map((i) => i.mediaAssetId)))];
   const assets = await Promise.all(ids.map((id) => fetchMediaAsset(id)));
