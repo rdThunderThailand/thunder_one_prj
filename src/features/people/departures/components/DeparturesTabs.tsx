@@ -1,15 +1,16 @@
-import { departureTabs, type DepartureTab } from "../mock-data";
+import type { DepartureTab } from "../types";
 
 interface DeparturesTabsProps {
+  tabs: DepartureTab[];
   active: DepartureTab["id"];
   onChange: (id: DepartureTab["id"]) => void;
 }
 
 // Real, client-side — same pattern as people/personnel's PersonnelTabs.
-export function DeparturesTabs({ active, onChange }: DeparturesTabsProps) {
+export function DeparturesTabs({ tabs, active, onChange }: DeparturesTabsProps) {
   return (
     <div className="flex flex-wrap items-center gap-1 border-b border-border">
-      {departureTabs.map((tab) => (
+      {tabs.map((tab) => (
         <button
           key={tab.id}
           type="button"

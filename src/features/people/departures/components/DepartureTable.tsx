@@ -3,7 +3,7 @@ import { Badge, type BadgeColor } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { MoreIcon } from "@/components/ui/icons";
-import type { DepartureRow, DepartureStatus } from "../mock-data";
+import type { DepartureRow, DepartureStatus } from "../types";
 
 export const departureStatusBadge: Record<DepartureStatus, { label: string; color: BadgeColor }> = {
   "in-progress": { label: "กำลังดำเนินการ", color: "blue" },
@@ -56,7 +56,7 @@ export function DepartureTable({ rows, selectedId, onSelect }: DepartureTablePro
               </td>
               <td className="px-4 py-3">
                 <div className="flex items-center gap-2.5">
-                  <Avatar name={row.name} size={32} />
+                  <Avatar name={row.name} src={row.avatarUrl} size={32} />
                   <div className="min-w-0">
                     <p className="truncate font-medium text-foreground">{row.name}</p>
                     <p className="truncate text-xs text-t1-gray-400">{row.employeeCode}</p>
