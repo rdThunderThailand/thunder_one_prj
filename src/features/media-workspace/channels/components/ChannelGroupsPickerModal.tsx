@@ -4,8 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { SearchIcon } from "@/components/ui/icons";
-import { classifyApiError } from "@/lib/api/api-error";
+import { keepApiError, type KeptError } from "@/lib/api/api-error";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { fetchChannelGroupOptions, setChannelGroups } from "../services/channels-api";
+import { trFor } from "../../publications/delivery-copy";
 import type { ChannelDetail, ChannelGroupSummary, ChannelListItem } from "../types";
 
 /** D9: search + checklist, replace-the-whole-set on Save (same convention as D16's members PUT). */
@@ -18,18 +20,19 @@ export function ChannelGroupsPickerModal({
   onClose: () => void;
   onSaved: (updated: ChannelDetail) => void;
 }) {
+  const tr = trFor(useAppLocale());
   const [options, setOptions] = useState<ChannelGroupSummary[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<KeptError | null>(null);
   const [search, setSearch] = useState("");
   const [checked, setChecked] = useState<Set<string>>(new Set((channel.groups ?? []).map((g) => g.id)));
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<KeptError | null>(null);
 
   useEffect(() => {
     let alive = true;
     fetchChannelGroupOptions()
       .then((groups) => alive && setOptions(groups))
-      .catch((caught) => alive && setLoadError(classifyApiError(caught, "โหลด Channel Group ไม่สำเร็จ กรุณาลองใหม่").message));
+      .catch((caught) => alive && setLoadError(keepApiError(caught, ["โหลด Channel Group ไม่สำเร็จ กรุณาลองใหม่", "Could not load Channel Groups. Please try again."])));
     return () => {
       alive = false;
     };
@@ -57,7 +60,7 @@ export function ChannelGroupsPickerModal({
     try {
       onSaved(await setChannelGroups(channel.id, Array.from(checked)));
     } catch (caught) {
-      setError(classifyApiError(caught, "อัปเดต Group ของ Channel นี้ไม่สำเร็จ กรุณาลองใหม่").message);
+      setError(keepApiError(caught, ["อัปเดต Group ของ Channel นี้ไม่สำเร็จ กรุณาลองใหม่", "Could not update this Channel's Groups. Please try again."]));
     } finally {
       setSaving(false);
     }
@@ -67,22 +70,22 @@ export function ChannelGroupsPickerModal({
     <Modal
       open
       onClose={onClose}
-      title="Manage Groups"
+      title={tr("จัดการ Group", "Manage Groups")}
       size="lg"
       footer={
         <>
           <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
-            Cancel
+            {tr("ยกเลิก", "Cancel")}
           </Button>
           <Button type="button" disabled={saving || options === null} onClick={() => void save()}>
-            {saving ? "Saving…" : "Save"}
+            {saving ? tr("กำลังบันทึก…", "Saving…") : tr("บันทึก", "Save")}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">
-          Select the channel groups for <span className="font-medium text-foreground">{channel.name}</span>.
+          {tr("เลือก Group ให้", "Select the Groups for")} <span className="font-medium text-foreground">{channel.name}</span>
         </p>
 
         <div className="flex items-center justify-between gap-3">
@@ -92,18 +95,18 @@ export function ChannelGroupsPickerModal({
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search groups…"
+              placeholder={tr("ค้นหา Group…", "Search groups…")}
               className="w-full rounded-lg border border-border bg-card py-2 pl-9 pr-3 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
             />
           </label>
-          <span className="shrink-0 text-xs text-muted-foreground">{checked.size} selected</span>
+          <span className="shrink-0 text-xs text-muted-foreground">{tr(`เลือกแล้ว ${checked.size}`, `${checked.size} selected`)}</span>
         </div>
 
         <div className="max-h-80 overflow-y-auto rounded-lg border border-border">
           {options === null ? (
-            <p className="p-4 text-sm text-muted-foreground">{loadError ?? "Loading channel groups…"}</p>
+            <p className="p-4 text-sm text-muted-foreground">{loadError?.say(tr).message ?? tr("กำลังโหลด Group…", "Loading Groups…")}</p>
           ) : filtered.length === 0 ? (
-            <p className="p-4 text-sm text-muted-foreground">No channel groups match your search.</p>
+            <p className="p-4 text-sm text-muted-foreground">{tr("ไม่พบ Group ที่ค้นหา", "No Groups match your search.")}</p>
           ) : (
             filtered.map((group) => (
               <label
@@ -127,7 +130,7 @@ export function ChannelGroupsPickerModal({
 
         {error && (
           <p role="alert" className="text-sm text-error">
-            {error}
+            {error.say(tr).message}
           </p>
         )}
       </div>
