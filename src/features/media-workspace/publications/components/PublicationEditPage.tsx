@@ -26,6 +26,7 @@ import {
 } from "../services/publications-api";
 import { useLeaveGuard } from "../../editor-lifecycle/useLeaveGuard";
 import { trFor } from "../delivery-copy";
+import { useEditCannotPlay } from "../hooks/useEditCannotPlay";
 import { useLayoutPublishBlock } from "../hooks/useLayoutPublishBlock";
 import { publishCauseFix, publishFixCard } from "../publish-cause-fix";
 import { LayoutNotActiveNotice } from "./LayoutNotActiveNotice";
@@ -33,6 +34,7 @@ import { ProblemTargetsNotice } from "./ProblemTargetsNotice";
 import { problemTargets } from "../problem-targets";
 import { PublishErrorFix } from "./PublishErrorFix";
 import { useProgramEdit } from "../hooks/useProgramEdit";
+import { cannotPlayReason } from "../publish-outcome";
 import { publicationDrift } from "../publication-drift";
 import { safeReturnTo } from "../return-to";
 import { selectionFromTargets } from "../target-picker";
@@ -40,6 +42,7 @@ import { programEditSubtitle } from "../program-edit";
 import { computeEligibility, strictWireSchedule } from "../publish-eligibility";
 import { nowIn } from "../schedule-preset";
 import { DEFAULT_TIMEZONE } from "../schedule";
+import { CannotPlayNotice } from "./edit/CannotPlayNotice";
 import { CONFIRM_COPY, CONFIRM_COPY_TH } from "./edit/confirm-copy";
 import { editPageCopy } from "./edit/edit-page-copy";
 import { ProgramBreadcrumb } from "./edit/ProgramBreadcrumb";
@@ -67,6 +70,7 @@ export function PublicationEditPage({ id }: { id: string }) {
   const { detail, state, displayStatus, isDirty, busy, failure } = edit;
   const layoutId = state?.content.type === "composition" ? state.content.compositionId : null;
   const layoutGate = useLayoutPublishBlock(layoutId, undefined, tr);
+  const cannotPlay = useEditCannotPlay(state, edit.channels);
   const [pending, setPending] = useState<PendingAction>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -100,15 +104,19 @@ export function PublicationEditPage({ id }: { id: string }) {
     tr,
   });
   // Only a first publish activates the Layout; a published Program's edits do not.
-  const publishBlock = isDraft ? layoutGate.reason : null;
+  const layoutBlock = isDraft ? layoutGate.reason : null;
+  // Core refuses a first publish and published changes alike (Core ADR 0020 §8).
+  const cannotPlayBlock = !isEnded && cannotPlay.length > 0 ? cannotPlayReason(cannotPlay, tr) : null;
+  const publishBlock = gate.blockReason ?? layoutBlock ?? cannotPlayBlock;
   // A refusal with a named cause shows once, at page level, next to its fix button.
   const partError = (part: string) => (failure?.part === part && !failure.cause ? failure.message : undefined);
   const causeFix = failure?.cause
     ? publishCauseFix(failure.cause, { type: state.content.type, playlistId: state.content.playlistId, compositionId: state.content.compositionId }, tr)
     : null;
+  const scrollToCard = (card: ReturnType<typeof publishFixCard>) =>
+    document.getElementById(`edit-card-${card}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   const goToCard = (step: 1 | 2 | 3) => {
-    if (!failure?.cause) return;
-    document.getElementById(`edit-card-${publishFixCard(failure.cause, step)}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (failure?.cause) scrollToCard(publishFixCard(failure.cause, step));
   };
   const pageError = failure?.kind === "conflict"
     ? copy.conflictPage
@@ -198,7 +206,7 @@ export function PublicationEditPage({ id }: { id: string }) {
             <Button
               size="sm"
               disabled={!canSave || !gate.canPublish || publishBlock !== null}
-              title={gate.blockReason ?? publishBlock ?? undefined}
+              title={publishBlock ?? undefined}
               onClick={() => setPublishOpen(true)}
             >
               {copy.publish}
@@ -207,8 +215,8 @@ export function PublicationEditPage({ id }: { id: string }) {
           {!isDraft && !isEnded && (
             <Button
               size="sm"
-              disabled={!canSave || !gate.canPublish || !isDirty}
-              title={gate.blockReason ?? undefined}
+              disabled={!canSave || !gate.canPublish || publishBlock !== null || !isDirty}
+              title={publishBlock ?? undefined}
               onClick={() => setPublishOpen(true)}
             >
               {copy.publishChanges}
@@ -247,6 +255,13 @@ export function PublicationEditPage({ id }: { id: string }) {
         <ProblemTargetsNotice
           targets={problemTargets(state.targets)}
           onRemove={(channelId) => edit.patch({ targets: state.targets.filter((target) => target.channel_id !== channelId) })}
+        />
+      )}
+      {cannotPlayBlock && (
+        <CannotPlayNotice
+          reason={cannotPlayBlock}
+          onFix={() => scrollToCard("targets")}
+          tr={tr}
         />
       )}
       {failure?.kind === "conflict" && (
