@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { MonitorIcon } from "@/components/ui/icons";
-import { ARRANGEMENT_OPTIONS } from "../display-config";
+import { trFor } from "@/features/media-workspace/publications/delivery-copy";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { ARRANGEMENT_OPTIONS, arrangementLabelTh } from "../display-config";
 import { canvasResolutionFor, withAutoMappedScreens, withoutPlayer, type CreateChannelDraft } from "../create-wizard-state";
 import type { ChannelPlayerCandidate } from "../player-candidates";
 import type { BlockingProgram, ChannelLocationOption, ChannelOutputKind } from "../types";
 import { OutputMappingTable } from "./create-wizard/OutputMappingTable";
 import { PlayerPickerField } from "./create-wizard/PlayerPickerField";
+import { ResolutionField, TotalResolution } from "./ResolutionField";
 
 export const fieldClasses =
   "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30";
@@ -52,6 +55,7 @@ export function ChannelEditorForm({
   nameError,
   excludeChannelId,
   allowNoPlayer,
+  allowNoResolution,
   blockingPrograms,
   isPlayerLocked,
   onChange,
@@ -65,6 +69,8 @@ export function ChannelEditorForm({
   excludeChannelId: string;
   /** "No player yet" is offered unless the Channel is Active (ADR 0122 rule 4). */
   allowNoPlayer: boolean;
+  /** "Not set" is offered only while the saved Channel has no resolution. */
+  allowNoResolution: boolean;
   /** Live or scheduled Programs that use this Channel. */
   blockingPrograms: BlockingProgram[];
   /** Those Programs lock the Player, unless the Channel has none (ADR 0122 rule 5). */
@@ -74,6 +80,7 @@ export function ChannelEditorForm({
 }) {
   const selectedPlayer = candidates.find((candidate) => candidate.id === draft.playerId) ?? null;
   const canvas = canvasResolutionFor(draft);
+  const tr = trFor(useAppLocale());
 
   return (
     <div className="space-y-4">
@@ -132,9 +139,9 @@ export function ChannelEditorForm({
         </div>
       </EditorSection>
 
-      <EditorSection number={2} title="Display Configuration" subtitle="Set the screen layout and resolution for this channel.">
+      <EditorSection number={2} title={tr("การตั้งค่าจอ", "Display Configuration")} subtitle={tr("ตั้งรูปแบบและความละเอียดจอของ Channel นี้", "Set the screen layout and resolution for this channel.")}>
         <fieldset>
-          <legend className="text-sm font-medium text-muted-foreground">Screen Mode</legend>
+          <legend className="text-sm font-medium text-muted-foreground">{tr("รูปแบบจอ", "Screen Mode")}</legend>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {(["single", "multi"] as const).map((mode) => {
               const selected = draft.displayMode === mode;
@@ -152,8 +159,8 @@ export function ChannelEditorForm({
                 >
                   <span className={`h-4 w-4 rounded-full border-2 ${selected ? "border-primary bg-primary shadow-[inset_0_0_0_3px_white]" : "border-border"}`} />
                   <span>
-                    <span className="block text-sm font-semibold">{mode === "single" ? "Single-screen" : "Multi-screen"}</span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">{mode === "single" ? "One screen, one output" : "Multiple screens, one channel"}</span>
+                    <span className="block text-sm font-semibold">{mode === "single" ? tr("จอเดียว", "Single-screen") : tr("หลายจอ", "Multi-screen")}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{mode === "single" ? tr("หนึ่งจอ หนึ่งช่องสัญญาณภาพ", "One screen, one output") : tr("หลายจอรวมเป็น Channel เดียว", "Multiple screens, one channel")}</span>
                   </span>
                 </button>
               );
@@ -162,44 +169,37 @@ export function ChannelEditorForm({
         </fieldset>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-muted-foreground">
-            {draft.displayMode === "multi" ? "Screen Resolution" : "Resolution"}
-            <select
-              value={draft.screenResolution}
-              onChange={(event) => onChange(withAutoMappedScreens({ ...draft, screenResolution: event.target.value }))}
-              className={fieldClasses}
-            >
-              {!["1920x1080", "3840x2160"].includes(draft.screenResolution) && (
-                <option value={draft.screenResolution}>{draft.screenResolution}</option>
-              )}
-              <option value="1920x1080">1920 × 1080 (Full HD)</option>
-              <option value="3840x2160">3840 × 2160 (4K)</option>
-            </select>
-          </label>
+          <ResolutionField
+            draft={draft}
+            player={selectedPlayer}
+            allowNotSet={allowNoResolution}
+            fieldClasses={fieldClasses}
+            onChange={onChange}
+          />
           {draft.displayMode === "multi" ? (
             <label className="flex flex-col gap-1.5 text-sm font-medium text-muted-foreground">
-              Arrangement
+              {tr("การจัดเรียง", "Arrangement")}
               <select
                 value={draft.arrangementKey}
                 onChange={(event) => onChange(withAutoMappedScreens({ ...draft, arrangementKey: event.target.value }))}
                 className={fieldClasses}
               >
                 {ARRANGEMENT_OPTIONS.map((option) => (
-                  <option key={option.key} value={option.key}>{option.label}</option>
+                  <option key={option.key} value={option.key}>{tr(arrangementLabelTh(option), option.label)}</option>
                 ))}
               </select>
             </label>
           ) : (
-            <div className="rounded-lg bg-muted px-3 py-2.5">
-              <p className="text-xs font-medium text-muted-foreground">Total Resolution</p>
-              <p className="mt-1 text-sm font-semibold text-foreground">{canvas.replace("x", " × ")}</p>
+            <div className="self-start rounded-lg bg-muted px-3 py-2.5">
+              <p className="text-xs font-medium text-muted-foreground">{tr("ความละเอียดรวม", "Total Resolution")}</p>
+              <p className="mt-1 text-sm font-semibold text-foreground"><TotalResolution draft={draft} canvas={canvas} /></p>
             </div>
           )}
         </div>
         {draft.displayMode === "multi" && (
           <div className="mt-3 rounded-lg bg-muted px-3 py-2.5">
-            <p className="text-xs font-medium text-muted-foreground">Total Resolution</p>
-            <p className="mt-1 text-sm font-semibold text-foreground">{canvas.replace("x", " × ")}</p>
+            <p className="text-xs font-medium text-muted-foreground">{tr("ความละเอียดรวม", "Total Resolution")}</p>
+            <p className="mt-1 text-sm font-semibold text-foreground"><TotalResolution draft={draft} canvas={canvas} /></p>
           </div>
         )}
       </EditorSection>

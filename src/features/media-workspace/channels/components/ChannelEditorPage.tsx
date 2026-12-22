@@ -8,8 +8,9 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { NoAccess } from "@/components/ui/NoAccess";
 import { ArrowLeftIcon } from "@/components/ui/icons";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { classifyApiError, type ClassifiedError } from "@/lib/api/api-error";
-import { canvasResolutionFor, draftFromChannel, geometryMismatch, step1Valid, toUpdateChannelPayload, type CreateChannelDraft } from "../create-wizard-state";
+import { canvasResolutionFor, draftFromChannel, geometryMismatch, resolutionError, step1Valid, toUpdateChannelPayload, type CreateChannelDraft } from "../create-wizard-state";
 import { canvasRequestFor, parseCanvasSize } from "../canvas-output";
 import { isPlayerLocked } from "../lifecycle-actions";
 import { applyCanvasOutput } from "../services/canvas-output-api";
@@ -37,8 +38,9 @@ export function ChannelEditorPage({ channelId }: { channelId: string }) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [confirmedMismatchKey, setConfirmedMismatchKey] = useState<string | null>(null);
 
+  const locale = useAppLocale();
   const selectedPlayer = candidates.find((candidate) => candidate.id === draft?.playerId) ?? null;
-  const geometryWarning = draft ? geometryMismatch(draft, selectedPlayer) : null;
+  const geometryWarning = draft ? geometryMismatch(draft, selectedPlayer, locale) : null;
   const mismatchKey = geometryWarning ? `${draft?.playerId}:${geometryWarning}` : null;
   const mismatchConfirmed = mismatchKey !== null && confirmedMismatchKey === mismatchKey;
   const canvasOutput = useCanvasOutput(draft?.playerId ?? null);
@@ -81,7 +83,7 @@ export function ChannelEditorPage({ channelId }: { channelId: string }) {
       setNameError("Channel name is required");
       return;
     }
-    if (geometryWarning && !mismatchConfirmed) return;
+    if (resolutionError(draft) || (geometryWarning && !mismatchConfirmed)) return;
     if (canvasErrors) {
       setSaveError("Fix the Canvas Output fields before saving.");
       return;
@@ -166,6 +168,7 @@ export function ChannelEditorPage({ channelId }: { channelId: string }) {
               nameError={nameError}
               excludeChannelId={channelId}
               allowNoPlayer={channel.lifecycle !== "active"}
+              allowNoResolution={channel.expected_resolution === null}
               blockingPrograms={channel.blocking_programs}
               isPlayerLocked={isPlayerLocked(channel)}
               onChange={setDraft}
@@ -190,7 +193,7 @@ export function ChannelEditorPage({ channelId }: { channelId: string }) {
                 <ArrowLeftIcon />
                 Cancel
               </Link>
-              <Button type="button" disabled={disabled || Boolean(geometryWarning && !mismatchConfirmed)} onClick={() => void handleSave()}>
+              <Button type="button" disabled={disabled || resolutionError(draft) !== null || Boolean(geometryWarning && !mismatchConfirmed)} onClick={() => void handleSave()}>
                 {saving ? "Saving…" : "Save changes"}
               </Button>
             </div>

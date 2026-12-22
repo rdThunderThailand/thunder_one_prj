@@ -5,6 +5,7 @@ import {
   canvasResolutionFor,
   draftFromChannel,
   geometryMismatch,
+  resolutionError,
   step1Valid,
   toCreateChannelPayload,
   toUpdateChannelPayload,
@@ -61,18 +62,18 @@ const portraitPlayer = {
   resolution: "1080x1920",
 };
 const mismatchDraft = { ...DEFAULT_CREATE_CHANNEL_DRAFT, playerId: portraitPlayer.id, name: "Lobby" };
-assert.match(geometryMismatch(mismatchDraft, portraitPlayer) ?? "", /portrait/);
+assert.match(geometryMismatch(mismatchDraft, portraitPlayer, "en") ?? "", /portrait/);
 assert.match(
-  geometryMismatch(mismatchDraft, { ...portraitPlayer, orientation: "landscape", resolution: "1920x1200" }) ?? "",
+  geometryMismatch(mismatchDraft, { ...portraitPlayer, orientation: "landscape", resolution: "1920x1200" }, "en") ?? "",
   /1920x1200/,
 );
-assert.equal(geometryMismatch(mismatchDraft, { ...portraitPlayer, orientation: "landscape", resolution: "1920x1080" }), null);
-assert.equal(geometryMismatch(mismatchDraft, { ...portraitPlayer, orientation: null, resolution: null }), null);
-assert.equal(geometryMismatch({ ...mismatchDraft, displayMode: "multi" }, portraitPlayer), null);
+assert.equal(geometryMismatch(mismatchDraft, { ...portraitPlayer, orientation: "landscape", resolution: "1920x1080" }, "en"), null);
+assert.equal(geometryMismatch(mismatchDraft, { ...portraitPlayer, orientation: null, resolution: null }, "en"), null);
+assert.equal(geometryMismatch({ ...mismatchDraft, displayMode: "multi" }, portraitPlayer, "en"), null);
 // withPlayer: a single-screen Channel takes the Player's reported size, so there is nothing to confirm.
 const picked = withPlayer(DEFAULT_CREATE_CHANNEL_DRAFT, portraitPlayer);
 assert.equal(picked.screenResolution, "1080x1920");
-assert.equal(geometryMismatch(picked, portraitPlayer), null);
+assert.equal(geometryMismatch(picked, portraitPlayer, "en"), null);
 assert.equal(withPlayer(DEFAULT_CREATE_CHANNEL_DRAFT, { ...portraitPlayer, resolution: null }).screenResolution, "1920x1080");
 assert.equal(withPlayer({ ...DEFAULT_CREATE_CHANNEL_DRAFT, displayMode: "multi" }, portraitPlayer).screenResolution, "1920x1080");
 assert.equal(toCreateChannelPayload(mismatchDraft, true).confirm_mismatch, true);
@@ -129,6 +130,32 @@ for (const resolution of ["6912x700", "1440x900"]) {
   assert.equal(renamedPayload.expected_revision, customChannel.revision);
   assert.equal(renamedPayload.display_config, null);
 }
+
+// A Channel with no stored resolution saves back as null unless the user picks one.
+const unsetChannel = channelDetail({ expected_resolution: null, expected_orientation: null });
+const unsetDraft = draftFromChannel(unsetChannel);
+assert.equal(canvasResolutionFor(unsetDraft), "");
+assert.equal(toUpdateChannelPayload({ ...unsetDraft, name: "Renamed" }, 2).expected_resolution, null);
+assert.equal(toUpdateChannelPayload({ ...unsetDraft, screenResolution: "3840x2160" }, 2).expected_resolution, "3840x2160");
+assert.equal(geometryMismatch(unsetDraft, portraitPlayer, "en"), null);
+// Multi-screen needs a size, so it takes the default; going back to single-screen is still "not set".
+const unsetMulti = withAutoMappedScreens({ ...unsetDraft, displayMode: "multi" });
+assert.equal(unsetMulti.screens[0]?.resolution, "1920x1080");
+assert.equal(canvasResolutionFor(unsetMulti), "5760x1080");
+assert.equal(toUpdateChannelPayload(withAutoMappedScreens({ ...unsetMulti, displayMode: "single" }), 2).expected_resolution, null);
+
+// Custom size: Core's limits, 10–99999 per side; an unfinished size is neither shown nor compared.
+const sized = (screenResolution: string) => ({ ...DEFAULT_CREATE_CHANNEL_DRAFT, screenResolution });
+for (const ok of ["", "256x78", "10x99999", "1920x1080"]) assert.equal(resolutionError(sized(ok)), null, ok);
+for (const bad of ["256x7", "9x100", "0100x78", "0x"]) assert.equal(resolutionError(sized(bad)), "range", bad);
+for (const partial of ["x", "256x", "x78"]) assert.equal(resolutionError(sized(partial)), "incomplete", partial);
+assert.equal(canvasResolutionFor(sized("256x")), "");
+assert.equal(geometryMismatch(sized("256x"), portraitPlayer, "en"), null);
+assert.equal(toCreateChannelPayload(sized("256x78")).expected_resolution, "256x78");
+const wide = withAutoMappedScreens({ ...sized("50000x128"), displayMode: "multi", arrangementKey: "1x3" });
+assert.equal(resolutionError(wide), "total");
+assert.equal(resolutionError({ ...wide, screenResolution: "256x128" }), null);
+assert.match(geometryMismatch(mismatchDraft, portraitPlayer, "th") ?? "", /1920x1080 แนวนอน แต่ Lobby Player รายงานว่าเป็น 1080x1920 แนวตั้ง/);
 
 // draftFromChannel: multi-screen, arrangement round-trips to the matching preset key.
 const multiChannel = channelDetail({
