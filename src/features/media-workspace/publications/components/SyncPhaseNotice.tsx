@@ -16,8 +16,8 @@ export function SyncPhaseNotice({
 }) {
   const tr = trFor(useAppLocale());
   const view = syncPhaseView(state, zoneSeconds, undefined, tr);
-  if (view === "failed") return <p className="text-sm text-muted-foreground">{tr(SYNC_PHASE_FAILED, "Could not check whether sync Group screens play in step. You can still publish.")}</p>;
-  if (view === "checking") return <p className="text-sm text-muted-foreground">{tr(SYNC_PHASE_CHECKING, "Checking whether sync Group screens play in step…")}</p>;
+  if (view === "failed") return <p className="text-sm text-muted-foreground">{tr(...SYNC_PHASE_FAILED)}</p>;
+  if (view === "checking") return <p className="text-sm text-muted-foreground">{tr(...SYNC_PHASE_CHECKING)}</p>;
   if (view.length === 0) return null;
   const lines = view;
   return (

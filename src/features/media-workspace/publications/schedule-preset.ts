@@ -1,7 +1,7 @@
 import { DEFAULT_TIMEZONE, END_OF_DAY, shiftYmd, utcToZonedParts, zonedToUtcIso } from "./schedule.ts";
 import { hasAiringLeft } from "./schedule-airing.ts";
 import type { AppLocale } from "@/lib/app-locale";
-import type { Tr } from "./delivery-copy.ts";
+import { thai, type Tr } from "./delivery-copy.ts";
 import type { PublicationSchedule } from "./types/index.ts";
 
 /**
@@ -153,9 +153,6 @@ export function scheduleToDraft(schedule: PublicationSchedule | null, today: str
 }
 
 export type DraftErrors = Partial<Record<"days" | "dates" | "monthDays" | "startDate" | "endDate" | "time", string>>;
-
-// The wizard is Thai only; the Edit page's schedule modal passes its own `tr`.
-const thai: Tr = (th) => th;
 
 const pastStart = (tr: Tr) => tr("วันเริ่มต้องเป็นวันนี้หรือหลังจากวันนี้", "The start date must be today or later");
 

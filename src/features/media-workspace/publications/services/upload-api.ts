@@ -94,7 +94,7 @@ export async function uploadAndRegisterAsset(
   throwIfAborted(signal);
   // Publish refuses a video without a length, so it stops here, before any bytes are sent.
   if (resolveUploadMimeType(file).startsWith("video/") && !durationSeconds) {
-    throw namedError("UnknownLengthError", "อ่านความยาววิดีโอไม่ได้ เปิดแท็บนี้ค้างไว้แล้วลองอีกครั้ง ถ้ายังไม่ได้ให้แปลงไฟล์เป็น MP4 ใหม่");
+    throw namedError("UnknownLengthError", ["อ่านความยาววิดีโอไม่ได้ เปิดแท็บนี้ค้างไว้แล้วลองอีกครั้ง ถ้ายังไม่ได้ให้แปลงไฟล์เป็น MP4 ใหม่", "Could not read the length of the video. Keep this tab open and try again. If it still fails, convert the file to MP4 again."]);
   }
 
   const shouldResume = Boolean(options.target);

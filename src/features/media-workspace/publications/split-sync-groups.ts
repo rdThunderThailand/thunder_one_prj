@@ -1,11 +1,8 @@
 import type { ChannelListItem } from "../channels/types/index.ts";
 import type { ZoneDuration } from "./content-info.ts";
 import { formatDuration } from "../playlists/duration.ts";
-import type { Tr } from "./delivery-copy.ts";
+import { thai, type Tr } from "./delivery-copy.ts";
 import { reachedChannels, type TargetSelection } from "./target-picker.ts";
-
-// The wizard is Thai only; the Edit page's dialogs pass their own `tr`.
-const thai: Tr = (th) => th;
 
 export type SplitSyncGroup = { groupId: string; groupName: string; reached: string[]; missing: string[] };
 
