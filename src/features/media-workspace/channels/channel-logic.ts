@@ -53,9 +53,10 @@ export function filterChannels(
       search.length === 0 ||
       channel.name.toLowerCase().includes(search) ||
       channel.location?.name.toLowerCase().includes(search) ||
+      (search === "attention" && needsAttention(channel)) ||
       (channel.player !== null &&
         (channel.player.name.toLowerCase().includes(search) || channel.player.code.toLowerCase().includes(search)
-          || channel.player.health.includes(search) || (search === "attention" && channel.player.health !== "online")));
+          || channel.player.health.includes(search)));
     const matchesType = filters.type === "all" || channelTypeKey(channel) === filters.type;
     const matchesStatus = filters.status === "all" || status === filters.status;
     const matchesLifecycle = filters.lifecycle === "all" || channel.lifecycle === filters.lifecycle;
@@ -64,10 +65,17 @@ export function filterChannels(
   });
 }
 
+/** An unhealthy Player, or none on an Active Channel; a Draft or Inactive one is allowed to have none (ADR 0122 rule 4). */
+function needsAttention(channel: ChannelListItem): boolean {
+  return channel.player === null ? channel.lifecycle === "active" : channel.player.health !== "online";
+}
+
+/** Worst first: no Player never recovers by itself, then offline, then warning. */
 export function findChannelAttention(channels: readonly ChannelListItem[]) {
-  return channels.flatMap((channel) =>
-    channel.player !== null && channel.player.health !== "online" ? [{ channel, device: channel.player }] : [])
-    .sort((a, b) => Number(a.device.health === "warning") - Number(b.device.health === "warning"));
+  const rank = { no_player: 0, offline: 1, warning: 2, online: 3 };
+  return channels.filter(needsAttention)
+    .map((channel) => ({ channel, device: channel.player }))
+    .sort((a, b) => rank[a.device?.health ?? "no_player"] - rank[b.device?.health ?? "no_player"]);
 }
 
 export function formatChannelLastSeen(iso: string | null | undefined, now = Date.now()): string {
