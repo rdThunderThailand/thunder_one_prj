@@ -10,14 +10,14 @@ import { NoAccess } from "@/components/ui/NoAccess";
 import { Pagination } from "@/components/ui/Pagination";
 import { PlusIcon } from "@/components/ui/icons";
 import { classifyApiError, type ClassifiedError } from "@/lib/api/api-error";
-import { fetchNowNext } from "../../publications/now-next";
 import { filterChannels, summarizeChannels } from "../channel-logic";
-import { indexNowNextByChannel } from "../now-playing";
+import { indexNowNextByChannel, withLiveHealth } from "../now-playing";
 import { fetchChannels } from "../services/channels-api";
 import { fetchChannelGroupsCount } from "../services/channel-groups-api";
 import { paginate, sortChannels } from "../list-filtering";
 import { DEFAULT_STATE, readListState, writeListState } from "../list-url-state";
 import type { ChannelDetail, ChannelListItem } from "../types";
+import { useNowNextRows } from "../use-now-next-rows";
 import { ChannelDetailPanel } from "./ChannelDetailPanel";
 import { ChannelFiltersBar } from "./ChannelFiltersBar";
 import { ChannelSummaryTiles } from "./ChannelSummaryTiles";
@@ -42,7 +42,7 @@ function ChannelsHeader({ onCreate }: { onCreate: () => void }) {
 }
 
 export function ChannelsListPage() {
-  const [channels, setChannels] = useState<ChannelListItem[] | null>(null);
+  const [listed, setChannels] = useState<ChannelListItem[] | null>(null);
   const [error, setError] = useState<ClassifiedError | null>(null);
   const [retrying, setRetrying] = useState(false);
   const searchParams = useSearchParams();
@@ -58,8 +58,10 @@ export function ChannelsListPage() {
 
   // Independent of `channels`/`error` above: Now Playing and the Channel Groups tile degrade on
   // their own (a "–" cell, a skeleton tile) without blocking the Channels list itself.
-  const [nowNext, setNowNext] = useState<ReturnType<typeof indexNowNextByChannel>>(new Map());
-  const [displayTimezone, setDisplayTimezone] = useState("Asia/Bangkok");
+  const nowNext = useNowNextRows();
+  const rows = nowNext.data?.rows;
+  const occurrences = useMemo(() => indexNowNextByChannel(rows ?? []), [rows]);
+  const channels = useMemo(() => listed && withLiveHealth(listed, rows ?? []), [listed, rows]);
   const [groupCount, setGroupCount] = useState<number | null>(null);
 
   // Initial state from useSearchParams(), not window.location: on a client-side
@@ -92,15 +94,8 @@ export function ChannelsListPage() {
       if (!alive) return;
       setError(classifyApiError(caught, "โหลดรายการ Channel ไม่สำเร็จ กรุณาลองใหม่"));
     });
-    // Now Playing and the Groups tile are read-only extras — a failure here shows as an empty
-    // "–" / skeleton rather than the page-level LoadError, so it must not throw into `load()`.
-    fetchNowNext(60, true)
-      .then((response) => {
-        if (!alive) return;
-        setNowNext(indexNowNextByChannel(response.rows));
-        setDisplayTimezone(response.display_timezone);
-      })
-      .catch(() => {});
+    // The Groups tile is a read-only extra — a failure here shows as a skeleton rather than the
+    // page-level LoadError, so it must not throw into `load()`.
     fetchChannelGroupsCount()
       .then((count) => alive && setGroupCount(count))
       .catch(() => {});
@@ -200,7 +195,7 @@ export function ChannelsListPage() {
               <>
                 <ChannelTable
                   channels={page.rows}
-                  nowNext={nowNext}
+                  nowNext={occurrences}
                   sort={state.sort}
                   onSortChange={(key) =>
                     setState({
@@ -247,8 +242,7 @@ export function ChannelsListPage() {
         <div className="min-h-0 xl:col-start-2 xl:row-start-2 xl:row-span-2">
           <ChannelDetailPanel
             channel={selected}
-            occurrence={nowNext.get(selected.id)}
-            displayTimezone={displayTimezone}
+            nowNext={nowNext}
             onClose={() => {
               const trigger = detailTriggerRef.current;
               setSelectedId(null);

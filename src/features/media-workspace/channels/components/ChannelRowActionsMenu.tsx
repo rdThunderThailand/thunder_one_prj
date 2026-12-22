@@ -14,8 +14,7 @@ import { DeleteChannelDialog } from "./DeleteChannelDialog";
 
 /**
  * D2's row "…" menu: Duplicate Channel, Disable Channel, Delete Channel. Duplicate has no backend route yet
- * (ticket 07's deviation table) — rendered disabled with a tooltip, same treatment as
- * "Open Live View" (ticket 14). Disable Channel is the existing Deactivate action
+ * (ticket 07's deviation table) — rendered disabled with a tooltip. Disable Channel is the existing Deactivate action
  * (`ChannelLifecycleActions`), only meaningful for an `active` Channel. Spec §6.4 makes it a
  * sensitive action, so the menu item only opens a confirmation; the request waits for Disable.
  * Delete Channel is offered for every row: the list carries no blocking Programs, so Core's refusal

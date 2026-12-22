@@ -18,6 +18,7 @@ import { ChannelGroupsTable } from "./ChannelGroupsTable";
 import { CreateEditGroupModal } from "./CreateEditGroupModal";
 import { UngroupedChannelsTable } from "./UngroupedChannelsTable";
 import { ChannelDetailPanel } from "../../channels/components/ChannelDetailPanel";
+import { useNowNextRows } from "../../channels/use-now-next-rows";
 
 export function ChannelGroupsPage() {
   const [groups, setGroups] = useState<ChannelGroup[] | null>(null);
@@ -44,6 +45,7 @@ export function ChannelGroupsPage() {
   const selected = groups?.find((g) => g.id === selectedId) ?? null;
   const ungrouped = useMemo(() => (channels ? ungroupedChannels(channels) : []), [channels]);
   const selectedUngrouped = ungrouped.find((channel) => channel.id === selectedUngroupedId) ?? null;
+  const nowNext = useNowNextRows(selectedUngrouped !== null);
   const hasSidebar = selected !== null || selectedUngrouped !== null;
 
   const handleGroupChanged = (updated: ChannelGroup) => {
@@ -158,8 +160,7 @@ export function ChannelGroupsPage() {
         <div className="min-h-0 xl:col-start-2 xl:row-start-1 xl:row-span-2">
           <ChannelDetailPanel
             channel={selectedUngrouped}
-            occurrence={undefined}
-            displayTimezone="Asia/Bangkok"
+            nowNext={nowNext}
             showAddToGroup
             onClose={() => setSelectedUngroupedId(null)}
             onChanged={handleChannelChanged}
