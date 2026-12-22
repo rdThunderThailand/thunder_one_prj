@@ -19,16 +19,16 @@ assert.equal(resolveVersion(base), null);
 // blockers
 assert.equal(why(base), null);
 assert.equal(why({ ...base, os_version: "Android 7" }), null, "OS alone never blocks");
-assert.equal(why({ ...base, ring: "pilot" }), "Already in the update group");
-assert.equal(why({ ...base, registry_status: "unregistered", last_check: check }), "Unregistered");
-assert.equal(why({ ...base, registry_status: "pending" }), "Never connected");
+assert.equal(why({ ...base, ring: "pilot" }), "อยู่ในกลุ่มอัปเดตแล้ว");
+assert.equal(why({ ...base, registry_status: "unregistered", last_check: check }), "ยกเลิกการลงทะเบียนแล้ว");
+assert.equal(why({ ...base, registry_status: "pending" }), "ไม่เคยเชื่อมต่อ");
 assert.equal(why({ ...base, registry_status: "pending", last_heartbeat_at: "x" }), null, "pending but heartbeating");
 assert.equal(why({ ...base, registry_status: "pending", last_check: check }), null, "pending but checking");
 assert.equal(why({ ...base, registry_status: "active" }), null, "active never blocks");
-assert.equal(why({ ...base, lifecycle_status: "decommissioned" }), "Decommissioned");
+assert.equal(why({ ...base, lifecycle_status: "decommissioned" }), "เลิกใช้งานแล้ว");
 assert.ok(why({ ...base, last_check: { ...check, update_track: "android" } })?.includes("android"));
-assert.ok(pilotBlocker({ ...base, last_check: { ...check, update_track: "android" } })?.detail.includes("18 Nov 2026, 15:40"), "detail names the check time");
-assert.ok(pilotBlocker({ ...base, registry_status: "pending" })?.detail.includes("pending"), "detail names the status");
+assert.ok(pilotBlocker({ ...base, last_check: { ...check, update_track: "android" } })?.detail.includes("18 พ.ย. 2026"), "detail names the check time");
+assert.ok(pilotBlocker({ ...base, registry_status: "pending" })?.detail.includes("รอเปิดใช้งาน"), "detail names the status");
 assert.ok(why({ ...base, last_check: { ...check, update_install_mode: "unsupported" } })?.includes("unsupported"));
 assert.equal(why({ ...base, last_check: check }), null);
 
@@ -40,8 +40,8 @@ assert.equal(states({ ...base, registry_status: "pending" }), "pass,pass,fail,pa
 assert.equal(states({ ...base, last_check: { ...check, update_track: "android", update_install_mode: "x" } }), "pass,pass,pass,pass,fail,fail,pass", "later failures still show");
 
 // 1.0.4 needs a signature, so it is installed by hand first; the report's version never decides (amendment 5 item 6)
-assert.equal(why({ ...base, app_version: "1.0.4" }), "Install 1.0.5 by hand first");
-assert.equal(why({ ...base, last_check: { ...check, app_version: "1.0.4" } }), "Install 1.0.5 by hand first");
+assert.equal(why({ ...base, app_version: "1.0.4" }), "ต้องติดตั้ง 1.0.5 ที่เครื่องก่อน");
+assert.equal(why({ ...base, last_check: { ...check, app_version: "1.0.4" } }), "ต้องติดตั้ง 1.0.5 ที่เครื่องก่อน");
 assert.equal(why({ ...base, app_version: "1.0.4", last_check: { ...check, app_version: "1.0.5" } }), null, "check wins over record");
 assert.equal(why({ ...base, reported_version: "1.0.4", last_check: { ...check, app_version: "1.0.5" } }), null, "stale report is ignored");
 assert.equal(currentVersion({ ...base, app_version: "0.9" }), "0.9");

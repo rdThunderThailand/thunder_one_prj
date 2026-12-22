@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { classifyApiError } from "@/lib/api/api-error";
+import type { Tr } from "@/lib/shell-tr";
 import {
   canvasDraftErrors,
   canvasOverflowWarning,
@@ -122,7 +123,7 @@ export function CanvasOutputSection({
   );
 }
 
-/** The picker itself, also used by Player releases › All devices. */
+/** The picker itself, also used by Player releases › All devices, which passes `tr` for Thai. */
 export function CanvasOutputFields({
   canvas,
   draft,
@@ -131,6 +132,7 @@ export function CanvasOutputFields({
   canvasSize,
   disabled,
   onChange,
+  tr = (_th, en) => en,
 }: {
   canvas: ScreenCanvas;
   draft: CanvasOutputDraft;
@@ -139,13 +141,14 @@ export function CanvasOutputFields({
   canvasSize: { width: number; height: number } | null;
   disabled: boolean;
   onChange: (next: CanvasOutputDraft) => void;
+  tr?: Tr;
 }) {
   const savedName = canvas.output?.display_device_name;
   const names = new Set(canvas.displays.map((display) => display.device_name));
   // Keep a saved name the Player no longer reports, so the picker never silently changes it.
   const extraNames = [savedName, draft.target === "display" ? draft.displayName : null]
     .filter((name): name is string => typeof name === "string" && name !== "" && name !== "primary" && !names.has(name));
-  const warning = canvasOverflowWarning(canvas, draft, canvasSize);
+  const warning = canvasOverflowWarning(canvas, draft, canvasSize, tr);
 
   const pickTarget = (value: string) => {
     if (value === AUTO) onChange({ ...draft, target: "auto" });
@@ -157,12 +160,12 @@ export function CanvasOutputFields({
     <div className="space-y-3">
       {!canvas.supported && (
         <p role="status" className="rounded-lg border border-warning/30 bg-warning-muted px-3 py-2 text-sm text-foreground">
-          This Player has not reported canvas output support yet. The setting is saved and sent once it does.
+          {tr("Player นี้ยังไม่รายงานว่ารองรับ ระบบจะบันทึกค่าไว้และส่งให้เมื่อรองรับ", "This Player has not reported canvas output support yet. The setting is saved and sent once it does.")}
         </p>
       )}
       {canvas.local_override && (
         <p role="status" className="rounded-lg border border-warning/30 bg-warning-muted px-3 py-2 text-sm text-foreground">
-          A technician turned on the override at this device, so the setting here has no effect there.
+          {tr("ช่างเปิดการตั้งค่าเองที่เครื่องนี้ไว้ ค่าที่ตั้งจากที่นี่จึงไม่มีผล", "A technician turned on the override at this device, so the setting here has no effect there.")}
         </p>
       )}
       {isNewPlayer && (
@@ -171,7 +174,7 @@ export function CanvasOutputFields({
 
       <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <label className="flex flex-col gap-1.5 text-sm font-medium text-muted-foreground">
-          Start on display
+          {tr("ตำแหน่ง Canvas: เริ่มที่จอ", "Start on display")}
           <select
             value={targetValue(draft)}
             disabled={disabled}
@@ -179,15 +182,15 @@ export function CanvasOutputFields({
             className={`${fieldClasses} ${errors.display ? "border-error focus:border-error" : ""}`}
             aria-invalid={Boolean(errors.display)}
           >
-            <option value={AUTO}>Automatic (the Player decides)</option>
+            <option value={AUTO}>{tr("อัตโนมัติ (Player เลือกเอง)", "Automatic (the Player decides)")}</option>
             {canvas.displays.map((display) => (
-              <option key={display.device_name} value={`${DISPLAY}${display.device_name}`}>{displayLabel(display)}</option>
+              <option key={display.device_name} value={`${DISPLAY}${display.device_name}`}>{displayLabel(display, tr)}</option>
             ))}
-            <option value={`${DISPLAY}primary`}>Primary display</option>
+            <option value={`${DISPLAY}primary`}>{tr("จอหลัก", "Primary display")}</option>
             {extraNames.map((name) => (
-              <option key={name} value={`${DISPLAY}${name}`}>{name} · not reported now</option>
+              <option key={name} value={`${DISPLAY}${name}`}>{name} · {tr("ไม่พบตอนนี้", "not reported now")}</option>
             ))}
-            <option value={DESKTOP}>Whole desktop (absolute X/Y)</option>
+            <option value={DESKTOP}>{tr("ทั้ง Desktop (X/Y ตรงตามค่า)", "Whole desktop (absolute X/Y)")}</option>
           </select>
           {errors.display && <span className="text-xs text-error">{errors.display}</span>}
         </label>
@@ -200,7 +203,7 @@ export function CanvasOutputFields({
       </div>
 
       {canvas.displays.length === 0 && (
-        <p className="text-xs text-muted-foreground">This Player has not reported its displays yet.</p>
+        <p className="text-xs text-muted-foreground">{tr("Player นี้ยังไม่รายงานจอ", "This Player has not reported its displays yet.")}</p>
       )}
       {warning && (
         <p role="status" className="rounded-lg border border-warning/30 bg-warning-muted px-3 py-2 text-sm text-foreground">{warning}</p>

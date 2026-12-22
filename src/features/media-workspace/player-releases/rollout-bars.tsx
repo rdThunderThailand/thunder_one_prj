@@ -3,10 +3,10 @@ import type { DeviceProgress } from "./rollout-device-status";
 const TONE = { primary: "bg-primary", success: "bg-success", warning: "bg-warning", error: "bg-error", neutral: "bg-muted-foreground" } as const;
 
 /** One device's bar: stepped by the stage the Player last reported (it sends stages, not percentages). */
-export function StageBar({ progress }: { progress: DeviceProgress | null }) {
+export function StageBar({ progress, className = "w-40" }: { progress: DeviceProgress | null; className?: string }) {
   if (!progress) return <span className="text-xs text-muted-foreground">—</span>;
   return (
-    <div className="grid w-40 gap-1">
+    <div className={`grid gap-1 ${className}`}>
       <div
         role="progressbar"
         aria-label={progress.label}
