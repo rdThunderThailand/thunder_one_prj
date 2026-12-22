@@ -13,7 +13,8 @@ const check = { app_version: "1.0.0", update_track: "windows-x64", update_instal
 // version order: report, then update-check, then device record
 assert.deepEqual(resolveVersion({ ...base, app_version: "0.9" }), { version: "0.9", source: "device record" });
 assert.deepEqual(resolveVersion({ ...base, app_version: "0.9", last_check: check }), { version: "1.0.0", source: "update check" });
-assert.deepEqual(resolveVersion({ ...base, app_version: "0.9", last_check: check, reported_version: "1.0.1" }), { version: "1.0.1", source: "update report" });
+assert.deepEqual(resolveVersion({ ...base, app_version: "0.9", last_check: check, reported_version: "1.0.1" }), { version: "1.0.0", source: "update check" }, "a hand install does not refresh the report");
+assert.deepEqual(resolveVersion({ ...base, app_version: "0.9", reported_version: "1.0.1" }), { version: "1.0.1", source: "update report" });
 assert.equal(resolveVersion(base), null);
 
 // blockers

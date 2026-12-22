@@ -74,7 +74,7 @@ export function countStatuses(devices: FleetDevice[], target: RolloutTarget) {
 }
 
 /** The version a row shows: the last update-check (what the cap compared), else what the device reported. */
-export const shownVersion = (device: FleetDevice) => device.last_check?.app_version ?? resolveVersion(device)?.version ?? null;
+export const shownVersion = (device: FleetDevice) => resolveVersion(device)?.version ?? null;
 
 export const STAGES = ["checking", "downloading", "verified", "waiting_window", "installing", "started"] as const;
 export const STAGE_LABEL: Record<(typeof STAGES)[number], string> = {

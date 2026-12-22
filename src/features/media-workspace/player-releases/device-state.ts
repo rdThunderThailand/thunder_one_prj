@@ -44,10 +44,10 @@ export const formatThaiTime = (value: string | null | undefined) => (value ? THA
 const REGISTRY: Record<string, string> = { registered: "ลงทะเบียนแล้ว", active: "ใช้งานอยู่", pending: "รอเปิดใช้งาน", unregistered: "ยกเลิกแล้ว" };
 export const registryLabel = (status: string) => REGISTRY[status] ?? status;
 
-/** Same order as the Pilot page: the newest report's running version, then the last update-check, then the device record. */
+/** The last update-check first: a hand install does not refresh the update report (ADR 0028 amendment 5 item 6). */
 export function resolveVersion(device: FleetDevice): ResolvedVersion | null {
-  if (device.reported_version) return { version: device.reported_version, source: "update report" };
   if (device.last_check) return { version: device.last_check.app_version, source: "update check" };
+  if (device.reported_version) return { version: device.reported_version, source: "update report" };
   if (device.app_version) return { version: device.app_version, source: "device record" };
   return null;
 }
