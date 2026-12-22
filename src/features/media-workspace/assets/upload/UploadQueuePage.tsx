@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/lovable/alert-dialog";
 import { CheckCircleIcon, LightbulbIcon, UploadIcon } from "@/components/ui/icons";
+import { folderPath } from "@/features/media-workspace/content-library/folder-tree";
 import { formatBytes } from "@/features/media-workspace/playlists/totals";
+import { flattenFolders } from "@/features/media-workspace/publications/picker-folder";
 import { MAX_UPLOAD_SIZE_LABEL, UPLOAD_ACCEPT_ATTR, UPLOAD_ACCEPT_LABEL } from "@/features/media-workspace/publications/upload-limits";
 import { useAppLocale } from "@/lib/use-app-locale";
 import { MAX_WORKERS, type UploadItemState } from "./upload-queue";
@@ -184,7 +186,12 @@ export function UploadQueuePage({ initialFolderId = null }: { initialFolderId?: 
           <Card className="p-4">
             <h2 className="text-ui font-bold text-foreground">Upload to</h2>
             <label className="mt-4 block text-xs font-medium text-muted-foreground" htmlFor="upload-folder">Select folder</label>
-            <select id="upload-folder" value={queue.folderId ?? ""} disabled={settingsLocked} onChange={(event) => queue.setFolderId(event.target.value || null)} className="mt-1.5 w-full rounded-lg border border-border bg-card px-3 py-2.5 text-sm disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"><option value="">Uncategorized</option>{queue.folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select>
+            <select id="upload-folder" value={queue.folderId ?? ""} disabled={settingsLocked} onChange={(event) => queue.setFolderId(event.target.value || null)} className="mt-1.5 w-full rounded-lg border border-border bg-card px-3 py-2.5 text-sm disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground">
+              <option value="">Uncategorized</option>
+              {flattenFolders(queue.folders).map(({ folder }) => (
+                <option key={folder.id} value={folder.id}>{folderPath(queue.folders, folder.id)}</option>
+              ))}
+            </select>
             <label className="mt-4 block text-xs font-medium text-muted-foreground" htmlFor="upload-tag">Tags (optional)</label>
             <div className="mt-1.5 rounded-lg border border-border bg-card p-2">
               <div className="flex flex-wrap gap-2">
