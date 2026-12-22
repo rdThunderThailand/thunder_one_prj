@@ -1,3 +1,4 @@
+import type { Tr } from "../../../lib/shell-tr.ts";
 import type {
   ChannelFilters,
   ChannelListItem,
@@ -78,14 +79,15 @@ export function findChannelAttention(channels: readonly ChannelListItem[]) {
     .sort((a, b) => rank[a.device?.health ?? "no_player"] - rank[b.device?.health ?? "no_player"]);
 }
 
-export function formatChannelLastSeen(iso: string | null | undefined, now = Date.now()): string {
-  if (!iso) return "Never connected";
+export function formatChannelLastSeen(iso: string | null | undefined, now = Date.now(), tr: Tr = (_, en) => en): string {
+  if (!iso) return tr("ยังไม่เคยเชื่อมต่อ", "Never connected");
   const minutes = Math.floor((now - Date.parse(iso)) / 60_000);
-  if (!Number.isFinite(minutes) || minutes < 1) return "Last seen just now";
-  if (minutes < 60) return `Last seen ${minutes}m ago`;
+  if (!Number.isFinite(minutes) || minutes < 1) return tr("ติดต่อล่าสุดเมื่อครู่นี้", "Last seen just now");
+  if (minutes < 60) return tr(`ติดต่อล่าสุด ${minutes} นาทีที่แล้ว`, `Last seen ${minutes}m ago`);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `Last seen ${hours}h ago`;
-  return `Last seen ${Math.floor(hours / 24)}d ago`;
+  if (hours < 24) return tr(`ติดต่อล่าสุด ${hours} ชั่วโมงที่แล้ว`, `Last seen ${hours}h ago`);
+  const days = Math.floor(hours / 24);
+  return tr(`ติดต่อล่าสุด ${days} วันที่แล้ว`, `Last seen ${days}d ago`);
 }
 
 /** ADR 0122 rule 18 and ADR 0132 rule 8: history keeps a deleted Channel's or Group's name, marked. */
