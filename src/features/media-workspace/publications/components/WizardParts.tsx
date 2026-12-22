@@ -73,7 +73,7 @@ export function ScheduleFacts({ text, timezone }: { text: ScheduleText; timezone
 
 export function WarningBox({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-warning">
+    <div className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm wrap-anywhere text-warning">
       <p className="font-semibold">{title}</p>
       {children}
     </div>
