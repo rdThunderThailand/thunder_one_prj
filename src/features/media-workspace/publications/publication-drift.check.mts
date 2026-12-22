@@ -1,6 +1,6 @@
 /** Run: node src/features/media-workspace/publications/publication-drift.check.mts */
 import assert from "node:assert/strict";
-import { publicationDrift, type PublicationDriftCheck } from "./publication-drift.ts";
+import { newScreenDrift, publicationDrift, type PublicationDriftCheck } from "./publication-drift.ts";
 
 const PUBLISHED_AT = "2026-08-27T09:00:00.000Z";
 
@@ -139,5 +139,36 @@ assert.deepEqual(publicationDrift({ status: "active", drift_check: flatWithGroup
 
 // No `groups` key at all (a Publication with no Group intent) is not drift.
 assert.deepEqual(publicationDrift({ status: "active", drift_check: settled() }), []);
+
+// --- a Channel whose deleted screen was replaced after publishing -----------
+
+const channelOn = (id: string, groupIds: string[] = [], isActive = true) => [{ id, channel: id, player: "P", isActive, groupIds }];
+const boundLater = new Map([
+  ["sent", channelOn("c-sent")],
+  ["new-direct", channelOn("c-direct")],
+  ["new-group", channelOn("c-group", ["g1"])],
+  ["added", channelOn("c-added", ["g1"])],
+  ["draft", channelOn("c-draft", ["g1"], false)],
+  ["other", channelOn("c-other")],
+]);
+const live = {
+  status: "active",
+  targets: [{ device_id: "sent" }],
+  publication_targets: [
+    { target_type: "channel", channel_id: "c-sent" },
+    { target_type: "channel", channel_id: "c-direct" },
+    { target_type: "group", group_id: "g1" },
+  ],
+  drift_check: {
+    ...flatWithGroupDrift,
+    groups: [{ group_id: "g1", name: "G", added: [{ channel_id: "c-added", name: "c-added" }], removed: [] }],
+  },
+} as unknown as Parameters<typeof newScreenDrift>[0];
+assert.deepEqual(newScreenDrift(live, boundLater), [
+  { level: "screen", channelName: "c-direct" },
+  { level: "screen", channelName: "c-group" },
+]);
+assert.deepEqual(newScreenDrift(live, null), [], "not loaded yet");
+assert.deepEqual(newScreenDrift({ ...live, status: "cancelled" }, boundLater), []);
 
 console.log("publication-drift.check.mts OK");

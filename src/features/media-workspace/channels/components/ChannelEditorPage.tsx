@@ -11,6 +11,7 @@ import { ArrowLeftIcon } from "@/components/ui/icons";
 import { classifyApiError, type ClassifiedError } from "@/lib/api/api-error";
 import { canvasResolutionFor, draftFromChannel, geometryMismatch, step1Valid, toUpdateChannelPayload, type CreateChannelDraft } from "../create-wizard-state";
 import { canvasRequestFor, parseCanvasSize } from "../canvas-output";
+import { isPlayerLocked } from "../lifecycle-actions";
 import { applyCanvasOutput } from "../services/canvas-output-api";
 import { fetchChannel, fetchChannelReferenceData } from "../services/channels-api";
 import { updateChannelV2 } from "../services/channel-write-api";
@@ -106,7 +107,8 @@ export function ChannelEditorPage({ channelId }: { channelId: string }) {
           return updated;
         }
       }
-      toast.success("Channel saved");
+      const needsRepublish = channel.player === null && updated.player !== null && channel.blocking_programs.length > 0;
+      toast.success(needsRepublish ? "Channel saved. Republish its Programs to play on the new Player." : "Channel saved");
       router.push("/media-workspace/channels");
       return updated;
     } catch (caught) {
@@ -165,6 +167,7 @@ export function ChannelEditorPage({ channelId }: { channelId: string }) {
               excludeChannelId={channelId}
               allowNoPlayer={channel.lifecycle !== "active"}
               blockingPrograms={channel.blocking_programs}
+              isPlayerLocked={isPlayerLocked(channel)}
               onChange={setDraft}
               onRefreshCandidates={refreshCandidates}
             />
