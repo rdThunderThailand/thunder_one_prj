@@ -364,3 +364,8 @@ assert.equal(shouldReadProof(buildScreens(later, null, null, now)), false);
 assert.equal(shouldReadProof([]), false);
 
 console.log("delivery-progress.check.mts: ok");
+
+// Taking long because a more important Program has the screen: that is the headline.
+h = programHeadline(slow, buildScreens(slow, null, null, now), false, "th", now, { programs: [{ name: "โปรวันหยุด", hours: "ทั้งวัน" }], screenCount: 1 });
+assert.equal(h.title, "ยังไม่ได้เล่น เพราะมี Program ที่สำคัญกว่า");
+assert.equal(h.detail, "ตอนนี้เป็นเวลาของ “โปรวันหยุด” (วันนี้ทั้งวัน) ถ้าอยากให้ Program นี้ได้เล่น ให้เปลี่ยนเวลาหรือเพิ่มความสำคัญ");

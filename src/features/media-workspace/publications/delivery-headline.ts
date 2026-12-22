@@ -1,6 +1,7 @@
 import type { AppLocale } from "@/lib/app-locale";
 import { formatStart, formatWhen, trFor, type Tr } from "./delivery-copy.ts";
 import { hasFiles, isTakingLong, isWindowOpen, type ScreenRow, type ScreenTone } from "./delivery-progress.ts";
+import { outrankingText, type Outranking } from "./outranking.ts";
 import { DEFAULT_TIMEZONE } from "./schedule.ts";
 import type { PublicationDetail } from "./types/index.ts";
 
@@ -52,7 +53,7 @@ function count(rows: ScreenRow[]): Counts {
   };
 }
 
-type Ctx = { tr: Tr; locale: AppLocale; tz: string; now: Date; rows: ScreenRow[]; c: Counts; detail: Detail; isSlow: boolean };
+type Ctx = { tr: Tr; locale: AppLocale; tz: string; now: Date; rows: ScreenRow[]; c: Counts; detail: Detail; isSlow: boolean; outranking: Outranking | null };
 
 const offlineCount = (c: Counts) => c.unconfirmed + c.reconnecting;
 
@@ -227,6 +228,7 @@ function sendingText(x: Ctx): Text {
       title: tr("ใช้เวลานานกว่าปกติ", "Taking longer than usual"),
       detail: tr("จอออนไลน์อยู่ แต่ยังไม่ยืนยันว่าเล่นเกิน 10 นาทีแล้ว อาจมี Program ที่สำคัญกว่าเล่นอยู่ ไฟล์ใหญ่ หรือเน็ตช้า", "The screens are online but have not confirmed playing after 10 minutes. A more important Program may be playing, the files may be large, or the network slow."),
       action: null,
+      ...(x.outranking && outrankingText(x.outranking, c.moving, tr)),
     };
   }
   return {
@@ -238,11 +240,11 @@ function sendingText(x: Ctx): Text {
   };
 }
 
-export function programHeadline(detail: Detail, rows: ScreenRow[], isEnded: boolean, locale: AppLocale, now: Date): DeliveryHeadline {
+export function programHeadline(detail: Detail, rows: ScreenRow[], isEnded: boolean, locale: AppLocale, now: Date, outranking: Outranking | null = null): DeliveryHeadline {
   const tr = trFor(locale);
   const tz = detail.schedule?.timezone || DEFAULT_TIMEZONE;
   const c = count(rows);
-  const x: Ctx = { tr, locale, tz, now, rows, c, detail, isSlow: isTakingLong(detail, rows, now) };
+  const x: Ctx = { tr, locale, tz, now, rows, c, detail, isSlow: isTakingLong(detail, rows, now), outranking };
   const isOpen = isWindowOpen(detail.playback_window, detail.schedule, now);
   const isScheduled = !isEnded && !isOpen && c.playing === 0 && c.errors === 0;
 
