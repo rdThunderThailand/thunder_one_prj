@@ -5,6 +5,8 @@ import type { CSSProperties } from "react";
 import { isVideoUrl } from "@/lib/media-kind";
 import { youTubeThumbnailUrl } from "@/lib/youtube";
 import type { MediaAsset } from "@/types/domain";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../publications/delivery-copy";
 import type { PlaybackPreviewItem } from "./preview-clock";
 
 const FIT_CLASS: Record<string, string> = { fit: "object-contain", fill: "object-cover", stretch: "object-fill" };
@@ -40,15 +42,16 @@ export function PreviewSurface({
   zoneMediaFit?: string | null;
   style?: CSSProperties;
 }) {
+  const tr = trFor(useAppLocale());
   const fitClass = FIT_CLASS[zoneMediaFit ?? item?.mediaFit ?? defaultMediaFit ?? "fit"] ?? FIT_CLASS.fit;
   // The element's own background fills whatever `fit` leaves uncovered, over the Zone's Layout colour.
   const mediaStyle = item?.backgroundColor ? { ...style, backgroundColor: item.backgroundColor } : style;
 
-  if (!item) return <Placeholder label="Unbound Zone" style={style} />;
-  if (!asset) return <Placeholder label={item.label ?? "Missing asset"} style={style} />;
+  if (!item) return <Placeholder label={tr("Zone นี้ยังไม่มีสื่อ", "Unbound Zone")} style={style} />;
+  if (!asset) return <Placeholder label={item.label ?? tr("ไม่พบสื่อ", "Missing asset")} style={style} />;
   // A YouTube live has no stored file, so it never gets a signed `url`; it plays its own embed URL.
   if (asset.kind === "web") return <PreviewWeb key={item.mediaAssetId} asset={asset} playing={playing} style={style} />;
-  if (!url) return <Placeholder label={loadState === "loading" ? "Loading preview…" : "Preview unavailable"} style={style} />;
+  if (!url) return <Placeholder label={loadState === "loading" ? tr("กำลังโหลด preview…", "Loading preview…") : tr("ดูตัวอย่างไม่ได้", "Preview unavailable")} style={style} />;
 
   const isVideo = asset.kind === "video" || asset.file?.mime_type?.startsWith("video/") || isVideoUrl(url);
   if (isVideo) {

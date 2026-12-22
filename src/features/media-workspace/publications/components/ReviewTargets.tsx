@@ -2,19 +2,22 @@
 
 import { useState } from "react";
 import { MonitorIcon, UsersIcon } from "@/components/ui/icons";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../delivery-copy";
 import type { ChannelListItem } from "../../channels/types";
 import { selectedGroupItems, toChannelItems } from "../channels-logic";
+import { countText } from "../program-text";
 import { reachedChannels } from "../target-picker";
 
 type ChannelRow = ReturnType<typeof toChannelItems>[number];
 
 const MAX_ROWS = 3;
 
-const STATUS_TEXT: Record<ChannelRow["status"], { label: string; className: string }> = {
-  online: { label: "ออนไลน์", className: "text-success" },
+const STATUS_TEXT: Record<ChannelRow["status"], { label: readonly [th: string, en: string]; className: string }> = {
+  online: { label: ["ออนไลน์", "Online"], className: "text-success" },
   // Core: no heartbeat for more than 2 minutes, not yet long enough to read as offline.
-  warning: { label: "เพิ่งขาดการติดต่อ", className: "text-warning" },
-  offline: { label: "ออฟไลน์", className: "text-error" },
+  warning: { label: ["เพิ่งขาดการติดต่อ", "Just lost contact"], className: "text-warning" },
+  offline: { label: ["ออฟไลน์", "Offline"], className: "text-error" },
 };
 const STATUS_ORDER: ChannelRow["status"][] = ["offline", "warning", "online"];
 
@@ -30,9 +33,10 @@ export function ReviewTargets({
   groupIds: string[];
   groupNamesById: Record<string, string>;
 }) {
-  if (channelIds.length + groupIds.length === 0) return <p className="text-sm text-muted-foreground">ยังไม่ได้เลือกจอ</p>;
+  const tr = trFor(useAppLocale());
+  if (channelIds.length + groupIds.length === 0) return <p className="text-sm text-muted-foreground">{tr("ยังไม่ได้เลือกจอ", "No screens chosen yet")}</p>;
 
-  const title = [groupIds.length > 0 && `${groupIds.length} Group`, channelIds.length > 0 && `${channelIds.length} Channel`]
+  const title = [groupIds.length > 0 && countText(groupIds.length, "Group", tr), channelIds.length > 0 && countText(channelIds.length, "Channel", tr)]
     .filter(Boolean)
     .join(" + ");
   const reached = toChannelItems(reachedChannels(channels, { channelIds, groupIds }));
@@ -46,7 +50,7 @@ export function ReviewTargets({
         <p className="text-base font-semibold text-foreground">{title}</p>
         {reached.length > 0 && (groupIds.length > 0 || (offlineCount > 0 && reached.length > 1)) && (
           <p className="text-xs text-muted-foreground">
-            {`เล่นบน ${reached.length} Channel${offlineCount > 0 ? ` · ออฟไลน์ ${offlineCount}` : ""}`}
+            {`${tr("เล่นบน", "Plays on")} ${countText(reached.length, "Channel", tr)}${offlineCount > 0 ? tr(` · ออฟไลน์ ${offlineCount}`, ` · ${offlineCount} offline`) : ""}`}
           </p>
         )}
       </div>
@@ -60,7 +64,7 @@ export function ReviewTargets({
             >
               {group.name}
             </span>
-            <span className="shrink-0 text-xs text-muted-foreground">{`${group.channelCount} Channel`}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">{countText(group.channelCount, "Channel", tr)}</span>
           </div>
           <div className="ml-2 mt-1 border-l border-border pl-4">
             <ChannelRows rows={toChannelItems(channels.filter((channel) => channel.groups?.some((item) => item.id === group.id)))} />
@@ -81,6 +85,7 @@ export function ReviewTargets({
 
 /** `playerNames` marks the Channels picked one by one: they stand alone, so they show an icon and their Player. */
 function ChannelRows({ rows, playerNames }: { rows: ChannelRow[]; playerNames?: Record<string, string | undefined> }) {
+  const tr = trFor(useAppLocale());
   const [isExpanded, setIsExpanded] = useState(false);
   // Offline first: it is the row worth acting on, and only the first few show.
   const sorted = [...rows].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
@@ -105,7 +110,7 @@ function ChannelRows({ rows, playerNames }: { rows: ChannelRow[]; playerNames?: 
               {playerNames?.[channel.id] && <span className="block truncate text-xs text-muted-foreground">{playerNames[channel.id]}</span>}
             </span>
             <span className={`shrink-0 text-xs font-medium leading-5 ${STATUS_TEXT[channel.status].className}`}>
-              {STATUS_TEXT[channel.status].label}
+              {tr(...STATUS_TEXT[channel.status].label)}
             </span>
           </li>
         ))}
@@ -117,7 +122,7 @@ function ChannelRows({ rows, playerNames }: { rows: ChannelRow[]; playerNames?: 
           aria-expanded={isExpanded}
           className="min-h-8 rounded text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {isExpanded ? "แสดงน้อยลง" : `ดูทั้งหมด ${rows.length} Channel`}
+          {isExpanded ? tr("แสดงน้อยลง", "Show less") : tr(`ดูทั้งหมด ${rows.length} Channel`, `Show all ${rows.length} Channels`)}
         </button>
       )}
     </>

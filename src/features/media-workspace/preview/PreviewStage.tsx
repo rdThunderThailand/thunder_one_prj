@@ -4,7 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { deviceFit, parseAspectRatio } from "@/features/media-workspace/layouts/geometry";
 import { fetchPreviewUrls } from "@/lib/api/media-api";
 import type { MediaAsset } from "@/types/domain";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../publications/delivery-copy";
 import { PreviewControls } from "./PreviewControls";
+import { PreviewGeometryControls } from "./PreviewGeometryControls";
 import { PreviewScaleControl } from "./PreviewScaleControl";
 import { PreviewZones } from "./PreviewZones";
 import { usePreviewControlsLayout } from "./use-preview-controls-layout";
@@ -66,6 +69,7 @@ export function PreviewStage({
   /** The Layout's `background` under every Zone; unset (a Playlist) keeps the frame black. */
   background?: string;
 }) {
+  const tr = trFor(useAppLocale());
   const [timeSeconds, setTimeSeconds] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
@@ -212,31 +216,15 @@ export function PreviewStage({
     startedAt.current = performance.now();
   };
   const geometryControls = geometryOptions.length > 0 ? (
-    <div className="mb-3 space-y-2">
-      <label className={`flex flex-wrap items-center gap-2 text-xs ${controlsPlacement === "panel" ? "text-muted-foreground" : "text-primary-foreground/70"}`}>
-        <span>Preview shape</span>
-        <select
-          value={selectedGeometry?.id ?? ""}
-          onChange={(event) => setGeometryId(event.target.value)}
-          className="min-w-0 max-w-full rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground"
-        >
-          {geometryOptions.map((option) => (
-            <option key={option.id} value={option.id}>{option.label}</option>
-          ))}
-        </select>
-        <span>· frame {frameAspectRatio}</span>
-      </label>
-      {geometryFit === "unknown" && (
-        <p className="rounded-md border border-warning/30 bg-warning-muted px-2.5 py-2 text-xs text-warning" role="status">
-          These targets report no screen geometry. Previewing at {frameAspectRatio} from the Layout instead.
-        </p>
-      )}
-      {(geometryFit === "orientation-mismatch" || geometryFit === "aspect-mismatch") && (
-        <p className="rounded-md border border-warning/30 bg-warning-muted px-2.5 py-2 text-xs text-warning" role="status">
-          This target is a different shape from the Layout ({aspectRatio}). Zones stretch to fill it — check the framing before publishing.
-        </p>
-      )}
-    </div>
+    <PreviewGeometryControls
+      options={geometryOptions}
+      selectedId={selectedGeometry?.id}
+      fit={geometryFit}
+      frameAspectRatio={frameAspectRatio}
+      aspectRatio={aspectRatio}
+      isPanel={controlsPlacement === "panel"}
+      onSelect={setGeometryId}
+    />
   ) : null;
 
   const controls = (
@@ -293,7 +281,7 @@ export function PreviewStage({
             />
             {resolvedZones.length === 0 && (
               <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                No Zones to preview
+                {tr("ยังไม่มี Zone ให้ดูตัวอย่าง", "No Zones to preview")}
               </div>
             )}
           </div>

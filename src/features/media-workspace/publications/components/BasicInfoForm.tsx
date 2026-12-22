@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { PlusIcon, SettingsIcon, XIcon } from "@/components/ui/icons";
+import { trFor } from "../delivery-copy";
 import type { Tag } from "../types";
 import { type PublicationTypeId } from "../mock-data";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { PUBLICATION_LIMITS } from "@/config/limits";
 import { stripHtmlTags } from "../sanitize";
 import { FieldWrapper } from "./basic-info-fields";
@@ -27,6 +29,7 @@ export interface BasicInfoFormProps {
 /** Prepare Content — Publication fields. Content type is chosen on Frame 1; every field here
  *  describes the Publication, never the selected Asset (ADR 0072 §4). */
 export function BasicInfoForm({ workspaceTags = [], showErrors = false }: BasicInfoFormProps) {
+  const tr = trFor(useAppLocale());
   const basicInfo = usePublicationDraftStore((s) => s.basicInfo);
   const setBasicInfo = usePublicationDraftStore((s) => s.setBasicInfo);
   const { name, description, tags } = basicInfo;
@@ -47,23 +50,23 @@ export function BasicInfoForm({ workspaceTags = [], showErrors = false }: BasicI
 
   const isDescriptionOverLimit = description.length > PUBLICATION_LIMITS.descriptionMaxLength;
   // Recompute on every render so a field's error disappears the instant it becomes valid.
-  const fieldErrors = showErrors ? validateBasicInfo(basicInfo) : {};
+  const fieldErrors = showErrors ? validateBasicInfo(basicInfo, tr) : {};
 
   return (
     <Card className="p-5">
       <div className="mb-5 flex items-start gap-3">
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent text-primary"><SettingsIcon className="h-4 w-4" /></span>
         <div>
-          <h2 className="text-base font-semibold text-foreground">Basic Settings</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">ข้อมูลพื้นฐานของเนื้อหา</p>
+          <h2 className="text-base font-semibold text-foreground">{tr("ตั้งค่าพื้นฐาน", "Basic settings")}</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">{tr("ข้อมูลพื้นฐานของ Program", "The basic details of this Program")}</p>
         </div>
       </div>
 
       <div className="flex flex-col gap-4">
-        <FieldWrapper label="Content Name" required error={fieldErrors.name}>
+        <FieldWrapper label={tr("ชื่อ Program", "Program name")} required error={fieldErrors.name}>
           <div className="relative">
             <input
-              placeholder="เช่น Summer Promotion"
+              placeholder={tr("เช่น Summer Promotion", "e.g. Summer Promotion")}
               maxLength={PUBLICATION_LIMITS.nameMaxLength}
               value={name}
               onChange={(e) => patch({ name: e.target.value })}
@@ -76,10 +79,10 @@ export function BasicInfoForm({ workspaceTags = [], showErrors = false }: BasicI
           </div>
         </FieldWrapper>
 
-        <FieldWrapper label="Description" optional>
+        <FieldWrapper label={tr("คำอธิบาย", "Description")} optional>
           <div className="relative">
             <textarea
-              placeholder="เพิ่มคำอธิบายเกี่ยวกับเนื้อหานี้..."
+              placeholder={tr("เพิ่มคำอธิบายเกี่ยวกับ Program นี้…", "Describe this Program…")}
               rows={5}
               value={description}
               onChange={(e) => patch({ description: e.target.value })}
@@ -104,12 +107,15 @@ export function BasicInfoForm({ workspaceTags = [], showErrors = false }: BasicI
           </div>
           {isDescriptionOverLimit && (
             <p className="text-xs font-medium text-error">
-              คำอธิบายยาวเกิน {PUBLICATION_LIMITS.descriptionMaxLength} ตัวอักษร
+              {tr(
+                `คำอธิบายยาวเกิน ${PUBLICATION_LIMITS.descriptionMaxLength} ตัวอักษร`,
+                `The description is longer than ${PUBLICATION_LIMITS.descriptionMaxLength} characters`,
+              )}
             </p>
           )}
         </FieldWrapper>
 
-        <FieldWrapper label="Tags" optional>
+        <FieldWrapper label={tr("แท็ก", "Tags")} optional>
           <div className="flex flex-wrap items-center gap-2">
             {tags.map((tag) => (
               <span
@@ -120,7 +126,7 @@ export function BasicInfoForm({ workspaceTags = [], showErrors = false }: BasicI
                 <button
                   type="button"
                   onClick={() => removeTag(tag)}
-                  aria-label={`Remove ${tag}`}
+                  aria-label={tr(`เอา ${tag} ออก`, `Remove ${tag}`)}
                   className="text-muted-foreground hover:text-foreground"
                 >
                   <XIcon className="h-3 w-3" />
@@ -136,7 +142,7 @@ export function BasicInfoForm({ workspaceTags = [], showErrors = false }: BasicI
                   onChange={(e) => setTagDraft(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && addTag()}
                   onBlur={addTag}
-                  placeholder="Tag name"
+                  placeholder={tr("ชื่อแท็ก", "Tag name")}
                   className="w-28 rounded-full border border-primary/30 px-3 py-1 text-xs outline-none focus:ring-2 focus:ring-ring/30"
                 />
                 <datalist id="publication-workspace-tags">
@@ -153,7 +159,7 @@ export function BasicInfoForm({ workspaceTags = [], showErrors = false }: BasicI
                 onClick={() => setAddingTag(true)}
                 className="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-primary"
               >
-                <PlusIcon className="h-3 w-3" /> Add tag
+                <PlusIcon className="h-3 w-3" /> {tr("เพิ่มแท็ก", "Add tag")}
               </button>
             )}
           </div>

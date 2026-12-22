@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { Card } from "@/components/ui/Card";
 import { ChevronDownIcon } from "@/components/ui/icons";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../delivery-copy";
 import type { MediaAsset, ScheduleConflict } from "../types";
 import type { ChannelListItem } from "../../channels/types";
 import { priorities } from "../mock-data";
@@ -44,6 +46,7 @@ export function ProgramStep({
   syncPhase,
   showFieldErrors,
 }: ProgramStepProps) {
+  const tr = trFor(useAppLocale());
   // Bumped when How to Play changes the Playlist's or Layout's playback, so the rail reloads its preview (ADR 0083).
   const [contentRevision, setContentRevision] = useState(0);
   const summary = useDraftSummary(channels, assets, contentRevision);
@@ -52,8 +55,8 @@ export function ProgramStep({
     <div className="flex flex-col gap-6">
       <StepHeading
         step={3}
-        title="ตั้งค่า Program"
-        subtitle="เลือกจอ เวลา และวิธีเล่น"
+        title={tr("ตั้งค่า Program", "Set up Program")}
+        subtitle={tr("เลือกจอ เวลา และวิธีเล่น", "Choose the screens, the time and how it plays")}
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
@@ -61,7 +64,7 @@ export function ProgramStep({
           <div className="grid grid-cols-1 gap-6 min-[1400px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <ProgramColumn
               index={1}
-              title="เล่นที่ไหน"
+              title={tr("เล่นที่ไหน", "Where to play")}
             >
               <WhereToPlayPanel
                 channels={channels}
@@ -75,10 +78,10 @@ export function ProgramStep({
 
             <ProgramColumn
               index={2}
-              title="เล่นเมื่อไหร่"
+              title={tr("เล่นเมื่อไหร่", "When to play")}
             >
               <ScheduleStep
-                overlaps={readOverlaps(conflicts, summary.schedule, summary.reached)}
+                overlaps={readOverlaps(conflicts, summary.schedule, summary.reached, undefined, tr)}
                 checkingConflicts={checkingConflicts}
                 conflictsError={conflictsError}
                 syncPhase={syncPhase}
@@ -90,7 +93,7 @@ export function ProgramStep({
 
             <ProgramColumn
               index={3}
-              title="เล่นแบบไหน"
+              title={tr("เล่นแบบไหน", "How to play")}
             >
               <HowToPlayPanel
                 assets={assets}
@@ -104,7 +107,7 @@ export function ProgramStep({
         </div>
 
         <ProgramSummaryRail
-          title="สรุป Program"
+          title={tr("สรุป Program", "Program summary")}
           summary={summary}
         />
       </div>
@@ -124,11 +127,10 @@ function ProgramColumn({ index, title, children }: { index: number; title: strin
   );
 }
 
-const OFFLINE_OPTIONS = ["เล่นเนื้อหาล่าสุดที่เก็บไว้ในเครื่อง", "แสดงข้อความว่าจอออฟไลน์", "ไม่ทำอะไร"];
-
 /** Priority lived on step 2 (Frame 2) deliberately; ver02 moves it here. `basicInfo.priorityId`
  *  is unchanged — only the control's home moves. */
 function AdditionalSettings() {
+  const tr = trFor(useAppLocale());
   const basicInfo = usePublicationDraftStore((s) => s.basicInfo);
   const setBasicInfo = usePublicationDraftStore((s) => s.setBasicInfo);
   const priorityId = basicInfo.priorityId;
@@ -140,13 +142,13 @@ function AdditionalSettings() {
           htmlFor="program-priority"
           className="text-base font-semibold text-foreground"
         >
-          ความสำคัญ
+          {tr("ความสำคัญ", "Priority")}
         </label>
         <p
           id="program-priority-hint"
           className="text-sm text-muted-foreground"
         >
-          ถ้าเวลาทับกับ Program อื่น Program ที่ความสำคัญสูงกว่าจะได้เล่น
+          {tr("ถ้าเวลาทับกับ Program อื่น Program ที่ความสำคัญสูงกว่าจะได้เล่น", "When Programs overlap, the one with the higher priority plays")}
         </p>
         <div className="relative mt-1">
           <span
@@ -166,7 +168,7 @@ function AdditionalSettings() {
                 key={p.id}
                 value={p.id}
               >
-                {p.label}
+                {tr(p.label, p.labelEn)}
               </option>
             ))}
           </select>
@@ -175,9 +177,13 @@ function AdditionalSettings() {
       </div>
 
       <NotEnabledBox
-        title="เมื่อจอออฟไลน์"
+        title={tr("เมื่อจอออฟไลน์", "When a screen is offline")}
         type="radio"
-        options={OFFLINE_OPTIONS}
+        options={[
+          tr("เล่นเนื้อหาล่าสุดที่เก็บไว้ในเครื่อง", "Play the last content kept on the screen"),
+          tr("แสดงข้อความว่าจอออฟไลน์", "Show a message that the screen is offline"),
+          tr("ไม่ทำอะไร", "Do nothing"),
+        ]}
       />
     </Card>
   );
