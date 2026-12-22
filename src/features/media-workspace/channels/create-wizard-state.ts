@@ -9,6 +9,7 @@ export interface CreateChannelDraft {
   description: string;
   displayMode: "single" | "multi";
   arrangementKey: string;
+  /** "" = not set: a Channel stored without a resolution. It saves back as null. */
   screenResolution: string;
   /** Multi only — seeded by Auto Map on arrangement/resolution change, then user-editable. */
   screens: ChannelDisplayConfigScreen[];
@@ -27,17 +28,24 @@ export const DEFAULT_CREATE_CHANNEL_DRAFT: CreateChannelDraft = {
   playerId: null,
 };
 
+/** The size each screen uses. Multi-screen always needs one, so "not set" falls back to the default
+ *  there; the draft keeps "" so switching back to single-screen does not set a resolution. */
+export function screenSizeFor(draft: CreateChannelDraft): string {
+  if (draft.displayMode === "single") return draft.screenResolution;
+  return draft.screenResolution || DEFAULT_CREATE_CHANNEL_DRAFT.screenResolution;
+}
+
 /** Re-seeds `screens` from Auto Map — call whenever `displayMode`, `arrangementKey` or
  *  `screenResolution` changes, so the mapping table never shows a stale screen count. */
 export function withAutoMappedScreens(draft: CreateChannelDraft): CreateChannelDraft {
   if (draft.displayMode === "single") return { ...draft, screens: [] };
-  return { ...draft, screens: autoMapScreens(arrangementByKey(draft.arrangementKey), draft.screenResolution) };
+  return { ...draft, screens: autoMapScreens(arrangementByKey(draft.arrangementKey), screenSizeFor(draft)) };
 }
 
 export function canvasResolutionFor(draft: CreateChannelDraft): string {
   return draft.displayMode === "single"
     ? draft.screenResolution
-    : canvasResolution(arrangementByKey(draft.arrangementKey), draft.screenResolution);
+    : canvasResolution(arrangementByKey(draft.arrangementKey), screenSizeFor(draft));
 }
 
 export function step1Valid(draft: CreateChannelDraft): boolean {
@@ -64,7 +72,7 @@ export function geometryMismatch(
   draft: CreateChannelDraft,
   player: Pick<ChannelPlayerCandidate, "name" | "orientation" | "resolution"> | null,
 ): string | null {
-  if (draft.displayMode !== "single" || !player) return null;
+  if (draft.displayMode !== "single" || !draft.screenResolution || !player) return null;
   const [width, height] = draft.screenResolution.split("x").map(Number);
   const expectedOrientation = width >= height ? "landscape" : "portrait";
   if ((player.orientation !== null && player.orientation !== expectedOrientation) ||
@@ -99,7 +107,7 @@ export function toCreateChannelPayload(draft: CreateChannelDraft, confirmedMisma
     location_id: draft.locationId,
     player_id: draft.playerId,
     output_kind: draft.outputKind,
-    expected_resolution: draft.displayMode === "single" ? draft.screenResolution : null,
+    expected_resolution: draft.displayMode === "single" ? draft.screenResolution || null : null,
     display_config: draft.displayMode === "multi" ? buildDisplayConfig(arrangement, draft.screens) : null,
     confirm_mismatch: confirmedMismatch,
     default_playlist_id: null,
@@ -129,8 +137,7 @@ export function draftFromChannel(channel: ChannelDetail): CreateChannelDraft {
   const arrangementKey =
     (arrangement && ARRANGEMENT_OPTIONS.find((option) => option.rows === arrangement.rows && option.cols === arrangement.cols)?.key) ??
     DEFAULT_CREATE_CHANNEL_DRAFT.arrangementKey;
-  const screenResolution =
-    channel.display_config?.screens[0]?.resolution ?? channel.expected_resolution ?? DEFAULT_CREATE_CHANNEL_DRAFT.screenResolution;
+  const screenResolution = channel.display_config?.screens[0]?.resolution ?? channel.expected_resolution ?? "";
   return {
     outputKind: channel.output_kind,
     name: channel.name,
