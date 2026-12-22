@@ -1,7 +1,9 @@
 import { Badge } from "@/components/ui/Badge";
 import { BoxIcon, MonitorIcon } from "@/components/ui/icons";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { structureNodes } from "../display-structure";
 import { mediaStatus } from "../../media-status";
+import { trFor } from "../../publications/delivery-copy";
 import type { ChannelListItem } from "../types";
 
 function HealthBadge({ health }: { health: "online" | "warning" | "offline" | null }) {
@@ -22,10 +24,11 @@ export function ChannelStructureTree({
 }: {
   channel: Pick<ChannelListItem, "player" | "health" | "display_config" | "expected_resolution">;
 }) {
-  const tree = structureNodes(channel);
+  const tr = trFor(useAppLocale());
+  const tree = structureNodes(channel, tr);
 
   if (!tree.player) {
-    return <p className="text-sm text-muted-foreground">No Player assigned to this Channel.</p>;
+    return <p className="text-sm text-muted-foreground">{tr("Channel นี้ยังไม่มีเครื่องเล่น", "No Player assigned to this Channel.")}</p>;
   }
 
   return (

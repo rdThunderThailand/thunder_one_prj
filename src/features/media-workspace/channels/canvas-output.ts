@@ -4,6 +4,10 @@
  * places the Canvas automatically, as before.
  */
 
+import type { Tr } from "@/lib/shell-tr";
+
+const english: Tr = (_th, en) => en;
+
 export const INT32_MIN = -2147483648;
 export const INT32_MAX = 2147483647;
 export const DISPLAY_NAME_MAX = 128;
@@ -108,16 +112,16 @@ function parseCoordinate(text: string): number | null {
 }
 
 /** Field errors, or `{}` when the draft can be saved. */
-export function canvasDraftErrors(draft: CanvasOutputDraft): { display?: string; x?: string; y?: string } {
+export function canvasDraftErrors(draft: CanvasOutputDraft, tr: Tr = english): { display?: string; x?: string; y?: string } {
   if (draft.target === "auto") return {};
   const errors: { display?: string; x?: string; y?: string } = {};
   if (draft.target === "display") {
     const name = draft.displayName.trim();
-    if (name === "") errors.display = "Choose a display";
-    else if (name.length > DISPLAY_NAME_MAX) errors.display = `Use ${DISPLAY_NAME_MAX} characters or fewer`;
+    if (name === "") errors.display = tr("เลือกจอ", "Choose a display");
+    else if (name.length > DISPLAY_NAME_MAX) errors.display = tr(`ใช้ได้ไม่เกิน ${DISPLAY_NAME_MAX} ตัวอักษร`, `Use ${DISPLAY_NAME_MAX} characters or fewer`);
   }
-  if (parseCoordinate(draft.x) === null) errors.x = "Enter a whole number";
-  if (parseCoordinate(draft.y) === null) errors.y = "Enter a whole number";
+  if (parseCoordinate(draft.x) === null) errors.x = tr("ใส่เป็นจำนวนเต็ม", "Enter a whole number");
+  if (parseCoordinate(draft.y) === null) errors.y = tr("ใส่เป็นจำนวนเต็ม", "Enter a whole number");
   return errors;
 }
 
@@ -137,18 +141,24 @@ export function canvasRequestFor(saved: ScreenCanvas | undefined, draft: CanvasO
 }
 
 /** Human label for a display: `\\.\DISPLAY2 · 1920 × 1080 · primary`. */
-export function displayLabel(display: CanvasDisplay): string {
-  return `${display.device_name} · ${display.width_px} × ${display.height_px}${display.is_primary ? " · primary" : ""}`;
+export function displayLabel(display: CanvasDisplay, tr: Tr = english): string {
+  return `${display.device_name} · ${display.width_px} × ${display.height_px}${display.is_primary ? tr(" · จอหลัก", " · primary") : ""}`;
+}
+
+/** Where a saved setting points, in words: `null` = whole desktop, `primary` = whichever display is primary. */
+function outputTargetLabel(name: string | null, tr: Tr): string {
+  if (name === null) return tr("ทั้ง Desktop", "Virtual desktop");
+  return name.toLowerCase() === "primary" ? tr("จอหลัก", "Primary display") : name;
 }
 
 /** One line for read-only places (Channel rail, All devices). */
-export function canvasOutputSummary(canvas: ScreenCanvas | undefined): string {
+export function canvasOutputSummary(canvas: ScreenCanvas | undefined, tr: Tr = english): string {
   if (!canvas) return "–";
   const output = canvas.output;
   const placement = output
-    ? `${output.display_device_name ?? "Virtual desktop"} (${output.x_px}, ${output.y_px})`
-    : "Automatic";
-  return canvas.local_override ? `${placement} · overridden at the device` : placement;
+    ? `${outputTargetLabel(output.display_device_name, tr)} (${output.x_px}, ${output.y_px})`
+    : tr("อัตโนมัติ", "Automatic");
+  return canvas.local_override ? `${placement} · ${tr("ตั้งไว้ที่เครื่อง", "overridden at the device")}` : placement;
 }
 
 /**
@@ -159,6 +169,7 @@ export function canvasOverflowWarning(
   canvas: ScreenCanvas | undefined,
   draft: CanvasOutputDraft,
   canvasSize: { width: number; height: number } | null,
+  tr: Tr = english,
 ): string | null {
   if (!canvas || draft.target !== "display") return null;
   const name = draft.displayName.trim();
@@ -166,16 +177,16 @@ export function canvasOverflowWarning(
     ? canvas.displays.find((entry) => entry.is_primary)
     : canvas.displays.find((entry) => entry.device_name === name);
   if (!display) {
-    return canvas.displays.length > 0 ? `${name} is not in the displays this Player last reported; it will use its primary display.` : null;
+    return canvas.displays.length > 0 ? tr(`${name} ไม่อยู่ในจอที่ Player รายงานล่าสุด เครื่องจะใช้จอหลักแทน`, `${name} is not in the displays this Player last reported; it will use its primary display.`) : null;
   }
   const x = parseCoordinate(draft.x);
   const y = parseCoordinate(draft.y);
   if (x === null || y === null) return null;
   if (x < 0 || y < 0 || x >= display.width_px || y >= display.height_px) {
-    return `The start point is outside ${display.device_name} (${display.width_px} × ${display.height_px}).`;
+    return tr(`จุดเริ่มอยู่นอก ${display.device_name} (${display.width_px} × ${display.height_px})`, `The start point is outside ${display.device_name} (${display.width_px} × ${display.height_px}).`);
   }
   if (canvasSize && (x + canvasSize.width > display.width_px || y + canvasSize.height > display.height_px)) {
-    return `A ${canvasSize.width} × ${canvasSize.height} Canvas runs past the edge of ${display.device_name} (${display.width_px} × ${display.height_px}).`;
+    return tr(`Canvas ${canvasSize.width} × ${canvasSize.height} เลยขอบ ${display.device_name} (${display.width_px} × ${display.height_px})`, `A ${canvasSize.width} × ${canvasSize.height} Canvas runs past the edge of ${display.device_name} (${display.width_px} × ${display.height_px}).`);
   }
   return null;
 }

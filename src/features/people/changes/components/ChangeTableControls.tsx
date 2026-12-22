@@ -1,10 +1,8 @@
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
-import { changePageSize, changeTotalCount } from "../mock-data";
 
-// Decorative — no real pagination backend exists yet. Only one page button,
-// same as people/new-hires's NewHireTableControls (8 rows already fit on one
-// page).
-export function ChangeTableControls() {
+// Decorative — the page loads up to 100 requests in one call (Core's maximum), so there is one page.
+// `shown` is the rows in the active tab, `total` all requests.
+export function ChangeTableControls({ shown, total }: { shown: number; total: number }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <span
@@ -13,7 +11,7 @@ export function ChangeTableControls() {
       >
         แสดง
         <span className="flex items-center gap-1 rounded-lg border border-border px-2 py-1">
-          {changePageSize}
+          100
           <ChevronDownIcon className="h-3 w-3" />
         </span>
         รายการ
@@ -21,7 +19,7 @@ export function ChangeTableControls() {
 
       <div className="flex items-center gap-4">
         <span className="text-sm text-t1-gray-400">
-          1-{changeTotalCount} จาก {changeTotalCount} รายการ
+          {shown === 0 ? 0 : 1}-{shown} จาก {total} รายการ
         </span>
         <div className="flex items-center gap-1">
           <button

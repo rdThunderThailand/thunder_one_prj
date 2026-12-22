@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CheckCircleIcon, WarningTriangleIcon } from "@/components/ui/icons";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../delivery-copy";
 import type { ChannelListItem } from "../../channels/types";
 import type { MediaAsset, ScheduleConflict } from "../types";
 import { useDraftSummary, type DraftSummary } from "../hooks/useDraftSummary";
@@ -54,6 +56,7 @@ export function PublishStep({
   now,
   onStep,
 }: PublishStepProps) {
+  const tr = trFor(useAppLocale());
   const basicInfo = usePublicationDraftStore((state) => state.basicInfo);
   const channelIds = usePublicationDraftStore((s) => s.channelIds);
   const groupIds = usePublicationDraftStore((s) => s.groupIds);
@@ -64,30 +67,30 @@ export function PublishStep({
       ? null
       : publishBlocker({
           checks: eligibilityChecks,
-          basicInfoErrors: Object.values(validateBasicInfo(basicInfo)),
+          basicInfoErrors: Object.values(validateBasicInfo(basicInfo, tr)),
           cannotPlay,
           emptyGroups,
           schedule: scheduleDraft,
           now,
-        });
-  const overlaps = readOverlaps(conflicts, summary.schedule, summary.reached, now);
+        }, tr);
+  const overlaps = readOverlaps(conflicts, summary.schedule, summary.reached, now, tr);
   const reach: ScreenReach = { ...summary.screens, lost: overlaps.lost };
   const next = summary.schedule && nextAiring(summary.schedule, now);
-  const caution = publishCaution(next, reach, summary.contentEnd);
+  const caution = publishCaution(next, reach, summary.contentEnd, tr);
   const cautionFix = caution?.fix;
-  const phaseLines = syncPhaseView(syncPhase, summary.zoneSeconds, overlaps.mootIds);
+  const phaseLines = syncPhaseView(syncPhase, summary.zoneSeconds, overlaps.mootIds, tr);
 
   return (
     <div className="flex flex-col gap-6">
       <StepHeading
         step={5}
-        title="ยืนยันและเผยแพร่"
+        title={tr("ยืนยันและเผยแพร่", "Confirm and publish")}
       />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex min-w-0 flex-col gap-4">
           {blocker ? (
             <Banner
-              title="ยังเผยแพร่ไม่ได้"
+              title={tr("ยังเผยแพร่ไม่ได้", "Not ready to publish")}
               action={
                 <Button
                   variant="outline"
@@ -100,7 +103,7 @@ export function PublishStep({
               {blocker.reason}
             </Banner>
           ) : isLayoutBlocked ? (
-            <Banner title="ยังเผยแพร่ไม่ได้">Layout ยังไม่พร้อมใช้ แก้ได้จากแถบด้านบน</Banner>
+            <Banner title={tr("ยังเผยแพร่ไม่ได้", "Not ready to publish")}>{tr("Layout ยังไม่พร้อมใช้ แก้ได้จากแถบด้านบน", "The Layout is not Active yet. Fix it from the notice above.")}</Banner>
           ) : isReady && caution ? (
             <Banner
               title={caution.title}
@@ -119,13 +122,13 @@ export function PublishStep({
             </Banner>
           ) : isReady ? (
             <Banner
-              title="พร้อมเผยแพร่"
+              title={tr("พร้อมเผยแพร่", "Ready to publish")}
               isReady
             >
               <StartText next={next} />
             </Banner>
           ) : (
-            <Card className="p-5 text-sm text-muted-foreground">กำลังตรวจว่าพร้อมเผยแพร่หรือยัง…</Card>
+            <Card className="p-5 text-sm text-muted-foreground">{tr("กำลังตรวจว่าพร้อมเผยแพร่หรือยัง…", "Checking if this is ready to publish…")}</Card>
           )}
 
           <div className={`grid grid-cols-1 gap-4 ${isReady ? "md:grid-cols-2" : ""}`}>
@@ -138,21 +141,21 @@ export function PublishStep({
             )}
             <Card className="flex flex-col gap-4 p-5">
               <SectionHeading
-                title="เล่นเมื่อไหร่"
-                subtitle="ช่วงเวลาที่ตั้งไว้ในขั้น 3"
+                title={tr("เล่นเมื่อไหร่", "When to play")}
+                subtitle={tr("ช่วงเวลาที่ตั้งไว้ในขั้น 3", "The time set in step 3")}
               />
               <ScheduleSummary summary={summary} />
               <OverlapNotice
                 overlaps={overlaps}
-                ending="เวลาทับกันไม่ทำให้เผยแพร่ไม่ได้"
+                ending={tr("เวลาทับกันไม่ทำให้เผยแพร่ไม่ได้", "You can publish even when Programs overlap.")}
               />
               {typeof phaseLines === "string" && (
                 <p className="text-sm text-muted-foreground">
-                  {phaseLines === "checking" ? SYNC_PHASE_CHECKING : SYNC_PHASE_FAILED}
+                  {phaseLines === "checking" ? tr(...SYNC_PHASE_CHECKING) : tr(...SYNC_PHASE_FAILED)}
                 </p>
               )}
               {Array.isArray(phaseLines) && phaseLines.length > 0 && (
-                <WarningBox title="จอในกลุ่มซิงค์">
+                <WarningBox title={tr("จอในกลุ่มซิงค์", "Screens in a sync Group")}>
                   {phaseLines.map((line) => (
                     <p
                       key={line}
@@ -170,25 +173,25 @@ export function PublishStep({
               />
             </Card>
             <NotEnabledBox
-              title="การแจ้งเตือน"
+              title={tr("การแจ้งเตือน", "Notifications")}
               type="checkbox"
-              options={["แจ้งทางอีเมล", "แจ้งในระบบ"]}
+              options={[tr("แจ้งทางอีเมล", "By email"), tr("แจ้งในระบบ", "In the app")]}
             />
             <NotEnabledBox
-              title="สิทธิ์การแก้ไข"
+              title={tr("สิทธิ์การแก้ไข", "Editing")}
               type="checkbox"
-              options={["แก้ไขได้หลังเผยแพร่", "ล็อกหลังเผยแพร่"]}
+              options={[tr("แก้ไขได้หลังเผยแพร่", "Can be edited after publishing"), tr("ล็อกหลังเผยแพร่", "Locked after publishing")]}
             />
           </div>
         </div>
 
         <div className="flex flex-col gap-4">
           <ProgramSummaryRail
-            title="สรุปก่อนเผยแพร่"
+            title={tr("สรุปก่อนเผยแพร่", "Summary before you publish")}
             summary={summary}
           />
           <Card className="p-4 text-sm text-foreground">
-            หลังเผยแพร่ดูว่าจอเล่นอะไรอยู่ได้ที่{" "}
+            {tr("หลังเผยแพร่ดูว่าจอเล่นอะไรอยู่ได้ที่", "After you publish, see what the screens are playing on")}{" "}
             <Link
               href="/media-workspace/now-next"
               className="font-semibold text-primary underline"
@@ -203,27 +206,30 @@ export function PublishStep({
 }
 
 function StartText({ next }: { next: NextAiring | null }) {
-  if (!next) return "กดเผยแพร่ได้เลย";
-  if (next.isNow) return "อยู่ในช่วงเวลาที่ตั้งไว้แล้ว จอจะเริ่มเล่นทันทีที่ได้รับ Program";
+  const tr = trFor(useAppLocale());
+  if (!next) return tr("กดเผยแพร่ได้เลย", "You can publish now.");
+  if (next.isNow) return tr("อยู่ในช่วงเวลาที่ตั้งไว้แล้ว จอจะเริ่มเล่นทันทีที่ได้รับ Program", "The set time has already started. The screens play as soon as they receive the Program.");
   return (
     <>
-      จอจะเริ่มเล่นเองวันที่ <strong>{`${next.date} เวลา ${next.time}`}</strong> ไม่ได้เล่นทันทีที่กด
+      {tr("จอจะเริ่มเล่นเองวันที่", "The screens start by themselves on")} <strong>{tr(`${next.date} เวลา ${next.time}`, `${next.date} at ${next.time}`)}</strong>
+      {tr(" ไม่ได้เล่นทันทีที่กด", ", not the moment you publish")}
     </>
   );
 }
 
 function AfterPublishCard({ summary, reach, now }: { summary: DraftSummary; reach: ScreenReach; now: Date }) {
+  const tr = trFor(useAppLocale());
   const steps =
     summary.schedule && summary.target.label
-      ? afterPublishSteps(summary.schedule, { targetLabel: summary.target.label, isMuted: summary.isMuted, reach, contentEnd: summary.contentEnd }, now)
+      ? afterPublishSteps(summary.schedule, { targetLabel: summary.target.label, isMuted: summary.isMuted, reach, contentEnd: summary.contentEnd }, now, tr)
       : [];
   if (steps.length === 0) return null;
 
   return (
     <Card className="flex flex-col gap-4 p-5">
       <SectionHeading
-        title="หลังกดเผยแพร่"
-        subtitle="สิ่งที่จะเกิดขึ้นตามลำดับ"
+        title={tr("หลังกดเผยแพร่", "After you publish")}
+        subtitle={tr("สิ่งที่จะเกิดขึ้นตามลำดับ", "What happens, in order")}
       />
       <ol className="flex flex-col">
         {steps.map((step, index) => (
@@ -237,7 +243,7 @@ function AfterPublishCard({ summary, reach, now }: { summary: DraftSummary; reac
               </span>
               {index < steps.length - 1 && <span className="w-px flex-1 bg-border" />}
             </div>
-            <div className={index < steps.length - 1 ? "pb-4" : ""}>
+            <div className={`min-w-0 wrap-anywhere ${index < steps.length - 1 ? "pb-4" : ""}`}>
               <p className="text-sm font-semibold text-foreground">{step.title}</p>
               <p className="text-sm text-muted-foreground">{step.detail}</p>
               {step.notes?.map((note) => (
@@ -273,7 +279,7 @@ function Banner({ title, isReady = false, action, children }: { title: string; i
       className={`flex flex-wrap items-center gap-4 rounded-2xl border p-5 ${isReady ? "border-success/30 bg-success-muted" : "border-warning/30 bg-warning-muted"}`}
     >
       <Icon className={`h-10 w-10 shrink-0 text-4xl ${isReady ? "text-success" : "text-warning"}`} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 wrap-anywhere">
         <h2 className="text-lg font-semibold text-foreground">{title}</h2>
         <p className="text-sm text-foreground">{children}</p>
       </div>

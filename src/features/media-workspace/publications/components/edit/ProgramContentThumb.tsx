@@ -9,7 +9,7 @@ import type { ProgramContent } from "../../program-edit";
 import { ProgramPreviewButton } from "./ProgramPreviewButton";
 import { useContentSummary, type ContentSummary } from "./use-content-summary";
 
-/** The Playlist cover, or a Layout's zone plan (Layouts have no cover). */
+/** The Playlist cover, or a Layout's zone plan with the cover drawn in the Zone it comes from. */
 export function ContentPicture({
   summary,
   name,
@@ -22,13 +22,31 @@ export function ContentPicture({
   isCompact?: boolean;
 }) {
   const tr = trFor(useAppLocale());
-  const assetId = summary?.kind === "asset" ? summary.assetId : undefined;
+  const cover = summary?.kind === "layout" ? summary.cover : summary;
+  const coverZoneId = summary?.kind === "layout" ? summary.cover?.zoneId : undefined;
+  const assetId = cover?.assetId;
   const previews = usePreviewUrls(assetId ? [assetId] : []);
-  const still =
-    summary?.kind === "asset" && assetId
-      ? contentStill(summary.asset ?? undefined, previews.urls[assetId], previews.thumbnailUrls[assetId])
-      : undefined;
+  const still = assetId
+    ? contentStill(
+        cover?.asset ?? undefined,
+        previews.urls[assetId],
+        previews.thumbnailUrls[assetId],
+        summary?.kind === "layout" ? summary.cover?.mediaFit : undefined,
+      )
+    : undefined;
   const ratio = summary?.kind === "layout" ? summary.aspectRatio.replace(":", " / ") : "16 / 9";
+
+  const picture = (
+    <MediaThumb
+      url={still?.url}
+      thumbnailUrl={still?.thumbnailUrl}
+      kind={still?.kind}
+      mimeType={still?.mimeType}
+      fit={still?.mediaFit}
+      alt={name ?? tr("เนื้อหาของ Program", "Program content")}
+      className="h-full w-full rounded-none"
+    />
+  );
 
   return (
     <div
@@ -36,25 +54,24 @@ export function ContentPicture({
       style={{ aspectRatio: ratio }}
     >
       {summary?.kind === "layout" &&
-        summary.zones.map((zone) => (
-          <div
-            key={zone.id}
-            className="absolute flex items-center justify-center border border-primary/40 bg-primary/10 p-1 text-center text-xs text-primary"
-            style={{ left: `${zone.x}%`, top: `${zone.y}%`, width: `${zone.width}%`, height: `${zone.height}%` }}
-          >
-            {!isCompact && <span className="truncate">{zone.name}</span>}
-          </div>
-        ))}
-      {assetId && (
-        <MediaThumb
-          url={still?.url}
-          thumbnailUrl={still?.thumbnailUrl}
-          kind={still?.kind}
-          mimeType={still?.mimeType}
-          alt={name ?? tr("เนื้อหาของ Program", "Program content")}
-          className="h-full w-full rounded-none"
-        />
-      )}
+        summary.zones.map((zone) => {
+          const hasCover = !!still && zone.id === coverZoneId;
+          return (
+            <div
+              key={zone.id}
+              className="absolute flex items-center justify-center border border-primary/40 bg-primary/10 p-1 text-center text-xs text-primary"
+              style={{ left: `${zone.x}%`, top: `${zone.y}%`, width: `${zone.width}%`, height: `${zone.height}%` }}
+            >
+              {hasCover && <div className="absolute inset-0">{picture}</div>}
+              {!isCompact && (
+                <span className={`truncate ${hasCover ? "absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] rounded bg-foreground/70 px-1.5 py-0.5 text-background" : ""}`}>
+                  {zone.name}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      {summary?.kind === "asset" && assetId && picture}
       {summary?.kind === "layout" && summary.resolution && !isCompact && (
         <span className="absolute left-2 top-2 rounded bg-foreground/70 px-1.5 py-0.5 text-xs text-background">
           {summary.resolution}

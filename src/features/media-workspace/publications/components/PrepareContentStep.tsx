@@ -9,6 +9,8 @@ import { PreviewPanel } from "@/features/media-workspace/preview/PreviewPanel";
 import type { StagePreview } from "@/features/media-workspace/preview/composition-preview";
 import { zoneSchedule } from "@/features/media-workspace/preview/preview-clock";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../delivery-copy";
 import type { MediaAsset, Tag } from "../types";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import { usePublicationStagePreview } from "../hooks/usePublicationStagePreview";
@@ -25,6 +27,7 @@ export function PrepareContentStep({
   tags: Tag[];
   showFieldErrors: boolean;
 }) {
+  const tr = trFor(useAppLocale());
   const setStep = usePublicationDraftStore((s) => s.setStep);
   const publicationId = usePublicationDraftStore((s) => s.publicationId);
   const { preview, loading, error, hasContent, branch, contentName } = usePublicationStagePreview(assets);
@@ -48,18 +51,18 @@ export function PrepareContentStep({
       {/* Centre — per-branch preview */}
       <Card className="flex flex-col gap-3 p-5">
         <PreviewPanel
-          title="Preview"
-          subtitle="ตัวอย่างเนื้อหา"
+          title={tr("ตัวอย่าง", "Preview")}
+          subtitle={tr("ดูเนื้อหาก่อนเผยแพร่", "How it will look")}
           actions={
             <>
-              <button type="button" onClick={() => setStep(1)} className="text-xs font-medium text-primary hover:text-primary">เปลี่ยนคอนเทนต์</button>
+              <button type="button" onClick={() => setStep(1)} className="text-xs font-medium text-primary hover:text-primary">{tr("เปลี่ยนคอนเทนต์", "Change content")}</button>
               <button
                 type="button"
                 onClick={openFullPreview}
                 disabled={!preview}
                 className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-muted disabled:opacity-50"
               >
-                Full Screen ({preview?.aspectRatio ?? "16:9"}) <ExpandIcon className="h-3.5 w-3.5" />
+                {tr("เต็มจอ", "Full screen")} ({preview?.aspectRatio ?? "16:9"}) <ExpandIcon className="h-3.5 w-3.5" />
               </button>
             </>
           }
@@ -67,7 +70,7 @@ export function PrepareContentStep({
           assets={assets}
           loading={hasContent && loading}
           error={hasContent && !!error}
-          emptyMessage="เลือกคอนเทนต์ในขั้นตอนที่ 1 เพื่อดูตัวอย่าง"
+          emptyMessage={tr("เลือกคอนเทนต์ในขั้นตอนที่ 1 เพื่อดูตัวอย่าง", "Choose content in step 1 to see a preview")}
           seekRequest={seekRequest}
         />
         {preview && (
@@ -87,23 +90,24 @@ export function PrepareContentStep({
 
 /** DISABLED, not built yet — precedent `ScheduleStep.tsx:400-467`. */
 function QuickEditTools() {
+  const tr = trFor(useAppLocale());
   const tools = [
-    { label: "Edit", description: "ตัดต่อ / ปรับแต่งวิดีโอ", icon: EditIcon },
-    { label: "Overlay", description: "เพิ่มข้อความ / โลโก้ / กราฟิก", icon: ImageIcon },
-    { label: "Advanced", description: "การตั้งค่าขั้นสูง", icon: SettingsIcon },
+    { label: tr("แก้ไข", "Edit"), description: tr("ตัดต่อ / ปรับแต่งวิดีโอ", "Cut / adjust video"), icon: EditIcon },
+    { label: tr("ข้อความซ้อนภาพ", "Overlay"), description: tr("เพิ่มข้อความ / โลโก้ / กราฟิก", "Add text / logo / graphics"), icon: ImageIcon },
+    { label: tr("ขั้นสูง", "Advanced"), description: tr("การตั้งค่าขั้นสูง", "Advanced settings"), icon: SettingsIcon },
   ];
   return (
     <Card className="p-5">
-      <h2 className="text-base font-semibold text-foreground">Quick Edit Tools</h2>
-      <p className="mt-1 text-xs text-muted-foreground">เครื่องมือแก้ไขด่วน (ยังไม่เปิดใช้งาน)</p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+      <h2 className="text-base font-semibold text-foreground">{tr("เครื่องมือแก้ไขด่วน", "Quick edit tools")}</h2>
+      <p className="mt-1 text-xs text-muted-foreground">{tr("ใช้แก้สื่อโดยไม่ต้องออกจากหน้านี้ (ยังไม่เปิดใช้งาน)", "Edit media without leaving this page (not available yet)")}</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
         {tools.map(({ label, description, icon: Icon }) => (
           <button
             key={label}
             type="button"
             disabled
-            title="ยังไม่เปิดใช้งาน"
-            className="flex min-h-20 cursor-not-allowed items-center gap-3 rounded-xl border border-border bg-card px-4 text-left opacity-50"
+            title={tr("ยังไม่เปิดใช้งาน", "Not available yet")}
+            className="flex min-h-16 cursor-not-allowed items-center gap-3 rounded-xl border border-border bg-card px-4 text-left opacity-50"
           >
             <Icon className="h-6 w-6 shrink-0 text-primary" />
             <span className="min-w-0 flex-1">

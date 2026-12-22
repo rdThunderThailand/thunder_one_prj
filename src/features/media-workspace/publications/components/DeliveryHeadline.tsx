@@ -78,7 +78,7 @@ export function DeliveryHeadline({
           </span>
           <div className="min-w-0 flex-1">
             <h2 className="text-xl font-extrabold tracking-tight text-foreground">{headline.title}</h2>
-            {headline.detail && <p className="mt-1 text-sm text-muted-foreground">{headline.detail}</p>}
+            {headline.detail && <p className="mt-1 text-sm wrap-anywhere text-muted-foreground">{headline.detail}</p>}
           </div>
         </div>
         {headline.action === "retry" && (

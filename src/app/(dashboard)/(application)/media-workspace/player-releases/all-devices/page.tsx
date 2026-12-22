@@ -17,15 +17,20 @@ export default async function AllDevicesPage() {
     <div className="grid gap-6">
       <PageHeader
         titleInTopbar
-        title="All devices"
-        subtitle="Every Media device and the Player version it is running"
+        title="Device ทั้งหมด"
+        subtitle="Media Device ทุกเครื่อง และเวอร์ชัน Player ที่ใช้อยู่"
         actions={
           <Link href="/media-workspace/player-releases/pilot" className="inline-flex h-9 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            Update group
+            กลุ่มอัปเดต
           </Link>
         }
       />
-      <AllDevicesPanel devices={devices} offerLabel={offered ? `${offered.display_name} · ${offered.version}` : null} />
+      <AllDevicesPanel devices={devices} offerLabel={offered ? `${offered.display_name} · ${offered.version}` : null}
+        servedTenantIds={session.availableTenants.map((tenant) => tenant.id)}
+        releases={"data" in releases
+          ? releases.data.flatMap(({ admitted, version }) => (admitted?.status === "ready" ? [{ id: admitted.id, version }] : []))
+          : null}
+      />
     </div>
   );
 }

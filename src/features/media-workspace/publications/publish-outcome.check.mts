@@ -115,6 +115,7 @@ assert.deepEqual(
   ["old", "off"],
 );
 assert.ok(cannotPlayReason(["a", "b", "c", "d", "e"]).startsWith("a, b, c และอีก 2 จอ เล่น YouTube live ไม่ได้"));
+assert.ok(cannotPlayReason(["a", "b", "c", "d"], (_, en) => en).startsWith("a, b, c and 1 more cannot play YouTube live."));
 const oldPlayer = publishBlocker({ checks: checks({}), basicInfoErrors: [], cannotPlay: ["old"], emptyGroups: [], schedule: defaultScheduleDraft() });
 // A Group without a screen stops Publish, as Core does (QA case 5).
 const noScreen = publishBlocker({ checks: checks(), basicInfoErrors: [], cannotPlay: [], emptyGroups: ["Lobby"], schedule: defaultScheduleDraft() });

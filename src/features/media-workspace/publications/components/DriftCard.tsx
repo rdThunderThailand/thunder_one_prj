@@ -22,6 +22,8 @@ function describeDrift(finding: DriftFinding, locale: AppLocale): string {
       return finding.zoneName
         ? tr(`Playlist "${finding.playlistName}" ในโซน "${finding.zoneName}" ถูกแก้ไขหลังเผยแพร่`, `Playlist "${finding.playlistName}" in zone "${finding.zoneName}" was edited after publishing`)
         : tr(`Playlist "${finding.playlistName}" ถูกแก้ไขหลังเผยแพร่`, `Playlist "${finding.playlistName}" was edited after publishing`);
+    case "screen":
+      return tr(`Channel "${finding.channelName}" มีจอใหม่หลังเผยแพร่`, `Channel "${finding.channelName}" got a new screen after publishing`);
     case "group": {
       const changes = [
         finding.added.length > 0 ? `+${finding.added.join(", ")}` : null,

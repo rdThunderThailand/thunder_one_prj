@@ -1,4 +1,6 @@
 import type { ContentFolder } from "@/types/domain";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { pickerCopy } from "../picker-copy";
 import { flattenFolders, type PickerFolder } from "../picker-folder";
 import { PickerFilterChoice, PickerFilterSection } from "./PickerPanels";
 
@@ -14,6 +16,7 @@ export function PickerFolderSection({
   value: PickerFolder;
   onChange: (next: PickerFolder) => void;
 }) {
+  const copy = pickerCopy(useAppLocale());
   const choice = (key: string, label: string, depth = 0) => (
     <PickerFilterChoice
       key={key}
@@ -25,11 +28,11 @@ export function PickerFolderSection({
   );
 
   return (
-    <PickerFilterSection label="Category">
-      <div role="radiogroup" aria-label="Category">
-        {choice("all", "All")}
+    <PickerFilterSection label={copy.category}>
+      <div role="radiogroup" aria-label={copy.category}>
+        {choice("all", copy.allFolders)}
         {flattenFolders(folders).map(({ folder, depth }) => choice(folder.id, folder.name, depth))}
-        {choice("uncategorized", "Uncategorized")}
+        {choice("uncategorized", copy.uncategorized)}
       </div>
     </PickerFilterSection>
   );

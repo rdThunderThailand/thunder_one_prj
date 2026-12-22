@@ -4,7 +4,9 @@ import Image from "next/image";
 import { CheckIcon, ListIcon, PlayIcon } from "@/components/ui/icons";
 import { LazyVideo } from "@/components/ui/LazyVideo";
 import { isVideoUrl } from "@/lib/media-kind";
+import { trFor } from "../delivery-copy";
 import type { MediaAsset } from "../types";
+import { useAppLocale } from "@/lib/use-app-locale";
 import type { PlaylistListItem } from "@/features/media-workspace/playlists";
 
 type AssetCardBaseProps = {
@@ -21,6 +23,7 @@ type AssetCardProps =
   | (AssetCardBaseProps & { kind: "playlist"; playlist: PlaylistListItem });
 
 export function AssetCard(props: AssetCardProps) {
+  const tr = trFor(useAppLocale());
   const { previewUrl, thumbnailUrl, selected, onSelect, disabled, aspect = "square" } = props;
 
   if (props.kind === "playlist") {
@@ -30,7 +33,7 @@ export function AssetCard(props: AssetCardProps) {
         type="button"
         onClick={onSelect}
         disabled={disabled}
-        title={disabled ? "ประเภทเนื้อหานี้ไม่ตรงกับประเภทของ Publication นี้" : undefined}
+        title={disabled ? tr("ประเภทเนื้อหานี้ไม่ตรงกับประเภทของ Program นี้", "This content does not match the type of this Program") : undefined}
         className={`group relative flex flex-col overflow-hidden rounded-xl border text-left transition-colors ${
           selected
             ? "border-primary ring-2 ring-primary"
@@ -81,7 +84,7 @@ export function AssetCard(props: AssetCardProps) {
         <div className="flex flex-col gap-1 p-2">
           <p className="truncate text-xs font-medium text-foreground">{playlist.name}</p>
           <p className="text-ui text-muted-foreground">
-            {playlist.item_count} items
+            {tr(`${playlist.item_count} รายการ`, `${playlist.item_count} items`)}
             {playlist.created_at ? ` · ${new Date(playlist.created_at).toLocaleDateString()}` : ""}
           </p>
           <span className="inline-flex w-fit items-center rounded-full bg-accent px-1.5 py-0.5 text-2xs font-medium text-primary">
@@ -97,7 +100,7 @@ export function AssetCard(props: AssetCardProps) {
   const isVideo =
     asset.kind === "video" ||
     (!asset.kind && asset.file?.mime_type?.startsWith("video/"));
-  const kindLabel = asset.kind === "web" ? "YouTube live" : isVideo ? "Video" : "Image";
+  const kindLabel = asset.kind === "web" ? "YouTube live" : isVideo ? tr("วิดีโอ", "Video") : tr("ภาพ", "Image");
   const dimensions =
     asset.width && asset.height ? `${asset.width} x ${asset.height}` : "—";
   const durationLabel = asset.duration_seconds
@@ -108,7 +111,7 @@ export function AssetCard(props: AssetCardProps) {
       type="button"
       onClick={onSelect}
       disabled={disabled}
-      title={disabled ? "ชนิดไฟล์ไม่ตรงกับประเภทของ Publication นี้" : undefined}
+      title={disabled ? tr("ชนิดไฟล์ไม่ตรงกับประเภทของ Program นี้", "This file does not match the type of this Program") : undefined}
       className={`group relative flex flex-col overflow-hidden rounded-xl border text-left transition-colors ${
         selected
           ? "border-primary ring-2 ring-primary"

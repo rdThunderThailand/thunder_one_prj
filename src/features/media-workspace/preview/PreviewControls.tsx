@@ -8,6 +8,8 @@ import {
   DropdownMenuRadioItem, DropdownMenuTrigger,
 } from "@/components/ui/lovable/dropdown-menu";
 import { formatDuration } from "@/features/media-workspace/playlists/duration";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../publications/delivery-copy";
 
 const SPEED_OPTIONS = [1, 2, 3];
 
@@ -32,6 +34,7 @@ export function PreviewControls({
   onMuted: (muted: boolean) => void;
   onFullscreen: () => void;
 }) {
+  const tr = trFor(useAppLocale());
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const isFooter = placement === "footer";
   const controlClass = isFooter ? "text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground" : "";
@@ -55,7 +58,10 @@ export function PreviewControls({
       <div className="@container/preview-controls min-w-0">
         {conflictCount > 0 && (
           <p className="mb-3 rounded-md border border-warning/30 bg-warning-muted px-2.5 py-2 text-xs text-warning" role="status">
-            Preview shows this draft alone. {conflictCount} other publication{conflictCount === 1 ? "" : "s"} may merge on the same screen.
+            {tr(
+              `ตัวอย่างนี้แสดงเฉพาะแบบร่างนี้ อีก ${conflictCount} Program อาจเล่นรวมบนจอเดียวกัน`,
+              `Preview shows this draft alone. ${conflictCount} other Program${conflictCount === 1 ? "" : "s"} may merge on the same screen.`,
+            )}
           </p>
         )}
         {geometryControls}
@@ -65,8 +71,8 @@ export function PreviewControls({
               variant="ghost"
               size="icon-sm"
               className={controlClass}
-              aria-label={playing ? "Pause preview" : "Play preview"}
-              title={playing ? "Pause" : "Play"}
+              aria-label={playing ? tr("หยุดตัวอย่างชั่วคราว", "Pause preview") : tr("เล่นตัวอย่าง", "Play preview")}
+              title={playing ? tr("หยุดชั่วคราว", "Pause") : tr("เล่น", "Play")}
               onClick={() => onPlaying(!playing)}
             >
               {playing ? <PauseGlyph /> : <PlayIcon className="h-4 w-4" />}
@@ -75,7 +81,7 @@ export function PreviewControls({
               {timeLabel}
             </span>
             <input
-              aria-label="Preview timeline"
+              aria-label={tr("แถบเวลาของตัวอย่าง", "Preview timeline")}
               type="range"
               min="0"
               max={timelineSeconds}
@@ -90,18 +96,18 @@ export function PreviewControls({
               variant="ghost"
               size="icon-sm"
               className={controlClass}
-              aria-label={muted ? "Unmute preview" : "Mute preview"}
-              title={muted ? "Unmute" : "Mute"}
+              aria-label={muted ? tr("เปิดเสียงตัวอย่าง", "Unmute preview") : tr("ปิดเสียงตัวอย่าง", "Mute preview")}
+              title={muted ? tr("เปิดเสียง", "Unmute") : tr("ปิดเสียง", "Mute")}
               onClick={() => onMuted(!muted)}
             >
               <VolumeGlyph muted={muted} />
             </Button>
-            <span className={`text-xs ${mutedText}`} aria-label={`Playback speed ${speed}×`}>
+            <span className={`text-xs ${mutedText}`} aria-label={tr(`ความเร็วการเล่น ${speed}×`, `Playback speed ${speed}×`)}>
               {speed}×
             </span>
             <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" className={controlClass} aria-label="Playback options" title="Playback options">
+                <Button variant="ghost" size="icon-sm" className={controlClass} aria-label={tr("ตัวเลือกการเล่น", "Playback options")} title={tr("ตัวเลือกการเล่น", "Playback options")}>
                   <MoreIcon className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -119,8 +125,8 @@ export function PreviewControls({
               variant="ghost"
               size="icon-sm"
               className={controlClass}
-              aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
-              title={isFullscreen ? "Exit full screen" : "Full screen"}
+              aria-label={isFullscreen ? tr("ออกจากเต็มจอ", "Exit full screen") : tr("เต็มจอ", "Full screen")}
+              title={isFullscreen ? tr("ออกจากเต็มจอ", "Exit full screen") : tr("เต็มจอ", "Full screen")}
               onClick={onFullscreen}
             >
               <ExpandIcon className="h-4 w-4" />
@@ -129,8 +135,8 @@ export function PreviewControls({
         </div>
         {isFooter && (
           <div className="mt-2 text-right">
-            <p className="text-ui font-semibold">Preview Mode</p>
-            <p className="text-2xs text-primary-foreground/55">This is a simulation of how your layout will appear on screens.</p>
+            <p className="text-ui font-semibold">{tr("โหมดตัวอย่าง", "Preview Mode")}</p>
+            <p className="text-2xs text-primary-foreground/55">{tr("จำลองว่า Layout จะแสดงบนจออย่างไร", "This is a simulation of how your layout will appear on screens.")}</p>
           </div>
         )}
       </div>

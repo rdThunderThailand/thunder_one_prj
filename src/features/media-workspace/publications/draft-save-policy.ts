@@ -28,8 +28,17 @@ export function draftSavePolicy(
 
 export function requireCompleteDraftSave(result: DraftPersistResult) {
   if (result.kind === "skipped") {
-    throw new DraftSaveError(result.reason === "content" ? "กรุณาเลือก Content ก่อนบันทึกร่าง" : "กรุณากรอกชื่อ Program ก่อนบันทึกร่าง");
+    throw new DraftSaveError(
+      result.reason === "content"
+        ? ["กรุณาเลือก Content ก่อนบันทึกร่าง", "Choose content before saving the draft"]
+        : ["กรุณากรอกชื่อ Program ก่อนบันทึกร่าง", "Enter a Program name before saving the draft"],
+    );
   }
-  if (!result.isComplete) throw new DraftSaveError("บันทึกข้อมูลส่วนอื่นแล้ว แต่ schedule ยังไม่ถูกต้อง กรุณาทำต่อจาก draft เดิมเพื่อแก้ไข");
+  if (!result.isComplete) {
+    throw new DraftSaveError([
+      "บันทึกข้อมูลส่วนอื่นแล้ว แต่ schedule ยังไม่ถูกต้อง กรุณาทำต่อจาก draft เดิมเพื่อแก้ไข",
+      "Everything else is saved, but the schedule is not valid yet. Continue the previous draft to fix it.",
+    ]);
+  }
   return result;
 }

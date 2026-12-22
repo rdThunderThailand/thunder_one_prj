@@ -1,13 +1,15 @@
 import type { MediaAsset } from "@/types/domain";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { decodeMetadata } from "@/features/media-workspace/playlists";
 import type { ChannelListItem } from "../../channels/types";
 import { toChannelItems } from "../channels-logic";
 import { contentEnd, contentEndsAt } from "../content-end";
 import { compositionZonePlayback } from "../content-info";
 import { acceptedAssetKind, canSelectAsset } from "../content-selection";
+import { trFor } from "../delivery-copy";
 import { useContentSummary } from "../components/edit/use-content-summary";
 import { priorities } from "../mock-data";
-import { CONTENT_TYPE_TEXT, scheduleText, targetText, timezoneText } from "../program-text";
+import { contentTypeText, repeatText, scheduleText, targetText, timezoneText } from "../program-text";
 import { formatDmy } from "../schedule";
 import { hasAiringLeft, lastAiring } from "../schedule-airing";
 import { draftToSchedule, isDraftValid, toStoredSchedule } from "../schedule-preset";
@@ -18,10 +20,9 @@ import { usePlaylistPreview } from "./usePlaylistPreview";
 import { usePublicationStagePreview } from "./usePublicationStagePreview";
 import { useWizardProblemTargets } from "./useWizardProblemTargets";
 
-const REPEAT_ALL = "วนซ้ำทั้งหมด";
-
 /** The draft in the words steps 3, 4 and 5 show. Call once per step and pass it down: it loads the content. */
 export function useDraftSummary(channels: ChannelListItem[], assets: MediaAsset[], refreshKey?: number) {
+  const tr = trFor(useAppLocale());
   const basicInfo = usePublicationDraftStore((s) => s.basicInfo);
   const assetItems = usePublicationDraftStore((s) => s.assetItems);
   const playlistId = usePublicationDraftStore((s) => s.playlistId);
@@ -49,11 +50,11 @@ export function useDraftSummary(channels: ChannelListItem[], assets: MediaAsset[
   const firstAsset = isPlaylist || isLayout ? undefined : assets.find((asset) => asset.id === assetItems[0]?.media_asset_id);
   const firstAssetName = firstAsset ? firstAsset.file?.original_filename ?? firstAsset.title ?? firstAsset.id : null;
   const contentName = isPlaylist
-    ? playlist?.name ?? (playlistId ? "Playlist ที่เลือก" : null)
+    ? playlist?.name ?? (playlistId ? tr("Playlist ที่เลือก", "The chosen Playlist") : null)
     : isLayout
-      ? stage.preview?.contentName ?? (compositionId ? "Layout ที่เลือก" : null)
+      ? stage.preview?.contentName ?? (compositionId ? tr("Layout ที่เลือก", "The chosen Layout") : null)
       : firstAssetName && assetItems.length > 1
-        ? `${firstAssetName} และอีก ${assetItems.length - 1} รายการ`
+        ? tr(`${firstAssetName} และอีก ${assetItems.length - 1} รายการ`, `${firstAssetName} and ${assetItems.length - 1} more`)
         : firstAssetName;
 
   // A deleted Channel is not in the list; its saved name keeps it counted (ADR 0122 rule 17).
@@ -66,10 +67,13 @@ export function useDraftSummary(channels: ChannelListItem[], assets: MediaAsset[
 
   const playback = playlist ? decodeMetadata(playlist.metadata).playback : null;
   const volume = playback?.defaultVolume ?? 100;
-  const playlistSound = playback && (playback.audioEnabled === false ? "ปิด" : volume === 100 ? "เปิด" : `เปิด ${volume}%`);
+  // Only a YouTube live and a Playlist can be silent.
+  const isSoundOff = type === "web" ? isMuted : isPlaylist && playback?.audioEnabled === false;
+  const soundOn = tr("เปิด", "On");
+  const playlistSound = playback && (volume === 100 ? soundOn : `${soundOn} ${volume}%`);
   // A picture has no sound; a Layout sets it per Zone.
-  const sound = type === "web" ? (isMuted ? "ปิด" : "เปิด") : type === "video" ? "เปิด" : isPlaylist ? playlistSound : null;
-  const repeat = playback?.repeat === "once" ? "เล่นครั้งเดียว" : REPEAT_ALL;
+  const sound = isSoundOff ? tr("ปิด", "Off") : type === "web" || type === "video" ? soundOn : isPlaylist ? playlistSound : null;
+  const repeat = repeatText(playback?.repeat, tr);
 
   const zones =
     stage.preview && stage.branch !== "media"
@@ -89,7 +93,7 @@ export function useDraftSummary(channels: ChannelListItem[], assets: MediaAsset[
   return {
     name: basicInfo.name,
     type,
-    typeText: CONTENT_TYPE_TEXT[type] ?? null,
+    typeText: contentTypeText(type, tr),
     contentName,
     picture,
     stage,
@@ -106,16 +110,17 @@ export function useDraftSummary(channels: ChannelListItem[], assets: MediaAsset[
     isMismatch: !!firstAsset && acceptedAssetKind(type) !== null && !canSelectAsset(type, firstAsset),
     firstAsset,
     channelNames,
-    target: targetText(channelNames, groupNames, channels.length > 0 ? reached.length + unlistedCount : null),
+    target: targetText(channelNames, groupNames, channels.length > 0 ? reached.length + unlistedCount : null, tr),
     reached,
     screens: { total: reachedItems.length, offline: reachedItems.filter((channel) => channel.status === "offline").map((channel) => channel.name) },
     schedule: stored,
     /** Also for a schedule that is over; `schedule` is null then. */
-    scheduleText: shown ? scheduleText(shown, emptied) : null,
+    scheduleText: shown ? scheduleText(shown, emptied, tr) : null,
     contentEnd: emptied,
     endedAt: end ? `${formatDmy(end.date)} ${end.time}` : null,
-    timezoneText: timezoneText(schedule.timezone),
+    timezoneText: timezoneText(schedule.timezone, tr),
     sound,
+    isSoundOff,
     repeat,
     /** Set per Program for a YouTube live only. */
     isMuted: type === "web" ? isMuted : null,

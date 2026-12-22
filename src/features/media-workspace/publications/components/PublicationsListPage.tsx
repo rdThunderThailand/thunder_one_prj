@@ -32,6 +32,7 @@ import {
   duplicatePublication,
   fetchTags,
 } from "../services/publications-api";
+import { trFor } from "../delivery-copy";
 import { usePublicationsList } from "../hooks/usePublicationsList";
 import type { PublicationListItem, PublicationListParams } from "../types";
 import { PublicationKpiCards } from "./PublicationKpiCards";
@@ -41,25 +42,13 @@ import {
   type FilterOptions,
   type ListFilters,
 } from "./PublicationsFilterBar";
+import { CONFIRM_COPY, CONFIRM_COPY_TH } from "./edit/confirm-copy";
 import { PublicationsTable } from "./PublicationsTable";
 
 const PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 300;
 
 type Pending = { action: "delete" | "end"; item: PublicationListItem };
-
-const CONFIRM_COPY = {
-  delete: {
-    title: "ลบ Program ดราฟต์นี้?",
-    body: "ลบแล้วกู้คืนไม่ได้",
-    confirm: "ลบ",
-  },
-  end: {
-    title: "จบ Program นี้?",
-    body: "Program จะหยุดออกอากาศบนทุก Channel ที่กำหนดไว้ และเริ่มใหม่ไม่ได้ (ทำสำเนาไปสร้างใหม่แทน)",
-    confirm: "จบ Program",
-  },
-} as const;
 
 function toParams(filters: ListFilters, search: string, page: number): PublicationListParams {
   const [targetKind, targetId] = filters.target.split(":");
@@ -78,6 +67,8 @@ function toParams(filters: ListFilters, search: string, page: number): Publicati
 export function PublicationsListPage() {
   const router = useRouter();
   const locale = useAppLocale();
+  const tr = trFor(locale);
+  const confirmCopy = locale === "th" ? CONFIRM_COPY_TH : CONFIRM_COPY;
   const [filters, setFilters] = useState<ListFilters>(DEFAULT_FILTERS);
   // The box updates `filters.search` at once; the request follows it after a pause.
   const [search, setSearch] = useState("");
@@ -118,6 +109,7 @@ export function PublicationsListPage() {
     };
   }, []);
 
+  const createLabel = tr("สร้าง Program", "Create Program");
   const isFiltered =
     filters.search.trim() !== "" || filters.status !== DEFAULT_FILTERS.status || filters.target !== "all" || filters.tag !== "all";
 
@@ -147,11 +139,11 @@ export function PublicationsListPage() {
       item,
       async () => {
         const res = await duplicatePublication(item.id);
-        const dropped = droppedGroupsMessage(res.dropped_groups);
+        const dropped = droppedGroupsMessage(res.dropped_groups, tr);
         if (dropped) toast.warning(dropped);
         router.push(`/media-workspace/program/create?id=${res.publication_id}`);
       },
-      "ทำสำเนาไม่สำเร็จ",
+      tr("ทำสำเนาไม่สำเร็จ", "Could not duplicate the Program"),
     );
   };
 
@@ -165,7 +157,7 @@ export function PublicationsListPage() {
         await (action === "delete" ? deletePublication(item.id) : cancelPublication(item.id));
         setReloadToken((n) => n + 1);
       },
-      action === "delete" ? "ลบไม่สำเร็จ" : "จบ Program ไม่สำเร็จ",
+      action === "delete" ? tr("ลบไม่สำเร็จ", "Could not delete the Program") : tr("จบ Program ไม่สำเร็จ", "Could not end the Program"),
     );
   };
 
@@ -181,9 +173,9 @@ export function PublicationsListPage() {
         <NoAccess message={error.message} />
       ) : (
         <ErrorState
-          title="โหลด Program ไม่สำเร็จ"
+          title={tr("โหลด Program ไม่สำเร็จ", "Could not load Programs")}
           description={error.message}
-          action={<Button variant="outline" size="sm" onClick={() => setReloadToken((n) => n + 1)}>ลองอีกครั้ง</Button>}
+          action={<Button variant="outline" size="sm" onClick={() => setReloadToken((n) => n + 1)}>{tr("ลองอีกครั้ง", "Try again")}</Button>}
         />
       );
     }
@@ -192,13 +184,13 @@ export function PublicationsListPage() {
       return (
         <EmptyState
           icon={FileText}
-          title={isFiltered ? "ไม่พบ Program ที่ตรงกับตัวกรอง" : "ยังไม่มี Program"}
-          detail={isFiltered ? "ลองเปลี่ยนหรือล้างตัวกรอง" : "สร้าง Program แรกเพื่อเริ่มออกอากาศ"}
+          title={isFiltered ? tr("ไม่พบ Program ที่ตรงกับตัวกรอง", "No Programs match the filters") : tr("ยังไม่มี Program", "No Programs yet")}
+          detail={isFiltered ? tr("ลองเปลี่ยนหรือล้างตัวกรอง", "Change or clear the filters") : tr("สร้าง Program แรกเพื่อเริ่มออกอากาศ", "Create the first Program to start airing")}
           action={
             isFiltered ? (
-              <Button variant="outline" size="sm" onClick={clearFilters}>ล้างตัวกรอง</Button>
+              <Button variant="outline" size="sm" onClick={clearFilters}>{tr("ล้างตัวกรอง", "Clear filters")}</Button>
             ) : (
-              <Link href="/media-workspace/program/create" className={buttonVariants({ size: "sm" })}>Create Program</Link>
+              <Link href="/media-workspace/program/create" className={buttonVariants({ size: "sm" })}>{createLabel}</Link>
             )
           }
         />
@@ -213,7 +205,8 @@ export function PublicationsListPage() {
           total={data.total}
           pageSize={PAGE_SIZE}
           onPage={setPage}
-          itemLabel="programs"
+          itemLabel={tr("Program", "programs")}
+          locale={locale}
         />
       </div>
     );
@@ -223,17 +216,17 @@ export function PublicationsListPage() {
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Programs"
-        subtitle="Manage and schedule programs across your channels."
+        subtitle={tr("จัดการและตั้งเวลา Program บนทุก Channel", "Manage and schedule programs across your channels.")}
         titleInTopbar
         actions={
           <>
-            <Button variant="outline" size="sm" disabled title="เร็วๆ นี้">
+            <Button variant="outline" size="sm" disabled title={tr("เร็วๆ นี้", "Coming soon")}>
               <UploadIcon className="h-3.5 w-3.5" />
-              Import Program
+              {tr("นำเข้า Program", "Import Program")}
             </Button>
             <Link href="/media-workspace/program/create" className={buttonVariants({ size: "sm" })}>
               <PlusIcon className="h-3.5 w-3.5" />
-              Create Program
+              {createLabel}
             </Link>
           </>
         }
@@ -243,8 +236,8 @@ export function PublicationsListPage() {
 
       <LibraryShell
         toolbar={<PublicationsFilterBar value={filters} options={options} locale={locale} onChange={handleFilterChange} />}
-        title="All Programs"
-        meta={data ? `${data.total.toLocaleString()} programs` : "…"}
+        title={tr("Program ทั้งหมด", "All Programs")}
+        meta={data ? tr(`${data.total.toLocaleString()} Program`, `${data.total.toLocaleString()} ${data.total === 1 ? "program" : "programs"}`) : "…"}
       >
         {actionError && <p className="mb-3 text-2xs text-error">{actionError}</p>}
         {renderBody()}
@@ -253,18 +246,18 @@ export function PublicationsListPage() {
       <AlertDialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{pending && CONFIRM_COPY[pending.action].title}</AlertDialogTitle>
+            <AlertDialogTitle>{pending && confirmCopy[pending.action].title}</AlertDialogTitle>
             <AlertDialogDescription>
-              {pending && `${pending.item.name} — ${CONFIRM_COPY[pending.action].body}`}
+              {pending && `${pending.item.name} — ${confirmCopy[pending.action].body}`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+            <AlertDialogCancel>{tr("ยกเลิก", "Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmPending}
               className="bg-error text-error-foreground hover:bg-error/90"
             >
-              {pending && CONFIRM_COPY[pending.action].confirm}
+              {pending && confirmCopy[pending.action].action}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

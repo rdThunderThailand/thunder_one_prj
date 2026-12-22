@@ -30,10 +30,13 @@ import {
 let nextId = 0;
 const newId = () => String(nextId++);
 
+export type FoldersStatus = "loading" | "ready" | "error";
+
 export function useUploadQueue(initialFolderId: string | null = null) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const [rejections, setRejections] = useState<string[]>([]);
   const [folders, setFolders] = useState<ContentFolder[]>([]);
+  const [foldersStatus, setFoldersStatus] = useState<FoldersStatus>("loading");
   const [tags, setTags] = useState<Tag[]>([]);
   const [folderId, setFolderId] = useState<string | null>(initialFolderId);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
@@ -46,7 +49,14 @@ export function useUploadQueue(initialFolderId: string | null = null) {
   const abortControllers = useRef<Map<string, AbortController>>(new Map());
 
   useEffect(() => {
-    fetchContentFolders("asset").then(setFolders).catch(() => setFolders([]));
+    fetchContentFolders("asset")
+      .then((loaded) => {
+        setFolders(loaded);
+        setFoldersStatus("ready");
+        // The folder in the link may have been deleted since: fall back to what the picker can show.
+        setFolderId((current) => (loaded.some((folder) => folder.id === current) ? current : null));
+      })
+      .catch(() => setFoldersStatus("error"));
     fetchTags().then(setTags).catch(() => setTags([]));
   }, []);
 
@@ -247,6 +257,7 @@ export function useUploadQueue(initialFolderId: string | null = null) {
     items,
     rejections,
     folders,
+    foldersStatus,
     tags,
     folderId,
     setFolderId,

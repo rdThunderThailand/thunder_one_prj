@@ -66,6 +66,9 @@ assert.equal(canvasOutputSummary(undefined), "–");
 assert.equal(canvasOutputSummary(canvas), `${DISPLAY2} (25, 30)`);
 assert.equal(canvasOutputSummary({ ...canvas, output: null }), "Automatic");
 assert.equal(canvasOutputSummary({ ...canvas, local_override: true }), `${DISPLAY2} (25, 30) · overridden at the device`);
+assert.equal(canvasOutputSummary({ ...canvas, output: { ...canvas.output!, display_device_name: "primary" } }), "Primary display (25, 30)");
+assert.equal(canvasOutputSummary({ ...canvas, output: { ...canvas.output!, display_device_name: "PRIMARY" } }), "Primary display (25, 30)");
+assert.equal(canvasOutputSummary({ ...canvas, output: { ...canvas.output!, display_device_name: null } }), "Virtual desktop (25, 30)");
 
 // Overflow advice (never blocks Save).
 const size = parseCanvasSize("1920x1080");

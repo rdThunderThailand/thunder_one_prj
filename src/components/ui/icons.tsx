@@ -38,6 +38,7 @@ import {
   DownOutlined,
   DownloadOutlined,
   EnvironmentOutlined,
+  EyeInvisibleOutlined,
   EyeOutlined,
   FieldTimeOutlined,
   FileAddOutlined,
@@ -183,6 +184,7 @@ export const MuteIcon = icon(AudioMutedOutlined);
 export const SpeakerOnIcon = icon(SoundOutlined);
 export const SpeakerOffIcon = icon(MutedOutlined);
 export const EyeIcon = icon(EyeOutlined);
+export const EyeOffIcon = icon(EyeInvisibleOutlined);
 export const HeartIcon = icon(HeartOutlined);
 export const PaperPlaneIcon = icon(SendOutlined);
 export const ScheduleIcon = icon(ScheduleOutlined);
