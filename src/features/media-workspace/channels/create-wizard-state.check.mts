@@ -130,6 +130,19 @@ for (const resolution of ["6912x700", "1440x900"]) {
   assert.equal(renamedPayload.display_config, null);
 }
 
+// A Channel with no stored resolution saves back as null unless the user picks one.
+const unsetChannel = channelDetail({ expected_resolution: null, expected_orientation: null });
+const unsetDraft = draftFromChannel(unsetChannel);
+assert.equal(canvasResolutionFor(unsetDraft), "");
+assert.equal(toUpdateChannelPayload({ ...unsetDraft, name: "Renamed" }, 2).expected_resolution, null);
+assert.equal(toUpdateChannelPayload({ ...unsetDraft, screenResolution: "3840x2160" }, 2).expected_resolution, "3840x2160");
+assert.equal(geometryMismatch(unsetDraft, portraitPlayer), null);
+// Multi-screen needs a size, so it takes the default; going back to single-screen is still "not set".
+const unsetMulti = withAutoMappedScreens({ ...unsetDraft, displayMode: "multi" });
+assert.equal(unsetMulti.screens[0]?.resolution, "1920x1080");
+assert.equal(canvasResolutionFor(unsetMulti), "5760x1080");
+assert.equal(toUpdateChannelPayload(withAutoMappedScreens({ ...unsetMulti, displayMode: "single" }), 2).expected_resolution, null);
+
 // draftFromChannel: multi-screen, arrangement round-trips to the matching preset key.
 const multiChannel = channelDetail({
   display_config: {

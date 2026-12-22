@@ -164,6 +164,7 @@ export function ChannelEditorPage({ channelId }: { channelId: string }) {
               nameError={nameError}
               excludeChannelId={channelId}
               allowNoPlayer={channel.lifecycle !== "active"}
+              allowNoResolution={channel.expected_resolution === null}
               blockingPrograms={channel.blocking_programs}
               onChange={setDraft}
               onRefreshCandidates={refreshCandidates}

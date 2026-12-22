@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { MonitorIcon } from "@/components/ui/icons";
 import { ARRANGEMENT_OPTIONS } from "../display-config";
-import { canvasResolutionFor, withAutoMappedScreens, withoutPlayer, type CreateChannelDraft } from "../create-wizard-state";
+import { canvasResolutionFor, screenSizeFor, withAutoMappedScreens, withoutPlayer, type CreateChannelDraft } from "../create-wizard-state";
 import type { ChannelPlayerCandidate } from "../player-candidates";
 import type { BlockingProgram, ChannelLocationOption, ChannelOutputKind } from "../types";
 import { OutputMappingTable } from "./create-wizard/OutputMappingTable";
@@ -52,6 +52,7 @@ export function ChannelEditorForm({
   nameError,
   excludeChannelId,
   allowNoPlayer,
+  allowNoResolution,
   blockingPrograms,
   onChange,
   onRefreshCandidates,
@@ -64,6 +65,8 @@ export function ChannelEditorForm({
   excludeChannelId: string;
   /** "No player yet" is offered unless the Channel is Active (ADR 0122 rule 4). */
   allowNoPlayer: boolean;
+  /** "Not set" is offered only while the saved Channel has no resolution. */
+  allowNoResolution: boolean;
   /** Live or scheduled Programs lock the Player (ADR 0122 rule 7). */
   blockingPrograms: BlockingProgram[];
   onChange: (next: CreateChannelDraft) => void;
@@ -71,6 +74,8 @@ export function ChannelEditorForm({
 }) {
   const selectedPlayer = candidates.find((candidate) => candidate.id === draft.playerId) ?? null;
   const canvas = canvasResolutionFor(draft);
+  const canvasLabel = canvas ? canvas.replace("x", " × ") : "Not set";
+  const screenSize = screenSizeFor(draft);
 
   return (
     <div className="space-y-4">
@@ -162,12 +167,13 @@ export function ChannelEditorForm({
           <label className="flex flex-col gap-1.5 text-sm font-medium text-muted-foreground">
             {draft.displayMode === "multi" ? "Screen Resolution" : "Resolution"}
             <select
-              value={draft.screenResolution}
+              value={screenSize}
               onChange={(event) => onChange(withAutoMappedScreens({ ...draft, screenResolution: event.target.value }))}
               className={fieldClasses}
             >
-              {!["1920x1080", "3840x2160"].includes(draft.screenResolution) && (
-                <option value={draft.screenResolution}>{draft.screenResolution}</option>
+              {allowNoResolution && draft.displayMode === "single" && <option value="">Not set</option>}
+              {!["", "1920x1080", "3840x2160"].includes(screenSize) && (
+                <option value={screenSize}>{screenSize}</option>
               )}
               <option value="1920x1080">1920 × 1080 (Full HD)</option>
               <option value="3840x2160">3840 × 2160 (4K)</option>
@@ -189,14 +195,14 @@ export function ChannelEditorForm({
           ) : (
             <div className="rounded-lg bg-muted px-3 py-2.5">
               <p className="text-xs font-medium text-muted-foreground">Total Resolution</p>
-              <p className="mt-1 text-sm font-semibold text-foreground">{canvas.replace("x", " × ")}</p>
+              <p className="mt-1 text-sm font-semibold text-foreground">{canvasLabel}</p>
             </div>
           )}
         </div>
         {draft.displayMode === "multi" && (
           <div className="mt-3 rounded-lg bg-muted px-3 py-2.5">
             <p className="text-xs font-medium text-muted-foreground">Total Resolution</p>
-            <p className="mt-1 text-sm font-semibold text-foreground">{canvas.replace("x", " × ")}</p>
+            <p className="mt-1 text-sm font-semibold text-foreground">{canvasLabel}</p>
           </div>
         )}
       </EditorSection>
