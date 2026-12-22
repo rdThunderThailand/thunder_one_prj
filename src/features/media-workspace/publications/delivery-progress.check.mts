@@ -316,11 +316,11 @@ assert.equal(english.title, "Taking longer than usual");
 assert.equal(formatWhen("2026-12-15T03:23:00Z", TZ, "en", now), "15 Dec 10:23");
 
 // Names: the Channel the operator chose, the player under it; no Channel → the player's name.
-const named = buildScreens(detail({ targets: [playing, target({ device_id: "d2", device_name: "Player-02" })] }), null, new Map([["dev-1", [{ id: "c1", channel: "จอเคาน์เตอร์", player: "Player-01" }]]]), now);
+const named = buildScreens(detail({ targets: [playing, target({ device_id: "d2", device_name: "Player-02" })] }), null, new Map([["dev-1", [{ id: "c1", channel: "จอเคาน์เตอร์", player: "Player-01", isActive: true, groupIds: [] }]]]), now);
 assert.deepEqual(named.map((r) => [r.name, r.playerName]), [["จอเคาน์เตอร์", "Player-01"], ["Player-02", null]]);
 
 // One player in two Channels: the Channel the Program targets wins; a Group target names both.
-const shared = new Map([["dev-1", [{ id: "c1", channel: "A", player: "P" }, { id: "c2", channel: "B", player: "P" }]]]);
+const shared = new Map([["dev-1", [{ id: "c1", channel: "A", player: "P", isActive: true, groupIds: [] }, { id: "c2", channel: "B", player: "P", isActive: true, groupIds: [] }]]]);
 const toChannel = (id: string | null) => detail({ targets: [playing], publication_targets: [{ target_type: id ? "channel" : "group", channel_id: id }] });
 assert.equal(buildScreens(toChannel("c1"), null, shared, now)[0].name, "A");
 assert.equal(buildScreens(toChannel(null), null, shared, now)[0].name, "A, B");
@@ -364,3 +364,8 @@ assert.equal(shouldReadProof(buildScreens(later, null, null, now)), false);
 assert.equal(shouldReadProof([]), false);
 
 console.log("delivery-progress.check.mts: ok");
+
+// Taking long because a more important Program has the screen: that is the headline.
+h = programHeadline(slow, buildScreens(slow, null, null, now), false, "th", now, { programs: [{ name: "โปรวันหยุด", hours: "ทั้งวัน" }], screenCount: 1 });
+assert.equal(h.title, "ยังไม่ได้เล่น เพราะมี Program ที่สำคัญกว่า");
+assert.equal(h.detail, "ตอนนี้เป็นเวลาของ “โปรวันหยุด” (วันนี้ทั้งวัน) ถ้าอยากให้ Program นี้ได้เล่น ให้เปลี่ยนเวลาหรือเพิ่มความสำคัญ");

@@ -3,7 +3,7 @@ import { noCheckReason, resolveVersion, type FleetDevice } from "./device-state.
 // ADR 0029 amendment 1 items 3, 4 and 8: what the Rollout table says about a device, drawn from facts only.
 
 export type DeviceStatus =
-  | "test_group" | "updated" | "failed" | "timed_out" | "unsupported" | "updating"
+  | "test_group" | "own_version" | "updated" | "failed" | "timed_out" | "unsupported" | "updating"
   | "no_version" | "not_eligible" | "no_check" | "on_version" | "waiting";
 
 /** The statuses of devices that should get the version: the rollout the summary counts. */
@@ -11,6 +11,7 @@ export const ROLLOUT_STATUSES = ["updated", "updating", "failed", "timed_out", "
 
 export const STATUS_LABEL: Record<DeviceStatus, string> = {
   test_group: "In update group",
+  own_version: "Version set on device",
   updated: "Updated",
   failed: "Failed",
   timed_out: "Timed out",
@@ -49,6 +50,8 @@ export function rolloutOf(device: FleetDevice, target: RolloutTarget): DeviceRol
     label: target.isPaused && (status === "updating" || status === "waiting") ? "Paused" : status === "not_eligible" && reason ? `Not eligible: ${reason}` : STATUS_LABEL[status],
   });
   if (device.ring === "pilot") return make("test_group");
+  // Core ADR 0039: a version set on the device itself takes it out of the rollout.
+  if (device.device_target) return make("own_version");
   if (device.production_outcome) return make(OUTCOME_STATUS[device.production_outcome]);
   if (!target.version) return make("no_version");
   const check = device.last_check;
@@ -71,7 +74,7 @@ export function countStatuses(devices: FleetDevice[], target: RolloutTarget) {
 }
 
 /** The version a row shows: the last update-check (what the cap compared), else what the device reported. */
-export const shownVersion = (device: FleetDevice) => device.last_check?.app_version ?? resolveVersion(device)?.version ?? null;
+export const shownVersion = (device: FleetDevice) => resolveVersion(device)?.version ?? null;
 
 export const STAGES = ["checking", "downloading", "verified", "waiting_window", "installing", "started"] as const;
 export const STAGE_LABEL: Record<(typeof STAGES)[number], string> = {

@@ -1,6 +1,7 @@
 /** Run: node src/features/media-workspace/channels/now-playing.check.mts */
 import assert from "node:assert/strict";
 import {
+  durationLabel,
   indexNowNextByChannel,
   nowPlayingAllNames,
   nowPlayingName,
@@ -8,6 +9,7 @@ import {
   nowPlayingThumbnail,
   nowPlayingUnconfirmed,
   nowPlayingWindow,
+  withLiveHealth,
 } from "./now-playing.ts";
 import type { NowNextOccurrence, NowNextRow } from "../publications/now-next.ts";
 
@@ -117,5 +119,28 @@ assert.equal(nowPlayingUnconfirmed(single), null);
 assert.equal(nowPlayingUnconfirmed({ ...single, playback_state: "not_confirmed" }), "Scheduled");
 assert.equal(nowPlayingUnconfirmed({ ...single, playback_state: "stale" }), "Playback stale");
 assert.equal(nowPlayingUnconfirmed(null), null);
+
+const thai = (th: string) => th;
+assert.equal(nowPlayingRemaining(single, thai), "เหลือ 1 ชม. 20 นาที");
+assert.equal(durationLabel(3600, thai), "1 ชม.");
+assert.equal(durationLabel(-5), "0m");
+
+// The list follows the Player status Now & Next read, but only for the Player the Channel has.
+const listed = [
+  { id: "ch-1", health: "online", player: { id: "dev-1", health: "online", last_heartbeat_at: "2026-09-14T11:00:00Z" } },
+  { id: "ch-2", health: "online", player: { id: "dev-2", health: "online", last_heartbeat_at: null } },
+  { id: "ch-3", health: null, player: null },
+] as unknown as Parameters<typeof withLiveHealth>[0];
+const liveRow = (channelId: string, deviceId: string) =>
+  ({
+    row_type: "channel",
+    channel: { id: channelId },
+    devices: [{ id: deviceId, status_level: "offline", last_heartbeat_at: "2026-09-14T12:00:00Z" }],
+  }) as unknown as NowNextRow;
+const live = withLiveHealth(listed, [liveRow("ch-1", "dev-1"), liveRow("ch-2", "dev-old"), liveRow("ch-3", "dev-3")]);
+assert.equal(live[0]!.health, "offline");
+assert.equal(live[0]!.player!.last_heartbeat_at, "2026-09-14T12:00:00Z");
+assert.equal(live[1]!.health, "online");
+assert.equal(live[2]!.health, null);
 
 console.log("now-playing.check.mts — all assertions passed");

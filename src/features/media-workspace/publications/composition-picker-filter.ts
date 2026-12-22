@@ -39,10 +39,10 @@ export function compositionLayoutTemplate(item: CompositionLibraryItem): LayoutT
   );
 }
 
-export function compositionLayoutDisplayName(item: CompositionLibraryItem): string {
+export function compositionLayoutDisplayName(item: CompositionLibraryItem, customName = "Custom layout"): string {
   if (!item.layout_name.startsWith("comp:")) return item.layout_name;
 
-  return compositionLayoutTemplate(item)?.name ?? "Custom layout";
+  return compositionLayoutTemplate(item)?.name ?? customName;
 }
 
 export function filterCompositionPickerItems(

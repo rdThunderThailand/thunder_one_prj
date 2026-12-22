@@ -1,5 +1,9 @@
 import type { NowNextOccurrence, NowNextRow } from "../publications/now-next.ts";
 import { occurrenceStatus } from "../publications/now-next-view.ts";
+import type { Tr } from "../../../lib/shell-tr.ts";
+import type { ChannelListItem } from "./types";
+
+const english: Tr = (_, en) => en;
 
 /** Only "channel" rows carry a Channel id; a `null` value means the Channel is in the response
  *  but nothing is airing right now — distinct from a Channel absent from `rows` entirely. */
@@ -13,6 +17,18 @@ export function indexNowNextByChannel(
     }
   }
   return index;
+}
+
+/** The Player status Now & Next just read, laid over the Channel list, so the tiles, table and panel stay as
+ *  fresh as the playback beside them. A Channel that is not in the response keeps what the list said. */
+export function withLiveHealth(channels: readonly ChannelListItem[], rows: readonly NowNextRow[]): ChannelListItem[] {
+  const devices = new Map(rows.flatMap((row) => (row.channel ? [[row.channel.id, row.devices] as const] : [])));
+  return channels.map((channel) => {
+    const device = devices.get(channel.id)?.find((candidate) => candidate.id === channel.player?.id);
+    if (!device || !channel.player) return channel;
+    const health = device.status_level;
+    return { ...channel, health, player: { ...channel.player, health, last_heartbeat_at: device.last_heartbeat_at } };
+  });
 }
 
 /** D1's Now Playing name. A `merged_loop` with more than one Publication reads as
@@ -57,13 +73,19 @@ export function nowPlayingUnconfirmed(occurrence: NowNextOccurrence | null | und
   return label === "Live" ? null : label;
 }
 
-/** "1h 20m left" / "20m left" / "1h left" — mirrors `formatChannelLastSeen`'s rounding style. */
-export function nowPlayingRemaining(occurrence: NowNextOccurrence | null | undefined): string | null {
-  if (!occurrence || occurrence.remaining_seconds === null) return null;
-  const totalMinutes = Math.max(0, Math.round(occurrence.remaining_seconds / 60));
+/** "1h 20m" / "20m" / "1h" — mirrors `formatChannelLastSeen`'s rounding style. */
+export function durationLabel(seconds: number, tr: Tr = english): string {
+  const totalMinutes = Math.max(0, Math.round(seconds / 60));
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  if (hours === 0) return `${minutes}m left`;
-  if (minutes === 0) return `${hours}h left`;
-  return `${hours}h ${minutes}m left`;
+  const hoursText = tr(`${hours} ชม.`, `${hours}h`);
+  const minutesText = tr(`${minutes} นาที`, `${minutes}m`);
+  if (hours === 0) return minutesText;
+  return minutes === 0 ? hoursText : `${hoursText} ${minutesText}`;
+}
+
+export function nowPlayingRemaining(occurrence: NowNextOccurrence | null | undefined, tr: Tr = english): string | null {
+  if (!occurrence || occurrence.remaining_seconds === null) return null;
+  const left = durationLabel(occurrence.remaining_seconds, tr);
+  return tr(`เหลือ ${left}`, `${left} left`);
 }

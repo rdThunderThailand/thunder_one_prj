@@ -7,7 +7,8 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/lovable/alert-dialog";
-import { CheckCircleIcon, LightbulbIcon, UploadIcon } from "@/components/ui/icons";
+import { CheckCircleIcon, FolderIcon, LightbulbIcon, UploadIcon } from "@/components/ui/icons";
+import { folderPath } from "@/features/media-workspace/content-library/folder-tree";
 import { formatBytes } from "@/features/media-workspace/playlists/totals";
 import { MAX_UPLOAD_SIZE_LABEL, UPLOAD_ACCEPT_ATTR, UPLOAD_ACCEPT_LABEL } from "@/features/media-workspace/publications/upload-limits";
 import { useAppLocale } from "@/lib/use-app-locale";
@@ -15,6 +16,7 @@ import { MAX_WORKERS, type UploadItemState } from "./upload-queue";
 import { VIEW_DETAILS_LABEL, isRefusal, readinessMessage, readinessTone, type ReadinessTone } from "./playback-readiness";
 import { transcodeWaitMessage } from "./transcode-wait";
 import { RecentUploadsCard } from "./RecentUploadsCard";
+import { UploadFolderPicker } from "./UploadFolderPicker";
 import { useUploadQueue } from "./useUploadQueue";
 
 const READINESS_TEXT_TONE: Record<ReadinessTone, string> = {
@@ -129,6 +131,14 @@ export function UploadQueuePage({ initialFolderId = null }: { initialFolderId?: 
               <Button onClick={() => fileInputRef.current?.click()}>Choose Files</Button>
               <input ref={fileInputRef} type="file" multiple accept={UPLOAD_ACCEPT_ATTR} className="hidden" onChange={(event) => { onFilesPicked(event.target.files); event.target.value = ""; }} />
               <p className="mt-4 max-w-xl text-xs leading-5 text-muted-foreground">{UPLOAD_ACCEPT_LABEL} · Max {MAX_UPLOAD_SIZE_LABEL} per file · No queue limit</p>
+              {queue.foldersStatus === "ready" && (
+                <p className="mt-4 flex max-w-full items-center gap-1.5 rounded-pill border border-border bg-card px-3.5 py-1.5 text-left text-xs text-muted-foreground">
+                  <FolderIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                  <span className="min-w-0 wrap-anywhere">
+                    ไฟล์จะลงที่ <strong className="font-semibold text-foreground">{folderPath(queue.folders, queue.folderId)}</strong>
+                  </span>
+                </p>
+              )}
             </div>
           </Card>
 
@@ -180,11 +190,19 @@ export function UploadQueuePage({ initialFolderId = null }: { initialFolderId?: 
           </Card>
         </main>
 
-        <aside className="space-y-5">
-          <Card className="p-4">
+        {/* Below xl the aside dissolves into the page grid, so the destination comes before the drop zone. */}
+        <aside className="contents xl:block xl:space-y-5">
+          <Card className="order-first p-4">
             <h2 className="text-ui font-bold text-foreground">Upload to</h2>
-            <label className="mt-4 block text-xs font-medium text-muted-foreground" htmlFor="upload-folder">Select folder</label>
-            <select id="upload-folder" value={queue.folderId ?? ""} disabled={settingsLocked} onChange={(event) => queue.setFolderId(event.target.value || null)} className="mt-1.5 w-full rounded-lg border border-border bg-card px-3 py-2.5 text-sm disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"><option value="">Uncategorized</option>{queue.folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select>
+            <p className="mt-4 mb-1.5 text-xs font-medium text-muted-foreground">Folder ปลายทาง</p>
+            <UploadFolderPicker
+              folders={queue.folders}
+              status={queue.foldersStatus}
+              value={queue.folderId}
+              preselected={initialFolderId !== null && queue.folderId === initialFolderId}
+              disabled={settingsLocked}
+              onChange={queue.setFolderId}
+            />
             <label className="mt-4 block text-xs font-medium text-muted-foreground" htmlFor="upload-tag">Tags (optional)</label>
             <div className="mt-1.5 rounded-lg border border-border bg-card p-2">
               <div className="flex flex-wrap gap-2">

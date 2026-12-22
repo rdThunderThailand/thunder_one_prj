@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
+import { useAppLocale } from "@/lib/use-app-locale";
 import type { ChannelListItem } from "../../channels/types";
 import type { ChannelGroup } from "../../channel-groups/types";
+import { trFor } from "../delivery-copy";
 import { tickChannel, tickGroup } from "../group-picks";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import type { TargetSelection } from "../target-picker";
@@ -19,6 +21,7 @@ export function useGroupPickClicks(
   apply: (selection: TargetSelection, names: Record<string, string>) => void,
   onStatus: (status: string | null) => void,
 ) {
+  const tr = trFor(useAppLocale());
   const pickableGroupIds = useMemo(() => new Set(groups.map((g) => g.id)), [groups]);
 
   return {
@@ -30,7 +33,13 @@ export function useGroupPickClicks(
         promoted.length === 0
           ? null
           : promoted
-              .map((g) => `เลือกครบทุกจอ → นับเป็นทั้งกลุ่ม ${g.name}${g.playback_mode === "synchronized" ? " จอจะเริ่มเล่นพร้อมกัน" : ""}`)
+              .map((g) => {
+                const isSync = g.playback_mode === "synchronized";
+                return tr(
+                  `เลือกครบทุกจอ → นับเป็นทั้งกลุ่ม ${g.name}${isSync ? " จอจะเริ่มเล่นพร้อมกัน" : ""}`,
+                  `Every screen picked → counts as the whole Group ${g.name}${isSync ? ", so the screens start together" : ""}`,
+                );
+              })
               .join(" · "),
       );
     },
@@ -43,7 +52,7 @@ export function useGroupPickClicks(
       const name = groups.find((g) => g.id === groupId)?.name;
       if (!name) return;
       apply(tickGroup(channels, selection, groupId), { [groupId]: name });
-      onStatus(`เลือกครบกลุ่ม ${name} แล้ว จอจะเริ่มเล่นพร้อมกัน`);
+      onStatus(tr(`เลือกครบกลุ่ม ${name} แล้ว จอจะเริ่มเล่นพร้อมกัน`, `The whole Group ${name} is picked. Its screens start together.`));
     },
     onClearGroup: (groupId: string) => {
       apply({ ...selection, groupIds: selection.groupIds.filter((id) => id !== groupId) }, {});

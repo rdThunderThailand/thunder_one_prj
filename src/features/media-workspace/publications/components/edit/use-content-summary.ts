@@ -6,15 +6,19 @@ import type { MediaAsset } from "@/types/domain";
 import { decodeMetadata, fetchPlaylist, resolveCoverAssetId } from "@/features/media-workspace/playlists";
 import { fetchComposition } from "@/features/media-workspace/compositions/services/compositions-api";
 import { fetchLayout } from "@/features/media-workspace/layouts/services/layouts-api";
+import type { ContentStill } from "@/features/media-workspace/compositions/content-preview";
+import type { CompositionZone } from "@/features/media-workspace/compositions/types";
 import type { ProgramContent } from "../../program-edit";
+import { zonesByCoverOrder } from "./cover-zones";
 
 export type SummaryZone = { id: string; name: string; x: number; y: number; width: number; height: number };
 type Tag = { id: string; name: string };
+type LayoutCover = { zoneId: string; assetId: string; asset: MediaAsset | null; mediaFit: ContentStill["mediaFit"] };
 
 /** What frame 03 shows about the bound content, beside Program Details and in the Content Source card. */
 export type ContentSummary =
   | { kind: "asset"; assetId: string | undefined; asset: MediaAsset | null; itemCount: number | null; durationSeconds: number | null; tags: Tag[] }
-  | { kind: "layout"; zones: SummaryZone[]; aspectRatio: string; resolution: string | null; tags: Tag[] };
+  | { kind: "layout"; zones: SummaryZone[]; cover: LayoutCover | null; aspectRatio: string; resolution: string | null; tags: Tag[] };
 
 type Source = { compositionId: string | null; playlistId: string | null; firstAssetId: string | undefined };
 
@@ -23,13 +27,28 @@ async function loadAsset(assetId: string | undefined): Promise<{ assetId: string
   return { assetId, asset: assetId ? await fetchMediaAsset(assetId).catch(() => null) : null };
 }
 
+async function loadLayoutCover(zones: CompositionZone[]): Promise<LayoutCover | null> {
+  for (const zone of zonesByCoverOrder(zones)) {
+    const playlist = await fetchPlaylist(zone.playlist_id);
+    if (playlist.items.length === 0) continue;
+    const { assetId, asset } = await loadAsset(resolveCoverAssetId(decodeMetadata(playlist.metadata).info.coverAssetId, playlist.items));
+    return assetId ? { zoneId: zone.layout_zone_id, assetId, asset, mediaFit: zone.playback?.media_fit } : null;
+  }
+  return null;
+}
+
 async function load(source: Source): Promise<ContentSummary> {
   if (source.compositionId) {
     const composition = await fetchComposition(source.compositionId);
-    const layout = await fetchLayout(composition.layout_id);
+    const [layout, cover] = await Promise.all([
+      fetchLayout(composition.layout_id),
+      // The zone plan still shows when the cover cannot be read.
+      loadLayoutCover(composition.zones).catch(() => null),
+    ]);
     return {
       kind: "layout",
       zones: composition.zones.map((z) => ({ id: z.layout_zone_id, name: z.name, x: z.x, y: z.y, width: z.width, height: z.height })),
+      cover,
       aspectRatio: layout.aspect_ratio,
       resolution: layout.reference_resolution ?? null,
       tags: composition.tags ?? [],

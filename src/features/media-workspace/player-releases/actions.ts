@@ -2,6 +2,8 @@
 
 import { env } from "@/config/env";
 import { getAuthToken, getSession } from "@/features/auth/services/get-session";
+import type { CanvasOutputRequest } from "../channels/canvas-output";
+import { NO_TOKEN } from "./device-detail";
 import type { FleetDevice } from "./device-state";
 
 type Selection = { name: string; version: string; files: { name: string; size: number }[] };
@@ -59,22 +61,24 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PILOT_TARGET = "player-update/targets/pilot/windows-x64";
 const PRODUCTION_TARGET = "player-update/targets/production/windows-x64";
 
-/** Calls a Core Player release admin route. A 400 shows Core's own reason when `showReason` is set. */
+/** Calls a Core Player release admin route, or another Core route under `root`. A 400 shows Core's own reason when `showReason` is set. */
 async function coreRequest<T>(
   path: string,
-  init: { method: string; body?: unknown; showReason?: boolean; conflict?: string } = { method: "GET" },
+  init: { method: string; body?: unknown; showReason?: boolean; conflict?: string; tenantId?: string; denied?: string; missing?: string; root?: string } = { method: "GET" },
 ): Promise<Result<T>> {
   const session = await getSession();
   if (session === "forbidden" || !session.isSuperAdmin) return { error: "Player releases require platform administrator access." };
   const token = await getAuthToken();
   if (!token || !env.coreApiUrl || !env.coreApiKey) return { error: "Could not connect to Player releases." };
   try {
-    const response = await fetch(`${env.coreApiUrl}/api/core/v1/media/${path}`, {
+    const response = await fetch(`${env.coreApiUrl}/api/core/v1/${init.root ?? "media"}/${path}`, {
       method: init.method,
       headers: {
         Authorization: `Bearer ${token}`,
         "x-api-key": env.coreApiKey,
         "Content-Type": "application/json",
+        // A tenant-scoped Media route (not player-update/*) needs the device's own tenant.
+        ...(init.tenantId ? { "x-tenant-id": init.tenantId } : {}),
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       cache: "no-store",
@@ -87,8 +91,9 @@ async function coreRequest<T>(
     if (response.status === 400 && init.showReason && reason) return { error: `${reason[0].toUpperCase()}${reason.slice(1)}.` };
     if (response.status === 409) return { error: init.conflict ?? "This version is already registered." };
     if (response.status === 400) return { error: "Check the release details and upload all selected files." };
+    if (response.status === 403 && init.denied) return { error: init.denied };
     if (response.status === 401 || response.status === 403) return { error: "Player releases require platform administrator access." };
-    if (response.status === 404) return { error: "This item no longer exists. Refresh the page." };
+    if (response.status === 404) return { error: init.missing ?? "This item no longer exists. Refresh the page." };
     return { error: "Could not complete the Player release request. Try again." };
   } catch {
     return { error: "Could not connect to Player releases. Try again." };
@@ -152,6 +157,41 @@ export async function listPilotMembers() {
 /** ADR 0028 §11 item 4: every Media Device of every tenant; the page filters and counts. */
 export async function listAllDevices() {
   return coreRequest<FleetDevice[]>("player-update/all-devices");
+}
+
+/**
+ * Saves or clears where a device draws its Canvas, through the device's own tenant: Core's
+ * screens/{id}/canvas-output only takes a tenant Thunder One serves, which a platform super admin may enter.
+ */
+export async function setDeviceCanvasOutput(assetId: string, tenantId: string, request: CanvasOutputRequest) {
+  if (!UUID.test(tenantId)) return { error: "This item no longer exists. Refresh the page." };
+  if (request.kind === "none") return { data: null };
+  const path = `screens/${assetId}/canvas-output`;
+  const denied = "Thunder One does not serve this device's tenant, so its canvas output cannot be set here.";
+  return byId(assetId, () => request.kind === "clear"
+    ? coreRequest<unknown>(path, { method: "DELETE", tenantId, denied })
+    : coreRequest<unknown>(path, { method: "PUT", body: request.body, showReason: true, tenantId, denied }));
+}
+
+/** The device's name everywhere in the platform, through its own tenant. */
+export async function renameDevice(assetId: string, tenantId: string, name: string) {
+  if (!UUID.test(tenantId)) return { error: "This item no longer exists. Refresh the page." };
+  return byId(assetId, () => coreRequest<unknown>(`${tenantId}/assets/${assetId}`, { method: "PATCH", body: { name }, root: "tenants" }));
+}
+
+/** Core ADR 0039: the version of one device, instead of its update group's. Null goes back to the group. */
+export async function setDeviceTarget(assetId: string, releaseId: string | null) {
+  if (releaseId !== null && !UUID.test(releaseId)) return { error: "Choose an admitted release." };
+  return byId(assetId, () => coreRequest<{ policy_revision: number | null }>(`player-update/devices/${assetId}/target`, {
+    method: "PUT", body: { release_id: releaseId }, showReason: true,
+  }));
+}
+
+/** Core ADR 0039: `reveal` reads the working token; `rotate` revokes it and answers a new one. Core audits both. */
+export async function requestDeviceToken(assetId: string, action: "reveal" | "rotate") {
+  return byId(assetId, () => coreRequest<{ token: string }>(`player-update/devices/${assetId}/token`, {
+    method: "POST", body: { action }, showReason: true, missing: action === "reveal" ? NO_TOKEN : undefined,
+  }));
 }
 
 export async function addPilotMember(assetId: string) {

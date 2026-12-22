@@ -111,7 +111,7 @@ export type ScreenRow = {
   failedFiles: ProofFile[];
 };
 
-export type ScreenChannel = { id: string; channel: string; player: string | null };
+export type ScreenChannel = { id: string; channel: string; player: string | null; isActive: boolean; groupIds: string[] };
 
 /** The Channels each Player belongs to, by device id: one Player can serve several. A screen that matches no
  *  Channel keeps the player's name. */
@@ -159,7 +159,7 @@ export function sortScreens(rows: ScreenRow[]): ScreenRow[] {
 export type ScreenFilter = "all" | "problem" | "moving" | "ok";
 
 const PROBLEM: ScreenStatusCode[] = ["error", "file-failed", "unconfirmed", "reconnecting", "missed"];
-const MOVING: ScreenStatusCode[] = ["waiting", "downloading", "starting"];
+export const MOVING: ScreenStatusCode[] = ["waiting", "downloading", "starting"];
 
 export function filterScreens(rows: ScreenRow[], query: string, filter: ScreenFilter): ScreenRow[] {
   const q = query.trim().toLowerCase();

@@ -18,7 +18,7 @@ import {
 const SELECT = "h-9 rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const HEALTH = { online: "success", warning: "warning", offline: "neutral" } as const;
 const STATUS_BADGE: Record<DeviceStatus, "success" | "danger" | "warning" | "info" | "neutral" | "outline"> = {
-  test_group: "info", updated: "success", failed: "danger", timed_out: "warning", unsupported: "neutral",
+  test_group: "info", own_version: "info", updated: "success", failed: "danger", timed_out: "warning", unsupported: "neutral",
   updating: "info", no_version: "neutral", not_eligible: "neutral", no_check: "neutral", on_version: "outline", waiting: "outline",
 };
 

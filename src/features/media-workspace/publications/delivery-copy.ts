@@ -1,13 +1,17 @@
 import type { AppLocale } from "@/lib/app-locale";
+import type { Tr } from "@/lib/shell-tr";
 import type { FailureReason } from "../playback-proof/playback-proof-api.ts";
 import { utcToZonedParts } from "./schedule.ts";
 
 // TH/EN wording and time formats of Program Detail's delivery view (ADR 0138 decision 11).
 // Program, Channel, Layout, Playlist and the badge labels stay English in both languages.
 
-export type Tr = (th: string, en: string) => string;
+export type { Tr };
 
 export const trFor = (locale: AppLocale): Tr => (th, en) => (locale === "th" ? th : en);
+
+/** The default of the pure text functions, so their checks read the Thai copy the PO approved. */
+export const thai: Tr = (th) => th;
 
 const MONTHS: Record<AppLocale, string[]> = {
   th: ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."],

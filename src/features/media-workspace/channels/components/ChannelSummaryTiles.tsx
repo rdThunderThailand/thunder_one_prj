@@ -1,6 +1,8 @@
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatTile } from "@/components/ui/StatTile";
+import { useAppLocale } from "@/lib/use-app-locale";
 import type { summarizeChannels } from "../channel-logic";
+import { trFor } from "../../publications/delivery-copy";
 
 type ChannelSummary = ReturnType<typeof summarizeChannels>;
 
@@ -19,6 +21,7 @@ export function ChannelSummaryTiles({
   groupCount: number | null;
   className?: string;
 }) {
+  const tr = trFor(useAppLocale());
   if (summary === null) {
     return (
       <div className={`grid gap-4 sm:grid-cols-2 xl:grid-cols-5 ${className}`}>
@@ -34,7 +37,7 @@ export function ChannelSummaryTiles({
 
   return (
     <div className={`grid gap-4 sm:grid-cols-2 xl:grid-cols-5 ${className}`}>
-      <StatTile label="Total Channels" value={String(summary.total)} color="indigo" />
+      <StatTile label={tr("Channel ทั้งหมด", "Total Channels")} value={String(summary.total)} color="indigo" />
       <StatTile
         label="Online"
         value={String(summary.online)}

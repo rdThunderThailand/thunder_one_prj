@@ -1,5 +1,5 @@
 import type { PublishCause } from "@/lib/api/api-error";
-import type { Tr } from "./delivery-copy.ts";
+import { thai, type Tr } from "./delivery-copy.ts";
 import { FOCUS_UNKNOWN_LENGTH } from "../playlists/duration.ts";
 
 /**
@@ -19,9 +19,6 @@ export type PublishFixContext = {
 };
 
 const CHANNELS_HREF = "/media-workspace/channels";
-
-// The wizard is Thai only; the Edit page passes its own `tr`.
-const thai: Tr = (th) => th;
 
 /** Where the Playlist or Layout that holds the content lives; image / video files live in step 2. */
 function contentFix(ctx: PublishFixContext, tr: Tr): PublishFix | null {

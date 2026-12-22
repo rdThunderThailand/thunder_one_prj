@@ -13,7 +13,7 @@ import {
   TrendUpIcon,
   UsersIcon,
 } from "@/components/ui/icons";
-import type { ChangeStatus, ChangeType, ResolvedChangeRow } from "../mock-data";
+import type { ChangeRow, ChangeStatus, ChangeType } from "../types";
 
 const typeIcon: Record<ChangeType, ReactNode> = {
   transfer: <RepeatIcon className="h-4 w-4" />,
@@ -35,7 +35,7 @@ export const statusBadge: Record<ChangeStatus, { label: string; color: BadgeColo
 };
 
 interface ChangeTableProps {
-  rows: ResolvedChangeRow[];
+  rows: ChangeRow[];
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
@@ -77,7 +77,7 @@ export function ChangeTable({ rows, selectedId, onSelect }: ChangeTableProps) {
               </td>
               <td className="px-4 py-3">
                 <div className="flex items-center gap-2.5">
-                  <Avatar name={row.name} size={32} />
+                  <Avatar name={row.name} src={row.avatarUrl} size={32} />
                   <div className="min-w-0">
                     <p className="truncate font-medium text-foreground">{row.name}</p>
                     <p className="truncate text-xs text-t1-gray-400">{row.employeeCode}</p>
@@ -99,8 +99,8 @@ export function ChangeTable({ rows, selectedId, onSelect }: ChangeTableProps) {
               </td>
               <td className="px-4 py-3 text-muted-foreground">{row.effectiveDateLabel}</td>
               <td className="px-4 py-3">
-                <Badge variant="pill" color={statusBadge[row.resolvedStatus].color}>
-                  {statusBadge[row.resolvedStatus].label}
+                <Badge variant="pill" color={statusBadge[row.status].color}>
+                  {statusBadge[row.status].label}
                 </Badge>
               </td>
               <td className="px-4 py-3">

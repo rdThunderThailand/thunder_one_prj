@@ -13,6 +13,7 @@ import {
   toChannelItems,
 } from "../channels-logic";
 import { trFor } from "../delivery-copy";
+import { countText } from "../program-text";
 import type { ZoneDuration } from "../content-info";
 import { reachedChannels } from "../target-picker";
 import { useGroupPicks } from "../hooks/useGroupPicks";
@@ -77,11 +78,11 @@ export function ChannelsStep({
               key={group.id}
               className="flex items-center gap-2 rounded-full border border-primary/30 bg-accent px-3 py-1.5 text-sm text-primary"
             >
-              <span>ทั้งกลุ่ม {group.name} · {group.channelCount} channels</span>
+              <span>{tr(`ทั้งกลุ่ม ${group.name} · ${countText(group.channelCount, "Channel")}`, `Whole Group ${group.name} · ${countText(group.channelCount, "Channel", tr)}`)}</span>
               <button
                 type="button"
-                title="เอากลุ่มนี้ออก"
-                aria-label={`Remove ${group.name}`}
+                title={tr("เอากลุ่มนี้ออก", "Remove this Group")}
+                aria-label={tr(`เอากลุ่ม ${group.name} ออก`, `Remove ${group.name}`)}
                 onClick={() => picks.onClearGroup(group.id)}
                 className="rounded text-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
               >
@@ -92,10 +93,10 @@ export function ChannelsStep({
         </div>
       )}
 
-      {loadingChannels && <p className="text-xs text-muted-foreground">Loading channels...</p>}
+      {loadingChannels && <p className="text-xs text-muted-foreground">{tr("กำลังโหลด Channels…", "Loading Channels…")}</p>}
       {!loadingChannels && channelsError && <p className="text-xs text-error">{channelsError}</p>}
       {!loadingChannels && !channelsError && channels.length === 0 && (
-        <p className="text-xs text-muted-foreground">No Channels available yet — create one first.</p>
+        <p className="text-xs text-muted-foreground">{tr("ยังไม่มี Channel — สร้าง Channel ก่อน", "No Channels available yet — create one first.")}</p>
       )}
 
       <div className="flex gap-2">
@@ -104,7 +105,7 @@ export function ChannelsStep({
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search channels..."
+            placeholder={tr("ค้นหา Channel…", "Search Channels…")}
             className="w-full rounded-lg border border-border py-2 pl-9 pr-3 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
           />
         </div>
@@ -114,7 +115,7 @@ export function ChannelsStep({
           onChange={(e) => setGroupFilter(e.target.value)}
           className="w-36 shrink-0 rounded-lg border border-border px-2 py-2 text-xs"
         >
-          <option value="">All groups</option>
+          <option value="">{tr("ทุก Group", "All Groups")}</option>
           {groups.map((group) => (
             <option
               key={group.id}
@@ -123,7 +124,7 @@ export function ChannelsStep({
               {group.name}
             </option>
           ))}
-          <option value="none">Not in a group</option>
+          <option value="none">{tr("ไม่อยู่ใน Group", "Not in a Group")}</option>
         </select>
       </div>
 
