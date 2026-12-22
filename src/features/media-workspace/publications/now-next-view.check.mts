@@ -12,12 +12,16 @@ const occ = (over: Partial<NowNextOccurrence> = {}): NowNextOccurrence => ({
   occurrence_id: "o", opens_at: "2026-10-06T10:00:00Z", closes_at: "2026-10-06T11:00:00Z", remaining_seconds: 1800, priority: "normal",
   output_kind: "publication", publications: [pub("p1")], scheduled_now: true, playback_state: "confirmed", suppressed: [], ...over,
 });
-const row = (over: Partial<NowNextRow> = {}): NowNextRow => ({ row_type: "channel", channel: null, device: null, devices: [], current: null, upcoming: [], suppressed_count: 0, ...over });
+const player = { id: "d1", name: "d1", status_level: "offline" as const, last_heartbeat_at: null, playback_state: "not_confirmed" as const };
+const row = (over: Partial<NowNextRow> = {}): NowNextRow => ({ row_type: "channel", channel: null, device: null, devices: [player], current: null, upcoming: [], suppressed_count: 0, ...over });
 
 assert.deepEqual(rowStatus(row({ current: occ() })), { label: "Live", tone: "success" });
 assert.equal(rowStatus(row({ current: occ({ playback_state: "stale" }) })).label, "Playback stale");
 assert.equal(rowStatus(row({ current: occ({ playback_state: "not_confirmed" }) })).label, "Scheduled");
 assert.equal(rowStatus(row()).label, "Scheduled");
+assert.deepEqual(rowStatus(row({ devices: [], current: occ({ playback_state: "not_confirmed" }) })), { label: "No player", tone: "neutral" });
+assert.equal(rowStatus(row({ devices: [] })).label, "No player");
+assert.equal(rowStatus(row({ row_type: "direct_device", devices: [] })).label, "Scheduled"); // the row is the Player
 
 assert.equal(formatRemaining(null), "—");
 assert.equal(formatRemaining(65), "1:05");
