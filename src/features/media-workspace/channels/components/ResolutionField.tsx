@@ -117,7 +117,7 @@ export function ResolutionField({
               onClick={() => setSize(playerSize)}
               className="min-h-8 self-start rounded text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
             >
-              {`${tr("ใช้ขนาดจาก Player", "Use Player size")}: ${playerSize.replace("x", " × ")}`}
+              {`${tr("ใช้ความละเอียดจาก Player", "Use Player size")}: ${playerSize.replace("x", " × ")}`}
             </button>
           )}
         </>

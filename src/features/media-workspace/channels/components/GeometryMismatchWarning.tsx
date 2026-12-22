@@ -17,7 +17,7 @@ export function GeometryMismatchWarning({
 
   return (
     <div role="alert" className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-foreground">
-      <p className="font-semibold text-warning">{tr("ขนาดจอของ Player ไม่ตรงกับ Channel นี้", "Player display does not match this Channel")}</p>
+      <p className="font-semibold text-warning">{tr("การแสดงผลของ Player ไม่ตรงกับ Channel นี้", "Player display does not match this Channel")}</p>
       <p className="mt-1">{warning}</p>
       <div className="mt-3 flex items-start gap-2">
         <Checkbox
