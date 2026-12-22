@@ -159,7 +159,7 @@ export function sortScreens(rows: ScreenRow[]): ScreenRow[] {
 export type ScreenFilter = "all" | "problem" | "moving" | "ok";
 
 const PROBLEM: ScreenStatusCode[] = ["error", "file-failed", "unconfirmed", "reconnecting", "missed"];
-const MOVING: ScreenStatusCode[] = ["waiting", "downloading", "starting"];
+export const MOVING: ScreenStatusCode[] = ["waiting", "downloading", "starting"];
 
 export function filterScreens(rows: ScreenRow[], query: string, filter: ScreenFilter): ScreenRow[] {
   const q = query.trim().toLowerCase();
