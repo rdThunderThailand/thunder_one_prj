@@ -36,7 +36,7 @@ export function ReviewWarnings({
   if (!hasWarning && notes.length === 0) return null;
 
   return (
-    <Card className={`flex flex-col gap-3 p-4 text-sm ${hasWarning ? "border-warning/30 bg-warning-muted" : ""}`}>
+    <Card className={`flex flex-col gap-3 p-4 text-sm wrap-anywhere ${hasWarning ? "border-warning/30 bg-warning-muted" : ""}`}>
       {hasWarning && (
         <div>
           <h2 className="text-base font-semibold text-foreground">ควรดูก่อนเผยแพร่</h2>
