@@ -16,6 +16,7 @@ import { publicationPreviewTarget } from "@/features/media-workspace/preview/pub
 import { mediaStatus } from "../../media-status";
 import { programHeadline } from "../delivery-headline";
 import { buildScreens, isProgramEnded, screenContext } from "../delivery-progress";
+import { trFor } from "../delivery-copy";
 import { detailCopy } from "../detail-copy";
 import { useChannelNames } from "../hooks/useChannelNames";
 import { useDeliveryProgress } from "../hooks/useDeliveryProgress";
@@ -204,7 +205,7 @@ function DetailBody({
   const duplicate = () =>
     run(async () => {
       const copyOf = await duplicatePublication(id);
-      const dropped = droppedGroupsMessage(copyOf.dropped_groups);
+      const dropped = droppedGroupsMessage(copyOf.dropped_groups, trFor(locale));
       if (dropped) toast.warning(dropped);
       router.push(`${PROGRAM_HREF}/create?id=${copyOf.publication_id}`);
     });
