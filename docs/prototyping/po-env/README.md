@@ -36,7 +36,7 @@ Creating the repo and the Vercel project and pushing are R0: get approval first.
    `rsync`). It takes the skill from `.agents/skills/thunderone-ui`, falls back to
    `.claude/skills/thunderone-ui` with a warning, and writes it to both paths. Commit and open a PR.
 6. Add `src/app/layout.tsx`: import `./globals.css` and bind the fonts with `next/font/google` like
-   the product: `Manrope` → `--font-manrope`, `Anuphan` → `--font-anuphan`,
+   the product: `Manrope` → `--font-manrope`, `Noto_Sans_Thai` → `--font-noto-sans-thai`,
    `Geist_Mono` → `--font-geist-mono`, all three variables on `<html>`. Add a home page listing the
    prototypes.
 7. Connect Vercel (needs the rdThunderThailand account; R0): framework preset **Next.js**, build

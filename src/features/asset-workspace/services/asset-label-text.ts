@@ -4,7 +4,7 @@ import type { AssetLabel, LabelFields, LabelFormat } from "../domain/asset-label
 export async function loadAssetLabelFonts(label: Pick<AssetLabel, "name" | "assetTag">) {
   await document.fonts.ready;
   const styles = getComputedStyle(document.documentElement);
-  const thai = styles.getPropertyValue("--font-anuphan").trim();
+  const thai = styles.getPropertyValue("--font-noto-sans-thai").trim();
   const latin = styles.getPropertyValue("--font-manrope").trim();
   if (!thai || !latin) throw new Error("ThunderOne label fonts are unavailable");
   await Promise.all([document.fonts.load(`600 84px ${thai}`, label.name), document.fonts.load(`600 72px ${latin}`, label.assetTag)]);

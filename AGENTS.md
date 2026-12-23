@@ -34,7 +34,7 @@ file disagree, this file wins.
   Before changing a shared API or default, read its ADR linked in
   `docs/shell/design-system/plan-component-consolidation.md`. Lovable is not a visual source.
 - Nav and terms follow `src/config/nav/media-workspace.tsx` where the profile disagrees (ADR 0096 §6).
-- Thai text: Anuphan via `next/font` after Manrope (ADR 0096 §7, local until OD-05 closes).
+- Thai text: Noto Sans Thai via `next/font` after Manrope (ADR 0096 §7, local until OD-05 closes).
 - Do not run the design system's setup CLI here. Update by re-copying the skill and
   `src/design-system/` from a newer tag in one PR.
 
