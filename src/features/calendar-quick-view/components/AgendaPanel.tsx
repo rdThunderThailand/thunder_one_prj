@@ -179,7 +179,7 @@ export function AgendaPanel({
             เชื่อมกับ {connection.provider} · ซิงก์ล่าสุด {connection.syncedAt}
           </p>
           <CalButton variant="link" disabled title={NOT_AVAILABLE}>
-            <Settings2 size={16} strokeWidth={2} className="text-foreground" aria-hidden />
+            <Settings2 size={16} strokeWidth={2} aria-hidden />
             จัดการการเชื่อมต่อ
           </CalButton>
         </div>
@@ -188,7 +188,7 @@ export function AgendaPanel({
       <footer className="flex h-[69px] shrink-0 items-start gap-[34px] border-t border-border px-5 pt-3">
         <CalButton variant="link" disabled title={NOT_AVAILABLE} className="mt-1">
           เปิดปฏิทินเต็ม
-          <ExternalLink size={16} strokeWidth={2} className="text-foreground" aria-hidden />
+          <ExternalLink size={16} strokeWidth={2} aria-hidden />
         </CalButton>
         <CalButton
           variant="primary"

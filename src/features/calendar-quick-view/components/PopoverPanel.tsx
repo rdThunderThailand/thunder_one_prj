@@ -74,7 +74,7 @@ export function PopoverPanel({
           title={connected ? undefined : "เชื่อมปฏิทินก่อนจึงจะสร้างการประชุมได้"}
           onClick={onCreate}
         >
-          <Plus size={16} strokeWidth={2} className="text-foreground" aria-hidden />
+          <Plus size={16} strokeWidth={2} aria-hidden />
           สร้างการประชุม
         </CalButton>
         <CalButton variant="primary" onClick={() => onPickDay(today)}>
