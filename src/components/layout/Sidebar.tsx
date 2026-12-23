@@ -12,18 +12,16 @@ import { leadApprovalNav } from "@/config/nav/lead-approval";
 import { mediaWorkspaceNav } from "@/config/nav/media-workspace";
 import { peopleNav } from "@/config/nav/people";
 import { settingsNavItems } from "@/config/nav/settings";
-import { shellNavItems } from "@/config/nav/shell";
+import { isSettingsRoute } from "@/config/nav/shell";
 import { resolveThunderCareNav } from "@/config/nav/thunder-care";
 import type { NavConfig, NavItem, NavSection } from "@/config/nav/types";
-import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon } from "@/components/ui/icons";
 import { isEditorRoute } from "@/config/nav/editor-routes";
 import { recordWorkspaceVisit } from "@/lib/workspace-prefs";
 import type { AvailableTenant } from "@/features/auth/services/get-session";
 import { AssetWorkspaceNav } from "./asset-workspace-sidebar";
 import { MediaWorkspaceBrand, MediaWorkspaceCollapseIcon, MediaWorkspaceNav } from "./media-workspace-sidebar";
 import { TenantSwitcher } from "./TenantSwitcher";
-
-const SETTINGS_ROUTE_PREFIXES = ["/profile", "/account-security"];
 
 // Grid / Breakpoints standard: 224px sidebar from 1280 (xl), 68px icon rail below it.
 const RAIL_QUERY = "(max-width: 1279.98px)";
@@ -35,9 +33,8 @@ function subscribeRail(onChange: () => void) {
 
 // Media Workspace has one nav for the whole app; Asset Intelligence and
 // ThunderCare each have one nav per persona, resolved from the route (see
-// config/nav/asset-intelligence.tsx, config/nav/thunder-care.tsx). A null
-// appId means the route belongs to no App — Thunder One's shell nav
-// (config/nav/shell.tsx) applies instead — docs/adr/0033.
+// config/nav/asset-intelligence.tsx, config/nav/thunder-care.tsx). Routes that
+// belong to no App use PlatformShellFrame instead of this Sidebar.
 function resolveAppNavConfig(appId: string, pathname: string, assetWorkspaceRole: AssetWorkspaceRole): NavConfig {
   if (appId === "asset-intelligence") return resolveAssetIntelligenceNav(pathname);
   if (appId === "asset-workspace") return filterAssetWorkspaceNav(assetWorkspaceRole);
@@ -179,65 +176,6 @@ function SidebarSection({ section, pathname }: { section: NavSection; pathname: 
         </div>
       )}
     </section>
-  );
-}
-
-// Rendered on every shell-level route (no active App) — config/nav/shell.tsx.
-// Restyled 2026-09-17 to match the compact list every App's own nav already
-// uses (AppNav/TopLevelLink below): dense single-line rows and a subtle
-// indigo-50 active state, replacing the earlier bespoke navy/solid-blue
-// "card" treatment (which no longer matched once Media Workspace's sidebar
-// became the reference). "หน้าแรก" is pinned/always-highlighted the same way
-// Media Workspace's own "Overview" row is (compare config/nav/media-
-// workspace.tsx's overviewItem + AppNav below) — it's the app's home anchor,
-// not just another active-conditional link. Sublabels no longer have a
-// second line to live in at this density; kept as a title tooltip instead of
-// dropped outright. The logo/header above this nav is unrelated and unchanged.
-function ShellNav({ pathname, collapsed }: { pathname: string; collapsed: boolean }) {
-  const [home, ...rest] = shellNavItems;
-
-  return (
-    <nav className={`min-h-0 flex-1 space-y-1 overflow-y-auto pb-3 pt-3 ${collapsed ? "px-3" : "px-2"}`}>
-      <Link
-        href={home.href}
-        title={collapsed ? home.label : home.sublabel}
-        className={`flex items-center gap-3 rounded-xl bg-accent text-primary ${
-          collapsed ? "h-8 justify-center px-3 py-2" : "min-h-10 px-3 py-2 text-sm font-semibold"
-        }`}
-      >
-        <span className="h-4 w-4 shrink-0">{home.icon}</span>
-        {!collapsed && <span className="flex-1 truncate">{home.label}</span>}
-      </Link>
-
-      {rest.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            title={collapsed ? item.label : item.sublabel}
-            className={`flex h-8 items-center gap-3 rounded-[10px] px-3 py-2 text-xs font-medium transition-colors ${
-              active
-                ? "bg-accent text-primary"
-                : "text-foreground hover:bg-muted hover:text-primary"
-            } ${collapsed ? "justify-center" : ""}`}
-          >
-            <span className="h-4 w-4 shrink-0 text-muted-foreground">{item.icon}</span>
-            {!collapsed && (
-              <>
-                <span className="flex-1 truncate">{item.label}</span>
-                {item.badge !== undefined && (
-                  <span className="ml-auto shrink-0 rounded-full bg-error px-1.5 py-0.5 text-2xs font-bold leading-none text-error-foreground">
-                    {item.badge}
-                  </span>
-                )}
-                {item.chevron && <ChevronRightIcon className="ml-1.5 h-3.5 w-3.5 shrink-0 text-t1-gray-400" />}
-              </>
-            )}
-          </Link>
-        );
-      })}
-    </nav>
   );
 }
 
@@ -442,7 +380,7 @@ export function Sidebar({
   const collapsed = !isMobile && (chosen ? choice.collapsed : isRail || (isMediaWorkspace && isEditorRoute(pathname)));
   const setCollapsed = (update: (v: boolean) => boolean) => setChoice({ pathname, collapsed: update(collapsed) });
 
-  if (SETTINGS_ROUTE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+  if (isSettingsRoute(pathname)) {
     return <SettingsSidebar pathname={pathname} />;
   }
 
@@ -483,7 +421,7 @@ export function Sidebar({
         )}
       </Link>
 
-      {activeApp ? (
+      {activeApp && (
         <AppNav
           appId={activeApp.id}
           pathname={pathname}
@@ -491,8 +429,6 @@ export function Sidebar({
           onExpand={() => setCollapsed(() => false)}
           assetWorkspaceRole={assetWorkspaceRole}
         />
-      ) : (
-        <ShellNav pathname={pathname} collapsed={collapsed} />
       )}
 
       {/* 2026-09-19: px-5 pb-5 pt-3 + two h-14 (56px) rows -> p-2 + two h-9

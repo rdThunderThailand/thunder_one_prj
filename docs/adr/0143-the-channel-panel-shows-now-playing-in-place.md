@@ -2,7 +2,7 @@
 
 Status: accepted (2026-12-22, owner; ClickUp `14ynqxzkcxj`)
 **Workspace:** media
-**Builds on:** ADR 0084 (Now & Next), ADR 0134 (Channel Capture, proposed)
+**Builds on:** ADR 0084 (Now & Next), ADR 0134 (Channel Capture)
 
 ## Context
 
