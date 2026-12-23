@@ -1,4 +1,4 @@
-# 0134 — A Channel Capture shows the latest image its Player drew, one per Channel
+# 0134 — A Channel Capture shows the latest image from its Player, one per Channel
 
 Status: accepted (2026-12-23, owner; ClickUp `14ynqxzkb79`). Proposed 2026-12-01; revised 2026-12-23 in a two-round
 grilling session, because the platform had moved on (see "Revised 2026-12-23"). Core and ThunderOne may start. The
@@ -51,18 +51,25 @@ Facts on 2026-12-01:
 - **The Channel panel was rebuilt** (ADR 0143) and keeps a place for this image right under Now playing.
 - **Production, 2026-12-23:** about 75 Active Channels with an online Windows Player and 10 with an online Android one.
   8 Active Channels are 1080×1920.
-- **`realtime.messages` on develop has partitions again** (up to 2026-12-25). A broadcast there was not tested.
+- **Core's `poll_now` works on develop; the installed Player cannot receive it there** (2026-12-23, Player 1.1.1). A
+  listener that joined the Player's topic on develop received both signals within a second. The Player ignored four, and
+  develop's Realtime log showed no connected users while it was polling. Its config was set to develop with the app
+  closed and stayed that way; about two seconds after each of two starts, `ServerUrl` and both Realtime values were back
+  to production. `SignagePlayer.dll` contains a method named `ApplyProductionPlaybackSettings`, the likely cause; its
+  code was not read. The Settings screen can change only `ServerUrl`, until the next start. The request path therefore
+  needs a Player build that keeps develop values.
+  On production, 4 of the last 9 `poll_now` broadcasts were followed by an acknowledgement within 10 seconds, which
+  suggests it works there but does not prove it.
 - **`publish_job_targets.acked_at` moves on every acknowledgement,** so it cannot say when a Program started.
 
 ## Decision
 
 ### What a Channel Capture is
 
-1. A **Channel Capture** is a still image of what the Player drew in a Channel's display area at one
+1. A **Channel Capture** is a still image of what was on screen in a Channel's display area at one
    moment, taken by the Player itself.
-   - It shows what the Player drew. It does not show that the physical display was on or that anyone
-     saw it. Whether it shows other windows covering the Player depends on the capture method, which
-     the gate below records.
+   - It does not show that the physical display was on or that anyone saw it. The Windows Player copies the screen
+     (`CopyFromScreen`), so a window above the Player is assumed to show in the image.
    - The UI calls it "ภาพจาก Player" and never claims the content was confirmed on screen.
 2. This ADR covers **phase A, checking what is on screen now**. Evidence per Program for a customer
    (history, linked to Playback Proof, exportable) is phase B, a separate decision built on this one.
@@ -73,7 +80,9 @@ Facts on 2026-12-01:
 4. The Player captures in three situations:
    - **On a schedule,** every 10 minutes unless the device has its own setting (decision 6).
    - **When a Program starts:** once per publish job target, 3 to 10 seconds (random) after the Player first confirms
-     `playing` for it. The customer sees the result of Publish without pressing anything, and a Group does not upload in
+     `playing` for it. A Program that plays every day is therefore captured at its first start only; the schedule covers
+     the rest. The Player remembers which targets it has captured apart from its presented targets, which it clears when
+     the timeline changes. The customer sees the result of Publish without pressing anything, and a Group does not upload in
      the same second.
    - **On request,** when it receives the payload-less Realtime broadcast `capture_now` on `player:<device_id>`. Like
      `poll_now` it grants nothing: the upload that follows is an ordinary authenticated call.
@@ -88,11 +97,15 @@ Facts on 2026-12-01:
    - `media_job_poll` returns it as `capture_interval_seconds` (0 = Off) on every return path. A Player that gets no
      value uses 600. It is not returned by the upload, because a Player that is Off never uploads and could not be
      turned on again.
-   - A change of this value must not restart what is playing.
+   - A change of this value must not restart what is playing. Saving it sends `poll_now`, as the canvas output does.
 7. **Web content:** YouTube is captured like any other content. A web page that visitors can touch is not captured, since
    it can show what they typed. No screen can create one today; it needs its own decision first.
+   **Nothing is captured while one of the Player's own windows is open.** Its Settings window shows the Device Token in
+   plain text above the playback, and every member of the tenant can open the image. A trigger waits until the window
+   closes. The Player also masks that field.
 8. The image is a JPEG at quality 70 with its **longest side at 960 px**, keeping the aspect ratio. Fitting it into
-   960×540 would leave a portrait screen 304×540.
+   960×540 would leave a portrait screen 304×540. The size, quality and interval do not come from the old `Preview*`
+   values: installed Players have those saved in their config file, and the old loop caps the interval at 10 minutes.
 
 ### Upload and what is stored
 
@@ -100,8 +113,10 @@ Facts on 2026-12-01:
    - The body is `image/jpeg`, authenticated by the device token like every Player route.
    - The query string carries `captured_at` (ISO 8601 with offset, from the Player's synchronized clock), `width`,
      `height`, and one `target_id` for each publish job target on screen at that moment (none when idle).
-   - Core keeps only targets that belong to that device and stores their Publications as `publication_ids`. That is how
-     the UI knows whether an image shows a given Program.
+   - Core keeps only targets that belong to that device and stores them as `target_ids`. The read route turns them
+     into `publications: [{ id, is_current }]`, where `is_current` means the target belongs to that Program's latest
+     publish to this device. Publishing again creates new targets under the same Program, so a Program id alone could not
+     tell the new content from the old.
 10. The server accepts a Channel Capture only from the **Player of an Active Channel**:
     - Any other Media Device gets 404. The Player does not track Channel state; it logs the refusal at Debug level and
       keeps its schedule.
@@ -114,9 +129,10 @@ Facts on 2026-12-01:
       enter, by the same rule as the `media` bucket: `media_upload_prefix_allowed('videos/' || name)`. There is no write
       policy, so only the service role writes.
     - One row per Channel in `media_core.channel_captures`: `channel_id` (PK, `REFERENCES media_core.channels(id) ON
-      DELETE CASCADE`), `tenant_id`, `device_id`, `publication_ids`, `captured_at`, `received_at`, `storage_key`,
-      `width`, `height`. `device_id` and `publication_ids` have no foreign key (Thunder_Core ADR 0038).
-    - Both new tables are granted to `svc_media`, as `services/media/README.md` asks.
+      DELETE CASCADE`), `tenant_id`, `device_id`, `target_ids`, `captured_at`, `received_at`, `storage_key`,
+      `width`, `height`. `device_id` and `target_ids` have no foreign key (Thunder_Core ADR 0038), so
+      `media_core.device_remove()` also deletes the device's row in `device_capture_settings`.
+    - Both new tables get the grant and the `svc_media_all` policy. Without the policy RLS returns no rows and no error, see `services/media/README.md`.
     - The row is upserted only when the new `captured_at` is later than the stored one. Two uploads that race can leave
       the object from one and the row from the other. The next upload corrects it.
     - No history is kept, and no sweep job is needed.
@@ -124,7 +140,8 @@ Facts on 2026-12-01:
     data, a URL signed with the user's own token, the interval, and whether the Player supports it. The routes for
     Channels and Now & Next do not change. The new routes live in Core for now, because the Player routes do; signing
     with the user's token lets the read move to the Media Service without new rights.
-13. The browser keeps a signed URL until `captured_at` changes, so a page that refreshes every minute does not download
+13. The browser keeps a signed URL until `captured_at` changes or the URL is about to expire (one hour, like
+    the covers), so a page that refreshes every minute does not download
     the same images again.
 
 ### Showing it
@@ -143,12 +160,23 @@ Facts on 2026-12-01:
 
     Clicking an image opens it larger in a dialog. On Now & Next and Overview an old image counts as no image.
 16. **Program Detail after Publish:**
-    - Until a screen is Playing, its row shows a grey box, "กำลังส่งออกสื่อ", and never the previous Program's image. An
-      Offline screen reads "รอจอออนไลน์", and a Program whose time has not come "ยังไม่ถึงเวลาเล่น".
-    - A screen that is Playing but has sent nothing yet, for example with the schedule Off, reads "ยังไม่มีภาพ".
-    - The request button works once the screen is Playing. Before that it would return the previous content.
-    - An image whose `publication_ids` lacks this Program is labelled "ตอนถ่าย จอไม่ได้เล่น Program นี้".
-    - A target with no Channel has no image.
+    - **An image that is current for this Program is always shown,** whatever the status. It is better evidence than a
+      late or missing acknowledgement.
+    - Without one, the row follows the screen statuses of ADR 0138:
+
+      | Status | The row shows | Request button |
+      |---|---|---|
+      | Waiting, Downloading, Starting | grey "กำลังส่งออกสื่อ" | off |
+      | Playing, File not playing | the Channel's image, labelled "ตอนถ่าย จอไม่ได้เล่น Program นี้"; "ยังไม่มีภาพ" when there is none | on |
+      | Ready | grey "ยังไม่ถึงเวลาเล่น" | off |
+      | Reconnecting, Unconfirmed | grey "รอจอออนไลน์" | off |
+      | Error | grey "ส่งไม่สำเร็จ" | off |
+      | Finished, Missed | nothing | hidden |
+
+    - An image from an earlier publish of this Program (`is_current` false) counts as no image.
+    - With a current image on an online screen the button works too. Otherwise, before Playing, it would return the
+      previous content.
+    - The Channel is the Active Channel that holds the Player. A target with none has no image.
 17. **Request a new image:** `POST /api/core/v1/media/channels/{id}/capture-request`.
     - Anyone who can see the Channel can press it. No new permission is added.
     - It answers 404 for a Channel that is not Active. Otherwise it sends `capture_now` and returns `requested_at`, the
@@ -175,7 +203,8 @@ and again for a YouTube live:
 
 1. Press Ctrl+Shift+P, then open `C:\EIBIZ\adsmanager\capture_screen\screenshot.jpg`.
 2. The picture is visible, not a black rectangle, and still-image Zones are right.
-3. The edges are right. The first run reported a region of 1942×1222, which may be larger than the display.
+3. The edges are right. The first run reported a region of 1942×1222, which may be larger than the display. A wrong edge
+   is recorded but does not block the release.
 4. Open another window over part of the Player and capture again. Record whether it shows in the image.
 
 | Date | Machine | Content | Result |
@@ -183,9 +212,10 @@ and again for a YouTube live:
 | 2026-12-23 | develop device "MacBook Pro 14\"" (a real Windows machine, per the owner), Player 1.1.1 | video | **Passed: not black.** The owner opened the file and the video is visible (11,886 bytes, 429×270). **Edges: not right yet.** The last 4 columns are black, about 18 of the 1942 px. The black rows above and below (14 each) match a 16:9 video in a 1942×1222 window. The display is 1920×1200 at 125% scaling, so the Player window is 22 px larger each way |
 | 2026-12-23 | same machine | YouTube live | **Passed: not black.** The clock in the broadcast reads 07:08 GMT, after the publish. Same black strip on the right |
 | 2026-12-23 | same machine | Layout with video and still-image Zones | **Passed.** All three Zones are visible and in the right place, and there is no black strip: the image is 480×270, exactly 16:9 |
-| 2026-12-23 | same machine | covering window | **Could not be produced.** The Player window is always on top, so the owner could not put another window over it. Another always-on-top window was not tried |
+| 2026-12-23 | same machine | covering window | **Not produced.** The Player window is on top by default (a setting can turn that off), so the owner could not put another window over it. Decision 1 assumes such a window would show |
 
-**The black-video gate passed on 2026-12-23.** The capture method stays. The strip below is separate work for the Player team.
+**The black-video gate passed on 2026-12-23.** The capture method stays. The strip below does not block the release; it is a
+separate bug for the Player team.
 
 The strip looks like a Player window bug, not a capture bug, and it did not appear with the Layout. In the source copy of 2026-12-01, `PlayerView` gives WPF the
 physical pixels of the primary display (`SelectDisplayGroup`) as if they were scaled units, so at 125% it asks for a
@@ -194,7 +224,7 @@ not. If the running version does the same, playback itself loses about 22 px on 
 must confirm it against the current version.
 
 If either comes out black, the Windows capture method changes (mpv's own `screenshot` composited with the WPF layer, or
-the Desktop Duplication API), and this ADR records which, and whether it shows covering windows. The Core and ThunderOne
+the Desktop Duplication API), and this ADR records which. The Core and ThunderOne
 contracts stay the same.
 
 ## Amendment to ADR 0035
@@ -226,6 +256,8 @@ For the Channel Capture only:
   uploads. Once per Program start does not.
 - **Only a button on Program Detail.** Pressed right after Publish it returns the previous content.
 - **A "request every screen" button.** The Program-start capture already brings one from each screen.
+- **One interval for every device, returned by Core.** Smaller: no table, route or setting. The owner wants it set per
+  device in All devices, and Off for a single screen.
 - **An interval fixed in the Player.** If production is under load, slowing it down would need a new build on every
   screen.
 - **A bucket only the service role can read.** The Media Service has no such key, so the read could not move there.
