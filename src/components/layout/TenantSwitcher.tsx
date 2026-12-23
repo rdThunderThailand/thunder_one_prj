@@ -11,8 +11,8 @@ interface TenantSwitcherProps {
   tenantName: string | null;
   tenants: AvailableTenant[];
   collapsed: boolean;
-  /** "menu": a row inside the platform shell's user menu instead of the Sidebar's bordered row. */
-  variant?: "sidebar" | "menu";
+  /** "shell": the platform shell's own sidebar, in its type and tokens. */
+  variant?: "sidebar" | "shell";
 }
 
 // The Sidebar's tenant row. A static label for someone with one tenant; a
@@ -51,18 +51,16 @@ export function TenantSwitcher({ tenantId, tenantName, tenants, collapsed, varia
     window.location.assign("/");
   }
 
-  const isMenuRow = variant === "menu";
-  const rowClasses = isMenuRow
-    ? "flex w-full items-center gap-2.5 px-3 py-2 text-sm text-foreground"
-    : `mb-2 flex h-9 w-full items-center gap-2.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground ${
-        collapsed ? "justify-center" : ""
-      }`;
+  const isShell = variant === "shell";
+  const rowClasses = `flex h-9 w-full items-center gap-2.5 rounded-lg border border-border px-3 text-foreground ${
+    isShell ? "figma-nav outline-none focus-visible:ring-2 focus-visible:ring-primary" : "mb-2 text-xs font-semibold"
+  } ${collapsed ? "justify-center" : ""}`;
 
   if (!canSwitch) {
     return (
       <div
         className={rowClasses}
-        title={collapsed ? label : undefined}
+        title={label}
       >
         <BuildingIcon className="h-4 w-4 shrink-0 text-t1-gray-400" />
         {!collapsed && <span className="flex-1 truncate">{label}</span>}
@@ -84,9 +82,9 @@ export function TenantSwitcher({ tenantId, tenantName, tenants, collapsed, varia
       <DialogTrigger asChild>
         <button
           type="button"
-          role={isMenuRow ? "menuitem" : undefined}
-          title={collapsed ? label : undefined}
-          className={`${rowClasses} text-left transition-colors hover:bg-t1-gray-50`}
+          aria-label={collapsed ? `สลับองค์กร: ${label}` : undefined}
+          title={label}
+          className={`${rowClasses} text-left transition-colors ${isShell ? "hover:bg-muted" : "hover:bg-t1-gray-50"}`}
         >
           <BuildingIcon className="h-4 w-4 shrink-0 text-t1-gray-400" />
           {!collapsed && (
@@ -98,7 +96,7 @@ export function TenantSwitcher({ tenantId, tenantName, tenants, collapsed, varia
         </button>
       </DialogTrigger>
 
-      <DialogContent className={`max-h-[85vh] max-w-3xl grid-rows-[auto_minmax(0,1fr)] ${isMenuRow ? "platform-shell" : ""}`}>
+      <DialogContent className={`max-h-[85vh] max-w-3xl grid-rows-[auto_minmax(0,1fr)] ${isShell ? "platform-shell" : ""}`}>
         <DialogHeader>
           <DialogTitle>สลับองค์กร</DialogTitle>
           <DialogDescription>เลือกองค์กรที่ต้องการเข้าใช้งาน</DialogDescription>

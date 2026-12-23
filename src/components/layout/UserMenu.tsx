@@ -5,10 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { CheckIcon, ChevronDownIcon, GlobeIcon, LockIcon, LogoutIcon, SettingsIcon, UserIcon } from "@/components/ui/icons";
-import type { AvailableTenant } from "@/features/auth/services/get-session";
 import { APP_LOCALES } from "@/lib/app-locale";
 import { LANGUAGE_NAME, type LanguageChoice } from "./LanguageSwitch";
-import { TenantSwitcher } from "./TenantSwitcher";
 
 interface UserMenuProps {
   userName: string;
@@ -20,11 +18,9 @@ interface UserMenuProps {
   variant?: "default" | "compact" | "shell";
   /** Platform shell only: its header has no language switch, so the choice lives in this menu. */
   language?: LanguageChoice;
-  /** Platform shell only: its sidebar has no organisation row. Shown with more than one tenant. */
-  tenant?: { tenantId: string | null; tenantName: string | null; tenants: AvailableTenant[] };
 }
 
-export function UserMenu({ userName, roleLabel, avatarUrl = null, variant = "default", language, tenant }: UserMenuProps) {
+export function UserMenu({ userName, roleLabel, avatarUrl = null, variant = "default", language }: UserMenuProps) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -44,10 +40,7 @@ export function UserMenu({ userName, roleLabel, avatarUrl = null, variant = "def
   }
 
   return (
-    <div className="relative" onKeyDown={(event) => {
-      // React also bubbles keys from the organisation dialog, which is portalled out of this element.
-      if (event.key === "Escape" && event.currentTarget.contains(event.target as Node)) setIsOpen(false);
-    }}>
+    <div className="relative" onKeyDown={(event) => event.key === "Escape" && setIsOpen(false)}>
       <button
         type="button"
         onClick={() => setIsOpen((open) => !open)}
@@ -125,16 +118,6 @@ export function UserMenu({ userName, roleLabel, avatarUrl = null, variant = "def
               <SettingsIcon className="h-4 w-4 text-t1-gray-400" />
               การตั้งค่าส่วนบุคคล
             </Link>
-            {tenant && tenant.tenants.length > 1 && (
-              <>
-                <div className="my-1 border-t border-border" />
-                <TenantSwitcher
-                  {...tenant}
-                  collapsed={false}
-                  variant="menu"
-                />
-              </>
-            )}
             {language && (
               <div
                 role="group"

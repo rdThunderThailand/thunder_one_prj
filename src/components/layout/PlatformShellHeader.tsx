@@ -2,7 +2,6 @@
 
 import { CircleQuestionMark } from "lucide-react";
 import { CalendarQuickView } from "@/features/calendar-quick-view";
-import type { AvailableTenant } from "@/features/auth/services/get-session";
 import { HelpTrigger } from "@/features/help/components/HelpTrigger";
 import type { HelpSupportConfig } from "@/features/help/support";
 import type { AppLocale } from "@/lib/app-locale";
@@ -18,9 +17,6 @@ interface PlatformShellHeaderProps {
   roleLabel: string | null;
   avatarUrl: string | null;
   locale: AppLocale;
-  tenantId: string | null;
-  tenantName: string | null;
-  availableTenants: AvailableTenant[];
   helpSupport?: HelpSupportConfig;
   today: string;
   showSampleUnreadDot: boolean;
@@ -32,9 +28,6 @@ export function PlatformShellHeader({
   roleLabel,
   avatarUrl,
   locale,
-  tenantId,
-  tenantName,
-  availableTenants,
   helpSupport,
   today,
   showSampleUnreadDot,
@@ -82,7 +75,6 @@ export function PlatformShellHeader({
             avatarUrl={avatarUrl}
             variant="shell"
             language={language}
-            tenant={{ tenantId, tenantName, tenants: availableTenants }}
           />
         </div>
       </div>

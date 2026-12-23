@@ -42,6 +42,7 @@ const FRAME_STATUS: ShellStatus = { autoRefresh: true, updatedAt: "08:00:12", is
 export function PlatformShellFrame({
   tenantId,
   tenantName,
+  availableTenants,
   activeHref,
   allowedAppIds = null,
   status,
@@ -54,6 +55,8 @@ export function PlatformShellFrame({
   const isComparison = activeHref !== undefined;
   const location = activeHref ?? pathname;
   const sidebar = {
+    // The Figma frame has no organisation row, so the comparison route leaves it out.
+    tenant: isComparison ? null : { tenantId, tenantName, tenants: availableTenants },
     activeItem: resolveShellNavItem(location),
     recentWorkspaces: isComparison
       ? resolveRecentWorkspaces(FRAME_RECENT_IDS, allowedAppIds)
@@ -76,8 +79,6 @@ export function PlatformShellFrame({
           <PlatformShellHeader
             {...header}
             title={resolveShellTitle(location)}
-            tenantId={tenantId}
-            tenantName={tenantName}
             showSampleUnreadDot={isComparison}
           />
           {/* The 8px scrollbar, 4px from the edge, sits inside the 24px side padding and stays

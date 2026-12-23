@@ -5,7 +5,9 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
 import { shellNavItems, type ShellNavItem, type ShellWorkspaceLink } from "@/config/nav/shell";
+import type { AvailableTenant } from "@/features/auth/services/get-session";
 import { cn } from "@/lib/utils";
+import { TenantSwitcher } from "./TenantSwitcher";
 
 const NOT_AVAILABLE = "ยังไม่เปิดใช้งาน";
 
@@ -127,12 +129,14 @@ function RecentItem({ workspace, collapsed }: { workspace: ShellWorkspaceLink; c
 interface PlatformShellSidebarProps {
   activeItem: ShellNavItem | null;
   recentWorkspaces: ShellWorkspaceLink[];
+  /** null hides the organisation row above the collapse button. */
+  tenant: { tenantId: string | null; tenantName: string | null; tenants: AvailableTenant[] } | null;
   collapsed: boolean;
   /** Omitted in the mobile drawer, which has no collapsed form. */
   onToggleCollapsed?: () => void;
 }
 
-export function PlatformShellSidebar({ activeItem, recentWorkspaces, collapsed, onToggleCollapsed }: PlatformShellSidebarProps) {
+export function PlatformShellSidebar({ activeItem, recentWorkspaces, tenant, collapsed, onToggleCollapsed }: PlatformShellSidebarProps) {
   const toggleLabel = collapsed ? "ขยายเมนู" : "ย่อเมนู";
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
 
@@ -199,31 +203,40 @@ export function PlatformShellSidebar({ activeItem, recentWorkspaces, collapsed, 
         )}
       </nav>
 
-      {onToggleCollapsed && (
-        <div className="shrink-0 border-t border-border p-2">
-          <MenuTooltip label={collapsed ? toggleLabel : null}>
-            {(tooltipId) => (
-              <button
-                type="button"
-                data-shell="collapse"
-                onClick={onToggleCollapsed}
-                aria-label={toggleLabel}
-                aria-expanded={!collapsed}
-                aria-describedby={tooltipId}
-                className={cn(
-                  "figma-collapse flex h-10 w-full items-center gap-2 rounded-lg text-muted-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary",
-                  collapsed ? "justify-center" : "px-3",
-                )}
-              >
-                <ToggleIcon
-                  aria-hidden="true"
-                  strokeWidth={2}
-                  className="size-4 shrink-0"
-                />
-                {!collapsed && toggleLabel}
-              </button>
-            )}
-          </MenuTooltip>
+      {(tenant || onToggleCollapsed) && (
+        <div className="flex shrink-0 flex-col gap-2 border-t border-border p-2">
+          {tenant && (
+            <TenantSwitcher
+              {...tenant}
+              collapsed={collapsed}
+              variant="shell"
+            />
+          )}
+          {onToggleCollapsed && (
+            <MenuTooltip label={collapsed ? toggleLabel : null}>
+              {(tooltipId) => (
+                <button
+                  type="button"
+                  data-shell="collapse"
+                  onClick={onToggleCollapsed}
+                  aria-label={toggleLabel}
+                  aria-expanded={!collapsed}
+                  aria-describedby={tooltipId}
+                  className={cn(
+                    "figma-collapse flex h-10 w-full items-center gap-2 rounded-lg text-muted-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary",
+                    collapsed ? "justify-center" : "px-3",
+                  )}
+                >
+                  <ToggleIcon
+                    aria-hidden="true"
+                    strokeWidth={2}
+                    className="size-4 shrink-0"
+                  />
+                  {!collapsed && toggleLabel}
+                </button>
+              )}
+            </MenuTooltip>
+          )}
         </div>
       )}
     </aside>
