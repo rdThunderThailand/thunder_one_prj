@@ -20,6 +20,7 @@ import { detailCopy } from "../detail-copy";
 import { useChannelNames } from "../hooks/useChannelNames";
 import { useDeliveryProgress } from "../hooks/useDeliveryProgress";
 import { useNowTick } from "../hooks/useNowTick";
+import { useOutranking } from "../hooks/useOutranking";
 import { useProgramFiles } from "../hooks/useProgramFiles";
 import { publicationDrift } from "../publication-drift";
 import { backLink, safeReturnTo } from "../return-to";
@@ -132,7 +133,7 @@ function DetailBody({
   const status = detail.display_status ? mediaStatus(detail.display_status) : null;
   const ctx = screenContext(detail, now);
   const rows = buildScreens(detail, progress.proof, channels, now);
-  const headline = programHeadline(detail, rows, isEnded, locale, now);
+  const headline = programHeadline(detail, rows, isEnded, locale, now, useOutranking(id, detail, rows, now));
   const drift = publicationDrift(detail);
   const back = backLink(returnTo);
   const editHref =

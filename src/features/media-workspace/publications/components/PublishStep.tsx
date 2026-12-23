@@ -237,7 +237,7 @@ function AfterPublishCard({ summary, reach, now }: { summary: DraftSummary; reac
               </span>
               {index < steps.length - 1 && <span className="w-px flex-1 bg-border" />}
             </div>
-            <div className={index < steps.length - 1 ? "pb-4" : ""}>
+            <div className={`min-w-0 wrap-anywhere ${index < steps.length - 1 ? "pb-4" : ""}`}>
               <p className="text-sm font-semibold text-foreground">{step.title}</p>
               <p className="text-sm text-muted-foreground">{step.detail}</p>
               {step.notes?.map((note) => (
@@ -273,7 +273,7 @@ function Banner({ title, isReady = false, action, children }: { title: string; i
       className={`flex flex-wrap items-center gap-4 rounded-2xl border p-5 ${isReady ? "border-success/30 bg-success-muted" : "border-warning/30 bg-warning-muted"}`}
     >
       <Icon className={`h-10 w-10 shrink-0 text-4xl ${isReady ? "text-success" : "text-warning"}`} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 wrap-anywhere">
         <h2 className="text-lg font-semibold text-foreground">{title}</h2>
         <p className="text-sm text-foreground">{children}</p>
       </div>

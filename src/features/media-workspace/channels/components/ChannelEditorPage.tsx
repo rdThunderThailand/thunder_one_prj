@@ -9,12 +9,15 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { NoAccess } from "@/components/ui/NoAccess";
 import { ArrowLeftIcon } from "@/components/ui/icons";
 import { classifyApiError, type ClassifiedError } from "@/lib/api/api-error";
-import { draftFromChannel, geometryMismatch, step1Valid, toUpdateChannelPayload, type CreateChannelDraft } from "../create-wizard-state";
+import { canvasResolutionFor, draftFromChannel, geometryMismatch, step1Valid, toUpdateChannelPayload, type CreateChannelDraft } from "../create-wizard-state";
+import { canvasRequestFor, parseCanvasSize } from "../canvas-output";
+import { applyCanvasOutput } from "../services/canvas-output-api";
 import { fetchChannel, fetchChannelReferenceData } from "../services/channels-api";
 import { updateChannelV2 } from "../services/channel-write-api";
 import { fetchChannelPlayerCandidates } from "../services/player-candidates-api";
 import type { ChannelDetail, ChannelLocationOption } from "../types";
 import type { ChannelPlayerCandidate } from "../player-candidates";
+import { CanvasOutputSection, useCanvasOutput } from "./CanvasOutputSection";
 import { ChannelEditorForm } from "./ChannelEditorForm";
 import { GeometryMismatchWarning } from "./GeometryMismatchWarning";
 import { EditChannelSidebar } from "./EditChannelSidebar";
@@ -37,6 +40,8 @@ export function ChannelEditorPage({ channelId }: { channelId: string }) {
   const geometryWarning = draft ? geometryMismatch(draft, selectedPlayer) : null;
   const mismatchKey = geometryWarning ? `${draft?.playerId}:${geometryWarning}` : null;
   const mismatchConfirmed = mismatchKey !== null && confirmedMismatchKey === mismatchKey;
+  const canvasOutput = useCanvasOutput(draft?.playerId ?? null);
+  const canvasErrors = Object.keys(canvasOutput.errors).length > 0;
 
   const load = () => {
     fetchChannel(channelId)
@@ -76,11 +81,31 @@ export function ChannelEditorPage({ channelId }: { channelId: string }) {
       return;
     }
     if (geometryWarning && !mismatchConfirmed) return;
+    if (canvasErrors) {
+      setSaveError("Fix the Canvas Output fields before saving.");
+      return;
+    }
     setNameError(undefined);
     setSaving(true);
     setSaveError(null);
     try {
       const updated = await updateChannelV2(channelId, toUpdateChannelPayload(draft, channel.revision, mismatchConfirmed));
+      // Canvas output is stored per Player, not on the Channel, so it is a second call after the Channel saved.
+      const canvasRequest = canvasOutput.load.status === "ready" && canvasOutput.saved
+        ? canvasRequestFor(canvasOutput.saved, canvasOutput.draft)
+        : ({ kind: "none" } as const);
+      if (draft.playerId && canvasRequest.kind !== "none") {
+        try {
+          canvasOutput.markSaved(await applyCanvasOutput(draft.playerId, canvasRequest));
+        } catch (caught) {
+          const failure = classifyApiError(caught, "บันทึกการตั้งค่าจอวาดไม่สำเร็จ กรุณาลองใหม่");
+          setChannel(updated);
+          setDraft(draftFromChannel(updated));
+          setConfirmedMismatchKey(null);
+          setSaveError(`Channel saved, but Canvas Output was not: ${failure.message}`);
+          return updated;
+        }
+      }
       toast.success("Channel saved");
       router.push("/media-workspace/channels");
       return updated;
@@ -139,9 +164,16 @@ export function ChannelEditorPage({ channelId }: { channelId: string }) {
               nameError={nameError}
               excludeChannelId={channelId}
               allowNoPlayer={channel.lifecycle !== "active"}
+              allowNoResolution={channel.expected_resolution === null}
               blockingPrograms={channel.blocking_programs}
               onChange={setDraft}
               onRefreshCandidates={refreshCandidates}
+            />
+            <CanvasOutputSection
+              state={canvasOutput}
+              isNewPlayer={draft.playerId !== (channel.player?.id ?? null)}
+              canvasSize={parseCanvasSize(canvasResolutionFor(draft))}
+              disabled={saving}
             />
             {geometryWarning && (
               <GeometryMismatchWarning

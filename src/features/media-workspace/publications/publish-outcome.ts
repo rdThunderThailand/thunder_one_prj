@@ -9,6 +9,7 @@ import { canPlayYouTubeLive } from "../channels/player-capabilities.ts";
 import type { ChannelListItem } from "../channels/types/index.ts";
 import type { EligibilityCheck } from "./publish-eligibility.ts";
 import type { PublicationSchedule } from "./types/index.ts";
+import type { Tr } from "./delivery-copy.ts";
 
 // What step 5 says before the click: when the screens start and stop, or why Publish is refused.
 
@@ -149,8 +150,14 @@ export function cannotPlayYouTubeLive(reached: readonly ChannelListItem[]): stri
     .map((channel) => channel.name);
 }
 
-export function cannotPlayReason(names: readonly string[]): string {
-  return `${shortNames(names, "จอ")} เล่น YouTube live ไม่ได้ ต้องอัปเดต player ก่อน หรือเลือกจออื่น`;
+/** Thai when `tr` is omitted (the wizard); the Edit page passes its own. */
+export function cannotPlayReason(names: readonly string[], tr: Tr = (th) => th): string {
+  const shown = names.slice(0, 3).join(", ");
+  const en = names.length > 3 ? `${shown} and ${names.length - 3} more` : shown;
+  return tr(
+    `${shortNames(names, "จอ")} เล่น YouTube live ไม่ได้ ต้องอัปเดต player ก่อน หรือเลือกจออื่น`,
+    `${en} cannot play YouTube live. Update the player first, or choose other screens.`,
+  );
 }
 
 export function emptyGroupReason(names: readonly string[]): string {

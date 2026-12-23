@@ -156,7 +156,7 @@ export function ReviewStep({
           <Card className="p-4">
             <h2 className="text-base font-semibold text-foreground">สรุป Program</h2>
             <p className="mt-2 break-words text-base font-semibold text-foreground">{summary.name || "ยังไม่ได้ตั้งชื่อ Program"}</p>
-            <p className="mt-1 text-sm leading-6 text-foreground">
+            <p className="mt-1 text-sm leading-6 wrap-anywhere text-foreground">
               {programSentence({ ...summary, content: summary.contentName }).map((phrase, index) =>
                 phrase.isStrong ? <strong key={index}>{phrase.text}</strong> : <span key={index}>{phrase.text}</span>,
               )}
