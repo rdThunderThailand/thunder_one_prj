@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/ui/Badge";
 import { BoxIcon, MonitorIcon } from "@/components/ui/icons";
+import { MediaThumb } from "@/components/ui/MediaThumb";
 import { useAppLocale } from "@/lib/use-app-locale";
 import { channelStatus, channelTypeKey, channelTypeLabel } from "../channel-logic";
 import { nowPlayingName, nowPlayingRemaining, nowPlayingThumbnail, nowPlayingUnconfirmed } from "../now-playing";
@@ -85,8 +86,11 @@ function ChannelRow({
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
             {thumbnail ? (
-              // eslint-disable-next-line @next/next/no-img-element -- a small, variably-sourced program thumbnail; not worth next/image's config here.
-              <img src={thumbnail} alt="" className="h-full w-full object-cover" />
+              <MediaThumb
+                url={thumbnail}
+                alt=""
+                className="h-full w-full"
+              />
             ) : (
               <TypeIcon className="h-4 w-4" />
             )}
