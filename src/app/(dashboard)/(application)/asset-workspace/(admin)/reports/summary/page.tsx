@@ -1,4 +1,4 @@
-import { BreakdownBody } from "@/features/asset-workspace/components/overview/OverviewPage";
+import { BreakdownBody } from "@/features/asset-workspace/components/overview/BreakdownBody";
 import { AssetReportView } from "@/features/asset-workspace/components/reports/ReportViews";
 import {
   ExportCsvButton,
@@ -50,7 +50,7 @@ export default async function ReportsSummaryPage({ searchParams }: { searchParam
         summary: (
           <>
             <StatusKpis data={summary} />
-            <div className="grid gap-3 lg:grid-cols-2">
+            <div className="grid gap-4 lg:grid-cols-2">
               <Widget title="Assets by Category">
                 <ReportBody data={summary}>
                   {(s) => (

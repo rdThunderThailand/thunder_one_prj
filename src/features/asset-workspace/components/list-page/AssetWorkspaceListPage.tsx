@@ -120,7 +120,7 @@ export function AssetWorkspaceListPage<Row>({
   const showSelection = bulkActions !== undefined;
 
   return (
-    <div className={embedded ? "space-y-3" : "space-y-3 p-6"}>
+    <div className="space-y-4">
       {!embedded && (
         <PageHeader
           title={title}
@@ -132,7 +132,7 @@ export function AssetWorkspaceListPage<Row>({
       {nav}
 
       {stats && stats.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {stats.map((stat) => (
             <StatTile
               key={stat.label}
@@ -168,7 +168,7 @@ export function AssetWorkspaceListPage<Row>({
         aria-labelledby={hasTabs && labelledTab ? `${panelId}-${labelledTab.key}` : undefined}
         aria-label={hasTabs && !labelledTab ? title : undefined}
         tabIndex={hasTabs ? 0 : undefined}
-        className="space-y-3"
+        className="space-y-4"
       >
         {filters && <div className="flex flex-wrap items-center gap-2">{filters(url)}</div>}
 

@@ -5,7 +5,7 @@ import { EmptyState } from "./states/states";
 
 export function ScreenPlaceholder({ title, spec }: { title: string; spec: string }) {
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4">
       <PageHeader
         title={title}
         subtitle={`Follows ${spec}`}

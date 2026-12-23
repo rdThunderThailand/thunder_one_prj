@@ -52,7 +52,7 @@ export function LocationsView({ locations }: { locations: Location[] | null }) {
   const shown = locations ? filterLocations(locations, filters) : [];
 
   return (
-    <div className="@container space-y-3 p-6">
+    <div className="@container space-y-4">
       <PageHeader
         title="Locations"
         subtitle="Sites, buildings, floors and rooms where assets are kept"
@@ -67,7 +67,7 @@ export function LocationsView({ locations }: { locations: Location[] | null }) {
         />
       ) : (
         <>
-          <div className="grid gap-3 lg:grid-cols-3">
+          <div className="grid gap-4 lg:grid-cols-3">
             <Card className="p-4 lg:col-span-2">
               <h2 className="mb-3 text-sm font-semibold text-foreground">Map</h2>
               <AssetMap

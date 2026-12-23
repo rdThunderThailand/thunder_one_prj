@@ -17,16 +17,30 @@ const hasCoords = (l: LocationCount): l is LocationCount & { latitude: number; l
 
 const assetsAt = (id: string) => `/asset-workspace/assets?location_id=${id}`;
 
+const EN = {
+  asset: "asset",
+  assets: "assets",
+  noCoordinatesOne: "location has no coordinates",
+  noCoordinatesMany: "locations have no coordinates",
+  emptyTitle: "No locations on the map",
+  emptyBody: "Add coordinates to a location to see its assets here.",
+  unavailableTitle: "Map unavailable",
+  unavailableBody: "Set NEXT_PUBLIC_MAPBOX_TOKEN to show the map.",
+};
+
 export function AssetMap({
   locations,
   href = assetsAt,
   includeEmpty = false,
   className = "h-48",
+  labels = EN,
 }: {
   locations: LocationCount[];
   href?: (id: string) => string;
   includeEmpty?: boolean;
   className?: string;
+  /** Overrides the English defaults (Overview is Thai). */
+  labels?: typeof EN;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -58,7 +72,7 @@ export function AssetMap({
         marker.type = "button";
         marker.textContent = String(l.count);
         marker.title = l.label;
-        marker.setAttribute("aria-label", `${l.label}: ${l.count} ${l.count === 1 ? "asset" : "assets"}`);
+        marker.setAttribute("aria-label", `${l.label}: ${l.count} ${l.count === 1 ? labels.asset : labels.assets}`);
         marker.className =
           "flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground shadow-panel";
         marker.addEventListener("click", () => router.push(href(l.id)));
@@ -72,10 +86,10 @@ export function AssetMap({
       cancelled = true;
       map?.remove();
     };
-  }, [locations, router, href, includeEmpty]);
+  }, [locations, router, href, includeEmpty, labels]);
 
-  if (!env.mapboxToken) return <EmptyState title="Map unavailable" body="Set NEXT_PUBLIC_MAPBOX_TOKEN to show the map." />;
-  if (pinned.length === 0) return <EmptyState title="No locations on the map" body="Add coordinates to a location to see its assets here." />;
+  if (!env.mapboxToken) return <EmptyState title={labels.unavailableTitle} body={labels.unavailableBody} />;
+  if (pinned.length === 0) return <EmptyState title={labels.emptyTitle} body={labels.emptyBody} />;
 
   return (
     <div>
@@ -85,7 +99,7 @@ export function AssetMap({
       />
       {unpinned > 0 && (
         <p className="mt-2 text-xs text-muted-foreground">
-          {unpinned} {unpinned === 1 ? "location has" : "locations have"} no coordinates
+          {unpinned} {unpinned === 1 ? labels.noCoordinatesOne : labels.noCoordinatesMany}
         </p>
       )}
     </div>

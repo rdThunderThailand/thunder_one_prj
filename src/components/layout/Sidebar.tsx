@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { resolveActiveApp } from "@/config/apps";
 import { resolveAssetIntelligenceNav } from "@/config/nav/asset-intelligence";
 import { filterAssetWorkspaceNav } from "@/config/nav/asset-workspace";
@@ -24,6 +24,14 @@ import { MediaWorkspaceBrand, MediaWorkspaceCollapseIcon, MediaWorkspaceNav } fr
 import { TenantSwitcher } from "./TenantSwitcher";
 
 const SETTINGS_ROUTE_PREFIXES = ["/profile", "/account-security"];
+
+// Grid / Breakpoints standard: 224px sidebar from 1280 (xl), 68px icon rail below it.
+const RAIL_QUERY = "(max-width: 1279.98px)";
+function subscribeRail(onChange: () => void) {
+  const query = window.matchMedia(RAIL_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
 
 // Media Workspace has one nav for the whole app; Asset Intelligence and
 // ThunderCare each have one nav per persona, resolved from the route (see
@@ -233,17 +241,21 @@ function ShellNav({ pathname, collapsed }: { pathname: string; collapsed: boolea
   );
 }
 
+const RAIL_ITEM = "flex h-8 w-full items-center justify-center rounded-[10px] transition-colors";
+
 // Rendered on any App route (Media Workspace, Asset Intelligence, ThunderCare)
 // — the existing per-persona sectioned nav, restyled to the light theme.
 function AppNav({
   appId,
   pathname,
   collapsed,
+  onExpand,
   assetWorkspaceRole,
 }: {
   appId: string;
   pathname: string;
   collapsed: boolean;
+  onExpand: () => void;
   assetWorkspaceRole: AssetWorkspaceRole;
 }) {
   const nav = resolveAppNavConfig(appId, pathname, assetWorkspaceRole);
@@ -260,14 +272,48 @@ function AppNav({
 
   if (collapsed) {
     return (
-      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4">
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4 pt-3">
         <Link
           href={nav.overviewItem.href!}
           title={nav.overviewItem.label}
-          className="flex items-center justify-center rounded-[10px] bg-accent px-3 py-2 text-accent-foreground"
+          aria-label={nav.overviewItem.label}
+          className={`${RAIL_ITEM} ${overviewActive ? "bg-accent text-primary" : "text-muted-foreground hover:bg-muted hover:text-primary"}`}
         >
           {nav.overviewItem.icon}
         </Link>
+        {/* These sections only have one icon for the group, so it opens the full sidebar. */}
+        {nav.sections.map((section) => (
+          <button
+            key={section.label}
+            type="button"
+            title={section.label}
+            aria-label={section.label}
+            onClick={onExpand}
+            className={`${RAIL_ITEM} ${
+              section.items.some((item) => isActivePath(pathname, item.href))
+                ? "bg-accent text-primary"
+                : "text-muted-foreground hover:bg-muted hover:text-primary"
+            }`}
+          >
+            <span className="h-4 w-4 shrink-0">{section.icon ?? section.items[0]?.icon}</span>
+          </button>
+        ))}
+        {nav.standaloneLinks.map(
+          (item, index) =>
+            item.href && (
+              <Link
+                key={item.label}
+                href={item.href}
+                title={item.label}
+                aria-label={item.label}
+                className={`${RAIL_ITEM} ${
+                  isActivePath(pathname, item.href) ? "bg-accent text-primary" : "text-muted-foreground hover:bg-muted hover:text-primary"
+                }`}
+              >
+                <span className="h-4 w-4 shrink-0">{nav.standaloneIcons[index]}</span>
+              </Link>
+            ),
+        )}
       </nav>
     );
   }
@@ -391,7 +437,9 @@ export function Sidebar({
   // route change resets to the route's default so an editor never pins the
   // list pages collapsed and vice versa.
   const [choice, setChoice] = useState<{ pathname: string; collapsed: boolean } | null>(null);
-  const collapsed = !isMobile && (choice?.pathname === pathname ? choice.collapsed : isMediaWorkspace && isEditorRoute(pathname));
+  const isRail = useSyncExternalStore(subscribeRail, () => window.matchMedia(RAIL_QUERY).matches, () => false);
+  const chosen = choice?.pathname === pathname;
+  const collapsed = !isMobile && (chosen ? choice.collapsed : isRail || (isMediaWorkspace && isEditorRoute(pathname)));
   const setCollapsed = (update: (v: boolean) => boolean) => setChoice({ pathname, collapsed: update(collapsed) });
 
   if (SETTINGS_ROUTE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
@@ -400,14 +448,15 @@ export function Sidebar({
 
   return (
     <aside
-      // 2026-09-19: 300px/76px -> 224px/64px (w-56/w-16) — measured directly
+      // 2026-09-19: 300px/76px -> 224px/64px (rail is 68px, w-17, since 2026-12-23) — measured directly
       // off the design reference's own sidebar (exactly 224px wide); this
       // was the single biggest contributor to the whole shell reading as
       // "bloated" next to it, more than any font-size difference.
       className={`flex h-full shrink-0 flex-col border-r ${
         isMediaWorkspace ? "border-sidebar-border bg-sidebar" : "border-border bg-card"
       } transition-[width] duration-150 ${
-        collapsed ? "w-16" : "w-56"
+        // Until the browser reports its width the server's wide nav is clipped to the rail, so nothing shifts.
+        collapsed ? "w-17" : chosen || isMobile ? "w-56" : "w-56 max-xl:w-17 max-xl:overflow-hidden"
       }`}
     >
       <Link
@@ -439,6 +488,7 @@ export function Sidebar({
           appId={activeApp.id}
           pathname={pathname}
           collapsed={collapsed}
+          onExpand={() => setCollapsed(() => false)}
           assetWorkspaceRole={assetWorkspaceRole}
         />
       ) : (

@@ -39,7 +39,7 @@ export function ControlledActionDemo() {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       <div className="space-y-1">
         <h1 className="text-xl font-semibold text-foreground">
           Controlled action demo

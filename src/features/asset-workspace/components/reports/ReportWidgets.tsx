@@ -3,7 +3,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/Card";
-import { DonutChart } from "@/components/ui/DonutChart";
 import { AssignmentIcon, BoxIcon, CalendarIcon, ChartIcon, CheckCircleIcon, ClockIcon, DisposeIcon, DownloadIcon, RetireIcon, ToolIcon, WarningTriangleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/lovable/button";
 import { StatTile } from "@/components/ui/StatTile";
@@ -11,16 +10,16 @@ import { ASSET_STATUSES } from "../../domain/asset-status";
 import { ATTENTION_ISSUES, POOR_CONDITIONS, REPORT_TABS, formatAverageAge, type AttentionIssue } from "../../domain/report";
 import { STATUS_TONE, type StatusTone } from "../../domain/status-tone";
 import type { LastMonthCounts, LifecycleReport, ReportResult, StatusCounts } from "../../services/asset-reports-api";
-import { TILE_COLOR, vsLastMonth } from "../overview/OverviewPage";
 import { ErrorState } from "../states/ErrorState";
 import { EmptyState } from "../states/states";
+import { TotalDonut } from "../TotalDonut";
 
 export const REPORTS_BASE = "/asset-workspace/reports";
 
 /** Share of total, one decimal; 0 when total is 0. */
 export const pct = (n: number, total: number) => (total > 0 ? Math.round((n / total) * 1000) / 10 : 0);
 
-// Slices and bar segments paint through `currentColor` (see OverviewPage RAMP).
+// Slices and bar segments paint through `currentColor` (see BreakdownBody DONUT_RAMP).
 const TONE_TEXT: Record<StatusTone, string> = {
   green: "text-success",
   blue: "text-info",
@@ -28,6 +27,18 @@ const TONE_TEXT: Record<StatusTone, string> = {
   red: "text-error",
   zinc: "text-t1-gray-400",
 };
+
+// Tile colours follow the one status map (ADR 0098 §3).
+const TILE_COLOR = {
+  green: "emerald",
+  blue: "blue",
+  yellow: "amber",
+  red: "red",
+  zinc: "zinc",
+} as const satisfies Record<StatusTone, string>;
+
+/** "+12 vs last month"; nothing until last month has a snapshot. */
+const vsLastMonth = (delta: number) => `${delta > 0 ? "+" : ""}${delta.toLocaleString()} vs last month`;
 
 export function ReportTabs({ active }: { active: (typeof REPORT_TABS)[number]["key"] }) {
   return (
@@ -93,7 +104,7 @@ interface Kpi {
 
 export function KpiGrid({ tiles }: { tiles: Kpi[] }) {
   return (
-    <div className={`grid grid-cols-2 gap-3 ${tiles.length === 4 ? "xl:grid-cols-4" : "md:grid-cols-3 xl:grid-cols-6"}`}>
+    <div className={`grid grid-cols-2 gap-4 ${tiles.length === 4 ? "xl:grid-cols-4" : "md:grid-cols-3 min-[90rem]:grid-cols-6"}`}>
       {tiles.map((tile) => (
         <StatTile
           key={tile.label}
@@ -248,20 +259,12 @@ export function ToneDonut<K extends string>({
 
   return (
     <div className="flex flex-wrap items-center gap-5">
-      <div className="relative shrink-0">
-        <DonutChart
-          segments={order.map((key) => ({ label: key, value: counts[key] ?? 0, color: "currentColor", colorClass: TONE_TEXT[tone[key]] }))}
-          size={120}
-          strokeWidth={22}
-          seamless
-          // Above the centre label, so the hover tooltip is not covered by it.
-          className="relative z-10"
-        />
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-2xl font-bold tabular-nums text-foreground">{total.toLocaleString()}</span>
-          <span className="text-xs text-muted-foreground">{unit}</span>
-        </div>
-      </div>
+      <TotalDonut
+        segments={order.map((key) => ({ label: key, value: counts[key] ?? 0, color: "currentColor", colorClass: TONE_TEXT[tone[key]] }))}
+        seamless
+        total={total}
+        unit={unit}
+      />
       <ul className="min-w-40 flex-1">
         {order.map((key) => (
           <li

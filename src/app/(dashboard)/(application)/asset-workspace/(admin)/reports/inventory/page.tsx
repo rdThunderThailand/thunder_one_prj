@@ -52,7 +52,7 @@ export default async function ReportsInventoryPage({ searchParams }: { searchPar
                       { label: "Open Findings", value: r.openFindings, icon: <FileTextIcon /> },
                     ]}
                   />
-                  <div className="grid gap-3 lg:grid-cols-3">
+                  <div className="grid gap-4 lg:grid-cols-3">
                     <Widget title="Findings by Type">
                       <ToneDonut
                         counts={r.results}

@@ -67,7 +67,8 @@ export default async function DashboardLayout({
                 statusUrl: env.helpStatusUrl || undefined,
               }}
             />
-            <main className="flex-1 min-w-0 overflow-y-auto bg-t1-gray-50 px-4 py-4 md:px-6 md:py-6">
+            {/* Pages with PageMarginMarker keep a 16px margin up to 1280px (Grid / Breakpoints standard). */}
+            <main className="flex-1 min-w-0 overflow-y-auto bg-t1-gray-50 px-4 py-4 md:px-6 md:py-6 md:max-xl:has-[[data-asset-workspace]]:p-4">
               {children}
             </main>
           </div>
