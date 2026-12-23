@@ -6,6 +6,7 @@ Status: proposed (2026-12-16; owner decisions in a two-round grilling session, d
 targets the UI offers Retry for)
 **Keeps:** ADR 0080 (display status and its rules), ADR 0089 (evidence only, no rate)
 **Plan:** `docs/media-workspace/program/plan-detail-after-publish.md`
+**Amended by:** ADR 0134 (2026-12-23): each screen's row also shows its Channel Capture
 
 ## Context
 
