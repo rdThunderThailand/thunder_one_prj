@@ -281,7 +281,9 @@ export function ActivitySection({ heading, zone }: { heading: SectionHeading; zo
                   </span>
                   <span className="flex h-8 min-w-0 flex-1 flex-col gap-0.5">
                     <span className="figma-label figma-snap truncate text-foreground">{item.title}</span>
-                    <span className="figma-caption truncate text-muted-foreground">{item.detail}</span>
+                    {item.detail && (
+                      <span className="figma-caption truncate text-muted-foreground">{item.detail}</span>
+                    )}
                   </span>
                   <span className="figma-caption shrink-0 text-muted-foreground">{item.time}</span>
                 </li>

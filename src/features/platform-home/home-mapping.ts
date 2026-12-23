@@ -5,6 +5,7 @@
 import type { CoreRecentLog } from "../mission-control/services/dashboard-api";
 import type { HomeStats } from "../mission-control/core-mapper";
 import { countByGroup, dueGroup, type MyWork, type WorkItem } from "../my-work/work-items.ts";
+import { activityText } from "./activity-labels.ts";
 import {
   NO_ACTIONS,
   NO_NEWS,
@@ -156,11 +157,11 @@ function statPoints(stats: HomeStats | null, apps: HomeApps): string[] {
   if (apps.media) {
     const total = stats?.displaysTotal ?? null;
     const online = stats?.displaysOnline ?? null;
+    const offline = stats?.displaysOffline ?? null;
     if (total === null || online === null) points.push("Media: โหลดข้อมูลจอไม่สำเร็จ");
     else if (total === 0) points.push("Media: ยังไม่มีจอในระบบ");
     else {
-      const rest = total - online;
-      points.push(`Media: จอออนไลน์ ${percent(online, total)} (${online}/${total})${rest > 0 ? ` ไม่ออนไลน์ ${rest} จอ` : ""}`);
+      points.push(`Media: จอออนไลน์ ${percent(online, total)} (${online}/${total})${offline ? ` ออฟไลน์ ${offline} จอ` : ""}`);
     }
   }
   if (apps.asset) {
@@ -337,8 +338,7 @@ export function activityZone(logs: CoreRecentLog[] | null, now: Date): Zone<Acti
   return ready(
     logs.slice(0, MAX_ACTIVITY).map((log) => ({
       id: log.id,
-      title: log.action,
-      detail: log.description,
+      ...activityText(log.action, log.description),
       time: when(log.created_at, now),
       icon: activityIcon(log.action),
     }))

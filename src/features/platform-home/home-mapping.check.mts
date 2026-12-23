@@ -33,11 +33,11 @@ const allRead = { approval: true, task: true, waiting: true, draft: true };
 const work = (items: WorkItem[], available: MyWork["available"] = allRead): MyWork => ({ items, completed: [], available });
 const stats: HomeStats = {
   totalHeadcount: 150, newHiresThisMonth: 2, headcountDeltaPercent: null,
-  totalAssets: 300, assetsNeedingCare: 12, displaysTotal: 206, displaysOnline: 198,
+  totalAssets: 300, assetsNeedingCare: 12, displaysTotal: 206, displaysOnline: 198, displaysOffline: 5,
 };
 const noStats: HomeStats = {
   totalHeadcount: null, newHiresThisMonth: null, headcountDeltaPercent: null,
-  totalAssets: null, assetsNeedingCare: null, displaysTotal: null, displaysOnline: null,
+  totalAssets: null, assetsNeedingCare: null, displaysTotal: null, displaysOnline: null, displaysOffline: null,
 };
 function data<T>(zone: Zone<T>): T {
   assert.equal(zone.status, "ready");
@@ -110,6 +110,14 @@ assert.deepEqual(
     .map((row) => row.time),
   ["07:30", "เมื่อวาน", "10 ธ.ค."]
 );
+// Audit actions read as Thai; an unknown one falls back to Core's sentence, never the code.
+const titled = (action: string, description: string) =>
+  data(activityZone([{ ...log("t", "2026-12-16T00:30:00Z"), action, description }], now))[0];
+assert.equal(titled("inventory_session.start", "Inventory session started").title, "เริ่มตรวจนับสินทรัพย์");
+assert.deepEqual([titled("new.code", "Something happened").title, titled("new.code", "Something happened").detail], ["Something happened", ""]);
+assert.equal(titled("new.code", "").title, "กิจกรรมในระบบ");
+// The brief counts offline screens the way Media Workspace does: 206 - 198 is 8, but only 5 are offline.
+assert.ok(points(briefZone(work([]), stats, context("executive"))).some((point) => point.includes("ออฟไลน์ 5 จอ")));
 assert.equal(notificationZone(EMPTY_MY_WORK, context("employee")).status, "error");
 assert.equal(notificationZone(work([], personal), context("employee")).status, "empty");
 
