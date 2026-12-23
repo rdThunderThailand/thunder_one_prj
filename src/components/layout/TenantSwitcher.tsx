@@ -11,6 +11,8 @@ interface TenantSwitcherProps {
   tenantName: string | null;
   tenants: AvailableTenant[];
   collapsed: boolean;
+  /** "menu": a row inside the platform shell's user menu instead of the Sidebar's bordered row. */
+  variant?: "sidebar" | "menu";
 }
 
 // The Sidebar's tenant row. A static label for someone with one tenant; a
@@ -19,7 +21,7 @@ interface TenantSwitcherProps {
 // Picking one sets the tenant cookie via /api/auth/tenant, then reloads from
 // "/" so every page, the role, and the owner/viewer workspace visibility
 // (config/tenant-access.ts) are resolved again for the new tenant.
-export function TenantSwitcher({ tenantId, tenantName, tenants, collapsed }: TenantSwitcherProps) {
+export function TenantSwitcher({ tenantId, tenantName, tenants, collapsed, variant = "sidebar" }: TenantSwitcherProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [switchingTo, setSwitchingTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,9 +51,12 @@ export function TenantSwitcher({ tenantId, tenantName, tenants, collapsed }: Ten
     window.location.assign("/");
   }
 
-  const rowClasses = `mb-2 flex h-9 w-full items-center gap-2.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground ${
-    collapsed ? "justify-center" : ""
-  }`;
+  const isMenuRow = variant === "menu";
+  const rowClasses = isMenuRow
+    ? "flex w-full items-center gap-2.5 px-3 py-2 text-sm text-foreground"
+    : `mb-2 flex h-9 w-full items-center gap-2.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground ${
+        collapsed ? "justify-center" : ""
+      }`;
 
   if (!canSwitch) {
     return (
@@ -79,6 +84,7 @@ export function TenantSwitcher({ tenantId, tenantName, tenants, collapsed }: Ten
       <DialogTrigger asChild>
         <button
           type="button"
+          role={isMenuRow ? "menuitem" : undefined}
           title={collapsed ? label : undefined}
           className={`${rowClasses} text-left transition-colors hover:bg-t1-gray-50`}
         >
@@ -92,7 +98,7 @@ export function TenantSwitcher({ tenantId, tenantName, tenants, collapsed }: Ten
         </button>
       </DialogTrigger>
 
-      <DialogContent className="max-h-[85vh] max-w-3xl grid-rows-[auto_minmax(0,1fr)]">
+      <DialogContent className={`max-h-[85vh] max-w-3xl grid-rows-[auto_minmax(0,1fr)] ${isMenuRow ? "platform-shell" : ""}`}>
         <DialogHeader>
           <DialogTitle>สลับองค์กร</DialogTitle>
           <DialogDescription>เลือกองค์กรที่ต้องการเข้าใช้งาน</DialogDescription>

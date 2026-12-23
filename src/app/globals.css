@@ -4,6 +4,7 @@
 @import "../design-system/t1-tailwind-v4.css";
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "../features/platform-shell/platform-shell.css";
 
 /*
  * Design tokens come from the ThunderOne design system (ADR 0096):
