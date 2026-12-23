@@ -8,6 +8,8 @@ import {
   HelpIcon,
 } from "@/components/ui/icons";
 import { resolveActiveApp } from "@/config/apps";
+import { resolveAssetWorkspaceTitle } from "@/config/nav/asset-workspace";
+import type { AssetWorkspaceRole } from "@/config/nav/asset-workspace-roles";
 import { isEditorRoute } from "@/config/nav/editor-routes";
 import { mediaWorkspaceNav } from "@/config/nav/media-workspace";
 import { HelpTrigger } from "@/features/help/components/HelpTrigger";
@@ -19,6 +21,7 @@ import { NotificationBell } from "./NotificationBell";
 import { getPageHeaderSnapshot, subscribePageHeader } from "./page-header-store";
 import { UserMenu } from "./UserMenu";
 import { MobileNavigationTrigger } from "./MobileNavigation";
+import { PlatformShellHeader } from "./PlatformShellHeader";
 
 interface TopbarProps {
   userName: string;
@@ -28,6 +31,10 @@ interface TopbarProps {
   helpSupport?: HelpSupportConfig;
   /** The user's primary language: device cookie, then users.preferred_language (lib/app-locale). */
   locale: AppLocale;
+  /** yyyy-mm-dd in Bangkok time, for the calendar in the Asset Workspace header. */
+  today: string;
+  /** Names the page in the Asset Workspace header. */
+  assetWorkspaceRole: AssetWorkspaceRole;
 }
 
 // Overview has no page action row; keep its title visible before the page publishes.
@@ -133,12 +140,28 @@ function DefaultTopbar({ userName, roleLabel, avatarUrl, helpSupport, locale }: 
 
 export function Topbar(props: TopbarProps) {
   const pathname = usePathname();
-  const isMediaWorkspace = resolveActiveApp(pathname)?.id === "media-workspace";
+  const appId = resolveActiveApp(pathname)?.id;
+  const isMediaWorkspace = appId === "media-workspace";
   // Editors run in the focus shell (ADR 0077): the page header carries the title and back link.
   if (isMediaWorkspace && isEditorRoute(pathname)) return (
     <header className="flex h-12 shrink-0 items-center border-b border-border bg-card px-3 md:hidden">
       <MobileNavigationTrigger />
     </header>
+  );
+  // `contents` keeps the header a direct flex child, so its height and stacking stay the platform shell's.
+  if (appId === "asset-workspace") return (
+    <div className="platform-shell contents">
+      <PlatformShellHeader
+        title={resolveAssetWorkspaceTitle(props.assetWorkspaceRole, pathname)}
+        userName={props.userName}
+        roleLabel={props.roleLabel ?? null}
+        avatarUrl={props.avatarUrl ?? null}
+        locale={props.locale}
+        helpSupport={props.helpSupport}
+        today={props.today}
+        showSampleUnreadDot={false}
+      />
+    </div>
   );
   return isMediaWorkspace ? <MediaWorkspaceTopbar {...props} pathname={pathname} /> : <DefaultTopbar {...props} />;
 }
