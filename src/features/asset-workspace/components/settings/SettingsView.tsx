@@ -59,7 +59,7 @@ export function SettingsView({
   const common = { settings, onSaved: setSettings, onDirtyChange: setDirty };
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4">
       <PageHeader
         title="Settings"
         subtitle="Configure how Asset Workspace works for your organization."
