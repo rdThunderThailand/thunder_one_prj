@@ -30,7 +30,7 @@ export function OverviewHeader() {
                 aria-label={TH.moreActions}
                 className="h-9 w-8.25 rounded-md rounded-l-none border-l border-primary-foreground/30 px-0"
               >
-                <ChevronDownIcon className="h-3.5 w-3.5" />
+                <ChevronDownIcon className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -63,7 +63,7 @@ function RegisterAssetButton() {
       className="h-9 gap-1.5 rounded-md rounded-r-none pl-3.5 pr-3 text-xs leading-5"
     >
       <Link href={href}>
-        <Icon className="h-3.75 w-3.75" />
+        <Icon className="h-4 w-4" />
         {TH.addAsset}
       </Link>
     </Button>

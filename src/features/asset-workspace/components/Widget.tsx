@@ -28,7 +28,7 @@ export function Widget({
             className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
           >
             {viewAllLabel}
-            <ChevronRightIcon className="h-3 w-3" />
+            <ChevronRightIcon className="h-4 w-4" />
           </Link>
         )}
       </div>

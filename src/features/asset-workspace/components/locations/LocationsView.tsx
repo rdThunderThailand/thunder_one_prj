@@ -170,12 +170,12 @@ function Hierarchy({ rows, totals }: { rows: TreeRow[]; totals: Map<string, numb
               onClick={() => toggle(row.id)}
               className="rounded p-0.5 text-muted-foreground hover:bg-muted"
             >
-              {collapsed.has(row.id) ? <ChevronRightIcon className="h-3 w-3" /> : <ChevronDownIcon className="h-3 w-3" />}
+              {collapsed.has(row.id) ? <ChevronRightIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
             </button>
           ) : (
-            <span className="w-4" />
+            <span className="w-5" />
           )}
-          <LocationIcon className="h-3.5 w-3.5 text-muted-foreground" />
+          <LocationIcon className="h-4 w-4 text-muted-foreground" />
           <Link
             href={detailHref(row.id)}
             className="truncate hover:text-primary hover:underline"

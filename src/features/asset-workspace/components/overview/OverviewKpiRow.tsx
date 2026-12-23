@@ -54,7 +54,7 @@ function KpiCard({
     <Card className="flex h-full flex-col gap-1.5 px-3 py-2.5">
       <div className="flex items-start gap-2">
         <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-sm ${chip}`}>
-          <Icon className="h-3.75 w-3.75" />
+          <Icon className="h-4 w-4" />
         </span>
         <div className="min-w-0">
           <p className="truncate text-2xs leading-4.5 font-semibold text-muted-foreground">{label}</p>

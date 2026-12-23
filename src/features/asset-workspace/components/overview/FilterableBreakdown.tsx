@@ -47,7 +47,7 @@ export function FilterableBreakdown({
             <SelectTrigger
               aria-label={allLabel}
               // Negative margin: the control is taller than the title, but the header keeps the other cards' height.
-              className="-my-1 h-7 w-auto min-w-0 max-w-[50%] gap-1 rounded-sm border-border bg-card py-1 pl-2.5 pr-2 text-2xs font-semibold leading-4.5 shadow-none *:last:flex *:last:size-3 *:last:text-muted-foreground *:last:opacity-100"
+              className="-my-1 h-7 w-auto min-w-0 max-w-[50%] gap-1 rounded-sm border-border bg-card py-1 pl-2.5 pr-2 text-2xs font-semibold leading-4.5 shadow-none *:last:flex *:last:size-4 *:last:text-muted-foreground *:last:opacity-100"
             >
               <SelectValue />
             </SelectTrigger>
