@@ -19,7 +19,7 @@ import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon } from "@/components/ui/
 import { isEditorRoute } from "@/config/nav/editor-routes";
 import { recordWorkspaceVisit } from "@/lib/workspace-prefs";
 import type { AvailableTenant } from "@/features/auth/services/get-session";
-import { AssetWorkspaceNav } from "./asset-workspace-sidebar";
+import { AssetWorkspaceBrand, AssetWorkspaceCollapseButton, AssetWorkspaceNav } from "./asset-workspace-sidebar";
 import { MediaWorkspaceBrand, MediaWorkspaceCollapseIcon, MediaWorkspaceNav } from "./media-workspace-sidebar";
 import { TenantSwitcher } from "./TenantSwitcher";
 
@@ -365,6 +365,8 @@ export function Sidebar({
   const activeApp = resolveActiveApp(pathname);
   const activeAppId = activeApp?.id ?? null;
   const isMediaWorkspace = activeAppId === "media-workspace";
+  // Drawn in the platform shell's look, whose colours only exist under the `platform-shell` class.
+  const isAssetWorkspace = activeAppId === "asset-workspace";
 
   // Feeds the Workspaces launcher's "Recently Opened" (per-browser only —
   // lib/workspace-prefs.ts). Fires once per App entered, not per sub-page.
@@ -390,7 +392,7 @@ export function Sidebar({
       // off the design reference's own sidebar (exactly 224px wide); this
       // was the single biggest contributor to the whole shell reading as
       // "bloated" next to it, more than any font-size difference.
-      className={`flex h-full shrink-0 flex-col border-r ${
+      className={`${isAssetWorkspace ? "platform-shell " : ""}flex h-full shrink-0 flex-col border-r ${
         isMediaWorkspace ? "border-sidebar-border bg-sidebar" : "border-border bg-card"
       } transition-[width] duration-150 ${
         // Until the browser reports its width the server's wide nav is clipped to the rail, so nothing shifts.
@@ -405,11 +407,13 @@ export function Sidebar({
         className={`flex items-center ${
           isMediaWorkspace
             ? `h-[68px] gap-3 border-b border-sidebar-border hover:bg-accent px-4 ${collapsed ? "justify-center px-2" : ""}`
-            : `h-[68px] border-b border-border hover:bg-t1-gray-50 ${collapsed ? "justify-center px-2" : "px-5"}`
+            : `h-[68px] border-b border-border hover:bg-t1-gray-50 ${collapsed ? "justify-center px-2" : isAssetWorkspace ? "pl-[18px]" : "px-5"}`
         }`}
       >
         {isMediaWorkspace ? (
           <MediaWorkspaceBrand collapsed={collapsed} />
+        ) : isAssetWorkspace ? (
+          <AssetWorkspaceBrand collapsed={collapsed} />
         ) : collapsed ? (
           // eslint-disable-next-line @next/next/no-img-element -- real brand SVG, not a photo
           <img src="/brand/thunderone-mark-t1-dark.svg" alt="ThunderOne" className="h-8 w-8 max-w-none" />
@@ -434,7 +438,7 @@ export function Sidebar({
       {/* 2026-09-19: px-5 pb-5 pt-3 + two h-14 (56px) rows -> p-2 + two h-9
           (36px) rows, matching the reference's own compact bottom area
           (57px total, p-2 padding) — was nearly twice as tall. */}
-      <div className={`mt-auto ${isMediaWorkspace ? "border-t border-sidebar-border p-2" : "border-t border-border p-2"}`}>
+      <div className={`mt-auto ${isMediaWorkspace ? "border-t border-sidebar-border p-2" : "border-t border-border p-2"} ${isAssetWorkspace ? "flex flex-col gap-2" : ""}`}>
         {isMediaWorkspace ? (
           !collapsed && <p className="sr-only">{tenantName ?? "Thunder One"}</p>
         ) : (
@@ -446,9 +450,12 @@ export function Sidebar({
             tenantName={tenantName}
             tenants={availableTenants}
             collapsed={collapsed}
+            variant={isAssetWorkspace ? "shell" : "sidebar"}
           />
         )}
-        <button
+        {isAssetWorkspace ? (
+          !isMobile && <AssetWorkspaceCollapseButton collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
+        ) : <button
           hidden={isMobile}
           aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
           type="button"
@@ -472,7 +479,7 @@ export function Sidebar({
               {!collapsed && "ย่อเมนู"}
             </>
           )}
-        </button>
+        </button>}
       </div>
     </aside>
   );
