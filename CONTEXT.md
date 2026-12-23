@@ -190,7 +190,7 @@ The one Media Device that drives a Channel. Only a Media Device whose registrati
 _Avoid_: Screen, Device (ambiguous across contexts)
 
 **Channel Capture**:
-A still image of what a Channel's Player drew in its display area at one moment, taken by the Player itself. Only the Player of an Active Channel provides one, and a Channel shows only the latest image from its current Player. It shows what the Player drew, not that the physical display was on or seen, so it is never called confirmation that content aired. It answers "what is the Channel showing now", not "what aired": that is Playback Proof (`docs/adr/0134-channel-capture-shows-the-latest-player-image.md`).
+A still image of what a Channel's Player drew in its display area at one moment, taken by the Player itself. Only the Player of an Active Channel provides one: on a schedule, when a Program starts, or on request. A Channel shows only the latest image from its current Player. It shows what the Player drew, not that the physical display was on or seen, so it is never called confirmation that content aired. It answers "what is the Channel showing now", not "what aired": that is Playback Proof (`docs/adr/0134-channel-capture-shows-the-latest-player-image.md`).
 _Avoid_: Screenshot (as the domain term), Screen Capture (Screen is ambiguous), Snapshot (that is the Publication snapshot), proof of display
 
 **Output Kind**:
