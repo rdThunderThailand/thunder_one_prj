@@ -21,8 +21,8 @@ screen):
 - The Windows player already sends `status.sync_status = "Downloading: 45%"`, and the web shows it as text.
 - That percent describes one file. With five files it runs from 0 to 100 five times.
 - The heartbeat goes out every 60 seconds, so a small file is finished before any report.
-- The player acknowledges `downloading` once per file. The web hides a percent older than the last acknowledgement,
-  so the number is often hidden.
+- The player acknowledges `downloading` once per file (once per target and round since Windows 1.2.2). The web hides a
+  percent older than the last acknowledgement, so the number is often hidden.
 - The job payload carries no file size, so the player cannot weigh files by bytes before it downloads them.
 - Core stores the heartbeat `status` object whole in `assets.player_status` and replaces it on every beat.
 
@@ -49,7 +49,7 @@ ADR 0138 removed the old bar because it read 100% while the only screen had been
      screens. A screen that has all files counts as 100 and a waiting one as 0. Offline and failed screens are left
      out, and the text says how many.
    - The number belongs to a screen's row when `target_id` matches. It is not compared with `acked_at`, because the
-     Player acknowledges once per file and today's percent disappears for that reason.
+     Player before 1.2.2 acknowledges once per file and today's percent disappears for that reason.
    - A downloading screen without `download` (an older Player, or a new one before its first beat) has no bar. The
      Program bar starts when every downloading screen has a number; until then "1 of 2 screens have the files". Once
      shown it stays, and a screen without a number counts with its last one, or 0.

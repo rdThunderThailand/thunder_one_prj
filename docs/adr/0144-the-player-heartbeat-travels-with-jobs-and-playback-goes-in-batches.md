@@ -18,9 +18,10 @@ the same length.
 
 ## Decision
 
-1. **Playback is sent every five minutes** and once at start, oldest first, at most 500 entries. It stays a separate
-   request. The queue on disk holds 10,000 entries or 7 days, and `played_at` never changes on a resend, because it is
-   part of the key that removes duplicates.
+1. **Playback is sent every five minutes** and once at start, oldest first, at most 500 entries per request and 20
+   requests per round. It stays a separate request. The queue on disk holds 50,000 entries or 7 days if new entries are
+   appended to the file, and 10,000 if the Player still rewrites the whole file each time. `played_at` never changes on
+   a resend, because it is part of the key that removes duplicates.
 2. **`POST /player/jobs` takes an optional body `{ "heartbeat": { ... } }`** with the same fields as `/heartbeat`. The
    Player attaches it when the last accepted beat is 50 seconds old or more.
 3. **`data.heartbeat` in the response means the beat was saved.** It holds `received_at` and `profile_required`. A
@@ -32,6 +33,10 @@ the same length.
    would never fall back.
 5. **An unknown `media_asset_id` in playback answers 400, not 404.** The Player isolates a bad entry only on 400 or 422,
    so a 404 blocks its queue.
+6. **A batch that cannot be sent never blocks the others.** The Player parks it and sends the rest first. It parks a
+   batch after three rounds in a row without a 2xx, 400 or 422 while jobs still succeeds, or when splitting it reaches
+   the 20 requests. Parked entries are retried after the main queue in each round and are dropped only by the size and
+   age limits. Order does not matter to the server: rows are deduplicated, sorted and totalled by `played_at`.
 
 ## Rejected
 
@@ -40,12 +45,17 @@ the same length.
 - **Playback inside jobs.** It saves less than one dollar a month more, and a bad log could cost the screen its jobs.
 - **`media_job_poll` marks the screen online and the heartbeat drops to every five minutes.** It needs a migration, the
   device figures get five minutes old, and it still sends more requests (7 against 6 every five minutes).
+- **No limit on requests per round.** With one bad file in a loop of five, splitting 500 entries takes 647 requests.
+- **The limit without parking.** In a simulation, 10,000 bad entries hold back new ones for 1,428 rounds, about five
+  days. With parking it is 20 rounds.
 - **Halving the batch on 404 in the Player.** If the route were missing, the Player would throw away its whole queue.
 
 ## Consequences
 
 - About 151,000 requests a day once every Windows screen has the new Player (calculated, Android unchanged).
 - Playback Proof is up to five minutes late. A log is filed under the Channel the screen has when the log arrives.
-- The queue file must be written to a temporary file and renamed, because it now holds more entries.
+- A late batch reaches the daily totals of a day two or more days old at the next 01:30 rebuild. After about six days it
+  is missing from the totals but still listed.
+- New entries are appended to the queue file. Removing sent entries writes a temporary file and renames it.
 - Both Core (production today) and the Media Service (develop, Staging) need the jobs body.
 - Old and new Players and servers work together in every mix.

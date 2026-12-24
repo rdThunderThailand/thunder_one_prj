@@ -2,21 +2,35 @@
 
 | งาน | สถานะ | ที่ไหน | รออะไร |
 |---|---|---|---|
-| 1. [เซ็น URL ของไฟล์เป็นคำขอเดียวต่อ poll](https://app.clickup.com/t/14ynqxzrp0q) | 🔄 [merge เข้า develop แล้ว](https://github.com/rdThunderThailand/Thunder_Core/pull/705) 24 ธ.ค. 2026 | Core (`player/jobs`) · Media Service รวมคำขออยู่แล้ว เหลือให้ตอบ error เมื่อเซ็นไม่ได้ | รีวิวและ merge [Draft PR ขึ้น Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) |
-| 2. ตกลง contract กับทีม Player | ⏸️ พัก: เขียน spec แล้ว ยังไม่ได้ส่ง | [spec](spec-download-progress-player-contract.md) · ADR 0141, 0144 | ทีม Player ยังไม่ว่าง (24 ธ.ค. 2026) แล้วค่อยตอบ 5 คำถามท้าย spec |
-| 3. [ให้ `media_job_poll` ดูเฉพาะ Program ขององค์กรเดียวกับจอ](https://app.clickup.com/t/14ynqxzrp0r) | 🔄 [merge เข้า develop แล้ว](https://github.com/rdThunderThailand/Thunder_Core/pull/706) 24 ธ.ค. 2026 migration ขึ้นแล้ว | Core, migration | รีวิวและ merge [Draft PR ขึ้น Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) |
-| 4. [เซิร์ฟเวอร์รับ contract ใหม่](https://app.clickup.com/t/14ynqxzrp0t) | 🔄 playback ตอบ 400 [อยู่บน develop แล้ว](https://github.com/rdThunderThailand/Thunder_Core/pull/706) · ⏸️ ที่เหลือพัก: ขนาดไฟล์ใน jobs, heartbeat ไปกับ jobs, เวลาส่งครั้งถัดไป, ความคืบหน้าให้หน้า Program | Core และ Media Service, migration | งาน 2 |
+| 1. [เซ็น URL ของไฟล์เป็นคำขอเดียวต่อ poll](https://app.clickup.com/t/14ynqxzrp0q) | 🔄 [develop](https://github.com/rdThunderThailand/Thunder_Core/pull/705) และ [Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) แล้ว 24 ธ.ค. 2026 | Core (`player/jobs`) · Media Service รวมคำขออยู่แล้ว เหลือให้ตอบ error เมื่อเซ็นไม่ได้ | ขึ้น prod |
+| 2. ตกลง contract กับทีม Player | ⏸️ ลง contract และเหตุผลในการ์ดแล้ว 24 ธ.ค. 2026 มอบให้ Natchapon และ Piyapat | [spec](spec-download-progress-player-contract.md) · ADR 0141, 0144 | ทีม Player ยังไม่ว่าง (24 ธ.ค. 2026) แล้วค่อยตอบ 4 คำถามท้าย spec |
+| 3. [ให้ `media_job_poll` ดูเฉพาะ Program ขององค์กรเดียวกับจอ](https://app.clickup.com/t/14ynqxzrp0r) | 🔄 [develop](https://github.com/rdThunderThailand/Thunder_Core/pull/706) และ [Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) แล้ว 24 ธ.ค. 2026 migration ขึ้นแล้ว | Core, migration | ขึ้น prod |
+| 4. [เซิร์ฟเวอร์รับ contract ใหม่](https://app.clickup.com/t/14ynqxzrp0t) | 🔄 playback ตอบ 400 บน [develop](https://github.com/rdThunderThailand/Thunder_Core/pull/706) และ [Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) แล้ว · ⏸️ ที่เหลือพัก: ขนาดไฟล์ใน jobs, heartbeat ไปกับ jobs, เวลาส่งครั้งถัดไป, ความคืบหน้าให้หน้า Program | Core และ Media Service, migration | งาน 2 |
 | 5. [เว็บแสดงแถบ % ในหน้า Program](https://app.clickup.com/t/14ynqxzr39f) | ⏸️ พัก | ThunderOne | งาน 4 อยู่บน develop |
 | 6. Player รุ่นใหม่: [playback เป็นชุด](https://app.clickup.com/t/14ynqxzp6a6), [heartbeat ไปกับ jobs](https://app.clickup.com/t/14ynqxzp6a7) | ⏸️ พัก | ทีม Player | ทีม Player ว่าง, งาน 2 และควรลงจอ prod หลังงาน 4 |
-| 7. [รวมคำถามสิทธิ์ที่ซ้อนกัน](https://app.clickup.com/t/14ynqxzrp0u) | 🔄 [merge เข้า develop แล้ว](https://github.com/rdThunderThailand/Thunder_Core/pull/707) 24 ธ.ค. 2026 | Media Service | รีวิวและ merge [Draft PR ขึ้น Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) |
+| 7. [รวมคำถามสิทธิ์ที่ซ้อนกัน](https://app.clickup.com/t/14ynqxzrp0u) | 🔄 [develop](https://github.com/rdThunderThailand/Thunder_Core/pull/707) และ [Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) แล้ว 24 ธ.ค. 2026 | Media Service | ขึ้น prod |
 
 **เทสแล้ว (24 ธ.ค. 2026):** ยิงผ่าน HTTP บนเครื่อง ทั้งกับฐานข้อมูลชั่วคราวและกับข้อมูลจริงของจอ MacBook บน develop ดูหัวข้อ "ผลบนเครื่อง" และวัดซ้ำบน develop หลัง merge ดูหัวข้อ "ผลบน develop"
 
-**ยังไม่เทส:** Staging และ prod
+**ยังไม่เทส:** เว็บ Staging ผ่าน Media Service (ยังเรียก Core), ส่ง Program ใหม่ไปจอที่ใช้ Media Service บน Staging และ prod
 
-**ขั้นต่อไป:** รีวิวและ merge [Draft PR ขึ้น Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) ซึ่งรวมงาน 1, 3, 4 (playback) และ 7 แล้ว CI ผ่าน จากนั้นเช็คจอและหน้าเว็บบน Staging
+**ขั้นต่อไป:** เอา ThunderOne จาก `dev` ขึ้น Staging แล้วเปลี่ยน `CORE_API_URL` ให้เรียก gateway เพื่อเทสส่วนที่เหลือ · prod พักไว้ก่อนตามที่ Art สั่ง 24 ธ.ค. 2026
 
-ขึ้นทีละขั้น develop → Staging → prod ตอนนี้ Staging ยังไม่มี route ของ Player ใน Media Service ต้อง promote develop ก่อน ระหว่างนั้นจอบน Staging ยังเรียก Core
+ขึ้นทีละขั้น develop → Staging → prod ตอนนี้ Staging มี route ของ Player ใน Media Service แล้ว และจอ Staging Screen 04 เรียก Media Service แล้ว ส่วนเว็บ Staging ยังเรียก Core ตัวแปรใน Vercel ของ `thunder-media` (Preview, staging) ที่ต้องใช้ตอนเปลี่ยน เพิ่มครบแล้ว 4 ตัว: `SUPABASE_PUBLISHABLE_KEY`, `VERCEL_WORKER_TOKEN`, `VERCEL_WORKER_PROJECT_ID`, `VERCEL_TEAM_ID`
+
+## เคาะแล้ว: คิว playback (24 ธ.ค. 2026)
+
+รายละเอียดอยู่ใน [spec](spec-download-progress-player-contract.md#ชุดที่ส่งไม่ผ่าน) และ ADR 0144 ข้อ 1 กับ 6
+
+| เรื่อง | กติกา | ทำไม |
+|---|---|---|
+| จำนวนคำขอต่อรอบ | ไม่เกิน 20 รวมครั้งที่แบ่งครึ่ง | สื่อเสีย 1 จาก 5 ชิ้นในลูป = 647 คำขอต่อ 500 รายการ เสียทั้งชุด = 999 คำขอ |
+| ชุดที่ส่งไม่ผ่าน | พักไว้แล้วส่งชุดอื่นก่อน ไม่ทิ้ง ใช้ทั้งกรณี 5xx ครบ 3 รอบ และกรณีแบ่งครึ่งจนครบ 20 คำขอ | จำลองคิวเสียทั้งก้อน 10,000 รายการ: ถ้าไม่พัก รายการใหม่รอ 1,428 รอบ (ราว 5 วัน) ถ้าพักรอ 20 รอบ |
+| ขนาดคิว | 50,000 รายการหรือ 7 วัน ถ้าเขียนต่อท้ายไฟล์ ไม่งั้น 10,000 | จอที่เล่นถี่ปิดเน็ตสุดสัปดาห์มี 31,500 รายการ |
+
+**ส่งชุดเก่าทีหลังได้ไหม:** ได้ เทสกับฟังก์ชัน `media_playback_log` และ `playback_daily_rebuild` ตัวจริงบน Postgres ชั่วคราวในเครื่อง ส่ง 2, 3, 1 แล้วส่ง 1 ซ้ำ ได้ข้อมูลดิบและยอดรายวันตรงกับส่ง 1, 2, 3 (1,500 รายการ) ยังไม่ได้เทสผ่าน HTTP
+
+**ยังไม่ได้วัด:** เวลาที่ DB ใช้ต่อ 1 คำขอที่มี 500 รายการ ควรวัดบน develop ก่อนปล่อย Player รุ่นใหม่
 
 ## ค่าตั้งต้น (24 ธ.ค. 2026)
 
@@ -85,6 +99,31 @@
 - `media_job_poll` ตอนการเชื่อมต่ออุ่นแล้ว: 528 blocks 5.9 ms (ค่าเฉลี่ยก่อน merge 585 blocks 8.6 ms) query ที่แก้ใช้แผนเดิมและอ่านเท่าเดิมบน develop (440 กับ 444 blocks) เพราะมีองค์กรเดียว
 - ครั้งแรกของการเชื่อมต่อใหม่อ่าน 4,332 blocks 36 ms (วัดครั้งเดียว) น่าจะเป็นเหตุที่ค่าเฉลี่ยใน `pg_stat_statements` สูงขึ้นหลัง deploy
 - คำถามสิทธิ์ เปิด 4 หน้าใน Media Workspace: Media Service รับ 34 คำขอ ถาม Core 17 ครั้ง (0.50 ต่อคำขอ เดิม 0.90) เปิดจาก dev server ในเครื่อง ซึ่ง React ส่งบางคำขอซ้ำ ผู้ใช้จริงอาจลดน้อยกว่านี้
+
+## ผลบน Staging (24 ธ.ค. 2026 หลัง merge 16:17 น.)
+
+| เรื่อง | ผล |
+|---|---|
+| migration | ครบ 15 ตัว ฟังก์ชัน 197 ตัวตรงกับไฟล์ทุกตัว |
+| เทสฐานข้อมูลที่มากับ 15 migration | ผ่านทั้ง 13 ไฟล์ (รันแล้วย้อนกลับ ไม่ทิ้งข้อมูล) |
+| jobs ของ 5 จอ ผ่าน Core, Media Service และ gateway | ตอบ 200 ครบ 15 ครั้ง งานที่จอได้เหมือนก่อน merge และโหลดไฟล์ตัวอย่างได้ |
+| playback ของไฟล์ที่ไม่มีในองค์กร | ตอบ 400 ทั้งสามทาง |
+| ไม่ login หรือ device token ผิด | ตอบ 401 |
+| จอจริง Staging Screen 04 ผ่าน Media Service 15 นาที | jobs 15, heartbeat 15, playback 184 ครั้ง ตอบ 200 ทั้งหมด เล่นต่อเนื่อง ไม่มีคำขอไป Core |
+| heartbeat ที่ `phase_error_ms` มีเศษ | ส่ง -12.4 ตอบ 200 บันทึกเป็น -12 |
+| ข้อมูลผิดรูปแบบจากจอ | ตอบ 400 |
+| ย้ายโฟลเดอร์ไปเจอชื่อซ้ำ (เว็บผ่าน Core) | ตอบ 409 แต่เว็บยังไม่บอกว่าชื่อซ้ำ เพราะตัวแก้ฝั่งเว็บยังอยู่ `dev` |
+| หน้าเว็บ | เปิดได้ครบ 11 หน้า สร้างโฟลเดอร์ได้ ชื่อซ้ำตอบ 409 ถูกต้อง แต่ข้อความบนเว็บไม่บอกว่าชื่อซ้ำ (มีอยู่ก่อนแล้ว ไม่เกี่ยวกับงานนี้) |
+
+เวลาตอบของ Staging Screen 04 (p50 / p95):
+
+| คำขอ | เดิม ผ่าน Core Staging | ผ่าน Media Service |
+|---|---|---|
+| playback | 598 / 652 ms | 14 / 20 ms |
+| heartbeat | 533 / 611 ms | 16 / 28 ms |
+| jobs | 624 / 1,199 ms | 125 / 297 ms |
+
+Core Staging ช้ากว่า Core prod มาก (heartbeat 533 กับ 38 ms) ยังไม่รู้สาเหตุ อย่าใช้ตารางนี้คาดผลบน prod
 
 ## ดูผลที่ไหน
 
