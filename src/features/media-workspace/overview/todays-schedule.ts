@@ -31,16 +31,18 @@ export function scheduleTime(row: PublicationListItem, now = new Date()): string
   return endsToday ? "00:00" : ALL_DAY;
 }
 
-/** The panel's rows: Publications that air today **in the Schedule's own zone**, earliest first. All-day ones
- *  come last ("A" sorts after digits), so they never push a timed one out of the six the panel draws. */
+/** How many rows the panel draws; it counts the rest under them. */
+export const SCHEDULE_PANEL_ROWS = 6;
+
+/** Publications that air today **in the Schedule's own zone**, earliest first. All-day ones
+ *  come last ("A" sorts after digits), so they never push a timed one out of the rows the panel draws. */
 export function todaysSchedule(rows: PublicationListItem[], now = new Date()) {
   return rows
     .flatMap((row) => {
       const time = scheduleTime(row, now);
       return time ? [{ row, time }] : [];
     })
-    .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0))
-    .slice(0, 6);
+    .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
 }
 
 /** `X Channels · Y Devices`, the vocabulary the Program cards on the same page already use.

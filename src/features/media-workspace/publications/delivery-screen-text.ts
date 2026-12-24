@@ -44,6 +44,7 @@ export function screenText(
       [files, target.player_status_at && percent !== null ? tr(`จอรายงานเมื่อ ${formatAgo(target.player_status_at, now, locale)}`, `Screen reported ${formatAgo(target.player_status_at, now, locale)}`) : null],
     ],
     waiting: [tr("รอจอรับงาน", "Waiting for the screen"), [files, tr("จอออนไลน์อยู่", "Screen is online")]],
+    "not-due": [tr("ยังไม่ถึงเวลา จอจะรับไฟล์เมื่อถึงเวลาเล่น", "Not due yet, it takes the files at its start time"), [files, tr("จอออนไลน์อยู่", "Screen is online")]],
     ready: [
       tr("พร้อมแล้ว รอเวลาเล่น", "Ready, waiting for its time"),
       [target.acked_at ? tr(`${hasAll} เมื่อ ${when(target.acked_at)}`, `${hasAll} at ${when(target.acked_at)}`) : hasAll],

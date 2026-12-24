@@ -61,7 +61,7 @@ export function ScreenRowDetail({
             [tr("ติดต่อล่าสุด", "Last contact"), heartbeat],
           ]
         : [
-            [tr("ไฟล์ครบเมื่อ", "Files complete"), code === "waiting" ? null : clock(target.acked_at)],
+            [tr("ไฟล์ครบเมื่อ", "Files complete"), code === "waiting" || code === "not-due" ? null : clock(target.acked_at)],
             [tr("ติดต่อล่าสุด", "Last contact"), heartbeat],
           ];
   const stats = [...first, [tr("พื้นที่ว่างในเครื่อง", "Free space on the screen"), free] as [string, string | null]].filter(

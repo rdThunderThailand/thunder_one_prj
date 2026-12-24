@@ -54,7 +54,8 @@ Evidence available today, with no Core change:
    | File not playing | Playing, but the newest Playback Proof entry of at least one file is `failed` | error |
    | Playing | online, `playing`, window open | success |
    | Starting | online, `delivered`, window open | in-progress |
-   | Downloading / Waiting | online, `downloading` / `pending` | in-progress |
+   | Downloading / Waiting | online, `downloading` / `pending` with the window open | in-progress |
+   | Not due yet (added 2026-12-24) | online, `pending`, window not open: Core gives the job out only inside its hours | info |
 
    Playing also shows the last media and time from Playback Proof when there is one, else the time the
    screen confirmed. A missing entry never lowers the status; a `failed` entry does, until a later play of

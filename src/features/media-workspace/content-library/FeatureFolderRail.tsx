@@ -107,7 +107,7 @@ export function FeatureFolderRail({
   };
   const openAction = (kind: FolderAction["kind"], folder: ContentFolder) => {
     setAction({ kind, folder });
-    setValue(kind === "rename" ? folder.name : "");
+    setValue(kind === "rename" ? folder.name : kind === "move" ? (folder.parent_id ?? "") : "");
     setDeleteDestination("uncategorized");
     if (kind === "delete" && deleteFolderItems) {
       setDeleteItemIds(null);

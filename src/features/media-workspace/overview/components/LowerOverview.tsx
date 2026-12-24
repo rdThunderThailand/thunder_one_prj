@@ -14,7 +14,7 @@ import { DonutChart } from "@/components/ui/DonutChart";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { ChannelListItem } from "@/features/media-workspace/channels";
 import type { PublicationListItem } from "@/features/media-workspace/publications";
-import { scheduleDotClass, targetSummary, todaysSchedule } from "../todays-schedule";
+import { SCHEDULE_PANEL_ROWS, scheduleDotClass, targetSummary, todaysSchedule } from "../todays-schedule";
 import { QuickActionsCard } from "./QuickActionsCard";
 
 function formatTime(iso: string, timeZone = "Asia/Bangkok") {
@@ -111,6 +111,7 @@ export function LowerOverview({ channels, publications, loadFailed }: LowerOverv
   }, [channels, publications]);
 
   const isLoading = channels === null || publications === null;
+  const moreToday = loadFailed ? 0 : data.schedule.length - SCHEDULE_PANEL_ROWS;
   const healthRows = [
     ["Online", data.health.online, "bg-success", "var(--color-success)"],
     ["Warning", data.health.warning, "bg-warning", "var(--color-warning)"],
@@ -134,7 +135,7 @@ export function LowerOverview({ channels, publications, loadFailed }: LowerOverv
           <p className="py-10 text-center text-sm text-muted-foreground">No scheduled publications for today</p>
         ) : (
           <ol>
-            {data.schedule.map(({ row, time }) => (
+            {data.schedule.slice(0, SCHEDULE_PANEL_ROWS).map(({ row, time }) => (
               <li key={row.id} className="grid grid-cols-[8px_52px_minmax(0,1fr)_auto] items-center gap-3 border-b border-border py-4 text-xs last:border-0">
                 <span className={`h-2 w-2 rounded-full ${scheduleDotClass(row)}`} />
                 <time className="font-semibold text-muted-foreground">{time}</time>
@@ -146,6 +147,11 @@ export function LowerOverview({ channels, publications, loadFailed }: LowerOverv
               </li>
             ))}
           </ol>
+        )}
+        {moreToday > 0 && (
+          <Link href="/media-workspace/calendar" className="mt-auto pt-3 text-center text-xs font-medium text-primary hover:underline">
+            +{moreToday} more today
+          </Link>
         )}
       </Card>
 

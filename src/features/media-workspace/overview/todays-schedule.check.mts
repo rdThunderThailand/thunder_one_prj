@@ -37,7 +37,7 @@ assert.deepEqual(
   "20:00Z is 2026-09-09 03:00 in Bangkok — the same Bangkok day as `now`"
 );
 
-// Earliest first, capped at the six the panel draws. 17:00Z–23:00Z on the 8th are all
+// Earliest first and uncapped: the panel counts what it does not draw. 17:00Z–23:00Z on the 8th are all
 // 2026-09-09 in Bangkok — the same Bangkok day as `now`.
 assert.deepEqual(
   todaysSchedule(
@@ -46,7 +46,7 @@ assert.deepEqual(
     ),
     now
   ).map((r) => r.row.id),
-  ["17", "18", "19", "20", "21", "22"]
+  ["17", "18", "19", "20", "21", "22", "23"]
 );
 
 // Targets read split, and an untargeted row says so rather than showing "0 Channels".
