@@ -2,19 +2,19 @@
 
 | งาน | สถานะ | ที่ไหน | รออะไร |
 |---|---|---|---|
-| 1. [เซ็น URL ของไฟล์เป็นคำขอเดียวต่อ poll](https://app.clickup.com/t/14ynqxzrp0q) | 🔄 [Draft PR](https://github.com/rdThunderThailand/Thunder_Core/pull/705) เทสบนเครื่องผ่าน | Core (`player/jobs`) · Media Service รวมคำขออยู่แล้ว เหลือให้ตอบ error เมื่อเซ็นไม่ได้ | รีวิวและ merge |
+| 1. [เซ็น URL ของไฟล์เป็นคำขอเดียวต่อ poll](https://app.clickup.com/t/14ynqxzrp0q) | 🔄 [merge เข้า develop แล้ว](https://github.com/rdThunderThailand/Thunder_Core/pull/705) 24 ธ.ค. 2026 | Core (`player/jobs`) · Media Service รวมคำขออยู่แล้ว เหลือให้ตอบ error เมื่อเซ็นไม่ได้ | รีวิวและ merge [Draft PR ขึ้น Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) |
 | 2. ตกลง contract กับทีม Player | ⏸️ พัก: เขียน spec แล้ว ยังไม่ได้ส่ง | [spec](spec-download-progress-player-contract.md) · ADR 0141, 0144 | ทีม Player ยังไม่ว่าง (24 ธ.ค. 2026) แล้วค่อยตอบ 5 คำถามท้าย spec |
-| 3. [ให้ `media_job_poll` ดูเฉพาะ Program ขององค์กรเดียวกับจอ](https://app.clickup.com/t/14ynqxzrp0r) | 🔄 [Draft PR](https://github.com/rdThunderThailand/Thunder_Core/pull/706) เทสบนเครื่องผ่าน | Core, migration | รีวิวและ merge แล้ว CI เอา migration ขึ้น develop |
-| 4. [เซิร์ฟเวอร์รับ contract ใหม่](https://app.clickup.com/t/14ynqxzrp0t) | 🔄 playback ตอบ 400 อยู่ใน [Draft PR](https://github.com/rdThunderThailand/Thunder_Core/pull/706) · ⏸️ ที่เหลือพัก: ขนาดไฟล์ใน jobs, heartbeat ไปกับ jobs, เวลาส่งครั้งถัดไป, ความคืบหน้าให้หน้า Program | Core และ Media Service, migration | งาน 2 |
+| 3. [ให้ `media_job_poll` ดูเฉพาะ Program ขององค์กรเดียวกับจอ](https://app.clickup.com/t/14ynqxzrp0r) | 🔄 [merge เข้า develop แล้ว](https://github.com/rdThunderThailand/Thunder_Core/pull/706) 24 ธ.ค. 2026 migration ขึ้นแล้ว | Core, migration | รีวิวและ merge [Draft PR ขึ้น Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) |
+| 4. [เซิร์ฟเวอร์รับ contract ใหม่](https://app.clickup.com/t/14ynqxzrp0t) | 🔄 playback ตอบ 400 [อยู่บน develop แล้ว](https://github.com/rdThunderThailand/Thunder_Core/pull/706) · ⏸️ ที่เหลือพัก: ขนาดไฟล์ใน jobs, heartbeat ไปกับ jobs, เวลาส่งครั้งถัดไป, ความคืบหน้าให้หน้า Program | Core และ Media Service, migration | งาน 2 |
 | 5. [เว็บแสดงแถบ % ในหน้า Program](https://app.clickup.com/t/14ynqxzr39f) | ⏸️ พัก | ThunderOne | งาน 4 อยู่บน develop |
 | 6. Player รุ่นใหม่: [playback เป็นชุด](https://app.clickup.com/t/14ynqxzp6a6), [heartbeat ไปกับ jobs](https://app.clickup.com/t/14ynqxzp6a7) | ⏸️ พัก | ทีม Player | ทีม Player ว่าง, งาน 2 และควรลงจอ prod หลังงาน 4 |
-| 7. [รวมคำถามสิทธิ์ที่ซ้อนกัน](https://app.clickup.com/t/14ynqxzrp0u) | 🔄 [Draft PR](https://github.com/rdThunderThailand/Thunder_Core/pull/707) เทสบนเครื่องผ่าน | Media Service | รีวิวและ merge |
+| 7. [รวมคำถามสิทธิ์ที่ซ้อนกัน](https://app.clickup.com/t/14ynqxzrp0u) | 🔄 [merge เข้า develop แล้ว](https://github.com/rdThunderThailand/Thunder_Core/pull/707) 24 ธ.ค. 2026 | Media Service | รีวิวและ merge [Draft PR ขึ้น Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) |
 
-**เทสแล้ว (24 ธ.ค. 2026):** ยิงผ่าน HTTP บนเครื่อง ทั้งกับฐานข้อมูลชั่วคราวและกับข้อมูลจริงของจอ MacBook บน develop ดูหัวข้อ "ผลบนเครื่อง"
+**เทสแล้ว (24 ธ.ค. 2026):** ยิงผ่าน HTTP บนเครื่อง ทั้งกับฐานข้อมูลชั่วคราวและกับข้อมูลจริงของจอ MacBook บน develop ดูหัวข้อ "ผลบนเครื่อง" และวัดซ้ำบน develop หลัง merge ดูหัวข้อ "ผลบน develop"
 
-**ยังไม่เทส:** ตัวที่ deploy แล้วบน develop, Staging และ prod
+**ยังไม่เทส:** Staging และ prod
 
-**ขั้นต่อไป:** รีวิวและ merge Draft PR ทั้งสามเข้า develop แล้ววัดซ้ำกับจอ MacBook (channel "M2 Smoke Channel" จอ "MacBook Pro 14")
+**ขั้นต่อไป:** รีวิวและ merge [Draft PR ขึ้น Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) ซึ่งรวมงาน 1, 3, 4 (playback) และ 7 แล้ว จากนั้นเช็คจอและหน้าเว็บบน Staging
 
 ขึ้นทีละขั้น develop → Staging → prod ตอนนี้ Staging ยังไม่มี route ของ Player ใน Media Service ต้อง promote develop ก่อน ระหว่างนั้นจอบน Staging ยังเรียก Core
 
@@ -68,7 +68,23 @@
 - ขนาดไฟล์ใน jobs เขียนและเทสแล้ว แต่ถอดออกจาก PR เพราะยังไม่มีใครใช้จนกว่า Player รุ่นใหม่จะมา ต้นทุนบน prod ราว 5 blocks ต่อไฟล์ อ่านจาก `storage.objects.metadata->>'size'` และต้องใส่ `ORDER BY created_at DESC LIMIT 1` เพราะ Storage บนคลาวด์เก็บได้หลายเวอร์ชันต่อชื่อ
 - develop มี Program ที่ active ขององค์กรเดียว งาน 3 จึงจะไม่เห็นว่าเร็วขึ้นบน develop ให้ดูแค่ว่าจอเล่นได้ปกติ
 - งาน 3 ไม่เปลี่ยนกติกา: ระบบปฏิเสธจอขององค์กรอื่นอยู่แล้ว ทั้งตอนสร้าง Channel และตอนเลือกจอ และไม่มีรายการข้ามองค์กรบน develop, Staging หรือ prod
-- Storage รับไม่เกิน 1,000 ไฟล์ต่อคำขอเซ็น Program ที่ใหญ่สุดบน prod มี 179 ไฟล์
+- Storage รับไม่เกิน 1,000 ไฟล์ต่อคำขอเซ็น จอที่ใช้ไฟล์มากสุดบน prod ใช้ 47 ไฟล์ต่างกันต่อรอบ
+
+## ผลบน develop (24 ธ.ค. 2026 หลัง merge)
+
+จอ MacBook 10 นาทีหลัง deploy (15:44–15:54 น.) เล่นและส่ง playback ต่อเนื่อง ไม่มี error ใหม่
+
+| คำขอ | ก่อน (28 นาที สองรอบ) | หลัง (10 นาที 11 ครั้ง) |
+|---|---|---|
+| jobs p50 | 195 และ 275 ms | 147 ms |
+| jobs p95 | 1,010 และ 481 ms | 570 ms |
+| heartbeat p50 | 26 และ 32 ms | 44 ms |
+| playback p50 | 29 และ 24 ms | 29 ms |
+
+- **สรุปได้แค่ว่าไม่ช้าลง** ตัวอย่างหลัง merge มี 11 ครั้ง และค่าก่อน merge สองรอบก็ต่างกันเองมาก
+- `media_job_poll` ตอนการเชื่อมต่ออุ่นแล้ว: 528 blocks 5.9 ms (ค่าเฉลี่ยก่อน merge 585 blocks 8.6 ms) query ที่แก้ใช้แผนเดิมและอ่านเท่าเดิมบน develop (440 กับ 444 blocks) เพราะมีองค์กรเดียว
+- ครั้งแรกของการเชื่อมต่อใหม่อ่าน 4,332 blocks 36 ms (วัดครั้งเดียว) น่าจะเป็นเหตุที่ค่าเฉลี่ยใน `pg_stat_statements` สูงขึ้นหลัง deploy
+- คำถามสิทธิ์ เปิด 4 หน้าใน Media Workspace: Media Service รับ 34 คำขอ ถาม Core 17 ครั้ง (0.50 ต่อคำขอ เดิม 0.90) เปิดจาก dev server ในเครื่อง ซึ่ง React ส่งบางคำขอซ้ำ ผู้ใช้จริงอาจลดน้อยกว่านี้
 
 ## ดูผลที่ไหน
 
