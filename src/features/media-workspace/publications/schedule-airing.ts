@@ -161,6 +161,22 @@ export function hasAiringLeft(schedule: PublicationSchedule, now: Date = new Dat
   return upcoming(resolved, from > resolved.startDay ? from : resolved.startDay, 1).length > 0;
 }
 
+/** Has an airing window opened by `now` that was still open at or after `publishedAt`? A daily rule stores
+ *  midnight as its start, so `starts_at` alone says nothing about its first airing. */
+export function hasAiredSince(schedule: PublicationSchedule, publishedAt: string | null | undefined, now: Date): boolean {
+  const resolved = resolve(schedule);
+  const { rule, zone } = resolved;
+  const startsAt = Date.parse(schedule.starts_at);
+  if (!("freq" in rule)) return startsAt <= now.getTime();
+  const { date: today, time: nowTime } = utcToZonedParts(now.toISOString(), zone);
+  const lastOpened = rule.daily_start <= nowTime ? today : shiftYmd(today, -1);
+  const since = new Date(Math.max(startsAt, publishedAt ? Date.parse(publishedAt) : startsAt)).toISOString();
+  const { date: sinceDay, time: sinceTime } = utcToZonedParts(since, zone);
+  const from = rule.daily_end === END_OF_DAY || rule.daily_end > sinceTime ? sinceDay : shiftYmd(sinceDay, 1);
+  const [first] = upcoming(resolved, from, 1);
+  return first !== undefined && first <= lastOpened;
+}
+
 /**
  * The local date and time at which the last airing window that actually happens ends, or null when the
  * schedule has no end or never airs. A range may end on a day that does not air (a Mon–Fri range ending on

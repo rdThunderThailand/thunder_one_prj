@@ -71,6 +71,7 @@ assert.equal(screenStatus(playing, open), "playing");
 assert.equal(screenStatus(target({ status: "delivered" }), open), "starting");
 assert.equal(screenStatus(target({ status: "downloading" }), open), "downloading");
 assert.equal(screenStatus(target({ status: "pending" }), open), "waiting");
+assert.equal(screenStatus(target({ status: "pending" }), closed), "not-due", "Core gives the job out only inside its hours");
 assert.equal(screenStatus(target({ status: null, status_level: "warning" }), open), "waiting", "warning health is online");
 
 // Retry only for Error; never on an ended Program or an offline screen.
@@ -280,9 +281,23 @@ const lateOffline = { ...later, targets: [target({ status: "delivered", ...offli
 h = headline(lateOffline);
 assert.equal(h.title, "จะเริ่มเล่น 20 ธ.ค. 2026 เวลา 09:00");
 assert.equal(h.detail, "จอได้ไฟล์แล้ว 1 จาก 2 จอ · อีก 1 จอขาดการติดต่อ จะรับเองเมื่อกลับมาออนไลน์ · ตอนนี้ 1 จอที่ได้ไฟล์แล้วขาดการติดต่อ");
-const overnight = { ...later, display_status: "live" as const, playback_window: { ...later.playback_window!, state: "between" as const, next_opens_at: "2026-12-17T02:00:00Z" }, targets: [{ ...playing, ...offline }] };
+const overnight = { ...later, display_status: "live" as const, activated_at: "2026-12-14T02:00:00Z", schedule: { starts_at: "2026-12-13T17:00:00Z", ends_at: null, timezone: TZ, recurrence: { freq: "weekly" as const, days: [0, 1, 2, 3, 4, 5, 6], daily_start: "09:00", daily_end: "10:00" } }, playback_window: { ...later.playback_window!, state: "between" as const, next_opens_at: "2026-12-17T02:00:00Z" }, targets: [{ ...playing, ...offline }] };
 h = headline(overnight);
 assert.equal(h.title, "จะเล่นอีกครั้ง 17 ธ.ค. 2026 เวลา 09:00");
+
+// Published at 11:00 for 22:00 the same day: it never played, and the online screen takes the files at 22:00.
+const evening = detail({
+  display_status: "scheduled",
+  activated_at: "2026-12-16T04:00:00Z",
+  schedule: { starts_at: "2026-12-15T17:00:00Z", ends_at: "2026-12-16T17:00:00Z", timezone: TZ, recurrence: { freq: "weekly", days: [0, 1, 2, 3, 4, 5, 6], daily_start: "22:00", daily_end: "22:05" } },
+  playback_window: { state: "between", opened_at: null, closes_at: null, next_opens_at: "2026-12-16T15:00:00Z" },
+  targets: [target({ status: "pending" })],
+});
+h = headline(evening);
+assert.equal(h.title, "จะเริ่มเล่น 16 ธ.ค. 2026 เวลา 22:00");
+assert.equal(h.detail, "จอได้ไฟล์แล้ว 0 จาก 1 จอ · อีก 1 จอจะรับไฟล์เมื่อถึงเวลาเล่น");
+assert.deepEqual(tones(h), ["success", "pending", "pending"]);
+assert.equal(deliveryPollIntervalMs(evening, buildScreens(evening, null, null, now)), SLOW_DELIVERY_POLL_MS, "nothing moves until 22:00");
 
 // Ended: when it ended, how many confirmed, Duplicate.
 h = headline(

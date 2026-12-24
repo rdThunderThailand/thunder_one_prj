@@ -116,6 +116,9 @@ assert.deepEqual(view("ended", 2, 1, 2, 0), ["neutral", "จบแล้ว", "1
 const bangkok = { timezone: "Asia/Bangkok", starts_at: "2026-12-20T02:00:00Z", next_airing_at: "2026-12-20T02:00:00Z" };
 assert.equal(view("scheduled", 1, 0, 0, 0, bangkok)[1], "จะเริ่มเล่น 20 ธ.ค. 2026 เวลา 09:00");
 assert.equal(view("scheduled", 1, 1, 0, 0, { ...bangkok, starts_at: "2026-12-01T02:00:00Z" })[1], "จะเล่นอีกครั้ง 20 ธ.ค. 2026 เวลา 09:00");
+// A daily rule stores midnight as its start: before its first 22:00 it has not played yet.
+const evening = { ...bangkok, starts_at: "2026-12-15T17:00:00Z", next_airing_at: "2026-12-16T15:00:00Z", activated_at: "2026-12-16T02:00:00Z", recurrence: { freq: "weekly" as const, days: [0, 1, 2, 3, 4, 5, 6], daily_start: "22:00", daily_end: "22:05" } };
+assert.equal(view("scheduled", 1, 0, 0, 0, evening)[1], "จะเริ่มเล่น 16 ธ.ค. 2026 เวลา 22:00");
 
 const row = (offline: number) => ({ ...base, display_status: "publishing" as const, delivery: { total: 2, stage3_done: 0, offline, failed: 0 } });
 assert.ok(isSending(row(1)));
