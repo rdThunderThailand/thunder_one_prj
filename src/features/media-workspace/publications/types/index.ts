@@ -61,6 +61,8 @@ export type PublicationListItem = {
    * `timezone` is what "today" must be evaluated in (docs/adr/0065 §3). */
   starts_at?: string | null;
   ends_at?: string | null;
+  /** The same Schedule's rule; null without a Schedule, absent from an older Core. */
+  recurrence?: Recurrence | null;
   /** When the media runs out, every item having a Remove on time (ADR 0139); absent from an older Core. */
   content_ends_at?: string | null;
   timezone?: string | null;
