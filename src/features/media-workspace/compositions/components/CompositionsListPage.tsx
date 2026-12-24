@@ -289,7 +289,7 @@ export function CompositionsListPage() {
         )}
       >
         {library?.isLegacyResponse && (
-          <p className="mb-3 rounded-lg bg-warning-muted p-3 text-2xs text-warning">Layouts Library filters and summary need the Core read-model rollout.</p>
+          <p className="mb-3 rounded-lg bg-warning-muted p-3 text-2xs text-warning">Filters and summary are not available right now.</p>
         )}
         {actionError && <p role="alert" className="mb-3 text-2xs text-error">{actionError}</p>}
         {error && <ListError message={error.message} onRetry={reload} retrying={false} />}

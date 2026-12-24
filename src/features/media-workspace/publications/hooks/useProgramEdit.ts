@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { classifyApiError, type ClassifiedError } from "@/lib/api/api-error";
 import { useAppLocale } from "@/lib/use-app-locale";
 import { fetchPlaylist } from "@/features/media-workspace/playlists";
@@ -151,6 +152,7 @@ export function useProgramEdit(id: string) {
         setDetail({ ...detail, revision });
         setBaseline(state);
         if (thenActivate) await activatePublication(id);
+        else toast.success(trFor(localeRef.current)("บันทึกร่างแล้ว", "Draft saved"));
       }),
     [run, state, detail, baseline, id],
   );

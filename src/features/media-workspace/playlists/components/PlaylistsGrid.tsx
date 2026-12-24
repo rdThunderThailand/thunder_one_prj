@@ -8,11 +8,10 @@ import { MediaThumb } from "@/components/ui/MediaThumb";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { decodeMetadata } from "../metadata";
 import { formatDuration } from "../duration";
-import { playlistContentType } from "../list-filtering";
+import { CONTENT_TYPE_LABEL, playlistContentType } from "../list-filtering";
 import { playlistDisplayStatus, playlistInUseLabel, statusBadge } from "../status-display";
 import type { PlaylistListItem } from "../types";
 
-const typeLabel = { video: "Video", image: "Image", mixed: "Mixed" } as const;
 const statusVariant = (color: string) => color === "green" ? "success" : color === "yellow" ? "warning" : "neutral";
 
 export function PlaylistsGrid({ rows }: { rows: PlaylistListItem[] }) {
@@ -41,7 +40,7 @@ export function PlaylistsGrid({ rows }: { rows: PlaylistListItem[] }) {
                 </div>
               </div>
               <p className="mt-3 text-2xs text-muted-foreground">
-                {type ? typeLabel[type] : "—"} · {playlist.total_duration_seconds == null ? "—" : formatDuration(playlist.total_duration_seconds)} · {playlist.item_count.toLocaleString()} items
+                {type ? CONTENT_TYPE_LABEL[type] : "—"} · {playlist.total_duration_seconds == null ? "—" : formatDuration(playlist.total_duration_seconds)} · {playlist.item_count.toLocaleString()} items
               </p>
             </div>
           </Link>

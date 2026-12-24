@@ -88,7 +88,7 @@ export function DeleteChannelDialog({
           <Button type="button" variant="outline" disabled={pending} onClick={close}>
             {tr("ยกเลิก", "Cancel")}
           </Button>
-          <Button type="button" disabled={pending} onClick={() => void confirm()}>
+          <Button type="button" variant="destructive" disabled={pending} onClick={() => void confirm()}>
             {pending ? tr("กำลังลบ…", "Deleting…") : tr("ลบ Channel", "Delete Channel")}
           </Button>
         </>
