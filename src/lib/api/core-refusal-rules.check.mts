@@ -36,6 +36,7 @@ const fixtures: [string, Expect][] = [
   // media_composition_restore: B
   ['Already exists: no free name for restored composition "Menu"', { kind: "rejected", has: "กู้คืน Layout ไม่ได้" }],
   // media_channel_create / media_channel_update (channel_delete_unused.sql), media_channel_groups_create / _update: B
+  ["Invalid input: a folder with this name already exists here", { kind: "rejected", reason: "duplicate-name", has: "มีโฟลเดอร์ชื่อนี้อยู่แล้ว" }],
   ["Already exists: a channel named Foo already exists", { kind: "rejected", reason: "duplicate-name", has: "มี Channel ชื่อนี้อยู่แล้ว" }],
   ["Already exists: a channel group named Foo already exists", { kind: "rejected", reason: "duplicate-name", has: "มี Channel Group ชื่อนี้อยู่แล้ว" }],
   // media_composition_set_zones: what_holds_a_playlist.sql. Ahead of the publish cause "zones-unbound".
