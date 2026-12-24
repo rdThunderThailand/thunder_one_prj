@@ -92,6 +92,11 @@ export const CORE_REFUSAL_RULES: readonly RefusalRule[] = [
     build: (_, tr) => rejected(tr("กู้คืน Layout ไม่ได้ เพราะไม่มีชื่อว่าง กรุณาเปลี่ยนชื่อ Layout ที่ชื่อซ้ำก่อน", "This Layout cannot be restored because its name is taken. Rename the Layout that uses the same name first.")),
   },
   {
+    prefix: "Invalid input: ",
+    match: /^a folder with this name already exists here/,
+    build: (_, tr) => rejected(tr("มีโฟลเดอร์ชื่อนี้อยู่แล้วในที่เดียวกัน กรุณาตั้งชื่ออื่น", "A folder with this name already exists here. Please choose another name."), { reason: "duplicate-name" }),
+  },
+  {
     prefix: "Already exists: ",
     match: /^a channel named /,
     build: (_, tr) => rejected(tr("มี Channel ชื่อนี้อยู่แล้ว กรุณาตั้งชื่ออื่น", "A Channel with this name already exists. Please choose another name."), { reason: "duplicate-name" }),
