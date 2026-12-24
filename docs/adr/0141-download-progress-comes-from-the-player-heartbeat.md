@@ -1,6 +1,7 @@
-# 0141 — Download progress on Program Detail comes from the Player heartbeat, counted in files
+# 0141 — Download progress on Program Detail comes from the Player heartbeat, counted in bytes
 
-Status: proposed (2026-12-22; design approved by the owner, waiting for the player team to confirm the contract)
+Status: proposed (2026-12-22, revised 2026-12-24 to count bytes and to fit ADR 0144; design approved by the owner,
+waiting for the player team to confirm the contract)
 **Workspace:** media
 **Ticket:** [14ynqxzr39f](https://app.clickup.com/t/14ynqxzr39f)
 **Amends:** ADR 0138 §4 (no percentage and no progress bar) and §13 (percent only inside a screen's row)
@@ -30,18 +31,28 @@ ADR 0138 removed the old bar because it read 100% while the only screen had been
 ## Decision
 
 1. **The Player reports `status.download` in the existing heartbeat:** `target_id`, `files_done`, `files_total`,
-   `current_file_percent`. It is sent only while files download. No new endpoint. `sync_status` stays.
-2. **Progress is counted in files:** `(files_done + current_file_percent / 100) / files_total`. A large file moves the
-   bar more slowly than a small one.
+   `bytes_done`, `bytes_total`. It is sent only while files download. No new endpoint. `sync_status` stays.
+2. **Progress is counted in bytes:** `bytes_done / bytes_total`. The jobs payload adds `file.file_size_bytes`: the size
+   of the object the Player downloads, read from `storage.objects` by bucket and served storage key. A finished file
+   counts as that size and the current one as the same size times its downloaded share, so a wrong size cannot stop
+   the bar inside a file. If a file of the target has no size, the Player leaves both byte fields out and the web uses
+   `files_done / files_total`.
 3. **Core returns it per target.** `media_publication_get` adds `download` to `targets[]` only when its `target_id` is
    that target, so one Program never shows another Program's progress.
 4. **Core sets the pace.** The heartbeat response adds `next_heartbeat_after_seconds`: 15 when the beat carried
-   `download`, otherwise 60. A Player that gets no value uses 60.
+   `download`, otherwise 60. A Player that gets no value uses 60. The jobs loop waits for the downloads, so this
+   standalone heartbeat is the main report during a download. A Realtime poke can still start a jobs poll in between;
+   that beat carries `download` too. The rest of the time the beat travels with jobs (ADR 0144).
 5. **The bar shows only what is known:**
    - Waiting for the screen: text, no bar.
-   - Downloading: one bar per screen with "1 of 5 files", and one bar for the Program, the mean of its screens. A
-     screen that has all files counts as 100.
-   - Any downloading screen without `download` (an older Player): no Program bar, "1 of 2 screens have the files".
+   - Downloading: one bar per screen with "1 of 5 files" as its text, and one bar for the Program, the mean of its
+     screens. A screen that has all files counts as 100 and a waiting one as 0. Offline and failed screens are left
+     out, and the text says how many.
+   - The number belongs to a screen's row when `target_id` matches. It is not compared with `acked_at`, because the
+     Player acknowledges once per file and today's percent disappears for that reason.
+   - A downloading screen without `download` (an older Player, or a new one before its first beat) has no bar. The
+     Program bar starts when every downloading screen has a number; until then "1 of 2 screens have the files". Once
+     shown it stays, and a screen without a number counts with its last one, or 0.
    - Offline: no bar. The old number is not kept on screen.
    - The Program bar never reads 100% before every screen has confirmed its files, and it goes away after that.
 6. **The page says first that it can be closed,** because the screens continue by themselves.
@@ -51,8 +62,16 @@ ADR 0138 removed the old bar because it read 100% while the only screen had been
 - **A bar from today's `sync_status`.** It restarts for every file and is often hidden.
 - **Progress in the acknowledgement route.** An acknowledgement records a change of state. Progress changes all the
   time and may be lost without harm.
-- **Counting bytes.** Smoother, but Core must first add file sizes to the job payload, including converted files. It
-  can be added later without breaking these fields.
+- **Counting files** (the first version of this ADR). Files in one Program differ too much in size: with one 800 MB
+  video and four 1 MB images the bar needs minutes to reach 20% and then jumps to 100%. On production, 59 of the 206
+  Programs with several files published in the 30 days before 2026-12-24 had a largest file at least 10 times the
+  median.
+- **The size stored in `public.files`.** It is the size of the uploaded original, but a transcoded video is served as
+  its rendition. It equals the served object for 950 of 1,184 files; the others are 0.06 to 13 times as large.
+- **A rendition size column.** The read is simpler, but the transcode worker and its finalize function must change and
+  old rows need a backfill. Take it if the join below makes the poll too slow.
+- **Supabase Realtime.** Faster, but the Player's channel is public, the web has no subscriber, and a page opened
+  later would not see the last value.
 - **A fixed 15-second heartbeat in the Player.** If the database is under load, slowing it down would need a new build
   on every screen.
 - **Time left.** The network at a screen varies too much for the number to be trusted.
@@ -65,5 +84,9 @@ ADR 0138 removed the old bar because it read 100% while the only screen had been
 - If beats fail for more than five minutes, a working screen reads offline. The contract therefore forbids immediate
   retries and spreads the first beat over 0–5 seconds.
 - Release order: Core, then web, then Player. Every mix of old and new keeps working; an older Player shows no bar.
-- Core needs one migration for two functions: `media_heartbeat` (response) and `media_publication_get` (read).
+- Core needs one migration for three functions: `media_job_poll` (file size), `media_heartbeat` (response) and
+  `media_publication_get` (read). On develop the bodies are in `media_core` and `public` only wraps them;
+  production still has them in `public`.
+- `media_job_poll` gains one Storage lookup per file on every poll. On production 26 sizes took about 20 ms on a
+  first read and 7 ms on the next (2026-12-24). Measure the whole poll on develop before the release.
 - The Android player was read only from a copy of 2026-08-24, where no percent was found. Its team must confirm.

@@ -7,6 +7,7 @@ targets the UI offers Retry for)
 **Keeps:** ADR 0080 (display status and its rules), ADR 0089 (evidence only, no rate)
 **Plan:** `docs/media-workspace/program/plan-detail-after-publish.md`
 **Amended by:** ADR 0134 (2026-12-23): each screen's row also shows its Channel Capture
+**Amended by:** ADR 0141 (proposed): §4 and §13, a progress bar counted in bytes while a screen downloads
 
 ## Context
 
