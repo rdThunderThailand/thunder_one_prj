@@ -22,6 +22,13 @@ export function lastAiringDay(schedule: PublicationSchedule): string | null {
   return end.time === "00:00" ? shiftYmd(end.date, -1) : end.date;
 }
 
+/** A daily rule whose first and last day are the same: "Every day" would be wrong for it. */
+export function isOneDay(schedule: PublicationSchedule): boolean {
+  const rule = schedule.recurrence;
+  if (!("freq" in rule) || rule.freq !== "weekly" || rule.days.length < 7) return false;
+  return lastAiringDay(schedule) === utcToZonedParts(schedule.starts_at, schedule.timezone || DEFAULT_TIMEZONE).date;
+}
+
 export function describeSchedule(schedule: PublicationSchedule): ScheduleSummary {
   const zone = schedule.timezone || DEFAULT_TIMEZONE;
   const start = utcToZonedParts(schedule.starts_at, zone);
@@ -44,6 +51,7 @@ export function describeSchedule(schedule: PublicationSchedule): ScheduleSummary
   const range = last
     ? (last === start.date ? formatDmy(start.date) : `${formatDmy(start.date)} – ${formatDmy(last)}`)
     : `From ${formatDmy(start.date)} · No end date`;
+  if (isOneDay(schedule)) return { title: "One time", hours, range, days: [] };
   if (rule.freq === "weekly") return { title: rule.days.length === 7 ? "Every day" : "Weekly", hours, range, days: rule.days };
   if (rule.freq === "dates") {
     const count = rule.dates.length;
@@ -151,6 +159,22 @@ export function hasAiringLeft(schedule: PublicationSchedule, now: Date = new Dat
   const { date: today, time: nowTime } = utcToZonedParts(now.toISOString(), resolved.zone);
   const from = rule.daily_end === END_OF_DAY || rule.daily_end > nowTime ? today : shiftYmd(today, 1);
   return upcoming(resolved, from > resolved.startDay ? from : resolved.startDay, 1).length > 0;
+}
+
+/** Has an airing window opened by `now` that was still open at or after `publishedAt`? A daily rule stores
+ *  midnight as its start, so `starts_at` alone says nothing about its first airing. */
+export function hasAiredSince(schedule: PublicationSchedule, publishedAt: string | null | undefined, now: Date): boolean {
+  const resolved = resolve(schedule);
+  const { rule, zone } = resolved;
+  const startsAt = Date.parse(schedule.starts_at);
+  if (!("freq" in rule)) return startsAt <= now.getTime();
+  const { date: today, time: nowTime } = utcToZonedParts(now.toISOString(), zone);
+  const lastOpened = rule.daily_start <= nowTime ? today : shiftYmd(today, -1);
+  const since = new Date(Math.max(startsAt, publishedAt ? Date.parse(publishedAt) : startsAt)).toISOString();
+  const { date: sinceDay, time: sinceTime } = utcToZonedParts(since, zone);
+  const from = rule.daily_end === END_OF_DAY || rule.daily_end > sinceTime ? sinceDay : shiftYmd(sinceDay, 1);
+  const [first] = upcoming(resolved, from, 1);
+  return first !== undefined && first <= lastOpened;
 }
 
 /**

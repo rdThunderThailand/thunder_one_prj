@@ -14,6 +14,7 @@ export type ScreenStatusCode =
   | "missed"
   | "unconfirmed"
   | "reconnecting"
+  | "not-due"
   | "ready"
   | "file-failed"
   | "playing"
@@ -29,6 +30,7 @@ export const SCREEN_TONE: Record<ScreenStatusCode, ScreenTone> = {
   missed: "warning",
   unconfirmed: "warning",
   reconnecting: "warning",
+  "not-due": "info",
   ready: "info",
   "file-failed": "error",
   playing: "success",
@@ -47,6 +49,7 @@ const SCREEN_ORDER: ScreenStatusCode[] = [
   "waiting",
   "downloading",
   "starting",
+  "not-due",
   "ready",
   "playing",
   "finished",
@@ -73,7 +76,9 @@ export function screenStatus(
   if (hasFiles(target) && !ctx.isWindowOpen) return "ready";
   if (isConfirmed) return failedFileCount > 0 ? "file-failed" : "playing";
   if (target.status === "delivered") return "starting";
-  return target.status === "downloading" ? "downloading" : "waiting";
+  if (target.status === "downloading") return "downloading";
+  // Core hands a job out only inside its hours, so an online screen cannot have taken it yet.
+  return ctx.isWindowOpen ? "waiting" : "not-due";
 }
 
 /** Retry is for a screen that reported an error, and only while the Program can still air. */

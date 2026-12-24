@@ -24,6 +24,9 @@ const everyDay = [0, 1, 2, 3, 4, 5, 6];
 assert.equal(join(schedulePhrases(weekly(everyDay))), "ทุกวัน เวลา 10:00 – 18:00 เริ่ม 16/12/2026 ไม่มีวันจบ");
 assert.deepEqual(scheduleText(weekly(everyDay)), { title: "ทุกวัน", dates: "เริ่ม 16/12/2026 ไม่มีวันจบ", hours: "10:00 – 18:00" });
 assert.equal(join(schedulePhrases(weekly(everyDay, { allDay: true }))), "ทุกวัน ทั้งวัน เริ่ม 16/12/2026 ไม่มีวันจบ");
+// A range of one day airs once, whatever the stored rule says.
+assert.deepEqual(scheduleText(weekly(everyDay, { endDate: TODAY })), { title: "ครั้งเดียว", dates: "16/12/2026", hours: "10:00 – 18:00" });
+assert.equal(join(schedulePhrases(weekly(everyDay, { endDate: TODAY }))), "วันที่ 16/12/2026 เวลา 10:00 – 18:00");
 assert.equal(join(schedulePhrases(weekly(everyDay, { endDate: "2027-01-15" }))), "ทุกวัน เวลา 10:00 – 18:00 ตั้งแต่ 16/12/2026 ถึง 15/01/2027");
 assert.equal(scheduleText(weekly(everyDay, { endDate: "2027-01-15" })).dates, "16/12/2026 – 15/01/2027");
 assert.equal(join(schedulePhrases(weekly([1, 2, 3, 4, 5]))), "ทุกวันจันทร์ – ศุกร์ เวลา 10:00 – 18:00 เริ่ม 16/12/2026 ไม่มีวันจบ");

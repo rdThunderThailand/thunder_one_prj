@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BoxIcon, LocationIcon } from "@/components/ui/icons";
 import { latestInventoryTile } from "@/features/asset-workspace/components/locations/LocationHero";
 import { LocationPointMap, LocationStatusBadge } from "@/features/asset-workspace/components/locations/LocationsView";
-import { Widget } from "@/features/asset-workspace/components/overview/OverviewPage";
+import { Widget } from "@/features/asset-workspace/components/Widget";
 import { KpiGrid } from "@/features/asset-workspace/components/reports/ReportWidgets";
 import { ErrorState } from "@/features/asset-workspace/components/states/ErrorState";
 import { EmptyState } from "@/features/asset-workspace/components/states/states";
@@ -46,7 +46,7 @@ export default async function LocationOverviewTab({ params }: { params: Promise<
   ];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <KpiGrid
         tiles={[
           { label: "Type", value: location.locationType ?? "—", icon: <LocationIcon className="h-4 w-4" /> },
@@ -55,7 +55,7 @@ export default async function LocationOverviewTab({ params }: { params: Promise<
           { label: "Latest Inventory", ...latestTile },
         ]}
       />
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Widget title="Location Information">
           <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-sm">
             {info.map(([label, value]) => (

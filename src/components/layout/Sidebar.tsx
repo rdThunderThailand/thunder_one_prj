@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { resolveActiveApp } from "@/config/apps";
 import { resolveAssetIntelligenceNav } from "@/config/nav/asset-intelligence";
 import { filterAssetWorkspaceNav } from "@/config/nav/asset-workspace";
@@ -12,24 +12,29 @@ import { leadApprovalNav } from "@/config/nav/lead-approval";
 import { mediaWorkspaceNav } from "@/config/nav/media-workspace";
 import { peopleNav } from "@/config/nav/people";
 import { settingsNavItems } from "@/config/nav/settings";
-import { shellNavItems } from "@/config/nav/shell";
+import { isSettingsRoute } from "@/config/nav/shell";
 import { resolveThunderCareNav } from "@/config/nav/thunder-care";
 import type { NavConfig, NavItem, NavSection } from "@/config/nav/types";
-import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon } from "@/components/ui/icons";
 import { isEditorRoute } from "@/config/nav/editor-routes";
 import { recordWorkspaceVisit } from "@/lib/workspace-prefs";
 import type { AvailableTenant } from "@/features/auth/services/get-session";
-import { AssetWorkspaceNav } from "./asset-workspace-sidebar";
+import { AssetWorkspaceBrand, AssetWorkspaceCollapseButton, AssetWorkspaceNav } from "./asset-workspace-sidebar";
 import { MediaWorkspaceBrand, MediaWorkspaceCollapseIcon, MediaWorkspaceNav } from "./media-workspace-sidebar";
 import { TenantSwitcher } from "./TenantSwitcher";
 
-const SETTINGS_ROUTE_PREFIXES = ["/profile", "/account-security"];
+// Grid / Breakpoints standard: 224px sidebar from 1280 (xl), 68px icon rail below it.
+const RAIL_QUERY = "(max-width: 1279.98px)";
+function subscribeRail(onChange: () => void) {
+  const query = window.matchMedia(RAIL_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
 
 // Media Workspace has one nav for the whole app; Asset Intelligence and
 // ThunderCare each have one nav per persona, resolved from the route (see
-// config/nav/asset-intelligence.tsx, config/nav/thunder-care.tsx). A null
-// appId means the route belongs to no App — Thunder One's shell nav
-// (config/nav/shell.tsx) applies instead — docs/adr/0033.
+// config/nav/asset-intelligence.tsx, config/nav/thunder-care.tsx). Routes that
+// belong to no App use PlatformShellFrame instead of this Sidebar.
 function resolveAppNavConfig(appId: string, pathname: string, assetWorkspaceRole: AssetWorkspaceRole): NavConfig {
   if (appId === "asset-intelligence") return resolveAssetIntelligenceNav(pathname);
   if (appId === "asset-workspace") return filterAssetWorkspaceNav(assetWorkspaceRole);
@@ -174,64 +179,7 @@ function SidebarSection({ section, pathname }: { section: NavSection; pathname: 
   );
 }
 
-// Rendered on every shell-level route (no active App) — config/nav/shell.tsx.
-// Restyled 2026-09-17 to match the compact list every App's own nav already
-// uses (AppNav/TopLevelLink below): dense single-line rows and a subtle
-// indigo-50 active state, replacing the earlier bespoke navy/solid-blue
-// "card" treatment (which no longer matched once Media Workspace's sidebar
-// became the reference). "หน้าแรก" is pinned/always-highlighted the same way
-// Media Workspace's own "Overview" row is (compare config/nav/media-
-// workspace.tsx's overviewItem + AppNav below) — it's the app's home anchor,
-// not just another active-conditional link. Sublabels no longer have a
-// second line to live in at this density; kept as a title tooltip instead of
-// dropped outright. The logo/header above this nav is unrelated and unchanged.
-function ShellNav({ pathname, collapsed }: { pathname: string; collapsed: boolean }) {
-  const [home, ...rest] = shellNavItems;
-
-  return (
-    <nav className={`min-h-0 flex-1 space-y-1 overflow-y-auto pb-3 pt-3 ${collapsed ? "px-3" : "px-2"}`}>
-      <Link
-        href={home.href}
-        title={collapsed ? home.label : home.sublabel}
-        className={`flex items-center gap-3 rounded-xl bg-accent text-primary ${
-          collapsed ? "h-8 justify-center px-3 py-2" : "min-h-10 px-3 py-2 text-sm font-semibold"
-        }`}
-      >
-        <span className="h-4 w-4 shrink-0">{home.icon}</span>
-        {!collapsed && <span className="flex-1 truncate">{home.label}</span>}
-      </Link>
-
-      {rest.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            title={collapsed ? item.label : item.sublabel}
-            className={`flex h-8 items-center gap-3 rounded-[10px] px-3 py-2 text-xs font-medium transition-colors ${
-              active
-                ? "bg-accent text-primary"
-                : "text-foreground hover:bg-muted hover:text-primary"
-            } ${collapsed ? "justify-center" : ""}`}
-          >
-            <span className="h-4 w-4 shrink-0 text-muted-foreground">{item.icon}</span>
-            {!collapsed && (
-              <>
-                <span className="flex-1 truncate">{item.label}</span>
-                {item.badge !== undefined && (
-                  <span className="ml-auto shrink-0 rounded-full bg-error px-1.5 py-0.5 text-2xs font-bold leading-none text-error-foreground">
-                    {item.badge}
-                  </span>
-                )}
-                {item.chevron && <ChevronRightIcon className="ml-1.5 h-3.5 w-3.5 shrink-0 text-t1-gray-400" />}
-              </>
-            )}
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
+const RAIL_ITEM = "flex h-8 w-full items-center justify-center rounded-[10px] transition-colors";
 
 // Rendered on any App route (Media Workspace, Asset Intelligence, ThunderCare)
 // — the existing per-persona sectioned nav, restyled to the light theme.
@@ -239,11 +187,13 @@ function AppNav({
   appId,
   pathname,
   collapsed,
+  onExpand,
   assetWorkspaceRole,
 }: {
   appId: string;
   pathname: string;
   collapsed: boolean;
+  onExpand: () => void;
   assetWorkspaceRole: AssetWorkspaceRole;
 }) {
   const nav = resolveAppNavConfig(appId, pathname, assetWorkspaceRole);
@@ -260,14 +210,48 @@ function AppNav({
 
   if (collapsed) {
     return (
-      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4">
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4 pt-3">
         <Link
           href={nav.overviewItem.href!}
           title={nav.overviewItem.label}
-          className="flex items-center justify-center rounded-[10px] bg-accent px-3 py-2 text-accent-foreground"
+          aria-label={nav.overviewItem.label}
+          className={`${RAIL_ITEM} ${overviewActive ? "bg-accent text-primary" : "text-muted-foreground hover:bg-muted hover:text-primary"}`}
         >
           {nav.overviewItem.icon}
         </Link>
+        {/* These sections only have one icon for the group, so it opens the full sidebar. */}
+        {nav.sections.map((section) => (
+          <button
+            key={section.label}
+            type="button"
+            title={section.label}
+            aria-label={section.label}
+            onClick={onExpand}
+            className={`${RAIL_ITEM} ${
+              section.items.some((item) => isActivePath(pathname, item.href))
+                ? "bg-accent text-primary"
+                : "text-muted-foreground hover:bg-muted hover:text-primary"
+            }`}
+          >
+            <span className="h-4 w-4 shrink-0">{section.icon ?? section.items[0]?.icon}</span>
+          </button>
+        ))}
+        {nav.standaloneLinks.map(
+          (item, index) =>
+            item.href && (
+              <Link
+                key={item.label}
+                href={item.href}
+                title={item.label}
+                aria-label={item.label}
+                className={`${RAIL_ITEM} ${
+                  isActivePath(pathname, item.href) ? "bg-accent text-primary" : "text-muted-foreground hover:bg-muted hover:text-primary"
+                }`}
+              >
+                <span className="h-4 w-4 shrink-0">{nav.standaloneIcons[index]}</span>
+              </Link>
+            ),
+        )}
       </nav>
     );
   }
@@ -381,6 +365,8 @@ export function Sidebar({
   const activeApp = resolveActiveApp(pathname);
   const activeAppId = activeApp?.id ?? null;
   const isMediaWorkspace = activeAppId === "media-workspace";
+  // Drawn in the platform shell's look, whose colours only exist under the `platform-shell` class.
+  const isAssetWorkspace = activeAppId === "asset-workspace";
 
   // Feeds the Workspaces launcher's "Recently Opened" (per-browser only —
   // lib/workspace-prefs.ts). Fires once per App entered, not per sub-page.
@@ -391,23 +377,26 @@ export function Sidebar({
   // route change resets to the route's default so an editor never pins the
   // list pages collapsed and vice versa.
   const [choice, setChoice] = useState<{ pathname: string; collapsed: boolean } | null>(null);
-  const collapsed = !isMobile && (choice?.pathname === pathname ? choice.collapsed : isMediaWorkspace && isEditorRoute(pathname));
+  const isRail = useSyncExternalStore(subscribeRail, () => window.matchMedia(RAIL_QUERY).matches, () => false);
+  const chosen = choice?.pathname === pathname;
+  const collapsed = !isMobile && (chosen ? choice.collapsed : isRail || (isMediaWorkspace && isEditorRoute(pathname)));
   const setCollapsed = (update: (v: boolean) => boolean) => setChoice({ pathname, collapsed: update(collapsed) });
 
-  if (SETTINGS_ROUTE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+  if (isSettingsRoute(pathname)) {
     return <SettingsSidebar pathname={pathname} />;
   }
 
   return (
     <aside
-      // 2026-09-19: 300px/76px -> 224px/64px (w-56/w-16) — measured directly
+      // 2026-09-19: 300px/76px -> 224px/64px (rail is 68px, w-17, since 2026-12-23) — measured directly
       // off the design reference's own sidebar (exactly 224px wide); this
       // was the single biggest contributor to the whole shell reading as
       // "bloated" next to it, more than any font-size difference.
-      className={`flex h-full shrink-0 flex-col border-r ${
+      className={`${isAssetWorkspace ? "platform-shell " : ""}flex h-full shrink-0 flex-col border-r ${
         isMediaWorkspace ? "border-sidebar-border bg-sidebar" : "border-border bg-card"
       } transition-[width] duration-150 ${
-        collapsed ? "w-16" : "w-56"
+        // Until the browser reports its width the server's wide nav is clipped to the rail, so nothing shifts.
+        collapsed ? "w-17" : chosen || isMobile ? "w-56" : "w-56 max-xl:w-17 max-xl:overflow-hidden"
       }`}
     >
       <Link
@@ -418,11 +407,13 @@ export function Sidebar({
         className={`flex items-center ${
           isMediaWorkspace
             ? `h-[68px] gap-3 border-b border-sidebar-border hover:bg-accent px-4 ${collapsed ? "justify-center px-2" : ""}`
-            : `h-[68px] border-b border-border hover:bg-t1-gray-50 ${collapsed ? "justify-center px-2" : "px-5"}`
+            : `h-[68px] border-b border-border hover:bg-t1-gray-50 ${collapsed ? "justify-center px-2" : isAssetWorkspace ? "pl-[18px]" : "px-5"}`
         }`}
       >
         {isMediaWorkspace ? (
           <MediaWorkspaceBrand collapsed={collapsed} />
+        ) : isAssetWorkspace ? (
+          <AssetWorkspaceBrand collapsed={collapsed} />
         ) : collapsed ? (
           // eslint-disable-next-line @next/next/no-img-element -- real brand SVG, not a photo
           <img src="/brand/thunderone-mark-t1-dark.svg" alt="ThunderOne" className="h-8 w-8 max-w-none" />
@@ -434,21 +425,20 @@ export function Sidebar({
         )}
       </Link>
 
-      {activeApp ? (
+      {activeApp && (
         <AppNav
           appId={activeApp.id}
           pathname={pathname}
           collapsed={collapsed}
+          onExpand={() => setCollapsed(() => false)}
           assetWorkspaceRole={assetWorkspaceRole}
         />
-      ) : (
-        <ShellNav pathname={pathname} collapsed={collapsed} />
       )}
 
       {/* 2026-09-19: px-5 pb-5 pt-3 + two h-14 (56px) rows -> p-2 + two h-9
           (36px) rows, matching the reference's own compact bottom area
           (57px total, p-2 padding) — was nearly twice as tall. */}
-      <div className={`mt-auto ${isMediaWorkspace ? "border-t border-sidebar-border p-2" : "border-t border-border p-2"}`}>
+      <div className={`mt-auto ${isMediaWorkspace ? "border-t border-sidebar-border p-2" : "border-t border-border p-2"} ${isAssetWorkspace ? "flex flex-col gap-2" : ""}`}>
         {isMediaWorkspace ? (
           !collapsed && <p className="sr-only">{tenantName ?? "Thunder One"}</p>
         ) : (
@@ -460,9 +450,12 @@ export function Sidebar({
             tenantName={tenantName}
             tenants={availableTenants}
             collapsed={collapsed}
+            variant={isAssetWorkspace ? "shell" : "sidebar"}
           />
         )}
-        <button
+        {isAssetWorkspace ? (
+          !isMobile && <AssetWorkspaceCollapseButton collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
+        ) : <button
           hidden={isMobile}
           aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
           type="button"
@@ -486,7 +479,7 @@ export function Sidebar({
               {!collapsed && "ย่อเมนู"}
             </>
           )}
-        </button>
+        </button>}
       </div>
     </aside>
   );

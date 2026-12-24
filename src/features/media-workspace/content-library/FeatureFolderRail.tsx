@@ -12,6 +12,7 @@ import {
   moveContentFolder,
   renameContentFolder,
 } from "@/lib/api/media-api";
+import { classifyApiError } from "@/lib/api/api-error";
 import type { ContentFolder } from "@/types/domain";
 
 type FolderScope = "asset" | "playlist" | "composition";
@@ -59,6 +60,8 @@ export function FeatureFolderRail({
   const [action, setAction] = useState<FolderAction | null>(null);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
+  // Shown in the open dialog; `onError` puts its text on the page behind it.
+  const [dialogError, setDialogError] = useState<string | null>(null);
   const [deleteItemIds, setDeleteItemIds] = useState<string[] | null>(null);
   const [deleteDestination, setDeleteDestination] = useState<"uncategorized" | "folder">("uncategorized");
   const selectedFolderId = selected !== "all" && selected !== "uncategorized" && selected !== "trash" ? selected : null;
@@ -69,15 +72,16 @@ export function FeatureFolderRail({
     ? folders.filter((folder) => folder.parent_id === action.folder.id)
     : [];
 
-  const close = () => { setCreateOpen(false); setAction(null); setValue(""); setDeleteItemIds(null); };
+  const close = () => { setCreateOpen(false); setAction(null); setValue(""); setDeleteItemIds(null); setDialogError(null); };
   const run = async (operation: () => Promise<unknown>) => {
     setBusy(true);
+    setDialogError(null);
     try {
       await operation();
       close();
       onRefresh();
     } catch (error) {
-      onError(error);
+      setDialogError(classifyApiError(error, ["บันทึกโฟลเดอร์ไม่สำเร็จ กรุณาลองอีกครั้ง", "Could not save the folder. Please try again."]).message);
     } finally {
       setBusy(false);
     }
@@ -103,7 +107,7 @@ export function FeatureFolderRail({
   };
   const openAction = (kind: FolderAction["kind"], folder: ContentFolder) => {
     setAction({ kind, folder });
-    setValue(kind === "rename" ? folder.name : "");
+    setValue(kind === "rename" ? folder.name : kind === "move" ? (folder.parent_id ?? "") : "");
     setDeleteDestination("uncategorized");
     if (kind === "delete" && deleteFolderItems) {
       setDeleteItemIds(null);
@@ -117,19 +121,42 @@ export function FeatureFolderRail({
   const deletingItems = action?.kind === "delete" && (deleteItemIds?.length ?? 0) > 0;
   const deleteDisabled = action?.kind === "delete" && (childFolders.length > 0 || (!!deleteFolderItems
     && (deleteItemIds === null || (deletingItems && deleteDestination === "folder" && !value))));
+  const submitDisabled = busy || deleteDisabled || (action?.kind === "rename" && !value.trim());
+
+  const errorLine = dialogError && (
+    <p role="alert" className="text-sm text-error">
+      {dialogError}
+    </p>
+  );
 
   return <>
     <ContentFolderRail folders={folders} selected={selected} labels={labels} counts={counts} onSelect={onSelect} onRename={(folder) => openAction("rename", folder)} onMove={(folder) => openAction("move", folder)} onDelete={(folder) => openAction("delete", folder)} isLoading={isLoading} footer={isCreateControlled ? undefined : <Button variant="outline" size="sm" className="w-full" onClick={() => { setValue(""); setCreateOpen(true); }}><Folder className="h-3.5 w-3" />Create Folder</Button>} />
     <Dialog open={createOpen} onOpenChange={(open) => { if (!open && !busy) close(); }}>
       <DialogContent>
         <DialogHeader><DialogTitle>Create Folder</DialogTitle></DialogHeader>
+        <form
+          className="contents"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!busy && value.trim()) void create();
+          }}
+        >
       <label className="space-y-1"><span>Folder name</span><input autoFocus value={value} onChange={(event) => setValue(event.target.value)} className="w-full rounded-lg border border-border px-3 py-2" /></label>
-        <DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button><Button type="button" disabled={busy || !value.trim()} onClick={() => void create()}>{busy ? "Creating…" : "Create"}</Button></DialogFooter>
+        {errorLine}
+        <DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button><Button type="submit" disabled={busy || !value.trim()}>{busy ? "Creating…" : "Create"}</Button></DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
     <Dialog open={action !== null} onOpenChange={(open) => { if (!open && !busy) close(); }}>
       <DialogContent>
         <DialogHeader><DialogTitle>{action?.kind === "rename" ? "Rename Folder" : action?.kind === "move" ? "Move Folder" : `Delete “${action?.folder.name ?? "Folder"}”?`}</DialogTitle></DialogHeader>
+        <form
+          className="contents"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!submitDisabled) submitAction();
+          }}
+        >
       {action?.kind === "rename" && <label className="space-y-1"><span>Folder name</span><input autoFocus value={value} onChange={(event) => setValue(event.target.value)} className="w-full rounded-lg border border-border px-3 py-2" /></label>}
       {action?.kind === "move" && <label className="space-y-1"><span>Parent folder</span><select autoFocus value={value} onChange={(event) => setValue(event.target.value)} className="w-full rounded-lg border border-border px-3 py-2"><option value="">Root</option>{moveTargets.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label>}
       {action?.kind === "delete" && childFolders.length > 0 && <div className="flex items-start gap-3">
@@ -138,7 +165,7 @@ export function FeatureFolderRail({
         </span>
         <div className="pt-0.5 text-sm text-muted-foreground"><p className="font-medium text-foreground">This folder contains {childFolders.length} child folder{childFolders.length === 1 ? "" : "s"}.</p><p>Move or delete the child {childFolders.length === 1 ? "folder" : "folders"} before deleting this folder.</p></div>
       </div>}
-      {action?.kind === "delete" && childFolders.length === 0 && !deleteFolderItems && <p>Delete &ldquo;{action.folder.name}&rdquo;? The backend refuses non-empty Folders.</p>}
+      {action?.kind === "delete" && childFolders.length === 0 && !deleteFolderItems && <p>Delete &ldquo;{action.folder.name}&rdquo;? A folder that still has items in it cannot be deleted.</p>}
       {action?.kind === "delete" && childFolders.length === 0 && deleteFolderItems && <div className="space-y-5">
         <div className="flex items-start gap-3">
           <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${deletingItems ? "bg-warning-muted text-warning" : "bg-success-muted text-success"}`} aria-hidden="true">
@@ -154,7 +181,9 @@ export function FeatureFolderRail({
           <select aria-label="Destination folder" disabled={deleteDestination !== "folder"} value={value} onChange={(event) => setValue(event.target.value)} className="ml-6 w-[calc(100%-1.5rem)] rounded-lg border border-border px-3 py-2 disabled:bg-muted disabled:text-muted-foreground"><option value="">Select a folder</option>{moveTargets.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select>
         </fieldset>}
       </div>}
-        <DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button><Button type="button" disabled={busy || deleteDisabled || (action?.kind === "rename" && !value.trim())} onClick={submitAction} className={action?.kind === "delete" ? "bg-error hover:bg-error disabled:bg-error/40" : ""}>{busy ? "Saving…" : action?.kind === "delete" ? "Delete Folder" : "Save"}</Button></DialogFooter>
+        {errorLine}
+        <DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button><Button type="submit" disabled={submitDisabled} className={action?.kind === "delete" ? "bg-error hover:bg-error disabled:bg-error/40" : ""}>{busy ? "Saving…" : action?.kind === "delete" ? "Delete Folder" : "Save"}</Button></DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   </>;

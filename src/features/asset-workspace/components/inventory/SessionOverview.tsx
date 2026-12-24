@@ -174,12 +174,12 @@ export function SessionOverview({ session, assets, activity, owners }: {
   const catTotal = cats.reduce((n, c) => n + c.count, 0);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <AssetsKpi counts={counts} />
 
-      <div className="grid gap-3 xl:grid-cols-3">
-        <div className="min-w-0 space-y-3 xl:col-span-2">
-          <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-3">
+        <div className="min-w-0 space-y-4 xl:col-span-2">
+          <div className="grid gap-4 lg:grid-cols-2">
             <Section
               title="Session Information"
               action={
@@ -262,7 +262,7 @@ export function SessionOverview({ session, assets, activity, owners }: {
           </Section>
         </div>
 
-        <div className="min-w-0 space-y-3">
+        <div className="min-w-0 space-y-4">
           <Section
             id="locations-in-scope"
             title="Locations in Scope"

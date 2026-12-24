@@ -41,20 +41,16 @@ export default async function LocationDetailLayout({
 
   if (location === "not-found") {
     return (
-      <div className="p-6">
-        <NotFoundState
-          title="Location not found"
-          body="This location doesn't exist or is no longer available."
-          action={back}
-        />
-      </div>
+      <NotFoundState
+        title="Location not found"
+        body="This location doesn't exist or is no longer available."
+        action={back}
+      />
     );
   }
   if (!location) {
     return (
-      <div className="p-6">
-        <ErrorState />
-      </div>
+      <ErrorState />
     );
   }
 
@@ -67,7 +63,7 @@ export default async function LocationDetailLayout({
   );
 
   return (
-    <div className="@container space-y-3 p-6">
+    <div className="@container space-y-3">
       {back}
       <LocationHeaderSwitch
         overview={

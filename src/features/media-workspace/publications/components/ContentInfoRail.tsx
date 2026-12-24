@@ -47,14 +47,24 @@ export function ContentInfoRail({
 }) {
   const tr = trFor(useAppLocale());
   const assetsById = useMemo(() => Object.fromEntries(assets.map((a) => [a.id, a])), [assets]);
-  const checks = preview
+  // Named, so the user knows which file to fix or leave out.
+  const missingDuration = [
+    ...new Set(
+      (preview?.zones ?? [])
+        .flatMap((zone) => zone.items)
+        .filter((item) => !((item.durationSeconds ?? assetsById[item.mediaAssetId]?.duration_seconds ?? 0) > 0))
+        .map((item) => item.label ?? assetsById[item.mediaAssetId]?.title ?? tr("ไฟล์ที่ไม่พบ", "A missing file")),
+    ),
+  ];
+  const checks: { label: string; pass: boolean; detail?: string }[] = preview
     ? [
         { label: tr("เลือก Content แล้ว", "Content chosen"), pass: preview.zones.some((zone) => zone.items.length > 0) },
         { label: tr("โหลดข้อมูล Preview แล้ว", "Preview loaded"), pass: true },
         { label: tr("พบไฟล์ที่ใช้งานครบ", "All files found"), pass: preview.zones.every((zone) => zone.items.every((item) => Boolean(assetsById[item.mediaAssetId]))) },
         {
           label: tr("กำหนดระยะเวลาครบ", "Every item has a duration"),
-          pass: preview.zones.every((zone) => zone.items.every((item) => (item.durationSeconds ?? assetsById[item.mediaAssetId]?.duration_seconds ?? 0) > 0)),
+          pass: missingDuration.length === 0,
+          detail: missingDuration.length > 0 ? tr(`ไม่มีระยะเวลา: ${missingDuration.join(", ")}`, `No duration: ${missingDuration.join(", ")}`) : undefined,
         },
         ...(branch === "composition" ? [{ label: tr("ทุก Zone มี Content", "Every Zone has content"), pass: preview.zones.every((zone) => zone.items.length > 0) }] : []),
       ]
@@ -88,7 +98,10 @@ export function ContentInfoRail({
           {checks.map((check) => (
             <li key={check.label} className="flex items-start gap-2 text-xs text-muted-foreground">
               {check.pass ? <CheckCircleIcon className="h-4 w-4 shrink-0 text-success" /> : <WarningTriangleIcon className="h-4 w-4 shrink-0 text-warning" />}
-              {check.label}
+              <span className="min-w-0">
+                {check.label}
+                {check.detail && <span className="block break-words text-warning">{check.detail}</span>}
+              </span>
             </li>
           ))}
         </ul>

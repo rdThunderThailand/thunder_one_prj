@@ -2,7 +2,7 @@ import type { AppLocale } from "@/lib/app-locale";
 import { contentEnd, contentEndLine } from "./content-end.ts";
 import { formatStart, trFor } from "./delivery-copy.ts";
 import { isPastSettleWindow, type ScreenTone } from "./delivery-progress.ts";
-import { lastAiringDay } from "./schedule-airing.ts";
+import { hasAiredSince, lastAiringDay } from "./schedule-airing.ts";
 import { DEFAULT_TIMEZONE, formatDmy, utcToZonedParts } from "./schedule.ts";
 import type { PublicationDisplayStatus, PublicationListItem } from "./types";
 
@@ -114,7 +114,11 @@ export function deliveryView(item: PublicationListItem, locale: AppLocale, now: 
   }
   if (status === "scheduled") {
     const when = item.next_airing_at ?? item.starts_at;
-    const isAgain = Boolean(item.starts_at) && Date.parse(item.starts_at!) <= now.getTime();
+    const { starts_at, ends_at = null, recurrence } = item;
+    // A Core that does not send the recurrence yet: only the start is known.
+    const isAgain = Boolean(starts_at) && (recurrence
+      ? hasAiredSince({ starts_at: starts_at!, ends_at, timezone: item.timezone || DEFAULT_TIMEZONE, recurrence }, item.activated_at, now)
+      : Date.parse(starts_at!) <= now.getTime());
     const at = when ? formatStart(when, item.timezone || DEFAULT_TIMEZONE, locale) : null;
     return {
       tone: "info",

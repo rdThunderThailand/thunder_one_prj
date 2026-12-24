@@ -1,6 +1,7 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
+import { Search as LucideSearch } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -19,6 +20,9 @@ import { useAppLocale } from "@/lib/use-app-locale";
 import { isModShortcut, isSlashShortcut, isTypingTarget, MOD_LABEL, shortcutAria } from "@/lib/keyboard-shortcut";
 import { useShortcutPlatform } from "./ShortcutPlatform";
 import { matchPages } from "./search-index";
+
+// "/" must not open the search on top of a dialog the user is working in.
+const OPEN_DIALOG = '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]';
 
 // The Topbar's search: the search bar opens a command palette (also ⌘K on
 // Apple devices, Ctrl+K elsewhere, and "/" outside text fields — from anywhere;
@@ -86,7 +90,7 @@ function GroupIcon({ group, hit }: { group: GroupKey; hit: Hit }) {
   return <Icon className="h-4 w-4" />;
 }
 
-export function GlobalSearch({ variant }: { variant: "default" | "media" }) {
+export function GlobalSearch({ variant }: { variant: "default" | "media" | "shell" }) {
   const platform = useShortcutPlatform();
   const router = useRouter();
   const locale = useAppLocale();
@@ -104,7 +108,7 @@ export function GlobalSearch({ variant }: { variant: "default" | "media" }) {
       if (isModShortcut(event, "k", platform)) {
         event.preventDefault();
         setOpen((o) => !o);
-      } else if (isSlashShortcut(event) && !isTypingTarget(event.target)) {
+      } else if (isSlashShortcut(event) && !isTypingTarget(event.target) && !document.querySelector(OPEN_DIALOG)) {
         event.preventDefault();
         setOpen(true);
       }
@@ -163,7 +167,23 @@ export function GlobalSearch({ variant }: { variant: "default" | "media" }) {
       }}
     >
       <Dialog.Trigger asChild>
-        {variant === "media" ? (
+        {variant === "shell" ? (
+          <button
+            type="button"
+            data-shell="search"
+            aria-keyshortcuts={`${shortcutAria(platform, "k")} /`}
+            aria-label={tr("ค้นหาทุกอย่างใน ThunderOne", "Search everything in ThunderOne")}
+            className="relative flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-left text-muted-foreground hover:border-primary/40 xl:left-[1.5px] xl:mx-auto xl:w-full xl:max-w-md xl:justify-start xl:pl-9 xl:pr-14"
+          >
+            <LucideSearch
+              aria-hidden="true"
+              strokeWidth={2}
+              className="pointer-events-none size-4 xl:absolute xl:left-3 xl:top-1/2 xl:-translate-y-1/2"
+            />
+            <span className="figma-search figma-snap hidden truncate xl:block">{tr("ค้นหาใน ThunderOne…", "Search in ThunderOne…")}</span>
+            <kbd className="figma-micro absolute right-2 top-1/2 hidden h-[19.5px] -translate-y-1/2 items-center rounded border border-border bg-muted px-1.5 xl:flex pointer-coarse:hidden">{shortcut}</kbd>
+          </button>
+        ) : variant === "media" ? (
           <button
             type="button"
             aria-keyshortcuts={`${shortcutAria(platform, "k")} /`}

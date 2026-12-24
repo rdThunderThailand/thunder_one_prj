@@ -197,7 +197,7 @@ export type PlaylistListItem = {
   /** Distinct `media_assets.kind` values held by the playlist's items — Thunder_Core
    *  migration 20260902160000. Optional for the same deploy-ordering reason; absent or
    *  empty renders the list's Type column as "—". */
-  item_kinds?: ("video" | "image")[];
+  item_kinds?: ("video" | "image" | "web")[];
   /** Against the tenant's one shared vocabulary (`media_core.tags`), not
    *  `metadata.info.tags` — Thunder_Core #41 / ADR 0060 §8. Optional for the same
    *  deploy-ordering reason; absent renders as no chips. */

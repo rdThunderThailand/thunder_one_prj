@@ -2,6 +2,7 @@ import type { AppLocale } from "@/lib/app-locale";
 import { formatStart, formatWhen, trFor, type Tr } from "./delivery-copy.ts";
 import { hasFiles, isTakingLong, isWindowOpen, type ScreenRow, type ScreenTone } from "./delivery-progress.ts";
 import { outrankingText, type Outranking } from "./outranking.ts";
+import { hasAiredSince } from "./schedule-airing.ts";
 import { DEFAULT_TIMEZONE } from "./schedule.ts";
 import type { PublicationDetail } from "./types/index.ts";
 
@@ -35,6 +36,7 @@ type Counts = {
   unconfirmed: number;
   reconnecting: number;
   moving: number;
+  notDue: number;
   finished: number;
 };
 
@@ -49,6 +51,7 @@ function count(rows: ScreenRow[]): Counts {
     unconfirmed: is("unconfirmed"),
     reconnecting: is("reconnecting"),
     moving: is("waiting", "downloading", "starting"),
+    notDue: is("not-due"),
     finished: is("finished"),
   };
 }
@@ -178,16 +181,17 @@ function allOfflineText(x: Ctx): Text {
 }
 
 function scheduledText(x: Ctx): Text {
-  const { tr, locale, tz, detail, rows, c } = x;
+  const { tr, locale, tz, now, detail, rows, c } = x;
   const startsAt = detail.playback_window?.next_opens_at ?? detail.schedule?.starts_at;
   const when = startsAt ? formatStart(startsAt, tz, locale) : "";
   const parts = [tr(`จอได้ไฟล์แล้ว ${c.gotFiles} จาก ${c.total} จอ`, `${c.gotFiles} of ${c.total} screens have the files`)];
   if (c.moving > 0) parts.push(tr(`อีก ${c.moving} จอกำลังรับไฟล์`, `${c.moving} still receiving`));
+  if (c.notDue > 0) parts.push(tr(`อีก ${c.notDue} จอจะรับไฟล์เมื่อถึงเวลาเล่น`, `${c.notDue} will take them at the start time`));
   const lostWithout = rows.filter((row) => row.code === "reconnecting" && !hasFiles(row.target)).length;
   const lostWith = offlineCount(c) - lostWithout;
   if (lostWithout > 0) parts.push(tr(`อีก ${lostWithout} จอขาดการติดต่อ จะรับเองเมื่อกลับมาออนไลน์`, `${lostWithout} lost contact and will take it when back online`));
   if (lostWith > 0) parts.push(tr(`ตอนนี้ ${lostWith} จอที่ได้ไฟล์แล้วขาดการติดต่อ`, `${lostWith} with the files lost contact for now`));
-  const again = detail.playback_window?.state === "between";
+  const again = detail.playback_window?.state === "between" && detail.schedule != null && hasAiredSince(detail.schedule, detail.activated_at, now);
   return {
     tone: "info",
     icon: "clock",

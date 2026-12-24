@@ -212,7 +212,7 @@ export function ChannelGroupInspector({
             <Button type="button" variant="outline" disabled={busy} onClick={() => setConfirmingDelete(false)}>
               Cancel
             </Button>
-            <Button type="button" disabled={busy} onClick={() => void confirmDelete()}>
+            <Button type="button" variant="destructive" disabled={busy} onClick={() => void confirmDelete()}>
               {busy ? "Deleting…" : "Delete Group"}
             </Button>
           </>
