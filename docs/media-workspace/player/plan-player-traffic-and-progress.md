@@ -14,7 +14,9 @@
 
 **ยังไม่เทส:** Staging และ prod
 
-**ขั้นต่อไป:** รีวิวและ merge [Draft PR ขึ้น Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) ซึ่งรวมงาน 1, 3, 4 (playback) และ 7 แล้ว จากนั้นเช็คจอและหน้าเว็บบน Staging
+**ติด:** CI ของ Draft PR ขึ้น Staging ยังแดง migration รันจบทุกไฟล์ แต่ไฟล์เทสของงาน 3 ต้องใช้องค์กรที่สอง และ Staging มีองค์กรเดียว
+
+**ขั้นต่อไป:** แก้ไฟล์เทสผ่าน develop แล้วรีวิวและ merge [Draft PR ขึ้น Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) ซึ่งรวมงาน 1, 3, 4 (playback) และ 7 แล้ว จากนั้นเช็คจอและหน้าเว็บบน Staging
 
 ขึ้นทีละขั้น develop → Staging → prod ตอนนี้ Staging ยังไม่มี route ของ Player ใน Media Service ต้อง promote develop ก่อน ระหว่างนั้นจอบน Staging ยังเรียก Core
 
