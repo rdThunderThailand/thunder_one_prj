@@ -1,8 +1,9 @@
 "use client";
 
-// Category / Location card with the v3 header filter (own card only, decision 2026-12-23): pick one group and the
+// Category / Location card with the v4 header filter (own card only, decision 2026-12-23): pick one group and the
 // card shows that group against the rest of the Total; "all" shows the usual breakdown.
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/lovable/select";
 import type { BreakdownInput } from "../../domain/overview";
 import { Widget } from "../Widget";
@@ -37,6 +38,7 @@ export function FilterableBreakdown({
 
   return (
     <Widget
+      density="chart"
       title={title}
       action={
         choices.length > 0 && (
@@ -47,9 +49,11 @@ export function FilterableBreakdown({
             <SelectTrigger
               aria-label={allLabel}
               // Negative margin: the control is taller than the title, but the header keeps the other cards' height.
-              className="-my-1 h-7 w-auto min-w-0 max-w-[50%] gap-1 rounded-sm border-border bg-card py-1 pl-2.5 pr-2 text-2xs font-semibold leading-4.5 shadow-none *:last:flex *:last:size-4 *:last:text-muted-foreground *:last:opacity-100"
+              className="-my-1 h-7 w-auto min-w-0 max-w-[50%] gap-1 rounded-md border-border bg-card py-1 pl-3 pr-2.5 text-xs font-normal leading-5 shadow-none *:last:hidden"
             >
               <SelectValue />
+              {/* v4 chevron; the shared trigger's own one is last and hidden above. */}
+              <ChevronDown className="size-4 text-muted-foreground" />
             </SelectTrigger>
             <SelectContent
               align="end"

@@ -6,7 +6,7 @@ import { TH, thTime } from "./overview-th";
 
 const REFRESH_MS = 5 * 60_000;
 
-/** v3 footer. `updatedAt` is when the server read the data; without it (loading) the time shows a dash. */
+/** v4 footer. `updatedAt` is when the server read the data; without it (loading) the time shows a dash. */
 export function OverviewStatusBar({ updatedAt }: { updatedAt?: string }) {
   const router = useRouter();
 
