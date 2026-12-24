@@ -21,6 +21,9 @@ import { isModShortcut, isSlashShortcut, isTypingTarget, MOD_LABEL, shortcutAria
 import { useShortcutPlatform } from "./ShortcutPlatform";
 import { matchPages } from "./search-index";
 
+// "/" must not open the search on top of a dialog the user is working in.
+const OPEN_DIALOG = '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]';
+
 // The Topbar's search: the search bar opens a command palette (also ⌘K on
 // Apple devices, Ctrl+K elsewhere, and "/" outside text fields — from anywhere;
 // lib/keyboard-shortcut). Pages match instantly from the nav config
@@ -105,7 +108,7 @@ export function GlobalSearch({ variant }: { variant: "default" | "media" | "shel
       if (isModShortcut(event, "k", platform)) {
         event.preventDefault();
         setOpen((o) => !o);
-      } else if (isSlashShortcut(event) && !isTypingTarget(event.target)) {
+      } else if (isSlashShortcut(event) && !isTypingTarget(event.target) && !document.querySelector(OPEN_DIALOG)) {
         event.preventDefault();
         setOpen(true);
       }

@@ -173,7 +173,7 @@ export function LowerOverview({ channels, publications, loadFailed }: LowerOverv
                 <DonutChart segments={healthRows.map(([label, value, , color]) => ({ label, value, color }))} size={144} strokeWidth={18} />
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                   <strong className="text-2xl text-foreground">{data.total}</strong>
-                  <span className="text-xs text-muted-foreground">Total</span>
+                  <span className="text-xs text-muted-foreground">With a screen</span>
                 </div>
               </div>
               <div className="min-w-0 flex-1 space-y-5">

@@ -11,7 +11,7 @@ import { EditIcon, MoreIcon, PlayIcon } from "@/components/ui/icons";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { decodeMetadata } from "../metadata";
 import { formatDuration } from "../duration";
-import { playlistContentType, type Sort, type SortKey } from "../list-filtering";
+import { CONTENT_TYPE_LABEL, playlistContentType, type Sort, type SortKey } from "../list-filtering";
 import { playlistDisplayStatus, playlistInUseLabel, statusBadge } from "../status-display";
 import type { PlaylistListItem } from "../types";
 
@@ -31,11 +31,6 @@ function coverAssetId(playlist: PlaylistListItem): string | undefined {
 }
 
 export type RowAction = "details" | "duplicate" | "delete" | "mark-ready" | "move" | "tags" | "restore" | "permanent-delete";
-const TYPE_LABELS: Record<"video" | "image" | "mixed", string> = {
-  video: "Video",
-  image: "Image",
-  mixed: "Mixed",
-};
 const statusVariant = (color: string) => color === "green" ? "success" : color === "yellow" ? "warning" : "neutral";
 
 export function PlaylistsTable({
@@ -124,7 +119,7 @@ export function PlaylistsTable({
                 <td className="px-3 py-2.5 text-2xs">
                   <Tag className="rounded-full px-2 py-0 text-2xs font-medium">{(() => {
                     const type = playlistContentType(playlist);
-                    return type ? TYPE_LABELS[type] : "—";
+                    return type ? CONTENT_TYPE_LABEL[type] : "—";
                   })()}</Tag>
                 </td>
                 <td className="px-3 py-2.5 text-2xs">

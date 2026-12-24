@@ -45,6 +45,10 @@ export function ChannelGroupsPickerModal({
     return list.filter((g) => g.name.toLowerCase().includes(q));
   }, [options, search]);
 
+  const isInactive = channel.lifecycle !== "active";
+  // Core lets an inactive Channel keep the Groups it is already in, but not join another.
+  const isBlocked = (id: string) => isInactive && !channel.groups?.some((group) => group.id === id);
+
   const toggle = (id: string) => {
     setChecked((current) => {
       const next = new Set(current);
@@ -87,6 +91,11 @@ export function ChannelGroupsPickerModal({
         <p className="text-sm text-muted-foreground">
           {tr("เลือก Group ให้", "Select the Groups for")} <span className="font-medium text-foreground">{channel.name}</span>
         </p>
+        {isInactive && (
+          <p className="text-sm text-warning">
+            {tr("Channel นี้ยังไม่ได้เปิดใช้งาน จึงเพิ่มเข้า Group ใหม่ไม่ได้", "This Channel is not active, so it cannot join another Group.")}
+          </p>
+        )}
 
         <div className="flex items-center justify-between gap-3">
           <label className="relative flex-1">
@@ -111,11 +120,14 @@ export function ChannelGroupsPickerModal({
             filtered.map((group) => (
               <label
                 key={group.id}
-                className="flex cursor-pointer items-center gap-3 border-b border-border px-3 py-2.5 last:border-0 hover:bg-muted"
+                className={`flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-0 ${
+                  isBlocked(group.id) ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-muted"
+                }`}
               >
                 <input
                   type="checkbox"
                   checked={checked.has(group.id)}
+                  disabled={isBlocked(group.id)}
                   onChange={() => toggle(group.id)}
                   className="h-4 w-4 rounded border-border text-primary focus:ring-ring/30"
                 />
