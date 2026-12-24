@@ -5,6 +5,7 @@ import type { ComponentType } from "react";
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { youTubeThumbnailUrl } from "@/lib/youtube";
 import type { MediaAsset } from "@/types/domain";
+import { formatBytes as formatFileSize } from "@/features/media-workspace/playlists/totals";
 
 export type Icon = ComponentType<IconProps>;
 
@@ -14,7 +15,7 @@ export function assetLabel(asset: MediaAsset) {
 
 export function formatBytes(bytes?: number) {
   if (bytes == null) return undefined;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB (${bytes.toLocaleString()} bytes)`;
+  return `${formatFileSize(bytes)} (${bytes.toLocaleString()} bytes)`;
 }
 
 export function formatDate(value?: string) {

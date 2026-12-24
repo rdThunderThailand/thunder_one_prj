@@ -33,12 +33,13 @@ import { classifyApiError } from "@/lib/api/api-error";
 import { moveMediaAsset, restoreMediaAsset, trashMediaAsset } from "@/lib/api/media-api";
 import { cn } from "@/lib/utils";
 import { youTubeThumbnailUrl } from "@/lib/youtube";
+import { formatBytes as formatFileSize } from "@/features/media-workspace/playlists/totals";
 import { DeleteAssetsDialog, TrashAssetsDialog } from "./AssetUsageDialogs";
 import type { ContentFolder, MediaAsset } from "@/types/domain";
 
 export function formatBytes(bytes?: number) {
   if (!bytes) return "—";
-  return `${(bytes / 1024 / 1024).toFixed(bytes >= 10 * 1024 * 1024 ? 0 : 1)} MB`;
+  return formatFileSize(bytes);
 }
 
 export function formatResolution(asset: MediaAsset) {

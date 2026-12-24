@@ -40,6 +40,7 @@ const weekly: PublicationSchedule = {
 };
 assert.equal(describeSchedule(weekly).range, "01/10/2026 – 31/10/2026");
 assert.equal(describeSchedule(weekly).title, "Every day");
+assert.deepEqual(describeSchedule({ ...weekly, ends_at: "2026-10-01T17:00:00.000Z" }), { title: "One time", hours: "06:00 – 10:00", range: "01/10/2026", days: [] });
 assert.equal(describeSchedule(weekly).hours, "06:00 – 10:00");
 
 // Open-ended.
