@@ -2,17 +2,19 @@
 
 | งาน | สถานะ | ที่ไหน | รออะไร |
 |---|---|---|---|
-| 1. [เซ็น URL ของไฟล์เป็นคำขอเดียวต่อ poll](https://app.clickup.com/t/14ynqxzrp0q) | ⬜ | Core (`player/jobs`) · Media Service รวมคำขออยู่แล้ว เหลือให้ตอบ error เมื่อเซ็นไม่ได้ | - |
-| 2. ตกลง contract กับทีม Player | 🔄 เขียน spec แล้ว ยังไม่ได้ส่ง | [spec](spec-download-progress-player-contract.md) · ADR 0141, 0144 | ทีม Player ตอบ 5 คำถามท้าย spec |
-| 3. [ให้ `media_job_poll` ดูเฉพาะ Program ขององค์กรเดียวกับจอ](https://app.clickup.com/t/14ynqxzrp0r) | ⬜ | Core, migration | เจ้าของยืนยันว่าจะไม่ให้ Program ส่งไปจอขององค์กรอื่น |
-| 4. [เซิร์ฟเวอร์รับ contract ใหม่](https://app.clickup.com/t/14ynqxzrp0t) | ⬜ | Core และ Media Service, migration | งาน 2 เฉพาะส่วน heartbeat |
-| 5. [เว็บแสดงแถบ % ในหน้า Program](https://app.clickup.com/t/14ynqxzr39f) | ⬜ | ThunderOne | งาน 4 อยู่บน develop |
-| 6. Player รุ่นใหม่: [playback เป็นชุด](https://app.clickup.com/t/14ynqxzp6a6), [heartbeat ไปกับ jobs](https://app.clickup.com/t/14ynqxzp6a7) | ⬜ | ทีม Player | งาน 2 และควรลงจอ prod หลังงาน 4 |
-| 7. [รวมคำถามสิทธิ์ที่ซ้อนกัน](https://app.clickup.com/t/14ynqxzrp0u) | ⬜ | Media Service | ต้องเสร็จก่อนย้าย Media บน prod |
+| 1. [เซ็น URL ของไฟล์เป็นคำขอเดียวต่อ poll](https://app.clickup.com/t/14ynqxzrp0q) | 🔄 [Draft PR](https://github.com/rdThunderThailand/Thunder_Core/pull/705) เทสบนเครื่องผ่าน | Core (`player/jobs`) · Media Service รวมคำขออยู่แล้ว เหลือให้ตอบ error เมื่อเซ็นไม่ได้ | รีวิวและ merge |
+| 2. ตกลง contract กับทีม Player | ⏸️ พัก: เขียน spec แล้ว ยังไม่ได้ส่ง | [spec](spec-download-progress-player-contract.md) · ADR 0141, 0144 | ทีม Player ยังไม่ว่าง (24 ธ.ค. 2026) แล้วค่อยตอบ 5 คำถามท้าย spec |
+| 3. [ให้ `media_job_poll` ดูเฉพาะ Program ขององค์กรเดียวกับจอ](https://app.clickup.com/t/14ynqxzrp0r) | 🔄 [Draft PR](https://github.com/rdThunderThailand/Thunder_Core/pull/706) เทสบนเครื่องผ่าน | Core, migration | รีวิวและ merge แล้ว CI เอา migration ขึ้น develop |
+| 4. [เซิร์ฟเวอร์รับ contract ใหม่](https://app.clickup.com/t/14ynqxzrp0t) | 🔄 playback ตอบ 400 อยู่ใน [Draft PR](https://github.com/rdThunderThailand/Thunder_Core/pull/706) · ⏸️ ที่เหลือพัก: ขนาดไฟล์ใน jobs, heartbeat ไปกับ jobs, เวลาส่งครั้งถัดไป, ความคืบหน้าให้หน้า Program | Core และ Media Service, migration | งาน 2 |
+| 5. [เว็บแสดงแถบ % ในหน้า Program](https://app.clickup.com/t/14ynqxzr39f) | ⏸️ พัก | ThunderOne | งาน 4 อยู่บน develop |
+| 6. Player รุ่นใหม่: [playback เป็นชุด](https://app.clickup.com/t/14ynqxzp6a6), [heartbeat ไปกับ jobs](https://app.clickup.com/t/14ynqxzp6a7) | ⏸️ พัก | ทีม Player | ทีม Player ว่าง, งาน 2 และควรลงจอ prod หลังงาน 4 |
+| 7. [รวมคำถามสิทธิ์ที่ซ้อนกัน](https://app.clickup.com/t/14ynqxzrp0u) | 🔄 [Draft PR](https://github.com/rdThunderThailand/Thunder_Core/pull/707) เทสบนเครื่องผ่าน | Media Service | รีวิวและ merge |
 
-**ยังไม่เทส:** ยังไม่มีโค้ด มีแค่ค่าตั้งต้นข้างล่าง
+**เทสแล้ว (24 ธ.ค. 2026):** ยิงผ่าน HTTP บนเครื่อง ทั้งกับฐานข้อมูลชั่วคราวและกับข้อมูลจริงของจอ MacBook บน develop ดูหัวข้อ "ผลบนเครื่อง"
 
-**ขั้นต่อไป:** งาน 1 และงาน 7 เริ่มได้เลยโดยไม่ต้องรอใคร
+**ยังไม่เทส:** ตัวที่ deploy แล้วบน develop, Staging และ prod
+
+**ขั้นต่อไป:** รีวิวและ merge Draft PR ทั้งสามเข้า develop แล้ววัดซ้ำกับจอ MacBook (channel "M2 Smoke Channel" จอ "MacBook Pro 14")
 
 ขึ้นทีละขั้น develop → Staging → prod ตอนนี้ Staging ยังไม่มี route ของ Player ใน Media Service ต้อง promote develop ก่อน ระหว่างนั้นจอบน Staging ยังเรียก Core
 
@@ -33,6 +35,14 @@
 - **อย่าเทียบ develop กับ prod ตรงๆ** develop มีจอเดียว function จึงต้องเริ่มใหม่บ่อยและ CPU ดูสูงกว่าจริง ให้เทียบที่เดิมก่อนและหลัง
 - ทั้งวันที่ 24 ธ.ค. prod มี 421,661 คำขอ เฉลี่ยราว 21 ครั้งต่อจอใน 5 นาที
 
+วัดจอ MacBook อีกครั้งก่อนเปิด PR (28 นาที ช่วง 14:58–15:26 น.) develop มีจอออนไลน์จอเดียว ตัวเลขทั้งหมดจึงเป็นของจอนี้
+
+| คำขอ | จำนวน | p50 | p95 |
+|---|---|---|---|
+| jobs | 27 | 275 ms | 481 ms |
+| heartbeat | 29 | 32 ms | 68 ms |
+| playback | 30 | 24 ms | 53 ms |
+
 ### เวลาในฐานข้อมูล (`pg_stat_statements`)
 
 | ฟังก์ชัน | prod | Staging | develop (ผ่าน Media Service) |
@@ -43,6 +53,22 @@
 
 - prod นับตั้งแต่ 15 ธ.ค. ส่วน 195 วินาทีช่วงที่วัด `media_job_poll` ได้ 25.6 ms เท่ากัน และใช้ 52% ของเวลา DB ทั้งหมด
 - คำขอเซ็น URL ไป Storage บน prod: 2,517,480 ครั้งต่อวัน เฉลี่ย 26 ครั้งต่อ poll
+
+## ผลบนเครื่อง (24 ธ.ค. 2026)
+
+| งาน | ก่อน | หลัง |
+|---|---|---|
+| 1 | Core เซ็น 26 คำขอต่อ poll | 1 คำขอ ข้อมูลที่ Player ได้เหมือนเดิม |
+| 1 | จอ MacBook กับข้อมูล develop: 13 คำขอ เวลากลาง 532 ms | 1 คำขอ 190 ms ข้อมูลเหมือนเดิม |
+| 1 | Storage ล่ม: ตอบ 200 พร้อม URL ว่างทุกไฟล์ | ตอบ 503 |
+| 3 | `media_job_poll` อ่าน 1,832 blocks (11 องค์กร 301 Program) | 302 blocks |
+| 4 | playback ของไฟล์ที่ไม่รู้จัก: 404 | 400 |
+| 7 | หน้าเว็บ 8 คำขอพร้อมกัน: ถาม Core 8 ครั้ง | 1 ครั้ง ต่างผู้ใช้หรือต่างองค์กรไม่ปนกัน |
+
+- ขนาดไฟล์ใน jobs เขียนและเทสแล้ว แต่ถอดออกจาก PR เพราะยังไม่มีใครใช้จนกว่า Player รุ่นใหม่จะมา ต้นทุนบน prod ราว 5 blocks ต่อไฟล์ อ่านจาก `storage.objects.metadata->>'size'` และต้องใส่ `ORDER BY created_at DESC LIMIT 1` เพราะ Storage บนคลาวด์เก็บได้หลายเวอร์ชันต่อชื่อ
+- develop มี Program ที่ active ขององค์กรเดียว งาน 3 จึงจะไม่เห็นว่าเร็วขึ้นบน develop ให้ดูแค่ว่าจอเล่นได้ปกติ
+- งาน 3 ไม่เปลี่ยนกติกา: ระบบปฏิเสธจอขององค์กรอื่นอยู่แล้ว ทั้งตอนสร้าง Channel และตอนเลือกจอ และไม่มีรายการข้ามองค์กรบน develop, Staging หรือ prod
+- Storage รับไม่เกิน 1,000 ไฟล์ต่อคำขอเซ็น Program ที่ใหญ่สุดบน prod มี 179 ไฟล์
 
 ## ดูผลที่ไหน
 
