@@ -14,7 +14,7 @@ import { DonutChart } from "@/components/ui/DonutChart";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { ChannelListItem } from "@/features/media-workspace/channels";
 import type { PublicationListItem } from "@/features/media-workspace/publications";
-import { scheduleDotClass, scheduleTime, targetSummary, todaysSchedule } from "../todays-schedule";
+import { scheduleDotClass, targetSummary, todaysSchedule } from "../todays-schedule";
 import { QuickActionsCard } from "./QuickActionsCard";
 
 function formatTime(iso: string, timeZone = "Asia/Bangkok") {
@@ -134,10 +134,10 @@ export function LowerOverview({ channels, publications, loadFailed }: LowerOverv
           <p className="py-10 text-center text-sm text-muted-foreground">No scheduled publications for today</p>
         ) : (
           <ol>
-            {data.schedule.map((row) => (
+            {data.schedule.map(({ row, time }) => (
               <li key={row.id} className="grid grid-cols-[8px_52px_minmax(0,1fr)_auto] items-center gap-3 border-b border-border py-4 text-xs last:border-0">
                 <span className={`h-2 w-2 rounded-full ${scheduleDotClass(row)}`} />
-                <time className="font-semibold text-muted-foreground">{scheduleTime(row)}</time>
+                <time className="font-semibold text-muted-foreground">{time}</time>
                 <span className="min-w-0">
                   <span className="block truncate font-medium text-foreground">{row.name}</span>
                   <span className="mt-1 block text-2xs text-muted-foreground">Program</span>
