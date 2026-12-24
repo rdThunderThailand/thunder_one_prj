@@ -2,13 +2,13 @@
 
 | งาน | สถานะ | ที่ไหน | รออะไร |
 |---|---|---|---|
-| 1. เซ็น URL ของไฟล์เป็นคำขอเดียวต่อ poll | ⬜ | Core (`player/jobs`) · Media Service รวมคำขออยู่แล้ว เหลือให้ตอบ error เมื่อเซ็นไม่ได้ | - |
+| 1. [เซ็น URL ของไฟล์เป็นคำขอเดียวต่อ poll](https://app.clickup.com/t/14ynqxzrp0q) | ⬜ | Core (`player/jobs`) · Media Service รวมคำขออยู่แล้ว เหลือให้ตอบ error เมื่อเซ็นไม่ได้ | - |
 | 2. ตกลง contract กับทีม Player | 🔄 เขียน spec แล้ว ยังไม่ได้ส่ง | [spec](spec-download-progress-player-contract.md) · ADR 0141, 0144 | ทีม Player ตอบ 5 คำถามท้าย spec |
-| 3. ให้ `media_job_poll` ดูเฉพาะ Program ขององค์กรเดียวกับจอ | ⬜ | Core, migration | เจ้าของยืนยันว่าจะไม่ให้ Program ส่งไปจอขององค์กรอื่น |
-| 4. เซิร์ฟเวอร์รับ contract ใหม่ | ⬜ | Core และ Media Service, migration | งาน 2 เฉพาะส่วน heartbeat |
-| 5. เว็บแสดงแถบ % ในหน้า Program | ⬜ | ThunderOne | งาน 4 อยู่บน develop |
-| 6. Player รุ่นใหม่ | ⬜ | ทีม Player | งาน 2 และควรลงจอ prod หลังงาน 4 |
-| 7. รวมคำถามสิทธิ์ที่ซ้อนกัน | ⬜ | Media Service | ต้องเสร็จก่อนย้าย Media บน prod |
+| 3. [ให้ `media_job_poll` ดูเฉพาะ Program ขององค์กรเดียวกับจอ](https://app.clickup.com/t/14ynqxzrp0r) | ⬜ | Core, migration | เจ้าของยืนยันว่าจะไม่ให้ Program ส่งไปจอขององค์กรอื่น |
+| 4. [เซิร์ฟเวอร์รับ contract ใหม่](https://app.clickup.com/t/14ynqxzrp0t) | ⬜ | Core และ Media Service, migration | งาน 2 เฉพาะส่วน heartbeat |
+| 5. [เว็บแสดงแถบ % ในหน้า Program](https://app.clickup.com/t/14ynqxzr39f) | ⬜ | ThunderOne | งาน 4 อยู่บน develop |
+| 6. Player รุ่นใหม่: [playback เป็นชุด](https://app.clickup.com/t/14ynqxzp6a6), [heartbeat ไปกับ jobs](https://app.clickup.com/t/14ynqxzp6a7) | ⬜ | ทีม Player | งาน 2 และควรลงจอ prod หลังงาน 4 |
+| 7. [รวมคำถามสิทธิ์ที่ซ้อนกัน](https://app.clickup.com/t/14ynqxzrp0u) | ⬜ | Media Service | ต้องเสร็จก่อนย้าย Media บน prod |
 
 **ยังไม่เทส:** ยังไม่มีโค้ด มีแค่ค่าตั้งต้นข้างล่าง
 
@@ -59,10 +59,10 @@
 Vercel เก็บย้อนหลังแค่ 30 นาที ต้องวัดระหว่างที่จอเปิดอยู่ ใช้จอเดิมและ Program เดิม
 
 ```bash
-vercel metrics vercel.function_invocation.function_duration_ms --aggregation p95 -p thunder-media --since 28m --group-by requestHostname --group-by requestPath --json --scope thunders-projects-3dff0238
+vercel metrics vercel.function_invocation.function_duration_ms --aggregation p95 -p thunder-media --since 28m --group-by requestHostname --group-by requestPath --json
 ```
 
-เปลี่ยน `--aggregation` เป็น `count` หรือ `p50` ได้ ส่วน prod ใช้ `-p thunder_core --group-by environment --group-by route`
+ใส่ `--scope <ทีมบน Vercel>` ถ้าเครื่องไม่ได้ตั้งทีมไว้ เปลี่ยน `--aggregation` เป็น `count` หรือ `p50` ได้ ส่วน prod ใช้ `-p thunder_core --group-by environment --group-by route`
 
 ```sql
 set statement_timeout = '5s';
@@ -74,4 +74,4 @@ group by 1 order by 1;
 ```
 
 - ค่าใน `pg_stat_statements` สะสม ให้รันสองครั้งแล้วเอาผลต่าง ห้าม reset
-- prod มี RAM 1 GB: ห้ามอ่าน `playback_logs` ทั้งตาราง และรันทีละคำสั่ง
+- บน prod ห้ามอ่าน `playback_logs` ทั้งตาราง และรันทีละคำสั่ง
