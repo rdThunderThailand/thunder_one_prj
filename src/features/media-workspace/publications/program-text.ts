@@ -1,6 +1,6 @@
 import type { ContentEnd } from "./content-end.ts";
 import { DEFAULT_TIMEZONE, END_OF_DAY, formatDmy } from "./schedule.ts";
-import { scheduleEdges } from "./schedule-airing.ts";
+import { isOneDay, scheduleEdges } from "./schedule-airing.ts";
 import { formatDuration } from "../playlists/duration.ts";
 import { thai, type Tr } from "./delivery-copy.ts";
 import type { PublicationSchedule } from "./types/index.ts";
@@ -67,12 +67,13 @@ export function timezoneText(timezone: string, tr: Tr = thai): string {
 
 function isOneTime(schedule: PublicationSchedule): boolean {
   const { startDate, endDate } = scheduleEdges(schedule);
-  return !("freq" in schedule.recurrence) && startDate === endDate;
+  return "freq" in schedule.recurrence ? isOneDay(schedule) : startDate === endDate;
 }
 
 function recurrenceTitle(schedule: PublicationSchedule, tr: Tr): string {
   const rule = schedule.recurrence;
   if (!("freq" in rule)) return isOneTime(schedule) ? tr(...ONE_TIME) : tr("ต่อเนื่อง", "Continuous");
+  if (isOneDay(schedule)) return tr(...ONE_TIME);
   if (rule.freq === "weekly") return weekdaysText(rule.days, tr);
   if (rule.freq === "dates") return tr(`${rule.dates.length} วันที่เลือก`, countText(rule.dates.length, "selected date", tr));
   const monthDays = listText([...rule.month_days].sort((a, b) => a - b).map(String), tr);
@@ -115,7 +116,7 @@ export function schedulePhrases(schedule: PublicationSchedule, contentEnd?: Cont
     const end = endDate ? [plain(tr(" ถึง ", " to ")), strong(`${formatDmy(endDate)} ${endTime}`)] : [strong(openEnd(contentEnd, tr))];
     return [lead, plain(tr(" ตั้งแต่ ", " from ")), strong(`${from} ${startTime}`), ...end];
   }
-  if (!("freq" in schedule.recurrence)) return [plain(tr("วันที่ ", "on ")), strong(from), ...time];
+  if (isOneTime(schedule)) return [plain(tr("วันที่ ", "on ")), strong(from), ...time];
   if (!endDate) return [lead, ...time, plain(tr(" เริ่ม ", ", starting ")), strong(`${from}${openEnd(contentEnd, tr)}`)];
   if (endDate === startDate) return [lead, ...time, plain(tr(" วันที่ ", ", on ")), strong(from)];
   const isPicked = schedule.recurrence.freq === "dates";

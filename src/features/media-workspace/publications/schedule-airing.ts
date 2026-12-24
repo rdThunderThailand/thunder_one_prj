@@ -22,6 +22,13 @@ export function lastAiringDay(schedule: PublicationSchedule): string | null {
   return end.time === "00:00" ? shiftYmd(end.date, -1) : end.date;
 }
 
+/** A daily rule whose first and last day are the same: "Every day" would be wrong for it. */
+export function isOneDay(schedule: PublicationSchedule): boolean {
+  const rule = schedule.recurrence;
+  if (!("freq" in rule) || rule.freq !== "weekly" || rule.days.length < 7) return false;
+  return lastAiringDay(schedule) === utcToZonedParts(schedule.starts_at, schedule.timezone || DEFAULT_TIMEZONE).date;
+}
+
 export function describeSchedule(schedule: PublicationSchedule): ScheduleSummary {
   const zone = schedule.timezone || DEFAULT_TIMEZONE;
   const start = utcToZonedParts(schedule.starts_at, zone);
@@ -44,6 +51,7 @@ export function describeSchedule(schedule: PublicationSchedule): ScheduleSummary
   const range = last
     ? (last === start.date ? formatDmy(start.date) : `${formatDmy(start.date)} – ${formatDmy(last)}`)
     : `From ${formatDmy(start.date)} · No end date`;
+  if (isOneDay(schedule)) return { title: "One time", hours, range, days: [] };
   if (rule.freq === "weekly") return { title: rule.days.length === 7 ? "Every day" : "Weekly", hours, range, days: rule.days };
   if (rule.freq === "dates") {
     const count = rule.dates.length;
