@@ -1,11 +1,11 @@
-// Thai copy and formatters for the Overview (v3, approved 2026-12-22). Only the Overview uses these;
+// Thai copy and formatters for the Overview (v4, approved 2026-12-23). Only the Overview uses these;
 // the rest of Asset Workspace follows once its pages move to Thai.
 import type { AssetStatus } from "../../domain/asset-status";
 import type { AttentionRow } from "../../domain/overview";
 
 export const TH = {
   title: "ภาพรวม",
-  subtitle: "สถานะทรัพย์สิน อุปกรณ์ และข้อมูลเชิงลึกขององค์กร",
+  subtitle: "สถานะทรัพย์สิน การรับประกัน และข้อมูลเชิงลึกขององค์กร",
   addAsset: "เพิ่มทรัพย์สิน",
   moreActions: "การดำเนินการเพิ่มเติม",
   viewAll: "ดูทั้งหมด",
@@ -26,16 +26,16 @@ export const TH = {
   noAssetsTitle: "ยังไม่มีทรัพย์สิน",
   noAssetsBody: "จำนวนจะแสดงที่นี่เมื่อลงทะเบียนทรัพย์สินแล้ว",
   nothingAttentionTitle: "ไม่มีรายการที่ต้องดำเนินการ",
-  nothingAttentionBody: "ไม่มีประกันที่จะหมดใน 30 วัน และไม่มีทรัพย์สินที่อยู่ระหว่างซ่อมบำรุง",
+  nothingAttentionBody: "ไม่มีประกันที่หมดหรือจะหมดในช่วง 30 วัน และไม่มีทรัพย์สินที่อยู่ระหว่างซ่อมบำรุง",
   noActivityTitle: "ยังไม่มีกิจกรรม",
   noActivityBody: "การเปลี่ยนแปลงของทรัพย์สินจะแสดงที่นี่",
   noAlerts: "ไม่มีการแจ้งเตือน",
   emptyWorkspaceTitle: "ยังไม่มีทรัพย์สินที่ลงทะเบียน",
-  emptyWorkspaceBody: "เริ่มต้นลงทะเบียนทรัพย์สินชิ้นแรก หรือนำเข้าจากไฟล์ CSV/Excel เพื่อติดตามสถานะ สถานที่ และประกัน",
-  registerFirst: "ลงทะเบียนทรัพย์สินแรก",
+  emptyWorkspaceBody: "เริ่มต้นด้วยการเพิ่มทรัพย์สิน หรือนำเข้าจากไฟล์ CSV/Excel เพื่อติดตามสถานะ สถานที่ และการรับประกัน",
   errorTitle: "โหลดภาพรวมทรัพย์สินไม่สำเร็จ",
   errorBody: "เกิดข้อผิดพลาดขณะดึงข้อมูลทรัพย์สินขององค์กร กรุณาลองใหม่อีกครั้ง เมนูและการค้นหายังใช้งานได้ตามปกติ",
   widgetErrorTitle: "โหลดข้อมูลส่วนนี้ไม่สำเร็จ",
+  widgetErrorBody: "กรุณาลองใหม่อีกครั้ง",
   retry: "ลองอีกครั้ง",
   colAsset: "ทรัพย์สิน",
   colType: "ประเภท",
@@ -46,6 +46,12 @@ export const TH = {
   tabWarranty: "ประกัน",
   tabMaintenance: "ซ่อมบำรุง",
   warrantyExpiring: "ประกันใกล้หมด",
+  warrantyExpired: "ประกันหมดอายุ",
+  warrantyStatus: "สถานะการรับประกัน",
+  warrantyActive: "คุ้มครอง",
+  warrantySoon: "ใกล้หมดอายุ (90 วัน)",
+  warrantyEnded: "หมดอายุ",
+  warrantyNone: "ไม่มีประกัน",
   inMaintenance: "ซ่อมบำรุง",
   since: "ตั้งแต่",
   sinceLastMonth: "เทียบเดือนก่อน",
@@ -61,8 +67,6 @@ export const TH_BREAKDOWN = {
   assets: TH.assets,
   emptyTitle: TH.noAssetsTitle,
   emptyBody: TH.noAssetsBody,
-  errorTitle: TH.widgetErrorTitle,
-  retry: TH.retry,
 };
 
 /** Overrides the map's English defaults. */
@@ -75,12 +79,14 @@ export const TH_MAP = {
   emptyBody: "เพิ่มพิกัดให้สถานที่เพื่อดูทรัพย์สินบนแผนที่",
   unavailableTitle: "แสดงแผนที่ไม่ได้",
   unavailableBody: "ตั้งค่า NEXT_PUBLIC_MAPBOX_TOKEN เพื่อแสดงแผนที่",
+  viewAssets: "ดูทรัพย์สินในสาขานี้",
 };
 
 export const TH_ACTIONS = {
   register: "ลงทะเบียนทรัพย์สิน",
   assign: "มอบหมายทรัพย์สิน",
   inventory: "เริ่มตรวจนับ",
+  warranty: "เพิ่มข้อมูลประกัน",
   import: "นำเข้าข้อมูล",
 } as const;
 
@@ -94,6 +100,7 @@ export const TH_STATUS: Record<AssetStatus, string> = {
 
 export const TH_REASON: Record<AttentionRow["reason"], string> = {
   "Warranty expiring": TH.warrantyExpiring,
+  "Warranty expired": TH.warrantyExpired,
   "In Maintenance": TH.inMaintenance,
 };
 
@@ -104,9 +111,10 @@ export function deltaText(delta: number | null): string | undefined {
   return `${delta > 0 ? "↑" : "↓"} ${Math.abs(delta).toLocaleString()} ${TH.sinceLastMonth}`;
 }
 
-/** Alerts: days until a warranty ends, days an asset has been in maintenance. */
+/** Alerts: days until or since a warranty ended, days an asset has been in maintenance (the row's label names which). */
 export const thDaysLeft = (n: number) => (n === 0 ? "หมดวันนี้" : `เหลือ ${n} วัน`);
-export const thDaysInMaintenance = (n: number) => (n === 0 ? "เริ่มซ่อมวันนี้" : `ซ่อมมาแล้ว ${n} วัน`);
+export const thDaysAgo = (n: number) => `หมดมา ${n} วัน`;
+export const thDaysInMaintenance = (n: number) => (n === 0 ? "วันนี้" : `${n} วัน`);
 
 const TZ = "Asia/Bangkok";
 // th-TH is Buddhist-calendar by default: 30 พ.ค. 2569.

@@ -1,6 +1,7 @@
 // Overview widget rules (docs: E:\ThunderOne\docs\asset-ws-overview-fe-checklist.md §1).
 // Pure so the check file can run them without Next.
 import type { AssetStatus } from "./asset-status.ts";
+import type { WarrantyStatus } from "./report.ts";
 
 /** The KPI tiles. Disposed is out of the active register, so it has no tile and no share of Total. */
 const KPI_STATUSES = ["Available", "Assigned", "In Maintenance", "Retired"] as const satisfies readonly AssetStatus[];
@@ -23,6 +24,14 @@ export function kpiFromCounts(counts: StatusCounts, lastMonth: StatusCounts | nu
     return { status, count, percent: pct(count, total), delta: lastMonth && count - (lastMonth[status] ?? 0) };
   });
   return { total, totalDelta: lastMonth && total - kpiTotal(lastMonth), tiles };
+}
+
+export type WarrantyCounts = Partial<Record<WarrantyStatus, number>>;
+
+/** Warranty Status KPI (v4): covered = still running, so Expiring Soon (90 days) counts as covered. */
+export function warrantyKpi(counts: WarrantyCounts) {
+  const [active, expiring, expired, none] = (["Active", "Expiring Soon", "Expired", "No Warranty"] as const).map((s) => counts[s] ?? 0);
+  return { covered: active + expiring, total: active + expiring + expired + none, active, expiring, expired, none };
 }
 
 export interface BreakdownInput {
@@ -72,10 +81,14 @@ export interface AttentionRow {
   assetTag: string | null;
   category: string | null;
   location: string | null;
-  reason: "Warranty expiring" | "In Maintenance";
+  reason: "Warranty expiring" | "Warranty expired" | "In Maintenance";
   /** Warranty: end date. In Maintenance: the day it entered the status. ISO date. */
   date: string;
 }
+
+/** The first date an ended warranty still needs attention: the same number of days back as the look-ahead (Asia/Bangkok). */
+export const expiredSince = (now = new Date()) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date(now.getTime() - ATTENTION_WARRANTY_DAYS * 86_400_000));
 
 /** Warranty and maintenance rows in one list, soonest/oldest date first, top 5. */
 export function attentionRows(warranty: AttentionRow[], maintenance: AttentionRow[]): AttentionRow[] {
