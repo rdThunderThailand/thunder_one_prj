@@ -9,14 +9,16 @@
 | 5. [เว็บแสดงแถบ % ในหน้า Program](https://app.clickup.com/t/14ynqxzr39f) | ⏸️ พัก | ThunderOne | งาน 4 อยู่บน develop |
 | 6. Player รุ่นใหม่: [playback เป็นชุด](https://app.clickup.com/t/14ynqxzp6a6), [heartbeat ไปกับ jobs](https://app.clickup.com/t/14ynqxzp6a7) | ⏸️ พัก | ทีม Player | ทีม Player ว่าง, งาน 2 และควรลงจอ prod หลังงาน 4 |
 | 7. [รวมคำถามสิทธิ์ที่ซ้อนกัน](https://app.clickup.com/t/14ynqxzrp0u) | 🔄 [develop](https://github.com/rdThunderThailand/Thunder_Core/pull/707) และ [Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) แล้ว 24 ธ.ค. 2026 | Media Service | ขึ้น prod |
+| 8. [จอเปลี่ยน Program ให้ตรงเวลา](https://app.clickup.com/t/14ynqxzrq17) | 🔄 [develop](https://github.com/rdThunderThailand/Thunder_Core/pull/709) 24 ธ.ค. 2026 และ [Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/711) 25 ธ.ค. 2026 migration ขึ้นแล้ว | Core, migration | ขึ้น prod |
+| 9. [วิดีโอที่แปลงแล้วไม่ใหญ่เกินจำเป็น](https://app.clickup.com/t/14ynqxzrq18) | 🔄 [develop](https://github.com/rdThunderThailand/Thunder_Core/pull/710) 24 ธ.ค. 2026 และ [Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/711) 25 ธ.ค. 2026 Art ดูบนจอจริงแล้วว่าชัดพอ | Media Worker, migration | ขึ้น prod |
 
-**เทสแล้ว (24 ธ.ค. 2026):** ยิงผ่าน HTTP บนเครื่อง ทั้งกับฐานข้อมูลชั่วคราวและกับข้อมูลจริงของจอ MacBook บน develop ดูหัวข้อ "ผลบนเครื่อง" และวัดซ้ำบน develop หลัง merge ดูหัวข้อ "ผลบน develop"
+**เทสแล้ว (24 ธ.ค. 2026):** ยิงผ่าน HTTP บนเครื่อง ทั้งกับฐานข้อมูลชั่วคราวและกับข้อมูลจริงของจอ MacBook บน develop ดูหัวข้อ "ผลบนเครื่อง" และวัดซ้ำบน develop หลัง merge ดูหัวข้อ "ผลบน develop" · เว็บ Staging และจอจริงบน Staging ดูหัวข้อ "ผลบน Staging รอบสอง"
 
-**ยังไม่เทส:** เว็บ Staging ผ่าน Media Service (ยังเรียก Core), ส่ง Program ใหม่ไปจอที่ใช้ Media Service บน Staging และ prod
+**ยังไม่เทส:** prod ทั้งหมด, จำนวนคำขอที่ลดลงบนเว็บ Staging จากงาน 7 และวิดีโอที่ภาพซับซ้อนมากบนจอจริง (งาน 9 ยังใหญ่กว่าต้นฉบับได้ 1–4%)
 
-**ขั้นต่อไป:** เอา ThunderOne จาก `dev` ขึ้น Staging แล้วเปลี่ยน `CORE_API_URL` ให้เรียก gateway เพื่อเทสส่วนที่เหลือ · prod พักไว้ก่อนตามที่ Art สั่ง 24 ธ.ค. 2026
+**ขั้นต่อไป:** ฝั่งเซิร์ฟเวอร์ไม่มีงานที่ทำต่อเองได้แล้ว งาน 4–6 รอทีม Player ตอบ spec (งาน 2) ส่วนงาน 1, 3, 7, 8, 9 รอขึ้น prod ซึ่งพักไว้ตามที่ Art สั่ง 24 ธ.ค. 2026
 
-ขึ้นทีละขั้น develop → Staging → prod ตอนนี้ Staging มี route ของ Player ใน Media Service แล้ว และจอ Staging Screen 04 เรียก Media Service แล้ว ส่วนเว็บ Staging ยังเรียก Core ตัวแปรใน Vercel ของ `thunder-media` (Preview, staging) ที่ต้องใช้ตอนเปลี่ยน เพิ่มครบแล้ว 4 ตัว: `SUPABASE_PUBLISHABLE_KEY`, `VERCEL_WORKER_TOKEN`, `VERCEL_WORKER_PROJECT_ID`, `VERCEL_TEAM_ID`
+ขึ้นทีละขั้น develop → Staging → prod ตั้งแต่ 24 ธ.ค. 2026 เวลา 18:02 น. ทั้งเว็บ Staging และจอ Staging Screen 04 เรียก gateway แล้ว gateway ส่งต่อไป Media Service
 
 ## เคาะแล้ว: คิว playback (24 ธ.ค. 2026)
 
@@ -141,6 +143,23 @@
 | jobs | 624 / 1,199 ms | 125 / 297 ms |
 
 Core Staging ช้ากว่า Core prod มาก (heartbeat 533 กับ 38 ms) ยังไม่รู้สาเหตุ อย่าใช้ตารางนี้คาดผลบน prod
+
+## ผลบน Staging รอบสอง (24–25 ธ.ค. 2026)
+
+เว็บ Staging เปลี่ยน `CORE_API_URL` ให้เรียก gateway แล้ว อัปโหลดภาพและวิดีโอ สร้าง Playlist และส่ง Program ไปจอ Staging Screen 04 ผ่าน Media Service ได้ครบ
+
+จอเปลี่ยน Program ช้ากว่าเวลาที่ตั้งกี่วินาที (Staging Screen 04):
+
+| รอบ | เริ่ม Program ใหม่ | กลับไป Program เดิม |
+|---|---|---|
+| ก่อนแก้ | 37.9 | 41.8 |
+| หลังแก้ รอบ A | 6.0 | 2.5 |
+| หลังแก้ รอบ B | 3.5 | 4.4 |
+| หลังแก้ รอบ C | 2.8 | 3.1 |
+
+วิดีโอทดสอบที่แปลงแบบใหม่ (`cb-1080p30-v3`) เล็กลงจาก 6.0 เป็น 3.0 MB เล่นบนจอจริง 70 รอบไม่ล้มเหลว
+
+**ที่เจอระหว่างเทส:** Program ที่เล่นรอบสุดท้ายจบแล้วแต่ยังไม่พ้นวันสิ้นสุด เว็บยังแสดงเป็น Scheduled ([การ์ด](https://app.clickup.com/t/14ynqxzrqya))
 
 ## ดูผลที่ไหน
 

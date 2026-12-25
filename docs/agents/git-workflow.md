@@ -62,9 +62,10 @@ pushed.) Never rebase, force-push or delete `dev` or `main`.
 | `dev → staging` (staging PR) | **Create a merge commit** |
 | `staging → main` (release) | **Create a merge commit** |
 
-Exception for `dev`: when the PR's author is not a member of the Vercel team (today `piyapathongron-art`),
-`rdThunderThailand` presses **Create a merge commit**. A squash keeps the author's name on the commit, and Vercel then
-refuses to deploy `dev` (#658 and #659, 2026-12-23). Delete this paragraph once the author is a member.
+Exception for `dev`: Vercel deploys a commit only when its author is a member of the Vercel team. A squash carries the
+PR author's name, a merge commit carries the name of whoever presses the button. When the PR's author is not a member,
+`rdThunderThailand` presses **Create a merge commit**. `piyapathongron-art` is a member since 2026-12-24, so their PRs
+are squashed as usual. `Purachaet-Ng` is not yet: the merge commit of #673 was refused.
 
 `main` and `staging` only ever take merge commits, so there is one button to press there. The owner merges
 release, hotfix and back-merge PRs.
