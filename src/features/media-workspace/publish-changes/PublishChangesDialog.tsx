@@ -12,8 +12,11 @@ import {
 } from "@/components/ui/Dialog";
 import { CheckIcon } from "@/components/ui/icons";
 import { classifyApiError } from "@/lib/api/api-error";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../publications/delivery-copy";
 import { AffectedSyncSplitNotice } from "./AffectedSyncSplitNotice";
 import type { AffectedProgram, PublishChangesResult } from "./publish-changes-api";
+import { publishedInLabel } from "./published-in-label";
 
 type Phase =
   | { kind: "confirm" }
@@ -35,7 +38,7 @@ function formatSchedule(program: AffectedProgram) {
 }
 
 /** Publish Changes confirm → publishing → updated / failed (ADR 0078 §8); `onConfirm` omitted makes it
- *  the read-only "Used by N programs" list (§9). Mount it only while open so every open starts fresh. */
+ *  the read-only "Published in N Programs" list (§9). Mount it only while open so every open starts fresh. */
 export function PublishChangesDialog({
   contentLabel,
   programs,
@@ -55,6 +58,7 @@ export function PublishChangesDialog({
   onPublished: () => void;
   onClose: () => void;
 }) {
+  const tr = trFor(useAppLocale());
   const [phase, setPhase] = useState<Phase>({ kind: "confirm" });
   const isPublishing = phase.kind === "publishing";
 
@@ -82,11 +86,11 @@ export function PublishChangesDialog({
         {phase.kind === "confirm" && (
           <>
             <DialogHeader>
-              <DialogTitle>{onConfirm ? "Publish Changes" : `Used by ${plural(programs.length, "program")}`}</DialogTitle>
+              <DialogTitle>{onConfirm ? "Publish Changes" : publishedInLabel(programs.length, tr)}</DialogTitle>
               <DialogDescription>
                 {onConfirm
-                  ? `This ${contentLabel} is used by ${plural(programs.length, "program")}. Changes will be applied to the following programs and their assigned channels.`
-                  : `This ${contentLabel} is used by the following programs.`}
+                  ? `This ${contentLabel} is published in ${plural(programs.length, "program")}. Changes will be applied to the following programs and their assigned channels.`
+                  : tr("ไม่รวม Program ที่เป็น Draft", "Draft Programs are not included.")}
               </DialogDescription>
             </DialogHeader>
             {hasRemoveOnNote && (
