@@ -325,6 +325,16 @@ assert.equal(headline(detail({ targets: [] })).title, "ยังไม่มี�
 assert.deepEqual(headline(detail({ targets: [] })).steps, [], "no screens: no green steps");
 assert.equal(headline(detail({ status: "cancelled", display_status: "ended", targets: [] })).action, "duplicate");
 
+// The last round is over but the end date is not: it ended with that round, not at a date still ahead (CU-14ynqxzrqya).
+const lastRoundOver = detail({
+  display_status: "ended",
+  schedule: { starts_at: "2026-12-15T17:00:00Z", ends_at: "2026-12-18T17:00:00Z", timezone: TZ, recurrence: { freq: "weekly", days: [3], daily_start: "10:00", daily_end: "10:03" } },
+  playback_window: { state: "between", opened_at: null, closes_at: null, next_opens_at: null },
+  targets: [playing],
+});
+assert.equal(headline(lastRoundOver).title, "จบแล้วเมื่อ 10:03");
+assert.equal(headline(lastRoundOver).action, "duplicate");
+
 // English follows the same rules.
 const english = programHeadline(slow, buildScreens(slow, null, null, now), false, "en", now);
 assert.equal(english.title, "Taking longer than usual");

@@ -1,5 +1,6 @@
+import { windowLabel } from "../calendar/calendar-day.ts";
 import type { NowNextOccurrence, NowNextRow } from "../publications/now-next.ts";
-import { occurrenceStatus } from "../publications/now-next-view.ts";
+import { formatClock, occurrenceStatus } from "../publications/now-next-view.ts";
 import type { Tr } from "../../../lib/shell-tr.ts";
 import type { ChannelListItem } from "./types";
 
@@ -50,19 +51,16 @@ export function nowPlayingAllNames(occurrence: NowNextOccurrence | null | undefi
   return occurrence?.publications.map((publication) => publication.content_name ?? publication.name) ?? [];
 }
 
-/** "12:00 – 14:00" in the Now & Next display timezone — matches `NowNextPage`'s own `formatTime`. */
+/** "12:00 – 14:00" in the Now & Next display timezone; only the start when there is no end. */
 export function nowPlayingWindow(
   occurrence: NowNextOccurrence | null | undefined,
   timezone: string,
+  tr: Tr = english,
 ): string | null {
   if (!occurrence) return null;
-  const format = (iso: string) =>
-    new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: timezone }).format(
-      new Date(iso),
-    );
   return occurrence.closes_at
-    ? `${format(occurrence.opens_at)} – ${format(occurrence.closes_at)}`
-    : format(occurrence.opens_at);
+    ? windowLabel(occurrence.opens_at, occurrence.closes_at, timezone, " – ", tr("ทั้งวัน", "All day"))
+    : formatClock(occurrence.opens_at, timezone);
 }
 
 /** "Scheduled" or "Playback stale" when no screen confirms it plays now, e.g. an offline one; null when it is

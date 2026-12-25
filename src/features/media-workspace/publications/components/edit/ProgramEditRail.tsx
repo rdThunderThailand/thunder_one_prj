@@ -18,6 +18,7 @@ import { fetchNowNext, type NowNextRow } from "../../now-next";
 import { DEFAULT_TIMEZONE, utcToZonedParts } from "../../schedule";
 import { mediaStatus } from "../../../media-status";
 import type { ProgramEditState } from "../../program-edit";
+import { nowPlayingWindow } from "../../../channels/now-playing";
 import type { ChannelListItem } from "../../../channels/types";
 import { reachedChannels, selectionFromTargets } from "../../target-picker";
 import { PRIORITIES, type Priority, type PublicationDetail, type PublicationDisplayStatus } from "../../types";
@@ -138,24 +139,18 @@ function PlaybackPreview({ channels }: { channels: readonly ChannelListItem[] })
         </p>
       )}
       <ul className="flex flex-col gap-2">
-        {occurrences.map((o) => {
-          const open = utcToZonedParts(o.opens_at, DEFAULT_TIMEZONE).time;
-          const close = o.closes_at ? utcToZonedParts(o.closes_at, DEFAULT_TIMEZONE).time : "";
-          return (
-            <li
-              key={o.occurrence_id}
-              className="flex items-baseline gap-3 text-xs"
-            >
-              <span className="w-24 shrink-0 text-xs text-muted-foreground">
-                {open}{close && ` – ${close}`}
-              </span>
-              <span className="truncate text-foreground">
-                {o.publications.map((p) => p.name).join(", ")}
-              </span>
-              {o.scheduled_now && <Badge variant="success">{tr("ตอนนี้", "NOW")}</Badge>}
-            </li>
-          );
-        })}
+        {occurrences.map((o) => (
+          <li
+            key={o.occurrence_id}
+            className="flex items-baseline gap-3 text-xs"
+          >
+            <span className="w-24 shrink-0 text-xs text-muted-foreground">{nowPlayingWindow(o, DEFAULT_TIMEZONE, tr)}</span>
+            <span className="truncate text-foreground">
+              {o.publications.map((p) => p.name).join(", ")}
+            </span>
+            {o.scheduled_now && <Badge variant="success">{tr("ตอนนี้", "NOW")}</Badge>}
+          </li>
+        ))}
       </ul>
     </div>
   );
