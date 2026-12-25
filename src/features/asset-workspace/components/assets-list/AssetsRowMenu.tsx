@@ -19,9 +19,21 @@ const CUSTODY = [
 ] as const satisfies readonly { action: SelectionAction; label: string; Icon: unknown }[];
 const STATUS_ICONS = { "change-status": RefreshIcon, retire: RetireIcon, dispose: DisposeIcon } as const;
 
+const EN = {
+  menu: (name: string) => `Actions for ${name}`,
+  title: "Actions",
+  unnamed: "Unnamed asset",
+  view: "View",
+  edit: "Edit",
+  /** By action and by reason; one that is missing keeps its own English label. */
+  actions: {} as Record<string, string>,
+  reasons: {} as Record<string, string>,
+};
+export type AssetsRowMenuText = typeof EN;
+
 /** PO row actions behind one ⋮: View, Edit, then only the actions this asset's status allows (05 §4.11). */
-export function AssetsRowMenu({ row }: { row: AssetListRow }) {
-  const name = row.name || "Unnamed asset";
+export function AssetsRowMenu({ row, text = EN }: { row: AssetListRow; text?: AssetsRowMenuText }) {
+  const name = row.name || text.unnamed;
   const profile = `/asset-workspace/assets/${encodeURIComponent(row.id)}`;
   const custody: { action: string; label: string; Icon: typeof ReturnIcon; href: string }[] = CUSTODY.flatMap(({ action, label, Icon }) => {
     const outcome = selectionOutcome(row, action);
@@ -38,7 +50,7 @@ export function AssetsRowMenu({ row }: { row: AssetListRow }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${name}`} title="Actions">
+        <Button variant="ghost" size="icon-sm" aria-label={text.menu(name)} title={text.title}>
           <MoreIcon aria-hidden="true" className="size-4" />
         </Button>
       </DropdownMenuTrigger>
@@ -46,13 +58,13 @@ export function AssetsRowMenu({ row }: { row: AssetListRow }) {
         <DropdownMenuItem asChild>
           <Link href={profile}>
             <EyeIcon aria-hidden="true" />
-            View
+            {text.view}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href={`${profile}/edit`}>
             <EditIcon aria-hidden="true" />
-            Edit
+            {text.edit}
           </Link>
         </DropdownMenuItem>
         {custody.length > 0 && <DropdownMenuSeparator />}
@@ -60,7 +72,7 @@ export function AssetsRowMenu({ row }: { row: AssetListRow }) {
           <DropdownMenuItem key={action} asChild>
             <Link href={href}>
               <Icon aria-hidden="true" />
-              {label}
+              {text.actions[action] ?? label}
             </Link>
           </DropdownMenuItem>
         ))}
@@ -70,14 +82,14 @@ export function AssetsRowMenu({ row }: { row: AssetListRow }) {
           return reason ? (
             <DropdownMenuItem key={action} disabled>
               <Icon aria-hidden="true" />
-              {label}
-              <span className="ml-auto rounded-control bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground">{reason}</span>
+              {text.actions[action] ?? label}
+              <span className="ml-auto rounded-control bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground">{text.reasons[reason] ?? reason}</span>
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem key={action} asChild>
               <Link href={href}>
                 <Icon aria-hidden="true" />
-                {label}
+                {text.actions[action] ?? label}
               </Link>
             </DropdownMenuItem>
           );

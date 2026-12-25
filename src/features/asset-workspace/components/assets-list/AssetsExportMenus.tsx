@@ -7,6 +7,7 @@ import { ChevronDownIcon, ClockIcon, DownloadIcon, FileTextIcon, MoreIcon, Print
 import { useAssetsListTemplate } from "../../hooks/use-assets-list-template";
 import { AssetsTemplateDownloadDialog } from "./AssetsTemplateDownloadDialog";
 import { useAssetImportHistory } from "../../hooks/use-asset-import-history";
+import { TH } from "./assets-th";
 import { ImportHistoryDialog } from "../import-history/ImportHistoryDialog";
 
 type ExportMenuProps = { disabled: boolean; onExport: (trigger: HTMLButtonElement | null) => void };
@@ -21,7 +22,7 @@ export function AssetsMoreActionsMenu({ context, disabled, onExport, onLabels, l
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button ref={triggerRef} variant="outline" size="sm" className="max-sm:h-10">
-          More Actions
+          {TH.more}
           <ChevronDownIcon className="size-3" />
         </Button>
       </DropdownMenuTrigger>
@@ -35,8 +36,8 @@ export function AssetsMoreActionsMenu({ context, disabled, onExport, onLabels, l
         }}>
           <DownloadIcon className="mt-0.5" />
           <span className="flex flex-col">
-            <span className="text-xs font-medium">Export Assets</span>
-            <span className="text-2xs text-muted-foreground">Export current filtered assets to CSV</span>
+            <span className="text-xs font-medium">{TH.exportAssets}</span>
+            <span className="text-2xs text-muted-foreground">{TH.exportAssetsHint}</span>
           </span>
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -54,8 +55,8 @@ export function AssetsMoreActionsMenu({ context, disabled, onExport, onLabels, l
             <FileTextIcon className="mt-0.5" />
           )}
           <span className="flex flex-col">
-            <span className="text-xs font-medium">{template.pending ? "Preparing template…" : "Download Import Template"}</span>
-            <span className="text-2xs text-muted-foreground">Get the Excel template for bulk registration</span>
+            <span className="text-xs font-medium">{template.pending ? TH.templatePending : TH.template}</span>
+            <span className="text-2xs text-muted-foreground">{TH.templateHint}</span>
           </span>
         </DropdownMenuItem>
         <DropdownMenuItem disabled={labelsDisabled} className="items-start" onSelect={() => {
@@ -63,8 +64,8 @@ export function AssetsMoreActionsMenu({ context, disabled, onExport, onLabels, l
         }}>
           <PrintIcon className="mt-0.5" />
           <span className="flex flex-col">
-            <span className="text-xs font-medium">Print / Download Asset Labels</span>
-            <span className="text-2xs text-muted-foreground">Select assets to generate labels</span>
+            <span className="text-xs font-medium">{TH.labels}</span>
+            <span className="text-2xs text-muted-foreground">{TH.labelsHint}</span>
           </span>
         </DropdownMenuItem>
         <DropdownMenuItem className="items-start" onSelect={() => {
@@ -73,8 +74,8 @@ export function AssetsMoreActionsMenu({ context, disabled, onExport, onLabels, l
         }}>
           <ClockIcon className="mt-0.5" />
           <span className="flex flex-col">
-            <span className="text-xs font-medium">Import History</span>
-            <span className="text-2xs text-muted-foreground">View all bulk import transactions</span>
+            <span className="text-xs font-medium">{TH.importHistory}</span>
+            <span className="text-2xs text-muted-foreground">{TH.importHistoryHint}</span>
           </span>
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -90,8 +91,8 @@ export function AssetsSelectedExportMenu({ disabled, onExport, onLabels, labelsD
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button ref={triggerRef} variant="outline" size="icon-sm" className="max-sm:size-10" aria-label="More selected asset actions">
-          <MoreIcon className="size-4" />
+        <Button ref={triggerRef} variant="outline" size="icon-sm" className="h-6.5 w-7 rounded-sm max-sm:size-10" aria-label={TH.moreSelected}>
+          <MoreIcon className="size-3.5 rotate-90 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" onCloseAutoFocus={(event) => {
@@ -102,14 +103,14 @@ export function AssetsSelectedExportMenu({ disabled, onExport, onLabels, labelsD
           openingDialogRef.current = onLabels(triggerRef.current);
         }}>
           <PrintIcon />
-          Print / Download Labels
+          {TH.labelsSelected}
         </DropdownMenuItem>
         <DropdownMenuItem disabled={disabled} onSelect={() => {
           openingDialogRef.current = true;
           onExport(triggerRef.current);
         }}>
           <DownloadIcon />
-          Export Selected
+          {TH.exportSelected}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

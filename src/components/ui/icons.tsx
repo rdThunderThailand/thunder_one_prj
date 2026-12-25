@@ -106,6 +106,7 @@ import {
   UndoOutlined,
   UnorderedListOutlined,
   UpOutlined,
+  UserAddOutlined,
   UserDeleteOutlined,
   VideoCameraOutlined,
   YoutubeOutlined,
@@ -244,6 +245,7 @@ export const BuildingIcon = icon(BankOutlined);
 export const LockIcon = icon(LockOutlined);
 export const UsersIcon = icon(TeamOutlined);
 export const HourglassIcon = icon(HourglassOutlined);
+export const UserPlusIcon = icon(UserAddOutlined);
 export const UserMinusIcon = icon(UserDeleteOutlined);
 export const MinusIcon = icon(MinusOutlined);
 export const BookmarkIcon = icon(BookOutlined);
