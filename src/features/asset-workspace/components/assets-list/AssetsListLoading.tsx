@@ -1,9 +1,10 @@
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Card } from "@/components/ui/Card";
+import { TH } from "./assets-th";
 
 export function AssetsSummaryLoading() {
   return (
-    <section aria-label="Loading asset totals" role="status" className="grid grid-cols-2 gap-3 @3xl:grid-cols-3 @5xl:grid-cols-6">
+    <section aria-label={TH.totalsLoading} role="status" className="grid grid-cols-2 gap-3 @3xl:grid-cols-3 @5xl:grid-cols-6 xl:grid-cols-6!">
       {Array.from({ length: 6 }, (_, index) => (
         <Card key={index} className="flex min-w-0 items-center gap-3 px-4 py-3 motion-reduce:[&_*]:animate-none">
           <Skeleton className="size-10 shrink-0 rounded-full" />
@@ -14,16 +15,6 @@ export function AssetsSummaryLoading() {
         </Card>
       ))}
     </section>
-  );
-}
-
-export function AssetsFilterOptionsLoading() {
-  return (
-    <div role="status" aria-label="Loading filter options" className="grid min-w-0 grid-cols-1 gap-2 @min-xs/asset-filters:grid-cols-2 @min-2xl/asset-filters:grid-cols-4">
-      {Array.from({ length: 4 }, (_, index) => (
-        <Skeleton key={index} className="h-10 w-full rounded-lg motion-reduce:animate-none" />
-      ))}
-    </div>
   );
 }
 

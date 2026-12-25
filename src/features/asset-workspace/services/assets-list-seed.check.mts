@@ -20,7 +20,7 @@ function pageParams(search: string) {
 }
 
 for (const search of [
-  "", "page=2", "pageSize=10", "page_size=100", "sort=created_at", "q=two+words", "q=", "q=%20", "q=a%26b%3Dc", "scan=1",
+  "", "page=2", "pageSize=10", "page_size=100", "sort=created_at", "q=two+words", "q=", "q=%20", "q=a%26b%3Dc", "scan=1", "view=list", "view=list&page=2", "view=list&pageSize=50", "view=list&pageSize=15", "view=list&page=2&pageSize=15", "page=2&pageSize=6", "page=2&pageSize=50", "tab=locations",
   `category_id=${category}&include_child_categories=true`, "status=Available&condition=Good",
   // Invalid for the browser, so the server must not load a list either.
   "page=0", "status=Nope", "custody_id=x", "page=1&page=2", "category_id=not-a-guid",
@@ -28,7 +28,8 @@ for (const search of [
   const query = firstAssetListQuery(pageParams(search), defaults);
   assert.equal(query && assetListQueryString(query), browserKey(search), `server and browser differ for "${search}"`);
 }
-assert.equal(firstAssetListQuery({}, undefined)?.pageSize, 25);
+assert.equal(firstAssetListQuery({}, undefined)?.pageSize, 12);
+assert.equal(firstAssetListQuery({ view: "list" }, undefined)?.pageSize, 15);
 assert.equal(firstAssetListQuery({ q: undefined })?.q, undefined);
 
 // Only the exact request, only once, and only while it is new.

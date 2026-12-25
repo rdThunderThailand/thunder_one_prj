@@ -4,14 +4,16 @@ import { Button } from "@/components/ui/lovable/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/lovable/dropdown-menu";
+import { Checkbox } from "@/components/ui/lovable/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/lovable/select";
 import type { AssetListQuery } from "../../services/assets-list-query";
 import {
-  ChevronDownIcon, PlusIcon, ScanIcon, XIcon,
+  ChevronDownIcon, PlusIcon, ScanIcon,
 } from "@/components/ui/icons";
 import type { AssetListRow } from "../../services/assets-list-types";
 import { AssetsMoreActionsMenu, AssetsSelectedExportMenu } from "./AssetsExportMenus";
 import { AssetsSingleActions } from "./AssetsSingleActions";
+import { TH } from "./assets-th";
 
 export function AssetsPageActions({ context, onScan, scanTriggerRef, onExport, exportDisabled, onLabels, labelsDisabled }: {
   context: string;
@@ -26,7 +28,7 @@ export function AssetsPageActions({ context, onScan, scanTriggerRef, onExport, e
     <div className="flex flex-wrap items-center gap-2">
       <Button ref={scanTriggerRef} variant="outline" size="sm" className="max-sm:h-10" onClick={onScan}>
         <ScanIcon aria-hidden="true" className="size-4" />
-        Scan Asset
+        {TH.scan}
       </Button>
       <RegisterAssetSplitButton />
       <AssetsMoreActionsMenu context={context} onExport={onExport} disabled={exportDisabled} onLabels={onLabels} labelsDisabled={labelsDisabled} />
@@ -41,7 +43,7 @@ function RegisterAssetSplitButton() {
       <Button asChild variant="primary" size="sm" className="rounded-r-none max-sm:h-10">
         <Link href="/asset-workspace/assets/register">
           <PlusIcon className="size-4" />
-          Register Asset
+          {TH.register}
         </Link>
       </Button>
       <DropdownMenu>
@@ -49,7 +51,7 @@ function RegisterAssetSplitButton() {
           <Button
             variant="primary"
             size="icon-sm"
-            aria-label="Choose registration method"
+            aria-label={TH.registerMethod}
             className="rounded-l-none border-l border-primary-foreground/30 max-sm:size-10"
           >
             <ChevronDownIcon className="size-3" />
@@ -58,12 +60,12 @@ function RegisterAssetSplitButton() {
         <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-2rem)]">
           <DropdownMenuItem asChild>
             <Link href="/asset-workspace/assets/register?mode=single">
-              <AssetMenuItemText title="Single Asset" description="Register one asset step by step" />
+              <AssetMenuItemText title={TH.registerSingle} description={TH.registerSingleHint} />
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href="/asset-workspace/assets/import">
-              <AssetMenuItemText title="Bulk Assets" description="Register multiple assets using file import or template" />
+              <AssetMenuItemText title={TH.registerBulk} description={TH.registerBulkHint} />
             </Link>
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -81,7 +83,7 @@ function AssetMenuItemText({ title, description }: { title: string; description:
   );
 }
 
-/** Bulk actions appear only once rows are selected; until then a hint explains what selection enables. */
+/** Shown only while assets are selected. */
 export function AssetsSelectionToolbar({ count, single, clear, onExport, exportDisabled, onLabels }: {
   count: number; single: AssetListRow | null; clear: () => void;
   onExport: (trigger: HTMLButtonElement | null) => void;
@@ -89,27 +91,21 @@ export function AssetsSelectionToolbar({ count, single, clear, onExport, exportD
   onLabels: (trigger: HTMLButtonElement | null) => boolean;
 }) {
   return (
-    <div role="toolbar" aria-label="Selected asset actions" className="flex min-h-8 min-w-0 flex-wrap items-center gap-2">
-      <span
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        className={count > 0 ? "mr-1 text-xs font-semibold text-foreground" : "text-xs text-muted-foreground"}
-      >
-        {count > 0 ? `${count} selected` : "Select assets for bulk actions"}
-      </span>
-      {count > 0 && (
-        <>
-          <Button variant="ghost" size="icon-sm" className="max-sm:size-10" aria-label="Clear selection" onClick={clear}>
-            <XIcon className="size-3" />
-          </Button>
-          <AssetsSingleActions
-            row={single}
-            count={count}
-          />
-          <AssetsSelectedExportMenu onExport={onExport} disabled={exportDisabled} onLabels={onLabels} labelsDisabled={exportDisabled} />
-        </>
-      )}
+    <div role="toolbar" aria-label={TH.selectedActions} className="flex min-w-0 flex-wrap items-center gap-2">
+      {/* The PO's ticked box: unticking it clears the selection. */}
+      <label className="mr-2 flex cursor-pointer items-center gap-2 max-sm:min-h-10">
+        <Checkbox checked aria-label={TH.clearSelection} onCheckedChange={clear} className="rounded-xs" />
+        <span
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="text-2xs leading-4.5 font-semibold text-primary"
+        >
+          {TH.selected(count)}
+        </span>
+      </label>
+      <AssetsSingleActions row={single} />
+      <AssetsSelectedExportMenu onExport={onExport} disabled={exportDisabled} onLabels={onLabels} labelsDisabled={exportDisabled} />
     </div>
   );
 }
@@ -121,12 +117,12 @@ export function AssetsSortControl({ value, pending, onChange }: {
     <Select value={value} disabled={pending} onValueChange={(next) => {
       if (next === "created_at" || next === "status_since") onChange(next);
     }}>
-      <SelectTrigger aria-label="Asset sort order" className="h-8 w-44 max-w-full text-xs max-sm:h-10">
+      <SelectTrigger aria-label={TH.sort} className="w-51 min-w-0 border-border shadow-none">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="created_at">Newest registered</SelectItem>
-        <SelectItem value="status_since">Longest in current status</SelectItem>
+        <SelectItem value="created_at">{TH.sorts.created_at}</SelectItem>
+        <SelectItem value="status_since">{TH.sorts.status_since}</SelectItem>
       </SelectContent>
     </Select>
   );

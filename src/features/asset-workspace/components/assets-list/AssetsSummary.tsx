@@ -7,6 +7,8 @@ import { ASSET_STATUSES } from "../../domain/asset-status";
 import { STATUS_TONE, type StatusTone } from "../../domain/status-tone";
 import type { AssetReadResult, AssetSummaryData } from "../../services/assets-list-types";
 import { ErrorState } from "../states/ErrorState";
+import { TH_STATUS } from "../overview/overview-th";
+import { TH } from "./assets-th";
 
 const summaryIcons = {
   Available: CheckCircleIcon, Assigned: AssignmentIcon, "In Maintenance": ToolIcon,
@@ -18,7 +20,8 @@ const tileColor = {
 } as const satisfies Record<StatusTone, string>;
 const number = new Intl.NumberFormat("en-GB");
 // Shorter tiles leave room for table rows on a laptop; labels stay on one line.
-const TILE = "items-center py-3 [&_p]:whitespace-nowrap";
+// Between 1280 and 1439px six tiles share about 1000px, so they are a little tighter.
+const TILE = "items-center py-3 [&_p]:whitespace-nowrap xl:max-[1439px]:gap-2 xl:max-[1439px]:px-3 xl:max-[1439px]:[&_p]:text-xs";
 // Match Overview's one-decimal percentages without adding a trailing zero.
 const percentage = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 
@@ -38,15 +41,15 @@ export function AssetsSummary({ result, status, onStatus }: {
 }) {
   const current = status;
   if (!result.ok) {
-    return <ErrorState title="Couldn't load asset totals" body={result.message} />;
+    return <ErrorState title={TH.totalsFailed} body={result.message} />;
   }
 
   return (
-    <section aria-label="Asset totals for this organization" className="space-y-2">
-      <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-3 @5xl:grid-cols-6">
+    <section aria-label={TH.totals} className="space-y-2">
+      <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-3 @5xl:grid-cols-6 xl:grid-cols-6!">
         <TileButton pressed={!status} onClick={() => onStatus(undefined)}>
           <StatTile
-            label="Total Assets"
+            label={TH.allAssets}
             value={number.format(result.data.total)}
             icon={<BoxIcon />}
             className={TILE}
@@ -59,7 +62,7 @@ export function AssetsSummary({ result, status, onStatus }: {
           return (
             <TileButton key={status} pressed={active} onClick={() => onStatus(active ? undefined : status)}>
               <StatTile
-                label={status}
+                label={TH_STATUS[status]}
                 value={number.format(bucket?.count ?? 0)}
                 hint={`${percentage.format(bucket?.percent ?? 0)}%`}
                 color={tileColor[STATUS_TONE[status]]}
@@ -72,7 +75,7 @@ export function AssetsSummary({ result, status, onStatus }: {
       </div>
       {result.data.unmapped > 0 && (
         <p role="status" className="rounded-control bg-warning-muted p-3 text-xs text-foreground">
-          {number.format(result.data.unmapped)} {result.data.unmapped === 1 ? "asset has" : "assets have"} an unmapped lifecycle status. Included in Total Assets, outside the five status counts.
+          {TH.unmapped(result.data.unmapped)}
         </p>
       )}
     </section>

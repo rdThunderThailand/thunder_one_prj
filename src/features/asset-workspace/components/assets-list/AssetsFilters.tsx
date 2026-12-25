@@ -1,53 +1,25 @@
-import { useEffect, useEffectEvent, useId, useState } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/lovable/button";
 import { Input } from "@/components/ui/lovable/input";
-import { Tag } from "@/components/ui/Tag";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/lovable/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/lovable/select";
-import { FilterIcon, RefreshIcon, SearchIcon, XIcon } from "@/components/ui/icons";
+import { FilterIcon, RefreshIcon, SearchIcon } from "@/components/ui/icons";
 import type { AssetFilterOptions, AssetReadResult } from "../../services/assets-list-types";
 import type { AssetsListUrlState } from "../../hooks/use-assets-list-url";
 import { ASSET_SEARCH_MAX_LENGTH } from "../../services/assets-list-query";
-import { AssetsFilterOptionsLoading } from "./AssetsListLoading";
+import { AssetsFilterSelect, FILTERS_EN, type AssetsFiltersText } from "./AssetsFilterSelect";
 
-interface FilterSelectProps {
-  label: string;
-  allLabel: string;
-  value: string;
-  options: { value: string; label: string }[];
-  pending: boolean;
-  onChange: (value: string | undefined) => void;
-}
+// Two filters share a row on a phone.
+const PHONE = "max-sm:w-auto max-sm:flex-[1_0_8rem]";
 
-function FilterSelect({ label, allLabel, value, options, pending, onChange }: FilterSelectProps) {
-  const labelId = useId();
-  const allValue = "__all__";
-  return (
-    <div className="flex h-10 min-w-0 flex-col justify-center rounded-control border border-input bg-card px-3 focus-within:ring-2 focus-within:ring-ring">
-      <span id={labelId} className="text-2xs text-muted-foreground">{label}</span>
-      <Select value={value || allValue} disabled={pending} onValueChange={(next) => onChange(next === allValue ? undefined : next)}>
-        <SelectTrigger aria-labelledby={labelId} className="h-5 min-w-0 border-0 px-0 py-0 text-xs shadow-none focus:ring-0 [&>span]:min-w-0 [&>span]:truncate">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={allValue}>{allLabel}</SelectItem>
-          {value && !options.some((option) => option.value === value) && <SelectItem value={value}>Current selection</SelectItem>}
-          {options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
-
-export function AssetsFilters({ result, url, loading = false, selectedCategory, showClear = true, showApplied = false }: {
+export function AssetsFilters({ result, url, selectedCategory, showClear = true, text = FILTERS_EN, bar }: {
   result: AssetReadResult<AssetFilterOptions> | null;
   url: AssetsListUrlState;
-  loading?: boolean;
   selectedCategory?: { id: string; name: string };
   /** The Assets page shows Clear only while a filter is applied. */
   showClear?: boolean;
-  /** Assets page: a removable chip for each applied filter under the bar. */
-  showApplied?: boolean;
+  text?: AssetsFiltersText;
+  /** Assets page: one row that wraps. Beside the folder panel (1024px) the filter its open tab covers (`hidden`) moves into the Filters button. */
+  bar?: { hidden: "category" | "location"; trailing: ReactNode };
 }) {
   const currentSearch = url.get("q") ?? "";
   const [input, setInput] = useState({ source: currentSearch, draft: currentSearch, submitted: undefined as string | undefined });
@@ -73,9 +45,10 @@ export function AssetsFilters({ result, url, loading = false, selectedCategory, 
 
   const options = result?.ok ? result.data : null;
   const pending = url.isPending || !options;
+  const named = (value: string) => text.values[value] ?? value;
   const custody = url.get("custody_id") ? `${url.get("custody_type")}:${url.get("custody_id")}` : url.get("custody_type") ?? "";
   const references = (items: { id: string; name: string | null }[]) => items.map((item) => ({
-    value: item.id, label: item.name || `Unnamed (${item.id})`,
+    value: item.id, label: item.name || text.unnamed(item.id),
   }));
   const categories = references(options?.categories ?? []);
   if (selectedCategory && !categories.some((category) => category.value === selectedCategory.id)) {
@@ -84,149 +57,150 @@ export function AssetsFilters({ result, url, loading = false, selectedCategory, 
   const categoryOptions = categories.map((category) => ({
     ...category,
     label: category.value === url.get("category_id") && url.get("include_child_categories") === "true"
-      ? `${category.label} and child categories` : category.label,
+      ? text.withChildren(category.label) : category.label,
   }));
 
-  const custodyOptions = (options?.custodyTargets ?? []).map((target) => ({ value: `${target.type}:${target.id}`, label: `${target.name || target.id} (${target.type === "person" ? "Person" : "Organizational Unit"})` }));
-  const labelOf = (list: { value: string; label: string }[], value: string) => list.find((option) => option.value === value)?.label ?? "Current selection";
-  const applied: { key: string; label: string; clear: Record<string, undefined> }[] = [];
-  if (currentSearch) applied.push({ key: "q", label: `Search: “${currentSearch}”`, clear: { q: undefined } });
+  const custodyOptions = (options?.custodyTargets ?? []).map((target) => ({ value: `${target.type}:${target.id}`, label: `${target.name || target.id} (${target.type === "person" ? text.person : text.orgUnit})` }));
   const categoryId = url.get("category_id");
-  if (categoryId) applied.push({ key: "category", label: `Category: ${labelOf(categoryOptions, categoryId)}`, clear: { category_id: undefined, include_child_categories: undefined } });
   const locationId = url.get("location_id");
-  if (locationId) applied.push({ key: "location", label: `Location: ${labelOf(references(options?.locations ?? []), locationId)}`, clear: { location_id: undefined } });
   const status = url.get("status");
-  if (status) applied.push({ key: "status", label: `Status: ${status}`, clear: { status: undefined } });
   const condition = url.get("condition");
-  if (condition) applied.push({ key: "condition", label: `Condition: ${condition}`, clear: { condition: undefined } });
-  if (custody) applied.push({ key: "custody", label: `Assignee: ${labelOf(custodyOptions, custody)}`, clear: { custody_type: undefined, custody_id: undefined } });
+
+  const categorySelect = (width?: string) => (
+    <AssetsFilterSelect
+      label={text.category}
+      allLabel={text.allCategories}
+      currentLabel={text.current}
+      value={categoryId ?? ""}
+      options={categoryOptions}
+      pending={pending}
+      onChange={(value) => url.set({ category_id: value, include_child_categories: undefined })}
+      bar={width}
+    />
+  );
+  const locationSelect = (width?: string) => (
+    <AssetsFilterSelect
+      label={text.location}
+      allLabel={text.allLocations}
+      currentLabel={text.current}
+      value={locationId ?? ""}
+      options={references(options?.locations ?? [])}
+      pending={pending}
+      onChange={(value) => url.set({ location_id: value })}
+      bar={width}
+    />
+  );
+  const statusSelect = (width?: string) => (
+    <AssetsFilterSelect
+      label={text.status}
+      allLabel={text.allStatuses}
+      currentLabel={text.current}
+      value={status ?? ""}
+      options={(options?.statuses ?? []).map((value) => ({ value, label: named(value) }))}
+      pending={pending}
+      onChange={(value) => url.set({ status: value })}
+      bar={width}
+    />
+  );
+  const custodianSelect = (width?: string) => (
+    <AssetsFilterSelect
+      label={text.custodian}
+      allLabel={width ? `${text.custodian}: ${text.allCustodians}` : text.allCustodians}
+      currentLabel={text.current}
+      value={custody}
+      options={custodyOptions}
+      pending={pending}
+      onChange={(value) => {
+        const [type, id] = value?.split(":") ?? [];
+        url.set({ custody_type: type, custody_id: id });
+      }}
+      bar={width}
+    />
+  );
+  const searchForm = (
+    <form
+      role="search"
+      className={bar ? "relative max-w-47 grow basis-42 max-sm:max-w-none max-sm:basis-full min-[1440px]:max-w-55" : "relative min-w-0 @min-2xl/asset-filters:col-span-2 @min-5xl/asset-filters:col-span-1"}
+      onSubmit={(event) => { event.preventDefault(); applySearch(search.trim()); }}
+    >
+      <label htmlFor="assets-search" className="sr-only">{text.searchLabel}</label>
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground">
+        <SearchIcon className="size-4" />
+      </span>
+      <Input
+        id="assets-search"
+        name="q"
+        type="search"
+        maxLength={ASSET_SEARCH_MAX_LENGTH}
+        value={search}
+        onChange={(event) => setInput((previous) => ({ ...previous, source: currentSearch, draft: event.target.value }))}
+        placeholder={text.searchPlaceholder}
+        className={bar ? "h-9 rounded-md pr-3 pl-9" : "h-10 pl-9 md:text-xs"}
+      />
+    </form>
+  );
+  const clearButton = showClear && (
+    <Button variant="ghost" size="sm" className={bar ? "text-primary" : "h-10 text-primary"} onClick={url.clear}>
+      <RefreshIcon aria-hidden="true" className="size-4" />
+      {text.clear}
+    </Button>
+  );
+  const folderFilter = bar && (bar.hidden === "category" ? categoryId : locationId);
+  const moreFilters = (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm" className={bar ? "rounded-md" : "h-10"} disabled={pending && !bar}>
+          <FilterIcon aria-hidden="true" className="size-4" />
+          {text.more}
+          {condition && <span className={folderFilter ? "lg:hidden" : undefined}>(1)</span>}
+          {folderFilter && <span className="max-lg:hidden">({condition ? 2 : 1})</span>}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" collisionPadding={12} className="w-72 max-w-[calc(100vw-2rem)] space-y-2 rounded-control p-3">
+        {bar && <div className="max-lg:hidden">{bar.hidden === "category" ? categorySelect() : locationSelect()}</div>}
+        <AssetsFilterSelect
+          label={text.condition}
+          allLabel={text.allConditions}
+          currentLabel={text.current}
+          value={condition ?? ""}
+          options={(options?.conditions ?? []).map((value) => ({ value, label: named(value) }))}
+          pending={pending}
+          onChange={(value) => url.set({ condition: value })}
+        />
+        {bar && clearButton}
+      </PopoverContent>
+    </Popover>
+  );
+
+  if (bar) {
+    return (
+      <section aria-label={text.section} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3 max-sm:[&_button]:h-10">
+        {searchForm}
+        {statusSelect(`w-30 ${PHONE}`)}
+        {custodianSelect(`w-32 min-[1440px]:w-42 ${PHONE}`)}
+        {categorySelect(`w-29 ${PHONE} ${bar.hidden === "category" ? "lg:hidden" : ""}`)}
+        {locationSelect(`w-26 ${PHONE} ${bar.hidden === "location" ? "lg:hidden" : ""}`)}
+        {moreFilters}
+        <div className="ml-auto flex min-w-0 items-center gap-2">{bar.trailing}</div>
+      </section>
+    );
+  }
 
   return (
-    <section aria-label="Asset filters" className="@container/asset-filters min-w-0 space-y-3">
+    <section aria-label={text.section} className="@container/asset-filters min-w-0 space-y-3">
       <div className="grid items-start gap-2 @min-2xl/asset-filters:grid-cols-[minmax(0,1fr)_auto] @min-5xl/asset-filters:grid-cols-[minmax(11rem,1.3fr)_minmax(0,4fr)_auto]">
-        <form
-          role="search"
-          className="relative min-w-0 @min-2xl/asset-filters:col-span-2 @min-5xl/asset-filters:col-span-1"
-          onSubmit={(event) => { event.preventDefault(); applySearch(search.trim()); }}
-        >
-          <label htmlFor="assets-search" className="sr-only">Search assets by name, Asset Tag or serial number</label>
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground"
-          >
-            <SearchIcon className="size-4" />
-          </span>
-          <Input
-            id="assets-search"
-            name="q"
-            type="search"
-            maxLength={ASSET_SEARCH_MAX_LENGTH}
-            value={search}
-            onChange={(event) => setInput((previous) => ({ ...previous, source: currentSearch, draft: event.target.value }))}
-            placeholder="Search name, Asset Tag, serial number…"
-            className="h-10 pl-9 md:text-xs"
-          />
-        </form>
-        {loading ? <AssetsFilterOptionsLoading /> : <div className="grid min-w-0 grid-cols-1 gap-2 @min-xs/asset-filters:grid-cols-2 @min-2xl/asset-filters:grid-cols-4">
-          <FilterSelect
-            label="Category"
-            allLabel="All Categories"
-            value={url.get("category_id") ?? ""}
-            options={categoryOptions}
-            pending={pending}
-            onChange={(value) => url.set({ category_id: value, include_child_categories: undefined })}
-          />
-          <FilterSelect
-            label="Location"
-            allLabel="All Locations"
-            value={url.get("location_id") ?? ""}
-            options={references(options?.locations ?? [])}
-            pending={pending}
-            onChange={(value) => url.set({ location_id: value })}
-          />
-          <FilterSelect
-            label="Status"
-            allLabel="All Statuses"
-            value={url.get("status") ?? ""}
-            options={(options?.statuses ?? []).map((value) => ({ value, label: value }))}
-            pending={pending}
-            onChange={(value) => url.set({ status: value })}
-          />
-          <FilterSelect
-            label="Assignee"
-            allLabel="All Assignees"
-            value={custody}
-            options={custodyOptions}
-            pending={pending}
-            onChange={(value) => {
-              const [type, id] = value?.split(":") ?? [];
-              url.set({ custody_type: type, custody_id: id });
-            }}
-          />
-        </div>}
+        {searchForm}
+        <div className="grid min-w-0 grid-cols-1 gap-2 @min-xs/asset-filters:grid-cols-2 @min-2xl/asset-filters:grid-cols-4">
+          {categorySelect()}
+          {locationSelect()}
+          {statusSelect()}
+          {custodianSelect()}
+        </div>
         <div className="flex flex-wrap items-center gap-2 @min-2xl/asset-filters:justify-end">
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="h-10" disabled={pending}>
-                <FilterIcon aria-hidden="true" className="size-4" />
-                More Filters{url.get("condition") ? " (1)" : ""}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" collisionPadding={12} className="w-72 max-w-[calc(100vw-2rem)] rounded-control p-3">
-              <FilterSelect
-                label="Condition"
-                allLabel="All Conditions"
-                value={url.get("condition") ?? ""}
-                options={(options?.conditions ?? []).map((value) => ({ value, label: value }))}
-                pending={pending}
-                onChange={(value) => url.set({ condition: value })}
-              />
-            </PopoverContent>
-          </Popover>
-          {showClear && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-10 text-primary"
-              onClick={url.clear}
-            >
-              <RefreshIcon
-                aria-hidden="true"
-                className="size-4"
-              />
-              Clear Filters
-            </Button>
-          )}
+          {moreFilters}
+          {clearButton}
         </div>
       </div>
-      {showApplied && applied.length > 0 && (
-        <ul
-          aria-label="Applied filters"
-          className="flex flex-wrap items-center gap-2"
-        >
-          {applied.map((filter) => (
-            <li key={filter.key}>
-              <button
-                type="button"
-                disabled={url.isPending}
-                onClick={() => url.set(filter.clear)}
-                aria-label={`Remove filter ${filter.label}`}
-                className="rounded-full focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
-              >
-                <Tag className="h-7 max-w-80 gap-1.5 px-2.5 text-xs hover:text-foreground">
-                  <span className="truncate">
-                    {filter.label}
-                  </span>
-                  <XIcon
-                    aria-hidden="true"
-                    className="size-3 shrink-0"
-                  />
-                </Tag>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { readAssetListSearch, withListDefaults, type AssetListDefaults, type AssetListQuery, type AssetSearchParams } from "./assets-list-query.ts";
+import type { FolderSeeds } from "../domain/asset-folders.ts";
 import type { AssetFilterOptions, AssetListData, AssetSummaryData } from "./assets-list-types.ts";
 
 /**
@@ -12,6 +13,8 @@ export interface AssetsListSeeds {
   list: SectionSeed<AssetListData> | null;
   summary: SectionSeed<AssetSummaryData>;
   filters: SectionSeed<AssetFilterOptions>;
+  /** Counts of the folder panel. Read once per page load, on the server only: the browser proxy does not serve them. */
+  folders: FolderSeeds;
 }
 
 export const SUMMARY_KEY = "summary";
