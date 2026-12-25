@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import type { AppLocale } from "@/lib/app-locale";
 import { failureText, formatBytes, formatWhen, trFor } from "../delivery-copy";
-import { screenDownload } from "../delivery-download";
+import { isDownloading, screenDownload } from "../delivery-download";
 import { screenFiles, type ProgramFile, type ProofIndex } from "../delivery-files";
 import { downloadPercent, type ScreenRow } from "../delivery-progress";
 import { ScreenFileList } from "./ScreenFileList";
@@ -50,10 +50,17 @@ export function ScreenRowDetail({
   const free = target.storage_free_bytes != null ? formatBytes(target.storage_free_bytes) : null;
   const heartbeat = clock(target.last_heartbeat_at);
   const first: [string, string | null][] =
-    code === "downloading"
+    isDownloading(row)
       ? [
           // A Player too old to send `download` acknowledges once per file, a newer one once per Program.
-          [download ? tr("เริ่มโหลดเมื่อ", "Download started") : tr("เริ่มไฟล์นี้เมื่อ", "Started this file"), clock(target.acked_at)],
+          [
+            target.status === "playing"
+              ? tr("ยืนยันว่าเล่นเมื่อ", "Confirmed playing")
+              : download
+                ? tr("เริ่มโหลดเมื่อ", "Download started")
+                : tr("เริ่มไฟล์นี้เมื่อ", "Started this file"),
+            clock(target.acked_at),
+          ],
           [tr("จอรายงานล่าสุด", "Screen reported"), download || downloadPercent(target) !== null ? clock(target.player_status_at) : null],
         ]
       : code === "error"

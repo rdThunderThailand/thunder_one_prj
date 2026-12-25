@@ -1,7 +1,8 @@
 # 0141 — Download progress on Program Detail comes from the Player heartbeat, counted in bytes
 
 Status: accepted (2026-12-22, revised 2026-12-24 to count bytes and to fit ADR 0144; design approved by the owner;
-the player team built the contract in Player 1.3.0, 2026-12-25)
+the player team built the contract in Player 1.3.0, 2026-12-25; decision 5 covers a screen that already plays since
+2026-12-25)
 **Workspace:** media
 **Ticket:** [14ynqxzr39f](https://app.clickup.com/t/14ynqxzr39f)
 **Amends:** ADR 0138 §4 (no percentage and no progress bar) and §13 (percent only inside a screen's row)
@@ -49,6 +50,12 @@ ADR 0138 removed the old bar because it read 100% while the only screen had been
      screens. A screen that has all files counts as 100 and a waiting one as 0. Offline and failed screens are left
      out, and the text says how many. So is a screen that has no job because the Program is outside its hours: it
      takes no files before the next start, and the bar would stand still until then (2026-12-25).
+   - A screen that already plays keeps its bar while `download` says files are missing. Player 1.3.1 plays from its
+     first file on and acknowledges `playing` then: on Staging a screen with 1 of 3 files, 58% of the bytes, counted as
+     complete and its bar was gone (2026-12-25). So `playing` means "has every file" only when the Player reports no
+     download, or one with `files_done` equal to `files_total`. The row reads "playing, 58% downloaded", the headline
+     stays "playing", and "screens with files" does not count it yet. A Player that sends no `download` is read as
+     before.
    - The number belongs to a screen's row when `target_id` matches. It is not compared with `acked_at`, because the
      Player before 1.2.2 acknowledges once per file and today's percent disappears for that reason.
    - A downloading screen without `download` (an older Player, or a new one before its first beat) has no bar. The
