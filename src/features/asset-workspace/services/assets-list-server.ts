@@ -2,6 +2,7 @@
 // The reads are not awaited: the page is sent first and each section streams in when it is ready.
 // Every failure is `null`: the browser then loads that section and shows its own message.
 import { categoryFolders, custodianFolders, locationFolders, type FolderSeeds } from "../domain/asset-folders";
+import { getWarrantyCounts } from "./asset-overview-api";
 import { getAssetSummaryReport, getCustodyReport, getLocationReport, type ReportResult } from "./asset-reports-api";
 import { assetServerReader } from "./asset-server-read";
 import { getWorkspacePreferences } from "./asset-settings-api";
@@ -41,5 +42,6 @@ export async function startAssetsFirstData(token: string, tenantId: string, para
   const query = firstAssetListQuery(params, listDefaults);
   const key = query ? assetListQueryString(query) : null;
   const list = key === null ? null : { key, at, data: read(`/list?${key}`, assetListSchema) };
-  return { listDefaults, seeds: { list, summary, filters, folders: startFolderCounts(token, tenantId) } };
+  const warranty = countsRead(getWarrantyCounts(token, tenantId));
+  return { listDefaults, seeds: { list, summary, filters, folders: startFolderCounts(token, tenantId), warranty } };
 }

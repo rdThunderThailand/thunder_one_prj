@@ -56,8 +56,9 @@ export const TH = {
   exportFailed: "เตรียมการส่งออกไม่สำเร็จ กรุณารีเฟรชรายการแล้วลองอีกครั้ง",
   totals: "จำนวนทรัพย์สินขององค์กร",
   totalsLoading: "กำลังโหลดจำนวนทรัพย์สิน…",
+  warrantyLoading: "กำลังโหลดสถานะการรับประกัน…",
   totalsFailed: "โหลดจำนวนทรัพย์สินไม่สำเร็จ",
-  unmapped: (count: number) => `มี ${number.format(count)} รายการที่ไม่ทราบสถานะ นับรวมในทรัพย์สินทั้งหมด แต่ไม่อยู่ในห้าสถานะ`,
+  unmapped: (count: number) => `มี ${number.format(count)} รายการที่ไม่ทราบสถานะ จึงไม่นับรวมในทรัพย์สินทั้งหมดและจำนวนตามสถานะ`,
   filtersFailed: "โหลดตัวเลือกตัวกรองไม่สำเร็จ",
   importId: "รหัสการนำเข้า",
   importLoading: "กำลังโหลดรายละเอียดการนำเข้า…",
@@ -197,18 +198,18 @@ export function thCustodian(row: Pick<AssetListRow, "custody" | "status">): stri
   return row.status === "Retired" || row.status === "Disposed" ? "—" : TH.unassigned;
 }
 
-const WARRANTY = { Active: "คุ้มครอง", "Expiring Soon": "ใกล้หมดอายุ", Expired: "หมดอายุ" } as const;
+export const TH_WARRANTY = { Active: "คุ้มครอง", "Expiring Soon": "ใกล้หมดอายุ", Expired: "หมดอายุ" } as const;
 const endDay = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" });
 const bangkokDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" });
 const utcDay = (day: string) => Date.parse(`${day.slice(0, 10)}T00:00:00Z`);
 
 /** `null`: no warranty. `detail`: "หมด 11 ก.พ. 70", or the days left when it ends soon. */
 export function thWarranty(warranty: AssetListRow["current_warranty"], now = new Date()): { label: string; tone: StatusTone; detail: string | null } | null {
-  if (!warranty || !Object.hasOwn(WARRANTY, warranty.status)) return null;
-  const status = warranty.status as keyof typeof WARRANTY;
+  if (!warranty || !Object.hasOwn(TH_WARRANTY, warranty.status)) return null;
+  const status = warranty.status as keyof typeof TH_WARRANTY;
   const end = warranty.endDate ? utcDay(warranty.endDate) : NaN;
   const detail = !Number.isFinite(end) ? null
     : status === "Expiring Soon" ? thDaysLeft(Math.round((end - utcDay(bangkokDay.format(now))) / 86_400_000))
       : `หมด ${endDay.format(end)}`;
-  return { label: WARRANTY[status], tone: WARRANTY_TONE[status], detail };
+  return { label: TH_WARRANTY[status], tone: WARRANTY_TONE[status], detail };
 }
