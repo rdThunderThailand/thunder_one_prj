@@ -91,10 +91,11 @@ function PlaylistTimelineStrip({ items, assets, schedule, frame, onSeek }: {
         {items.map((item, index) => {
           const asset = assetById[item.mediaAssetId];
           const seconds = item.durationSeconds ?? asset?.duration_seconds ?? null;
-          const active = frame?.item?.mediaAssetId === item.mediaAssetId;
+          // ADR 0103: a Playlist may repeat an Asset, so its place in the list is what tells rows apart.
+          const active = frame?.itemIndex === index;
           return (
             <button
-              key={item.mediaAssetId}
+              key={index}
               type="button"
               onClick={() => onSeek(schedule.starts[schedule.order.indexOf(index)] ?? 0)}
               className="w-36 shrink-0 text-left"
