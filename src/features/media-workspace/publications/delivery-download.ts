@@ -1,6 +1,7 @@
 import type { AppLocale } from "@/lib/app-locale";
 import { trFor } from "./delivery-copy.ts";
 import type { ScreenRow, ScreenStatusCode } from "./delivery-progress.ts";
+import type { PublicationDeliveryTarget } from "./types/index.ts";
 
 // How far the files are on their way to the screens, from what each Player reports (ADR 0141 decision 5).
 
@@ -14,14 +15,29 @@ export type ScreenDownload = {
 
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
 
-/** What a downloading screen has of this Program. Core passes on what the Player sent, so every number is checked. */
-export function screenDownload({ code, target }: ScreenRow): ScreenDownload | null {
+/** Core passes on what the Player sent, so every number is checked. */
+function reportedDownload(target: PublicationDeliveryTarget): ScreenDownload | null {
   const { files_done: filesDone, files_total: filesTotal, bytes_done: done, bytes_total: total } = target.download ?? {};
-  if (code !== "downloading" || !isCount(filesDone) || !isCount(filesTotal) || filesTotal === 0 || filesDone > filesTotal) return null;
+  if (!isCount(filesDone) || !isCount(filesTotal) || filesTotal === 0 || filesDone > filesTotal) return null;
   const bytes = isCount(done) && isCount(total) && total > 0 ? { done: Math.min(done, total), total } : null;
   const percent = Math.floor(bytes ? (bytes.done * 100) / bytes.total : (filesDone * 100) / filesTotal);
   return { percent, filesDone, filesTotal, bytes };
 }
+
+/** The screen has every file. `playing` alone does not say so: a Player plays from its first file on, while the rest
+ *  still download. */
+export function hasFiles(target: PublicationDeliveryTarget): boolean {
+  if (target.status !== "playing") return target.status === "delivered";
+  const download = reportedDownload(target);
+  return !download || download.filesDone === download.filesTotal;
+}
+
+/** Files of this Program are on their way to the screen, whether or not it already plays. */
+export const isDownloading = ({ code, target }: ScreenRow): boolean =>
+  code === "downloading" || ((code === "playing" || code === "file-failed") && !hasFiles(target));
+
+/** What a downloading screen has of this Program. */
+export const screenDownload = (row: ScreenRow): ScreenDownload | null => (isDownloading(row) ? reportedDownload(row.target) : null);
 
 export type ProgramBar = {
   percent: number;
@@ -37,9 +53,9 @@ export type ProgramBar = {
  *  it from there until every counted screen has confirmed its files, so it never reads 100. */
 export function programBar(rows: ScreenRow[], previous: ProgramBar | null): ProgramBar | null {
   const count = (...codes: ScreenStatusCode[]) => rows.filter((row) => codes.includes(row.code)).length;
-  const downloading = rows.filter((row) => row.code === "downloading");
+  const downloading = rows.filter(isDownloading);
   const waiting = count("waiting");
-  const done = count("starting", "ready", "playing", "file-failed");
+  const done = rows.filter((row) => ["starting", "ready", "playing", "file-failed"].includes(row.code) && !isDownloading(row)).length;
   if (downloading.length + waiting === 0) return null;
   // Only waiting screens: just published, nothing is on its way yet.
   if (downloading.length + done === 0) return null;
