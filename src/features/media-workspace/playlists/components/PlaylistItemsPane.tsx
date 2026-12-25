@@ -175,7 +175,11 @@ export function PlaylistItemsPane({
                   <span className="block text-xs text-muted-foreground">
                     {isInTrash(item, assets) ? <span className="text-error">In Trash</span> : kindLabel} · {seconds != null ? formatDuration(seconds) : "—"}
                   </span>
-                  {isUnknownLength && <span className="block text-xs text-error">ไม่รู้ความยาวคลิป ใส่ Duration</span>}
+                  {isUnknownLength && (
+                    <span className="block text-xs text-error">
+                      {(item.kind ?? asset?.kind) === "image" ? "ยังไม่ได้ใส่ Duration" : "ไม่รู้ความยาวคลิป ใส่ Duration"}
+                    </span>
+                  )}
                   {item.removeAt && <RemoveOnLine removeAt={item.removeAt} />}
                 </span>
                 <ItemActions
