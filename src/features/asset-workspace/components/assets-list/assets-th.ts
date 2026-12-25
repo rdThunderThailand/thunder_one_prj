@@ -42,6 +42,7 @@ export const TH = {
   registerSingleHint: "ลงทะเบียนทรัพย์สินทีละขั้นตอน",
   registerBulk: "หลายรายการ",
   registerBulkHint: "ลงทะเบียนหลายรายการด้วยการนำเข้าไฟล์หรือเทมเพลต",
+  assignmentHistory: "ประวัติการมอบหมาย",
   more: "เพิ่มเติม",
   exportAssets: "ส่งออกทรัพย์สิน",
   exportAssetsHint: "ส่งออกทรัพย์สินตามตัวกรองปัจจุบันเป็น CSV",
