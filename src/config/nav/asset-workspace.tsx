@@ -13,7 +13,6 @@ import {
   Settings2,
   ShieldCheck,
   Tag,
-  UserCheck,
   Warehouse,
 } from "lucide-react";
 import { CheckSquareIcon, ClipboardIcon, HomeIcon, ScanIcon } from "@/components/ui/icons";
@@ -30,7 +29,6 @@ const SECTION_LABELS: Record<string, string> = {
 
 const MENU_ITEMS: Record<string, { label: string; icon: ReactNode }> = {
   Assets: { label: "ทรัพย์สิน", icon: <Package className={iconClass} /> },
-  Assignments: { label: "การมอบหมาย", icon: <UserCheck className={iconClass} /> },
   Inventory: { label: "ตรวจนับ", icon: <Warehouse className={iconClass} /> },
   Categories: { label: "หมวดหมู่", icon: <Tag className={iconClass} /> },
   Locations: { label: "สถานที่", icon: <MapPin className={iconClass} /> },

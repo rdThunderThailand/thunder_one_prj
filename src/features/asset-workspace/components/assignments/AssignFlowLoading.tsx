@@ -150,7 +150,7 @@ export function AssignLoadingPanel() {
   );
 }
 
-/** Route loading has no params, so the header falls back to the Assignments origin. */
+/** Route loading has no params, so the header falls back to the Assets origin. */
 export function AssignFlowLoading({ title = "Assign Asset", subtitle = "Assign this asset to a person or an organizational unit.", steps, kind }: {
   title?: string; subtitle?: string; steps?: string[]; kind?: "assign" | "transfer" | "return";
 }) {

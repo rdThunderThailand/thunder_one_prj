@@ -11,7 +11,6 @@ export default async function AssignAssetPage() {
       key={context}
       context={context}
       assetId={null}
-      from="assignments"
     />
   );
 }

@@ -5,6 +5,9 @@ redesign (`69771a7`), is merged into `feat/assetworkspace` and pushed. The backe
 `develop` (#349, #350, #359). Source checks and read-only browser checks passed; **no save (Assign / Transfer /
 Return / Move Location) has been run against a server**.
 
+Since 2026-12-26 Assignments is part of Assets: the menu item, the Current tab and the History tab below are no longer
+reachable, and their old addresses redirect.
+
 | Document | Role |
 | --- | --- |
 | [Assets handoff](README.md) | Assets list, Profile, registration and export |
@@ -21,19 +24,15 @@ Saves and profile reads (browser)
   → /api/proxy/v2/asset-workspace/assets/*
   → Core /api/core/v2/tenants/{tenant}/asset-workspace/assets/*
 
-Current and History tabs (server, services/asset-assignments-api.ts)
+Assignment History (server, services/asset-assignments-api.ts)
   → Core /api/core/v2/tenants/{tenant}/asset-workspace/assignments/*
 
-/asset-workspace/assignments
-├─ Current tab (default) → search, Category / Location / Custodian filters, table, row menu
-├─ Assignment History tab → ?tab=history, filters, date range, Event Details panel
-├─ + Assign Asset → /assignments/assign (step 1 picks the asset)
-└─ Row → /assignments/{assetId} (the asset profile, kept inside Assignments)
-   ├─ Assign   → /assignments/{assetId}/assign
-   ├─ Transfer → /assignments/{assetId}/transfer
-   └─ Return   → /assignments/{assetId}/return
+/asset-workspace/assets?status=Assigned    → what is assigned now
+/asset-workspace/assets/assignment-history → every assign, transfer and return
+/asset-workspace/assets/assign             → Assign Asset (step 1 picks the asset)
+/asset-workspace/assignments/*             → old addresses, redirected (domain/assignment-redirect.ts)
 
-/asset-workspace/assets/{assetId}  (profile reached from Assets)
+/asset-workspace/assets/{assetId}
 ├─ Overview → Current Assignment card; Assign / Transfer / Return buttons
 ├─ Assignments tab → current assignment + server-paged history
 ├─ Location tab → current location, location history; Edit Location opens Move Location

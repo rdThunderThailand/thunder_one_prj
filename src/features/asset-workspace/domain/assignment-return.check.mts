@@ -28,7 +28,7 @@ assert.equal(returnOutcomes()[0], "Current custodian will be closed");
 assert.deepEqual(returnOutcomes()[1], { text: "Asset status will be updated based on condition", sub: ["Good / Fair → Available", "Damaged / Unusable → In Maintenance"] });
 assert.equal(actionHref("asset", "return", true), "/asset-workspace/assignments/asset/return");
 assert.equal(actionHref("asset", "return", false), "/asset-workspace/assets/asset/return");
-assert.equal(assignOrigin("assignments", "asset").href, "/asset-workspace/assignments");
+assert.equal(assignOrigin("assignments", "asset").href, "/asset-workspace/assets");
 assert.equal(assignmentWriteText("NOT_FOUND", false, "return"), "The asset is no longer available. Reload to check.");
 for (const action of ["assign", "transfer"] as const) {
   assert.equal(assignmentWriteText("NOT_FOUND", false, action), "The asset or the chosen custodian is no longer available. Reload and choose again.");

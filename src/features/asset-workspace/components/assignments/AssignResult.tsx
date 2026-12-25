@@ -16,7 +16,7 @@ export function AssignResult({ before, after, title = "Asset assigned" }: { befo
   useEffect(() => banner.current?.focus(), []);
   const links = [
     { href: profileHref(after.id, fromAssignments), label: "Asset Profile" },
-    { href: "/asset-workspace/assignments?tab=history", label: "Assignment History" },
+    { href: "/asset-workspace/assets/assignment-history", label: "Assignment History" },
   ];
   return (
     <Card className="space-y-4 p-4">
@@ -82,7 +82,7 @@ export function AssignResult({ before, after, title = "Asset assigned" }: { befo
           asChild
           size="sm"
         >
-          <Link href="/asset-workspace/assignments">Back to Assignments</Link>
+          <Link href="/asset-workspace/assets">Back to Assets</Link>
         </Button>
       </div>
     </Card>

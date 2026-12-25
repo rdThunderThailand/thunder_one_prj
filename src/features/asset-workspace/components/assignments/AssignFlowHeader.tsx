@@ -12,7 +12,7 @@ type Origin = { href: string; label: string };
 export function AssignFlowCrumb({ origin, assetId, assetName, title }: { origin: Origin; assetId: string | null; assetName?: string; title: string }) {
   const trail = assetId && origin.label === "Asset Profile"
     ? [{ href: "/asset-workspace/assets", label: "Assets" }, { href: origin.href, label: assetName || "Asset Profile" }]
-    : [{ href: "/asset-workspace/assignments", label: "Assignments" }];
+    : [{ href: "/asset-workspace/assets", label: "Assets" }];
   return (
     <nav
       aria-label="Breadcrumb"

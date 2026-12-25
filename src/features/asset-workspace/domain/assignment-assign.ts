@@ -7,13 +7,13 @@ export const ASSIGN_EVIDENCE_MAX = 5;
 export type AssignTarget = { type: "person" | "org_unit"; id: string; name: string; secondary: string | null };
 type AssetLike = { id: string; lifecycleStatus: string; condition: string | null; custody: { type: "person" | "org_unit"; id: string; name: string | null } | null };
 
-/** FE 02: the list route starts with Select Asset; the profile route already knows the asset. */
+/** Without a chosen asset the flow starts with Select Asset; the profile route already knows the asset. */
 export function assignSteps(selectAsset: boolean) {
   return [...(selectAsset ? ["Select Asset"] : []), "Assign Details", "Review", "Done"];
 }
 
 export function assignOrigin(from: string | undefined, assetId: string | null) {
-  if (from === "assignments" || !assetId) return { href: "/asset-workspace/assignments", label: "Assignments" };
+  if (from === "assignments" || !assetId) return { href: "/asset-workspace/assets", label: "Assets" };
   return { href: `/asset-workspace/assets/${encodeURIComponent(assetId)}`, label: "Asset Profile" };
 }
 

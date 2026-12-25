@@ -22,13 +22,13 @@ import { useAssignFlow, type AssignFlow } from "./use-assign-flow";
 
 const denied = (code?: string) => code === "PERMISSION_DENIED" || code === "UNAUTHENTICATED";
 
-/** FE 02 Assign flow: `/assignments/assign` (with Select Asset), `/assignments/{id}/assign` or `/assets/{id}/assign` (asset known). */
+/** Assign flow: `/assets/assign` (with Select Asset) or `/assets/{id}/assign` (asset known). */
 export function AssignFlowView({ context, assetId, from, firstData }: {
   context: string; assetId: string | null; from?: string; firstData?: ActionFirstData;
 }) {
   const flow = useAssignFlow(context, assetId, firstData);
   const origin = assignOrigin(from, assetId);
-  const body = content(context, flow, from === "assignments" || !assetId);
+  const body = content(context, flow, from === "assignments");
   const showFooter = !flow.saved && body.form;
   return (
     <AssignFlowWorkspace>

@@ -11,9 +11,9 @@ assert.ok(!inAssignments("/asset-workspace/assets/a1") && !inAssignments("/asset
 assert.deepEqual(assignSteps(true), ["Select Asset", "Assign Details", "Review", "Done"]);
 assert.deepEqual(assignSteps(false), ["Assign Details", "Review", "Done"]);
 
-assert.equal(assignOrigin("assignments", "a1").href, "/asset-workspace/assignments");
+assert.equal(assignOrigin("assignments", "a1").href, "/asset-workspace/assets");
 assert.equal(assignOrigin(undefined, "a 1").href, "/asset-workspace/assets/a%201");
-assert.equal(assignOrigin(undefined, null).href, "/asset-workspace/assignments");
+assert.deepEqual(assignOrigin(undefined, null), { href: "/asset-workspace/assets", label: "Assets" });
 
 const asset = { id: "a", lifecycleStatus: "Available", condition: "Good", custody: null };
 assert.equal(assetAssignBlock(asset), null);
