@@ -9,6 +9,7 @@ import { Modal } from "@/components/ui/Modal";
 import { useAppLocale } from "@/lib/use-app-locale";
 import { trFor } from "../delivery-copy";
 import { useCannotPlayChannels } from "../hooks/useCannotPlayChannels";
+import { useContentBlock } from "../hooks/useContentBlock";
 import { useCreateDraftEntry } from "../hooks/useCreateDraftEntry";
 import { useDraftResume } from "../hooks/useDraftResume";
 import { useEmptyGroups } from "../hooks/useEmptyGroups";
@@ -18,7 +19,7 @@ import { useNowTick } from "../hooks/useNowTick";
 import { usePublishDraft } from "../hooks/usePublishDraft";
 import { useScreenRefresh } from "../hooks/useScreenRefresh";
 import { useWizardNavigation } from "../hooks/useWizardNavigation";
-import { useRefreshProblemTargets } from "../hooks/useWizardProblemTargets";
+import { useRefreshProblemTargets, useWizardProblemTargets } from "../hooks/useWizardProblemTargets";
 import { publishCauseFix } from "../publish-cause-fix";
 import { publicationSeedFromParams } from "../seed-resolver";
 import { useHasHydratedDraft, usePublicationDraftStore } from "../store/usePublicationDraftStore";
@@ -55,6 +56,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
   const setStep = usePublicationDraftStore((s) => s.setStep);
   const compositionId = usePublicationDraftStore((s) => s.compositionId);
   const playlistId = usePublicationDraftStore((s) => s.playlistId);
+  const assetItems = usePublicationDraftStore((s) => s.assetItems);
   const publicationType = usePublicationDraftStore((s) => s.basicInfo.publicationType);
   // ADR 0114: a Layout that is not Active is caught wherever the operator came from, not only in the picker.
   const layoutGate = useLayoutPublishBlock(compositionId, step, tr);
@@ -94,12 +96,22 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
   const resume = useDraftResume({ hasHydrated, idParam, clearRevisionConflict, tr });
   const nav = useWizardNavigation({ tr, ...draft });
   const cannotPlay = useCannotPlayChannels(channels, assets, step >= 4);
-  const emptyGroups = useEmptyGroups(loadingRefs || channelsError ? null : channels, reloadChannels);
+  const isContentChosen = eligibilityChecks.some((check) => check.id === "content" && check.status === "pass");
+  const content = useContentBlock({
+    content: { type: publicationType, playlistId, compositionId, items: assetItems },
+    library: assets,
+    isEnabled: step >= 4 && !assetsLoading && isContentChosen,
+    tr,
+  });
+  const listedChannels = loadingRefs || channelsError ? null : channels;
+  const emptyGroups = useEmptyGroups(listedChannels, reloadChannels);
+  const { hasProblems: hasProblemChannels } = useWizardProblemTargets(listedChannels);
   useScreenRefresh(step >= 4, reloadChannels);
   // A schedule can run out while the page is open: each tick re-reads the checks above.
   const now = useNowTick(10_000);
+  const isChecking = loadingRefs || assetsLoading || content.isLoading || cannotPlay.isLoading;
   const isPublishReady =
-    canPublish && !layoutGate.reason && !cannotPlay.isLoading && cannotPlay.names.length === 0 && !emptyGroups.hasNoScreen;
+    canPublish && !isChecking && !layoutGate.reason && !content.block && cannotPlay.names.length === 0 && !emptyGroups.hasNoScreen && !hasProblemChannels;
 
   const entry = useCreateDraftEntry({
     hasHydrated, idParam, seed, assets, assetsLoading, assetsError,
@@ -195,7 +207,7 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
       {compositionId && (step === 2 || step >= 4) && <LayoutNotActiveNotice compositionId={compositionId} gate={layoutGate} />}
 
       {/* Every step: once Program is reached, any save sends these targets (ADR 0122 rule 17). */}
-      <WizardProblemTargetsNotice channels={loadingRefs || channelsError ? null : channels} />
+      <WizardProblemTargetsNotice channels={listedChannels} />
 
       {/* Step 2 — Prepare Content */}
       {step === 2 && <PrepareContentStep assets={assets} tags={tags} showFieldErrors={nav.showFieldErrors} />}
@@ -225,15 +237,18 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
           checkingConflicts={checkingConflicts}
           conflictsError={conflictsError}
           eligibilityChecks={eligibilityChecks}
+          contentBlock={content.block}
           cannotPlay={cannotPlay.names}
           emptyGroups={emptyGroups.names}
+          hasProblemChannels={hasProblemChannels}
           hasNoScreen={emptyGroups.hasNoScreen}
           isReady={isPublishReady}
-          isLoading={loadingRefs || assetsLoading || cannotPlay.isLoading}
+          isLoading={isChecking}
           aspectRatio={layoutAspectRatio}
           fitCheckFailed={fitCheckFailed}
           syncPhase={syncPhase}
           onEditProgram={() => setStep(3)}
+          onStep={nav.jumpToFix}
         />
       )}
 
@@ -243,11 +258,12 @@ export function CreatePublicationPage({ draftOwner }: { draftOwner: string }) {
           assets={assets}
           conflicts={conflicts}
           eligibilityChecks={eligibilityChecks}
+          contentBlock={content.block}
           cannotPlay={cannotPlay.names}
           emptyGroups={emptyGroups.hasNoScreen ? emptyGroups.names : []}
           isReady={isPublishReady}
-          isLoading={loadingRefs || assetsLoading || cannotPlay.isLoading}
-          isLayoutBlocked={!!layoutGate.reason}
+          isLoading={isChecking}
+          noticeAbove={layoutGate.reason ? "layout" : hasProblemChannels ? "channels" : null}
           syncPhase={syncPhase}
           now={now}
           onStep={nav.jumpToFix}

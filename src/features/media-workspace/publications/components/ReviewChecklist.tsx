@@ -4,26 +4,35 @@ import { Card } from "@/components/ui/Card";
 import { CheckCircleIcon, ExternalLinkIcon, WarningTriangleIcon } from "@/components/ui/icons";
 import { useAppLocale } from "@/lib/use-app-locale";
 import { trFor } from "../delivery-copy";
+import type { ContentBlock } from "../content-problems";
 import type { EligibilityCheck, EligibilityStatus } from "../publish-eligibility";
 import { countText } from "../program-text";
 import { cannotPlayReason, emptyGroupReason } from "../publish-outcome";
+import { PublishErrorFix } from "./PublishErrorFix";
 
 /** Step 4 checklist. What could not be measured is named at the bottom, never shown as passed. */
 export function ReviewChecklist({
   checks,
+  contentBlock,
   cannotPlay,
   emptyGroups,
+  hasProblemChannels,
   hasNoScreen,
   isReady,
   isLoading,
   geometryStatus,
   offlineCount,
+  onStep,
 }: {
   checks: EligibilityCheck[];
+  /** What Core would refuse about the files inside the content. */
+  contentBlock: ContentBlock | null;
   /** Names of the Channels that cannot play this Program's YouTube live. */
   cannotPlay: string[];
   /** Names of the picked Groups without a screen. */
   emptyGroups: string[];
+  /** A picked Channel was deleted or is not Active; the notice above the step removes it. */
+  hasProblemChannels: boolean;
   /** The whole selection reaches no screen, so Publish is refused. */
   hasNoScreen: boolean;
   /** The Publish button's own gate, so this card never says ready while the button is locked. */
@@ -31,12 +40,28 @@ export function ReviewChecklist({
   isLoading: boolean;
   geometryStatus: EligibilityStatus;
   offlineCount: number;
+  onStep: (step: number) => void;
 }) {
   const tr = trFor(useAppLocale());
   const statusOf = (id: EligibilityCheck["id"]) => checks.find((check) => check.id === id)?.status ?? "unknown";
   const targets = statusOf("targets");
   const rows: { status: EligibilityStatus; pass: string; fail: ReactNode; unknown: string }[] = [
-    { status: statusOf("content"), pass: tr("สื่อพร้อมเล่น", "Content is ready"), fail: tr("ยังไม่ได้เลือกสื่อ", "No content chosen yet"), unknown: tr("สื่อที่เลือกไว้", "the chosen content") },
+    {
+      status: contentBlock ? "fail" : statusOf("content"),
+      pass: tr("สื่อพร้อมเล่น", "Content is ready"),
+      fail: contentBlock ? (
+        <span className="min-w-0 wrap-anywhere">
+          {contentBlock.reason}{" "}
+          <PublishErrorFix
+            fix={contentBlock.fix}
+            onStep={onStep}
+          />
+        </span>
+      ) : (
+        tr("ยังไม่ได้เลือกสื่อ", "No content chosen yet")
+      ),
+      unknown: tr("สื่อที่เลือกไว้", "the chosen content"),
+    },
     ...(hasNoScreen
       ? []
       : [
@@ -49,6 +74,9 @@ export function ReviewChecklist({
         ]),
     ...(emptyGroups.length > 0
       ? [{ status: "fail" as const, pass: tr("ทุก Group มีจอ", "Every Group has a screen"), fail: <EmptyGroupText names={emptyGroups} hasNoScreen={hasNoScreen} />, unknown: "" }]
+      : []),
+    ...(hasProblemChannels
+      ? [{ status: "fail" as const, pass: tr("ทุก Channel ใช้งานได้", "Every Channel can be used"), fail: tr("มี Channel ที่ใช้ไม่ได้แล้ว แก้ได้จากแถบด้านบน", "A chosen Channel can no longer be used. Fix it from the notice above."), unknown: "" }]
       : []),
     ...(cannotPlay.length > 0 ? [{ status: "fail" as const, pass: tr("จอเล่น YouTube live ได้", "The screens can play YouTube live"), fail: cannotPlayReason(cannotPlay, tr), unknown: "" }] : []),
     { status: statusOf("schedule"), pass: tr("ตารางเวลาถูกต้อง", "The schedule is valid"), fail: tr("ตารางเวลายังใช้ไม่ได้", "The schedule is not valid yet"), unknown: tr("ตารางเวลา", "the schedule") },

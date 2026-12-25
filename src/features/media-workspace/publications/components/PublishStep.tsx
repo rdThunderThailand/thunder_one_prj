@@ -1,15 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { CheckCircleIcon, WarningTriangleIcon } from "@/components/ui/icons";
 import { useAppLocale } from "@/lib/use-app-locale";
 import { trFor } from "../delivery-copy";
 import type { ChannelListItem } from "../../channels/types";
 import type { MediaAsset, ScheduleConflict } from "../types";
 import { useDraftSummary, type DraftSummary } from "../hooks/useDraftSummary";
+import type { ContentBlock } from "../content-problems";
 import type { EligibilityCheck } from "../publish-eligibility";
 import { readOverlaps } from "../overlap-reading";
 import { afterPublishSteps, nextAiring, publishBlocker, publishCaution, type NextAiring, type ScreenReach } from "../publish-outcome";
@@ -18,14 +17,17 @@ import { validateBasicInfo } from "../step-validation";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import { NotEnabledBox } from "./NotEnabledBox";
 import { ProgramSummaryRail } from "./ProgramSummaryRail";
+import { PublishErrorFix } from "./PublishErrorFix";
 import { SplitSyncGroupNotice } from "./SplitSyncGroupNotice";
-import { OverlapNotice, ScheduleSummary, StepHeading, WarningBox } from "./WizardParts";
+import { Banner, OverlapNotice, ScheduleSummary, StepHeading, WarningBox } from "./WizardParts";
 
 export interface PublishStepProps {
   channels: ChannelListItem[];
   assets: MediaAsset[];
   conflicts: ScheduleConflict[];
   eligibilityChecks: EligibilityCheck[];
+  /** What Core would refuse about the files inside the content. */
+  contentBlock: ContentBlock | null;
   /** Names of the Channels that cannot play this Program's YouTube live. */
   cannotPlay: string[];
   /** Names of the picked Groups when no screen is reached at all. */
@@ -34,8 +36,8 @@ export interface PublishStepProps {
   isReady: boolean;
   /** Channels or media are still loading, so nothing can be called missing yet. */
   isLoading: boolean;
-  /** The Layout is not Active; the notice above this step carries its fix (ADR 0114). */
-  isLayoutBlocked: boolean;
+  /** What the notice above this step already explains and fixes: a Layout that is not Active (ADR 0114), or a Channel that was deleted or is not Active. */
+  noticeAbove: "layout" | "channels" | null;
   syncPhase: SyncPhaseRows;
   /** Ticks while the step stays open, so what it promises stays true. */
   now: Date;
@@ -47,11 +49,12 @@ export function PublishStep({
   assets,
   conflicts,
   eligibilityChecks,
+  contentBlock,
   cannotPlay,
   emptyGroups,
   isReady,
   isLoading,
-  isLayoutBlocked,
+  noticeAbove,
   syncPhase,
   now,
   onStep,
@@ -88,7 +91,19 @@ export function PublishStep({
       />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex min-w-0 flex-col gap-4">
-          {blocker ? (
+          {contentBlock ? (
+            <Banner
+              title={tr("ยังเผยแพร่ไม่ได้", "Not ready to publish")}
+              action={
+                <PublishErrorFix
+                  fix={contentBlock.fix}
+                  onStep={onStep}
+                />
+              }
+            >
+              {contentBlock.reason}
+            </Banner>
+          ) : blocker ? (
             <Banner
               title={tr("ยังเผยแพร่ไม่ได้", "Not ready to publish")}
               action={
@@ -102,8 +117,12 @@ export function PublishStep({
             >
               {blocker.reason}
             </Banner>
-          ) : isLayoutBlocked ? (
-            <Banner title={tr("ยังเผยแพร่ไม่ได้", "Not ready to publish")}>{tr("Layout ยังไม่พร้อมใช้ แก้ได้จากแถบด้านบน", "The Layout is not Active yet. Fix it from the notice above.")}</Banner>
+          ) : noticeAbove ? (
+            <Banner title={tr("ยังเผยแพร่ไม่ได้", "Not ready to publish")}>
+              {noticeAbove === "layout"
+                ? tr("Layout ยังไม่พร้อมใช้ แก้ได้จากแถบด้านบน", "The Layout is not Active yet. Fix it from the notice above.")
+                : tr("มี Channel ที่ใช้ไม่ได้แล้ว แก้ได้จากแถบด้านบน", "A chosen Channel can no longer be used. Fix it from the notice above.")}
+            </Banner>
           ) : isReady && caution ? (
             <Banner
               title={caution.title}
@@ -267,23 +286,6 @@ function SectionHeading({ title, subtitle }: { title: string; subtitle: string }
     <div>
       <h2 className="text-base font-semibold text-foreground">{title}</h2>
       <p className="text-sm text-muted-foreground">{subtitle}</p>
-    </div>
-  );
-}
-
-function Banner({ title, isReady = false, action, children }: { title: string; isReady?: boolean; action?: ReactNode; children: ReactNode }) {
-  const Icon = isReady ? CheckCircleIcon : WarningTriangleIcon;
-  return (
-    <div
-      role="status"
-      className={`flex flex-wrap items-center gap-4 rounded-2xl border p-5 ${isReady ? "border-success/30 bg-success-muted" : "border-warning/30 bg-warning-muted"}`}
-    >
-      <Icon className={`h-10 w-10 shrink-0 text-4xl ${isReady ? "text-success" : "text-warning"}`} />
-      <div className="min-w-0 flex-1 wrap-anywhere">
-        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-        <p className="text-sm text-foreground">{children}</p>
-      </div>
-      {action}
     </div>
   );
 }
