@@ -9,6 +9,8 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ArrowLeftIcon, CheckIcon, EditIcon, EyeIcon, RedoIcon, UndoIcon } from "@/components/ui/icons";
 import { PublishSplitButton } from "@/features/media-workspace/publish-changes/PublishSplitButton";
+import { publishedInLabel } from "@/features/media-workspace/publish-changes/published-in-label";
+import { trFor } from "@/features/media-workspace/publications/delivery-copy";
 import type { PublishPrep } from "@/features/media-workspace/publish-changes/PublishPrepDialog";
 import { SaveSplitButton } from "@/features/media-workspace/publish-changes/SaveSplitButton";
 import { saveAction } from "../status-display";
@@ -16,6 +18,7 @@ import type { CompositionStatus } from "../types";
 import { statusBadge } from "../status-display";
 import { useShortcutPlatform } from "@/components/layout/ShortcutPlatform";
 import { shortcutAria, shortcutLabel } from "@/lib/keyboard-shortcut";
+import { useAppLocale } from "@/lib/use-app-locale";
 
 export function CompositionEditorHeader({
   isExisting,
@@ -94,6 +97,7 @@ export function CompositionEditorHeader({
     shortcutPlatform === "apple"
       ? shortcutAria(shortcutPlatform, "z", { shift: true })
       : `${shortcutAria(shortcutPlatform, "y")} ${shortcutAria(shortcutPlatform, "z", { shift: true })}`;
+  const tr = trFor(useAppLocale());
   const [editing, setEditing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   // ADR 0063 §2: `Unsaved` until the first write, `Last saved HH:MM` after. The frames'
@@ -179,7 +183,7 @@ export function CompositionEditorHeader({
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="pill" color={badge.color} className="px-2 py-0 text-2xs">{badge.label}</Badge>
             <span className="text-xs text-muted-foreground">{referenceResolution ?? aspectRatio} · {zoneCount} {zoneCount === 1 ? "Zone" : "Zones"} · {updatedLabel}</span>
-            {affectedCount > 0 && <button type="button" onClick={onShowPrograms} className="text-xs font-medium text-primary hover:underline">Used by {affectedCount} program{affectedCount === 1 ? "" : "s"}</button>}
+            {affectedCount > 0 && <button type="button" onClick={onShowPrograms} className="text-xs font-medium text-primary hover:underline">{publishedInLabel(affectedCount, tr)}</button>}
           </div>
         </div>
       </div>
