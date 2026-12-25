@@ -6,12 +6,15 @@ import { Badge } from "@/components/ui/Badge";
 import { Tag } from "@/components/ui/Tag";
 import { CheckIcon, EditIcon, RedoIcon, UndoIcon } from "@/components/ui/icons";
 import { PublishSplitButton } from "@/features/media-workspace/publish-changes/PublishSplitButton";
+import { publishedInLabel } from "@/features/media-workspace/publish-changes/published-in-label";
 import type { PublishPrep } from "@/features/media-workspace/publish-changes/PublishPrepDialog";
 import { SaveSplitButton } from "@/features/media-workspace/publish-changes/SaveSplitButton";
 import { mediaStatus } from "@/features/media-workspace/media-status";
 import { playlistInUseLabel } from "@/features/media-workspace/playlists/status-display";
+import { trFor } from "@/features/media-workspace/publications/delivery-copy";
 import { useShortcutPlatform } from "@/components/layout/ShortcutPlatform";
 import { shortcutAria, shortcutLabel } from "@/lib/keyboard-shortcut";
+import { useAppLocale } from "@/lib/use-app-locale";
 
 /** The editor's title bar: editable name, save state, preview, and the Publication-wizard handoff. */
 export function PlaylistEditorHeader({
@@ -76,7 +79,8 @@ export function PlaylistEditorHeader({
   const [editing, setEditing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const badge = mediaStatus(status);
-  const inUse = playlistInUseLabel({ in_use_count: inUseCount });
+  const tr = trFor(useAppLocale());
+  const inUse = playlistInUseLabel({ in_use_count: inUseCount }, tr);
   const displayName = name.trim() || "Untitled Playlist";
   // Leaving the field keeps what was typed, so a Save or Publish click that blurs it sees the new
   // name (UAT A8). Enter / ✓ / Escape close the field themselves; their own blur is skipped.
@@ -173,7 +177,7 @@ export function PlaylistEditorHeader({
             <span>Updated {lastUpdatedAt ? lastUpdatedAt.toLocaleTimeString() : "—"}</span>
             {affectedCount > 0 && (
               <button type="button" onClick={onShowPrograms} className="font-medium text-primary hover:underline">
-                Used by {affectedCount} program{affectedCount === 1 ? "" : "s"}
+                {publishedInLabel(affectedCount, tr)}
               </button>
             )}
           </div>

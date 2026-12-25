@@ -99,6 +99,9 @@ The facts that shape the decision:
 
    Failed offers Close only.
 9. **"Used by N programs"** in the editor header opens the same list read-only, with no confirm button.
+   *Amended 2026-12-25:* the link and the list's title read `เผยแพร่อยู่ใน N Program` / `Published in N
+   Programs`. The count is unchanged. The `ใช้ใน N Program` tag beside it (ADR 0120) also counts Drafts, so
+   the two numbers may differ, and the old wording made that look like a mistake.
 10. **The wizard pre-fills the Program name (Prepare Content step).** When the name is empty, or still equals
     the previous auto-filled value, it is set as follows:
 

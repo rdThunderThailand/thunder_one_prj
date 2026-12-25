@@ -322,7 +322,7 @@ export function CompositionEditorPage({
       <PlaybackPreviewDialog
         open={previewOpen} onClose={() => setPreviewOpen(false)}
         zones={preview.playbackPreviewZones} assets={data.assets}
-        aspectRatio={settings.aspectRatio} previewUrls={data.previews}
+        aspectRatio={settings.aspectRatio} previewUrls={data.previews.urls}
         geometryOptions={editorGeometryOptions(settings.referenceResolution)}
         referenceResolution={settings.referenceResolution}
         background={settings.background}

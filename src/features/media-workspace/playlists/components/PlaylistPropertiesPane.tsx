@@ -2,7 +2,7 @@
 
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { mediaKindLabel } from "@/lib/media-kind";
-import { assetCoverUrl } from "@/lib/youtube";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import type { MediaAsset } from "@/types/domain";
 import {
@@ -72,7 +72,7 @@ export function PlaylistPropertiesPane({
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-3">
               <MediaThumb
-                url={assetCoverUrl(asset, previews.urls[selectedItem.mediaAssetId])}
+                {...mediaThumbUrls(previews, selectedItem.mediaAssetId, asset)}
                 kind={selectedItem.kind ?? asset?.kind}
                 alt={selectedItem.title ?? ""}
                 className="h-12 w-16"

@@ -332,3 +332,10 @@ and memory handling. A dedicated worker was rejected for a peak of 72 jobs a day
 rejected because 67% of jobs in the 14 days were optional Main conversions queued ahead of unpublishable
 Assets. Stopping Main conversion was rejected because ADR 0070 still treats Main as uncertified. Vercel
 Queues keeps the same CPU, `/tmp` and memory limits and would duplicate the lease and attempt rules.
+
+**Amendment 2026-12-24: recipe `cb-1080p30-v3` sizes a video by its picture.** The v2 encode wrote a constant
+6 Mbps, so a simple picture grew to several times its original with no visible gain, and every Player downloads the
+converted file. The encode now uses `-crf 20` with `-maxrate 6M -bufsize 6M`: 6 Mbps is the ceiling, not the target.
+Profile, level, size, frame rate and preset stay as in v2. On seven clips the file shrank 26 to 51% on six and grew 4%
+on the most detailed one. New jobs are labelled v3; jobs already queued with a recipe keep it, and existing Renditions
+are not re-encoded. On develop since 2026-12-24 and on Staging since 2026-12-25 (Thunder_Core#710, #711), not on prod.

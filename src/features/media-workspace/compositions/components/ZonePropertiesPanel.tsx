@@ -9,6 +9,7 @@ import { TrashIcon as Trash2 } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { ZoneGeometryFields } from "@/features/media-workspace/layouts/components/ZoneGeometryFields";
 import type { LayoutZone } from "@/features/media-workspace/layouts/types";
+import type { PreviewUrls } from "@/lib/api/media-api";
 import type { MediaAsset, PlaylistItem, PlaylistListItem } from "@/types/domain";
 import { defaultBinding, type ZoneBindingDraft, type ZonePlayback } from "../zone-bindings";
 import { ZoneContentList } from "./ZoneContentList";
@@ -41,7 +42,7 @@ export function ZonePropertiesPanel({
   onBindingChange: (next: ZoneBindingDraft) => void;
   onApplyPlaybackToAllZones: (playback: ZonePlayback) => void;
   assets: MediaAsset[];
-  previews: Record<string, string | undefined>;
+  previews: PreviewUrls;
   playlists: PlaylistListItem[];
   playlistDurations: Record<string, number | undefined>;
   playlistItemsById: Record<string, PlaylistItem[] | undefined>;
