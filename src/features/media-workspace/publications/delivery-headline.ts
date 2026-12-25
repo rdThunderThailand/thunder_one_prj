@@ -2,8 +2,8 @@ import type { AppLocale } from "@/lib/app-locale";
 import { formatStart, formatWhen, trFor, type Tr } from "./delivery-copy.ts";
 import { hasFiles, isTakingLong, isWindowOpen, type ScreenRow, type ScreenTone } from "./delivery-progress.ts";
 import { outrankingText, type Outranking } from "./outranking.ts";
-import { hasAiredSince } from "./schedule-airing.ts";
-import { DEFAULT_TIMEZONE } from "./schedule.ts";
+import { hasAiredSince, lastAiring } from "./schedule-airing.ts";
+import { DEFAULT_TIMEZONE, zonedToUtcIso } from "./schedule.ts";
 import type { PublicationDetail } from "./types/index.ts";
 
 // The one sentence about all screens, and the three steps under it (ADR 0138 decisions 3 and 4).
@@ -106,7 +106,10 @@ function steps({ tr, locale, tz, now, detail, c, isSlow }: Ctx, isEnded: boolean
 type Text = Pick<DeliveryHeadline, "tone" | "icon" | "title" | "detail" | "action">;
 
 function endedText({ tr, locale, tz, now, detail, c }: Ctx): Text {
-  const endedAt = detail.cancelled_at ?? detail.schedule?.ends_at ?? detail.playback_window?.closes_at;
+  // With no round left the Program ends before its end date, which is then still ahead.
+  const endsAt = detail.schedule?.ends_at;
+  const last = endsAt && Date.parse(endsAt) > now.getTime() ? lastAiring(detail.schedule!) : null;
+  const endedAt = detail.cancelled_at ?? (last ? zonedToUtcIso(last.date, last.time, tz) : endsAt) ?? detail.playback_window?.closes_at;
   return {
     tone: "neutral",
     icon: "stop",

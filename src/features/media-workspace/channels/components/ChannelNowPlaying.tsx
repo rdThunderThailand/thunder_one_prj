@@ -91,7 +91,7 @@ function Current({ occurrence, asOf, timezone, viaGroups, tr }: {
         />
       )}
       <p className="flex justify-between gap-2 text-xs text-muted-foreground">
-        <span>{nowPlayingWindow(occurrence, timezone)}</span>
+        <span>{nowPlayingWindow(occurrence, timezone, tr)}</span>
         <span>{nowPlayingRemaining(occurrence, tr)}</span>
       </p>
       {viaGroups && <p className="text-xs text-muted-foreground">via {viaGroups.join(", ")}</p>}

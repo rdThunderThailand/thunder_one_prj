@@ -114,6 +114,18 @@ assert.equal(nowPlayingWindow(single, "Asia/Bangkok"), "19:00 – 21:00");
 assert.equal(nowPlayingWindow({ ...single, closes_at: null }, "Asia/Bangkok"), "19:00");
 assert.equal(nowPlayingWindow(null, "Asia/Bangkok"), null);
 
+// An end at midnight reads "24:00", a whole day "All day" (CU-14ynqxzrqyq). Bangkok midnight is 17:00Z.
+const hours = (opens_at: string, closes_at: string | null, tr?: (th: string, en: string) => string) =>
+  nowPlayingWindow({ ...single, opens_at, closes_at }, "Asia/Bangkok", tr);
+assert.equal(hours("2026-09-13T17:00:00Z", "2026-09-14T17:00:00Z"), "All day");
+assert.equal(hours("2026-09-13T17:00:00Z", "2026-09-14T17:00:00Z", (th) => th), "ทั้งวัน");
+assert.equal(hours("2026-09-13T17:00:00Z", "2026-09-16T17:00:00Z"), "All day", "several whole days");
+assert.equal(hours("2026-09-14T11:00:00Z", "2026-09-14T17:00:00Z"), "18:00 – 24:00");
+assert.equal(hours("2026-09-14T03:00:00Z", "2026-09-16T17:00:00Z"), "10:00 – 24:00", "started mid-day");
+assert.equal(hours("2026-09-14T15:00:00Z", "2026-09-14T19:00:00Z"), "22:00 – 02:00", "past midnight is left as it is");
+assert.equal(hours("2026-09-13T17:00:00Z", "2026-09-14T01:00:00Z"), "00:00 – 08:00");
+assert.equal(hours("2026-09-13T17:00:00Z", null), "00:00", "no end: only the start");
+
 // Nothing confirms it plays, e.g. the screen is offline: the row says so (QA 2026-12-17).
 assert.equal(nowPlayingUnconfirmed(single), null);
 assert.equal(nowPlayingUnconfirmed({ ...single, playback_state: "not_confirmed" }), "Scheduled");
