@@ -26,12 +26,13 @@ import {
 } from "../services/publications-api";
 import { useLeaveGuard } from "../../editor-lifecycle/useLeaveGuard";
 import { trFor } from "../delivery-copy";
+import { useContentBlock } from "../hooks/useContentBlock";
 import { useEditCannotPlay } from "../hooks/useEditCannotPlay";
 import { useLayoutPublishBlock } from "../hooks/useLayoutPublishBlock";
 import { publishCauseFix, publishFixCard } from "../publish-cause-fix";
 import { LayoutNotActiveNotice } from "./LayoutNotActiveNotice";
 import { ProblemTargetsNotice } from "./ProblemTargetsNotice";
-import { problemTargets } from "../problem-targets";
+import { problemTargets, problemTargetText } from "../problem-targets";
 import { PublishErrorFix } from "./PublishErrorFix";
 import { useProgramEdit } from "../hooks/useProgramEdit";
 import { cannotPlayReason } from "../publish-outcome";
@@ -71,6 +72,8 @@ export function PublicationEditPage({ id }: { id: string }) {
   const layoutId = state?.content.type === "composition" ? state.content.compositionId : null;
   const layoutGate = useLayoutPublishBlock(layoutId, undefined, tr);
   const cannotPlay = useEditCannotPlay(state, edit.channels);
+  // Core rebuilds the content on a first publish and on every published change, so both are checked.
+  const { block: contentBlock, isLoading: isCheckingContent } = useContentBlock({ content: state?.content ?? null, isEnabled: !!displayStatus && displayStatus !== "ended", tr });
   const [pending, setPending] = useState<PendingAction>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -107,7 +110,9 @@ export function PublicationEditPage({ id }: { id: string }) {
   const layoutBlock = isDraft ? layoutGate.reason : null;
   // Core refuses a first publish and published changes alike (Core ADR 0020 §8).
   const cannotPlayBlock = !isEnded && cannotPlay.length > 0 ? cannotPlayReason(cannotPlay, tr) : null;
-  const publishBlock = gate.blockReason ?? layoutBlock ?? cannotPlayBlock;
+  const problemChannels = isDraft ? problemTargets(state.targets) : [];
+  const problemChannelBlock = problemChannels.length > 0 ? problemTargetText(problemChannels[0], tr) : null;
+  const publishBlock = gate.blockReason ?? contentBlock?.reason ?? (isCheckingContent ? tr("กำลังตรวจสื่อ…", "Checking the content…") : null) ?? layoutBlock ?? problemChannelBlock ?? cannotPlayBlock;
   // A refusal with a named cause shows once, at page level, next to its fix button.
   const partError = (part: string) => (failure?.part === part && !failure.cause ? failure.message : undefined);
   const causeFix = failure?.cause
@@ -251,9 +256,21 @@ export function PublicationEditPage({ id }: { id: string }) {
           gate={layoutGate}
         />
       )}
+      {contentBlock && (
+        <p
+          role="status"
+          className="rounded-lg bg-warning-muted px-4 py-3 text-sm wrap-anywhere text-warning"
+        >
+          {contentBlock.reason}{" "}
+          <PublishErrorFix
+            fix={contentBlock.fix}
+            onStep={() => scrollToCard("content")}
+          />
+        </p>
+      )}
       {isDraft && (
         <ProblemTargetsNotice
-          targets={problemTargets(state.targets)}
+          targets={problemChannels}
           onRemove={(channelId) => edit.patch({ targets: state.targets.filter((target) => target.channel_id !== channelId) })}
         />
       )}

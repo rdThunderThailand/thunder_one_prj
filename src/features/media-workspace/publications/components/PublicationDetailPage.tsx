@@ -251,6 +251,7 @@ function DetailBody({
         locale={locale}
         isBusy={isBusy}
         onRepublish={republish}
+        onEdit={() => router.push(editHref)}
       />
 
       {/* A draft has never been activated: there are no publish jobs to report on and nothing to poll for. */}
