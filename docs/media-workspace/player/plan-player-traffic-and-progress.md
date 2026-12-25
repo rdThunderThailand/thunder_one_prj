@@ -3,20 +3,20 @@
 | งาน | สถานะ | ที่ไหน | รออะไร |
 |---|---|---|---|
 | 1. [เซ็น URL ของไฟล์เป็นคำขอเดียวต่อ poll](https://app.clickup.com/t/14ynqxzrp0q) | 🔄 [develop](https://github.com/rdThunderThailand/Thunder_Core/pull/705) และ [Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) แล้ว 24 ธ.ค. 2026 | Core (`player/jobs`) · Media Service รวมคำขออยู่แล้ว เหลือให้ตอบ error เมื่อเซ็นไม่ได้ | ขึ้น prod |
-| 2. ตกลง contract กับทีม Player | ⏸️ ลง contract และเหตุผลในการ์ดแล้ว 24 ธ.ค. 2026 มอบให้ Natchapon และ Piyapat | [spec](spec-download-progress-player-contract.md) · ADR 0141, 0144 | ทีม Player ยังไม่ว่าง (24 ธ.ค. 2026) แล้วค่อยตอบ 4 คำถามท้าย spec |
+| 2. ตกลง contract กับทีม Player | ✅ ทีม Player ทำเสร็จและ push แล้ว 25 ธ.ค. 2026 ([Player 1.3.0](https://github.com/rdThunderThailand/Ads_Manager_WindowApp/commit/f8424c0)) ชื่อช่องและกติกาตรงกับ spec (อ่านจากโค้ด ยังไม่ได้ลองบนจอ) | [spec](spec-download-progress-player-contract.md) · ADR 0141, 0144 | - |
 | 3. [ให้ `media_job_poll` ดูเฉพาะ Program ขององค์กรเดียวกับจอ](https://app.clickup.com/t/14ynqxzrp0r) | 🔄 [develop](https://github.com/rdThunderThailand/Thunder_Core/pull/706) และ [Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) แล้ว 24 ธ.ค. 2026 migration ขึ้นแล้ว | Core, migration | ขึ้น prod |
-| 4. [เซิร์ฟเวอร์รับ contract ใหม่](https://app.clickup.com/t/14ynqxzrp0t) | 🔄 playback ตอบ 400 บน [develop](https://github.com/rdThunderThailand/Thunder_Core/pull/706) และ [Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) แล้ว · ⏸️ ที่เหลือพัก: ขนาดไฟล์ใน jobs, heartbeat ไปกับ jobs, เวลาส่งครั้งถัดไป, ความคืบหน้าให้หน้า Program | Core และ Media Service, migration | งาน 2 |
-| 5. [เว็บแสดงแถบ % ในหน้า Program](https://app.clickup.com/t/14ynqxzr39f) | ⏸️ พัก | ThunderOne | งาน 4 อยู่บน develop |
-| 6. Player รุ่นใหม่: [playback เป็นชุด](https://app.clickup.com/t/14ynqxzp6a6), [heartbeat ไปกับ jobs](https://app.clickup.com/t/14ynqxzp6a7) | ⏸️ พัก | ทีม Player | ทีม Player ว่าง, งาน 2 และควรลงจอ prod หลังงาน 4 |
+| 4. [เซิร์ฟเวอร์รับ contract ใหม่](https://app.clickup.com/t/14ynqxzrp0t) | 🔄 playback ตอบ 400 บน [develop](https://github.com/rdThunderThailand/Thunder_Core/pull/706) และ [Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) แล้ว · อีก 4 ข้ออยู่บน [develop](https://github.com/rdThunderThailand/Thunder_Core/pull/715) แล้ว 25 ธ.ค. 2026 เทสผ่าน HTTP บน develop แล้ว: ขนาดไฟล์ใน jobs, heartbeat ไปกับ jobs, เวลาส่งครั้งถัดไป, ความคืบหน้าให้หน้า Program | Core และ Media Service, migration `20261225054531` | ขึ้น Staging |
+| 5. [เว็บแสดงแถบ % ในหน้า Program](https://app.clickup.com/t/14ynqxzr39f) | 🔄 อยู่บน [develop](https://github.com/rdThunderThailand/thunder_one_prj/pull/681) แล้ว 25 ธ.ค. 2026 ตาม[แบบที่ Art เคาะ](https://claude.ai/artifact/5oXpxZFQUYTrHfA5Cw2N5w) เทสบนเว็บ develop กับจอจำลอง 3 จอแล้ว | ThunderOne | งาน 4 ขึ้น Staging ก่อน |
+| 6. Player รุ่นใหม่: [playback เป็นชุด](https://app.clickup.com/t/14ynqxzp6a6), [heartbeat ไปกับ jobs](https://app.clickup.com/t/14ynqxzp6a7) | 🔄 โค้ดอยู่ใน Player 1.3.0 แล้ว ยังไม่ลงจอ | ทีม Player | งาน 4 ขึ้น Staging แล้วลองบนจอ Staging · จอ prod ต้องรองาน 4 ขึ้น prod |
 | 7. [รวมคำถามสิทธิ์ที่ซ้อนกัน](https://app.clickup.com/t/14ynqxzrp0u) | 🔄 [develop](https://github.com/rdThunderThailand/Thunder_Core/pull/707) และ [Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/704) แล้ว 24 ธ.ค. 2026 | Media Service | ขึ้น prod |
 | 8. [จอเปลี่ยน Program ให้ตรงเวลา](https://app.clickup.com/t/14ynqxzrq17) | 🔄 [develop](https://github.com/rdThunderThailand/Thunder_Core/pull/709) 24 ธ.ค. 2026 และ [Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/711) 25 ธ.ค. 2026 migration ขึ้นแล้ว | Core, migration | ขึ้น prod |
 | 9. [วิดีโอที่แปลงแล้วไม่ใหญ่เกินจำเป็น](https://app.clickup.com/t/14ynqxzrq18) | 🔄 [develop](https://github.com/rdThunderThailand/Thunder_Core/pull/710) 24 ธ.ค. 2026 และ [Staging](https://github.com/rdThunderThailand/Thunder_Core/pull/711) 25 ธ.ค. 2026 Art ดูบนจอจริงแล้วว่าชัดพอ | Media Worker, migration | ขึ้น prod |
 
 **เทสแล้ว (24 ธ.ค. 2026):** ยิงผ่าน HTTP บนเครื่อง ทั้งกับฐานข้อมูลชั่วคราวและกับข้อมูลจริงของจอ MacBook บน develop ดูหัวข้อ "ผลบนเครื่อง" และวัดซ้ำบน develop หลัง merge ดูหัวข้อ "ผลบน develop" · เว็บ Staging และจอจริงบน Staging ดูหัวข้อ "ผลบน Staging รอบสอง"
 
-**ยังไม่เทส:** prod ทั้งหมด, จำนวนคำขอที่ลดลงบนเว็บ Staging จากงาน 7 และวิดีโอที่ภาพซับซ้อนมากบนจอจริง (งาน 9 ยังใหญ่กว่าต้นฉบับได้ 1–4%)
+**ยังไม่เทส:** prod ทั้งหมด, งาน 4 และ 5 บน Staging และกับจอจริงที่ใช้ Player 1.3.0, จำนวนคำขอที่ลดลงบนเว็บ Staging จากงาน 7 และวิดีโอที่ภาพซับซ้อนมากบนจอจริง (งาน 9 ยังใหญ่กว่าต้นฉบับได้ 1–4%)
 
-**ขั้นต่อไป:** ฝั่งเซิร์ฟเวอร์ไม่มีงานที่ทำต่อเองได้แล้ว งาน 4–6 รอทีม Player ตอบ spec (งาน 2) ส่วนงาน 1, 3, 7, 8, 9 รอขึ้น prod ซึ่งพักไว้ตามที่ Art สั่ง 24 ธ.ค. 2026
+**ขั้นต่อไป (25 ธ.ค. 2026):** เอางาน 4 แล้วงาน 5 ขึ้น Staging → ลอง Player 1.3.0 บนจอ Staging ส่วนงาน 1, 3, 7, 8, 9 รอขึ้น prod ซึ่งพักไว้ตามที่ Art สั่ง 24 ธ.ค. 2026
 
 ขึ้นทีละขั้น develop → Staging → prod ตั้งแต่ 24 ธ.ค. 2026 เวลา 18:02 น. ทั้งเว็บ Staging และจอ Staging Screen 04 เรียก gateway แล้ว gateway ส่งต่อไป Media Service
 

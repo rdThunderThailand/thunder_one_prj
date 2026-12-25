@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CalendarIcon, ClockIcon } from "@/components/ui/icons";
+import { CalendarIcon, CheckCircleIcon, ClockIcon, WarningTriangleIcon } from "@/components/ui/icons";
 import { useAppLocale } from "@/lib/use-app-locale";
 import { trFor } from "../delivery-copy";
 import type { DraftSummary } from "../hooks/useDraftSummary";
@@ -129,5 +129,23 @@ export function OverlapNotice({ overlaps, ending }: { overlaps: OverlapReading; 
       ))}
       <p className="mt-0.5">{ending}</p>
     </WarningBox>
+  );
+}
+
+/** Step 5's one answer: ready, or what stops it. */
+export function Banner({ title, isReady = false, action, children }: { title: string; isReady?: boolean; action?: ReactNode; children: ReactNode }) {
+  const Icon = isReady ? CheckCircleIcon : WarningTriangleIcon;
+  return (
+    <div
+      role="status"
+      className={`flex flex-wrap items-center gap-4 rounded-2xl border p-5 ${isReady ? "border-success/30 bg-success-muted" : "border-warning/30 bg-warning-muted"}`}
+    >
+      <Icon className={`h-10 w-10 shrink-0 text-4xl ${isReady ? "text-success" : "text-warning"}`} />
+      <div className="min-w-0 flex-1 wrap-anywhere">
+        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        <p className="text-sm text-foreground">{children}</p>
+      </div>
+      {action}
+    </div>
   );
 }

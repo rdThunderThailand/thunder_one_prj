@@ -189,6 +189,8 @@ export type PublicationDeliveryTarget = {
   player_status_at?: string | null;
   storage_free_bytes?: number | null;
   storage_total_bytes?: number | null;
+  /** What the Player has downloaded of this Program, as it sent it; null or absent when it reports none (ADR 0141). */
+  download?: { files_done?: unknown; files_total?: unknown; bytes_done?: unknown; bytes_total?: unknown } | null;
 };
 
 export type PublicationDetail = {

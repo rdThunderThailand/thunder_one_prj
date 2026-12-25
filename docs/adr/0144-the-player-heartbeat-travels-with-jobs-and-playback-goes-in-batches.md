@@ -1,6 +1,6 @@
 # 0144 — The Player heartbeat travels with jobs, and playback goes in batches
 
-Status: proposed (2026-12-24; design approved by the owner, waiting for the player team to confirm the contract)
+Status: proposed (2026-12-24; design approved by the owner; the player team built the contract in Player 1.3.0, 2026-12-25)
 **Workspace:** media
 **Tickets:** [14ynqxzp6a6](https://app.clickup.com/t/14ynqxzp6a6) (playback), [14ynqxzp6a7](https://app.clickup.com/t/14ynqxzp6a7) (heartbeat)
 **Amends:** ADR 0089 §6 (a 4xx batch is dropped) and the same rule and upload pace in

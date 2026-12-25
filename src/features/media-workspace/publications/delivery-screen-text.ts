@@ -1,5 +1,6 @@
 import type { AppLocale } from "@/lib/app-locale";
 import { formatAgo, formatWhen, trFor } from "./delivery-copy.ts";
+import { screenDownload } from "./delivery-download.ts";
 import { fileCount, lastPlayed, type ProgramFile, type ProofIndex } from "./delivery-files.ts";
 import { downloadPercent, hasFiles, type ScreenRow } from "./delivery-progress.ts";
 
@@ -21,7 +22,8 @@ export function screenText(
   const files = n ? tr(`สื่อ ${n} ไฟล์`, n === 1 ? "1 file" : `${n} files`) : null;
   const hasAll = n ? tr(`ได้ครบ ${n} ไฟล์`, n === 1 ? "Has the file" : `Has all ${n} files`) : tr("ได้รับงานแล้ว", "Has the job");
   const since = target.last_heartbeat_at ? when(target.last_heartbeat_at) : null;
-  const percent = downloadPercent(target);
+  const download = screenDownload(row);
+  const filePercent = downloadPercent(target);
   const played = lastPlayed(proof, target.device_id);
   const failed = row.failedFiles[0];
   const lost = since ? tr(`ขาดการติดต่อตั้งแต่ ${since}`, `Offline since ${since}`) : tr("ขาดการติดต่อ", "Offline");
@@ -39,10 +41,18 @@ export function screenText(
       tr("ได้ไฟล์แล้ว กำลังเริ่มเล่น", "Has the files, starting"),
       [n ? hasAll : null, target.acked_at ? formatAgo(target.acked_at, now, locale) : null],
     ],
-    downloading: [
-      percent === null ? tr("กำลังดาวน์โหลด", "Downloading") : tr(`กำลังดาวน์โหลด ${percent}%`, `Downloading ${percent}%`),
-      [files, target.player_status_at && percent !== null ? tr(`จอรายงานเมื่อ ${formatAgo(target.player_status_at, now, locale)}`, `Screen reported ${formatAgo(target.player_status_at, now, locale)}`) : null],
-    ],
+    downloading: download
+      ? [
+          tr(`กำลังดาวน์โหลด ${download.percent}%`, `Downloading ${download.percent}%`),
+          [
+            tr(`ได้แล้ว ${download.filesDone} จาก ${download.filesTotal} ไฟล์`, `${download.filesDone} of ${download.filesTotal} files`),
+            target.player_status_at ? tr(`จอรายงานเมื่อ ${formatAgo(target.player_status_at, now, locale)}`, `Screen reported ${formatAgo(target.player_status_at, now, locale)}`) : null,
+          ],
+        ]
+      : [
+          tr("กำลังดาวน์โหลด", "Downloading"),
+          [files, filePercent !== null ? tr(`ไฟล์ที่กำลังโหลด ${filePercent}%`, `Current file ${filePercent}%`) : null],
+        ],
     waiting: [tr("รอจอรับงาน", "Waiting for the screen"), [files, tr("จอออนไลน์อยู่", "Screen is online")]],
     "not-due": [tr("ยังไม่ถึงเวลา จอจะรับไฟล์เมื่อถึงเวลาเล่น", "Not due yet, it takes the files at its start time"), [files, tr("จอออนไลน์อยู่", "Screen is online")]],
     ready: [

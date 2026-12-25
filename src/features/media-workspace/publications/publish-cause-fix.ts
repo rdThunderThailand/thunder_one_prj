@@ -9,7 +9,8 @@ import { FOCUS_UNKNOWN_LENGTH } from "../playlists/duration.ts";
  */
 export type PublishFix =
   | { kind: "step"; step: 1 | 2 | 3; label: string }
-  | { kind: "link"; href: string; label: string };
+  | { kind: "link"; href: string; label: string }
+  | { kind: "retry"; onRetry: () => void; label: string };
 
 export type PublishFixContext = {
   /** "image" | "video" | "playlist" | "composition" — `publicationType` in the draft store. */

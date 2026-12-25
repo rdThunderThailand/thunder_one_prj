@@ -53,7 +53,7 @@ const scheduleInvalid: [RegExp, Words][] = [
   [/recurrence\.|monthly recurrence uses|dates recurrence uses/, ["รูปแบบการเล่นซ้ำไม่ถูกต้อง กรุณาตรวจวันหรือวันที่ที่เลือกในขั้นตอนกำหนดเวลา", "The repeat pattern is not valid. Check the chosen days or dates in the schedule."]],
 ];
 
-const NOTHING_PLAYABLE: Words = [
+export const NOTHING_PLAYABLE: Words = [
   "ไม่มีเนื้อหาที่เล่นได้ใน Program นี้ กรุณาตรวจสอบว่า Playlist หรือ Layout มีสื่อที่ใช้งานได้",
   "This Program has nothing to play. Check that the Playlist or Layout has media that works.",
 ];
@@ -145,10 +145,11 @@ export function deletedFileNames(message: string): string | null {
 export const deletedFileMessage = (names: string, tr: Tr = shellTr) =>
   tr(`ไฟล์ถูกลบถาวรแล้ว (${names}) กรุณาเปลี่ยนเป็นไฟล์อื่นใน Playlist/Layout ก่อนเผยแพร่`, `Some files were deleted for good (${names}). Replace them in the Playlist/Layout before you publish.`);
 
-const failedFilesMessage = (names: string, tr: Tr) => tr(`ไฟล์ที่แปลงไม่สำเร็จ (${names}) กรุณาเปลี่ยนเป็นไฟล์อื่นก่อนเผยแพร่`, `Some files could not be converted (${names}). Replace them before you publish.`);
-const processingFilesMessage = (names: string, tr: Tr) => tr(`ไฟล์กำลังแปลง (${names}) กรุณารอให้เสร็จแล้วลองเผยแพร่อีกครั้ง`, `Some files are still converting (${names}). Wait until they finish, then publish again.`);
-const unknownLengthMessage = (names: string, tr: Tr) =>
-  tr(`ระบบยังไม่รู้ความยาวของวิดีโอ (${names}) กรุณาใส่ Duration ให้รายการนี้ใน Playlist/Layout ก่อนเผยแพร่`, `The length of some videos is not known yet (${names}). Set a Duration for them in the Playlist/Layout before you publish.`);
+export const failedFilesMessage = (names: string, tr: Tr) => tr(`ไฟล์ที่แปลงไม่สำเร็จ (${names}) กรุณาเปลี่ยนเป็นไฟล์อื่นก่อนเผยแพร่`, `Some files could not be converted (${names}). Replace them before you publish.`);
+export const processingFilesMessage = (names: string, tr: Tr) => tr(`ไฟล์กำลังแปลง (${names}) กรุณารอให้เสร็จแล้วลองเผยแพร่อีกครั้ง`, `Some files are still converting (${names}). Wait until they finish, then publish again.`);
+/** Core names the items without saying which are images, so the words fit both. */
+export const unknownLengthMessage = (names: string, tr: Tr) =>
+  tr(`มีรายการที่ยังไม่มี Duration (${names}) กรุณาใส่ Duration ใน Playlist/Layout ก่อนเผยแพร่`, `Some items have no Duration (${names}). Set one in the Playlist/Layout before you publish.`);
 
 /**
  * The `cannot activate — …` refusal joins every file problem with "; " (failed, processing, trashed,

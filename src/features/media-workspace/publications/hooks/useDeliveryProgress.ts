@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { classifyApiError, type ClassifiedError } from "@/lib/api/api-error";
 import { ALL_CHANNELS } from "../../channels/channel-scope";
 import { fetchPlaybackProof } from "../../playback-proof/playback-proof-api";
+import { programBar, type ProgramBar } from "../delivery-download";
 import { indexProof, type ProofIndex } from "../delivery-files";
 import { buildScreens, deliveryPollIntervalMs, shouldReadProof, SLOW_DELIVERY_POLL_MS } from "../delivery-progress";
 import { fetchPublication } from "../services/publications-api";
@@ -25,6 +26,7 @@ export function useDeliveryProgress(id: string) {
   const [isStale, setIsStale] = useState(false);
   const [checkedAt, setCheckedAt] = useState<Date | null>(null);
   const [proof, setProof] = useState<ProofIndex | null>(null);
+  const [bar, setBar] = useState<ProgramBar | null>(null);
   const [refreshToken, setRefreshToken] = useState(0);
   const proofReadAt = useRef(0);
 
@@ -32,6 +34,7 @@ export function useDeliveryProgress(id: string) {
     let alive = true;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     let nextMs = SLOW_DELIVERY_POLL_MS;
+    let lastBar: ProgramBar | null = null;
 
     function readProof(at: number) {
       proofReadAt.current = at;
@@ -61,7 +64,9 @@ export function useDeliveryProgress(id: string) {
           if (!alive) return;
           const at = new Date();
           const rows = buildScreens(fresh, null, null, at);
+          lastBar = programBar(rows, lastBar);
           setDetail(fresh);
+          setBar(lastBar);
           setLoadError(null);
           setIsStale(false);
           setCheckedAt(at);
@@ -100,5 +105,5 @@ export function useDeliveryProgress(id: string) {
   /** Re-fetch at once, e.g. right after a republish or a retry. */
   const refresh = () => setRefreshToken((t) => t + 1);
 
-  return { detail, loadError: detail ? null : loadError, isStale, checkedAt, proof, refresh };
+  return { detail, loadError: detail ? null : loadError, isStale, checkedAt, proof, bar, refresh };
 }

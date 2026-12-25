@@ -8,6 +8,7 @@ import { PreviewPanel } from "@/features/media-workspace/preview/PreviewPanel";
 import { useAppLocale } from "@/lib/use-app-locale";
 import type { ChannelListItem } from "../../channels/types";
 import type { MediaAsset, Priority, ScheduleConflict } from "../types";
+import type { ContentBlock } from "../content-problems";
 import type { EligibilityCheck, EligibilityStatus } from "../publish-eligibility";
 import { summarizeGeometryFit } from "../channels-logic";
 import { useDraftSummary, type DraftSummary } from "../hooks/useDraftSummary";
@@ -31,10 +32,14 @@ export interface ReviewStepProps {
   checkingConflicts: boolean;
   conflictsError: string | null;
   eligibilityChecks: EligibilityCheck[];
+  /** What Core would refuse about the files inside the content. */
+  contentBlock: ContentBlock | null;
   /** Names of the Channels that cannot play this Program's YouTube live. */
   cannotPlay: string[];
   /** Names of the picked Groups without a screen. */
   emptyGroups: string[];
+  /** A picked Channel was deleted or is not Active; the notice above this step removes it. */
+  hasProblemChannels: boolean;
   /** The whole selection reaches no screen, so Publish is refused. */
   hasNoScreen: boolean;
   isReady: boolean;
@@ -43,6 +48,7 @@ export interface ReviewStepProps {
   fitCheckFailed: boolean;
   syncPhase: SyncPhaseRows;
   onEditProgram: () => void;
+  onStep: (step: number) => void;
 }
 
 export function ReviewStep({
@@ -52,8 +58,10 @@ export function ReviewStep({
   checkingConflicts,
   conflictsError,
   eligibilityChecks,
+  contentBlock,
   cannotPlay,
   emptyGroups,
+  hasProblemChannels,
   hasNoScreen,
   isReady,
   isLoading,
@@ -61,6 +69,7 @@ export function ReviewStep({
   fitCheckFailed,
   syncPhase,
   onEditProgram,
+  onStep,
 }: ReviewStepProps) {
   const tr = trFor(useAppLocale());
   const channelIds = usePublicationDraftStore((state) => state.channelIds);
@@ -100,14 +109,14 @@ export function ReviewStep({
             <ReviewCard
               index={1}
               title={tr("สื่อที่เล่น", "Content")}
-              status={statusOf("content")}
+              status={contentBlock ? "fail" : statusOf("content")}
             >
               <ReviewContent summary={summary} />
             </ReviewCard>
             <ReviewCard
               index={2}
               title={tr("เล่นที่ไหน", "Where to play")}
-              status={cannotPlay.length > 0 || hasNoScreen ? "fail" : statusOf("targets")}
+              status={cannotPlay.length > 0 || hasNoScreen || hasProblemChannels ? "fail" : statusOf("targets")}
             >
               <ReviewTargets
                 channels={channels}
@@ -167,13 +176,16 @@ export function ReviewStep({
           </Card>
           <ReviewChecklist
             checks={eligibilityChecks}
+            contentBlock={contentBlock}
             cannotPlay={cannotPlay}
             emptyGroups={emptyGroups}
+            hasProblemChannels={hasProblemChannels}
             hasNoScreen={hasNoScreen}
             isReady={isReady}
             isLoading={isLoading}
             geometryStatus={geometryStatus}
             offlineCount={summary.screens.offline.length}
+            onStep={onStep}
           />
           <ReviewWarnings
             overlaps={overlaps}

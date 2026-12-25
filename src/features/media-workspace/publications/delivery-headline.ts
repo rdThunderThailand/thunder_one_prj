@@ -1,5 +1,6 @@
 import type { AppLocale } from "@/lib/app-locale";
 import { formatStart, formatWhen, trFor, type Tr } from "./delivery-copy.ts";
+import { screenDownload } from "./delivery-download.ts";
 import { hasFiles, isTakingLong, isWindowOpen, type ScreenRow, type ScreenTone } from "./delivery-progress.ts";
 import { outrankingText, type Outranking } from "./outranking.ts";
 import { hasAiredSince, lastAiring } from "./schedule-airing.ts";
@@ -204,6 +205,11 @@ function scheduledText(x: Ctx): Text {
   };
 }
 
+const isDownloading = (rows: ScreenRow[]) => rows.some((row) => row.code === "downloading");
+
+/** Said while files are on their way: the screens do not need this page (ADR 0141 decision 6). */
+const canClose = (tr: Tr) => tr("ปิดหน้านี้ได้ จอโหลดต่อเองจนเสร็จ", "You can close this page, the screens finish the download by themselves.");
+
 function playingText(x: Ctx): Text {
   const { tr, locale, tz, now, rows, c } = x;
   if (c.playing === c.total) {
@@ -216,7 +222,8 @@ function playingText(x: Ctx): Text {
       action: null,
     };
   }
-  const detail = offlineCount(c) > 0 ? offlineNote(x) : tr(`อีก ${c.moving} จอยังไม่เริ่มเล่น`, `${c.moving} not started yet`);
+  const notStarted = tr(`อีก ${c.moving} จอยังไม่เริ่มเล่น`, `${c.moving} not started yet`);
+  const detail = offlineCount(c) > 0 ? offlineNote(x) : isDownloading(rows) ? tr(`${notStarted} ${canClose(tr)}`, `${notStarted}. ${canClose(tr)}`) : notStarted;
   return {
     tone: offlineCount(c) > 0 ? "warning" : "in-progress",
     icon: offlineCount(c) > 0 ? "alert" : "send",
@@ -227,7 +234,17 @@ function playingText(x: Ctx): Text {
 }
 
 function sendingText(x: Ctx): Text {
-  const { tr, c } = x;
+  const { tr, rows, c } = x;
+  // A number that still comes in says why it is slow, so nothing has to be guessed.
+  if (x.isSlow && rows.some(screenDownload)) {
+    return {
+      tone: "warning",
+      icon: "clock",
+      title: tr("ใช้เวลานานกว่าปกติ", "Taking longer than usual"),
+      detail: `${tr("จอยังโหลดไฟล์อยู่ ไฟล์อาจใหญ่หรือเน็ตช้า", "The screens are still downloading. The files may be large, or the network slow.")} ${canClose(tr)}`,
+      action: null,
+    };
+  }
   if (x.isSlow) {
     return {
       tone: "warning",
@@ -238,11 +255,14 @@ function sendingText(x: Ctx): Text {
       ...(x.outranking && outrankingText(x.outranking, c.moving, tr)),
     };
   }
+  const sending = isDownloading(rows)
+    ? canClose(tr)
+    : tr("ปิดหน้านี้ได้ ระบบส่งต่อเอง จอเช็คงานใหม่ประมาณนาทีละครั้ง", "You can close this page. Screens check for jobs about once a minute.");
   return {
     tone: "in-progress",
     icon: "send",
     title: tr("กำลังส่งไปที่จอ", "Sending to the screens"),
-    detail: [tr("จอเช็คงานใหม่ประมาณนาทีละครั้ง ปิดหน้านี้ได้ ระบบส่งต่อเอง", "Screens check for jobs about once a minute. You can close this page."), offlineCount(c) > 0 ? offlineNote(x) : null].filter(Boolean).join(" · "),
+    detail: offlineCount(c) > 0 ? `${sending} · ${offlineNote(x)}` : sending,
     action: null,
   };
 }
