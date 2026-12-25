@@ -1,3 +1,4 @@
+import { hasFiles, isDownloading } from "./delivery-download.ts";
 import { failedProof, type ProofFile, type ProofIndex } from "./delivery-files.ts";
 import type {
   PublicationDeliveryTarget,
@@ -59,8 +60,6 @@ export type ScreenContext = { isEnded: boolean; isWindowOpen: boolean };
 
 export const isOffline = (target: PublicationDeliveryTarget) => target.status_level === "offline";
 
-export const hasFiles = (target: PublicationDeliveryTarget) => target.status === "delivered" || target.status === "playing";
-
 /** `failedFileCount` is the screen's files whose newest Playback Proof entry is `failed`. */
 export function screenStatus(
   target: PublicationDeliveryTarget,
@@ -74,9 +73,10 @@ export function screenStatus(
   // Outside its hours nothing should be playing, so there is nothing to confirm.
   if (isOffline(target)) return isConfirmed && ctx.isWindowOpen ? "unconfirmed" : "reconnecting";
   if (hasFiles(target) && !ctx.isWindowOpen) return "ready";
-  if (isConfirmed) return failedFileCount > 0 ? "file-failed" : "playing";
+  if (isConfirmed && ctx.isWindowOpen) return failedFileCount > 0 ? "file-failed" : "playing";
   if (target.status === "delivered") return "starting";
-  if (target.status === "downloading") return "downloading";
+  // A confirmed screen gets here when its hours closed before it had every file.
+  if (target.status === "downloading" || isConfirmed) return "downloading";
   // Core hands a job out only inside its hours, so an online screen cannot have taken it yet.
   return ctx.isWindowOpen ? "waiting" : "not-due";
 }
@@ -164,14 +164,17 @@ export function sortScreens(rows: ScreenRow[]): ScreenRow[] {
 export type ScreenFilter = "all" | "problem" | "moving" | "ok";
 
 const PROBLEM: ScreenStatusCode[] = ["error", "file-failed", "unconfirmed", "reconnecting", "missed"];
+/** Not playing yet. */
 export const MOVING: ScreenStatusCode[] = ["waiting", "downloading", "starting"];
+const isMoving = (row: ScreenRow) => MOVING.includes(row.code) || isDownloading(row);
 
 export function filterScreens(rows: ScreenRow[], query: string, filter: ScreenFilter): ScreenRow[] {
   const q = query.trim().toLowerCase();
-  return rows.filter(({ code, name, playerName, target }) => {
+  return rows.filter((row) => {
+    const { code, name, playerName, target } = row;
     if (filter === "problem" && !PROBLEM.includes(code)) return false;
-    if (filter === "moving" && !MOVING.includes(code)) return false;
-    if (filter === "ok" && (PROBLEM.includes(code) || MOVING.includes(code))) return false;
+    if (filter === "moving" && !isMoving(row)) return false;
+    if (filter === "ok" && (PROBLEM.includes(code) || isMoving(row))) return false;
     return !q || [name, playerName, target.device_id].some((text) => text?.toLowerCase().includes(q));
   });
 }
@@ -195,14 +198,14 @@ export const SLOW_AFTER_MS = 10 * 60_000;
 export const FAST_DELIVERY_POLL_MS = 10_000;
 export const SLOW_DELIVERY_POLL_MS = 60_000;
 
-/** Poll fast while an online screen is still taking the job, once a minute otherwise, so a screen that drops
+/** Poll fast while an online screen is still taking the job or its files, once a minute otherwise, so a screen that drops
  *  is noticed even when all are playing. Nothing to poll for once the Program ended or before it was published. */
 export function deliveryPollIntervalMs(
   detail: Pick<PublicationDetail, "status" | "effective_status" | "display_status" | "playback_window">,
   rows: ScreenRow[],
 ): number | null {
   if (detail.status === "draft" || isProgramEnded(detail)) return null;
-  return rows.some((row) => MOVING.includes(row.code)) ? FAST_DELIVERY_POLL_MS : SLOW_DELIVERY_POLL_MS;
+  return rows.some(isMoving) ? FAST_DELIVERY_POLL_MS : SLOW_DELIVERY_POLL_MS;
 }
 
 /** Playback Proof is read only while a screen is playing, never for a Program nobody is playing. */

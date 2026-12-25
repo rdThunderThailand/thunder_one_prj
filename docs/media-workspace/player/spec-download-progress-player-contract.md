@@ -394,7 +394,7 @@ sequenceDiagram
 6. heartbeat ที่แนบกับ jobs ต้องสร้างจากข้อมูลชุดเดียวกัน ถ้ากำลังโหลดอยู่ต้องมี `download` ด้วย (เกิดได้เมื่อ Realtime สั่งให้ poll ระหว่างโหลด) `data.heartbeat` ไม่มี `next_heartbeat_after_seconds` ให้ใช้ค่าเดิมต่อ
 7. jobs รอบแรกหลังโหลดเสร็จหรือโหลดไม่สำเร็จ แนบ heartbeat เสมอ ไม่ต้องรอ 50 วินาที เพื่อล้างตัวเลขเก่า
 8. ack และ Publication Download Report ทำเหมือนเดิม `download` ใช้แสดงผลเท่านั้น ไม่ได้แปลว่าได้ไฟล์ครบ
-9. `download` ไม่ผูกกับ ack ตั้งแต่ 1.2.2 Player ส่ง `downloading` ครั้งเดียวต่อ target ต่อรอบ และไม่ส่งถ้า target นั้นขึ้นจอแล้ว ถ้ามีไฟล์ต้องโหลดจริงให้ส่ง `download` ตามปกติแม้รอบนั้นไม่ได้ส่ง ack เว็บจะแสดงแถบเฉพาะจอที่สถานะเป็น `downloading`
+9. `download` ไม่ผูกกับ ack ตั้งแต่ 1.2.2 Player ส่ง `downloading` ครั้งเดียวต่อ target ต่อรอบ และไม่ส่งถ้า target นั้นขึ้นจอแล้ว ถ้ามีไฟล์ต้องโหลดจริงให้ส่ง `download` ตามปกติแม้รอบนั้นไม่ได้ส่ง ack เว็บแสดงแถบเมื่อสถานะเป็น `downloading` หรือเป็น `playing` ที่ `files_done` ยังน้อยกว่า `files_total`
 
 ## จังหวะการส่งทั้งหมด
 
