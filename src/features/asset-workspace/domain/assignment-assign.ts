@@ -12,21 +12,18 @@ export function assignSteps(selectAsset: boolean) {
   return [...(selectAsset ? ["Select Asset"] : []), "Assign Details", "Review", "Done"];
 }
 
-export function assignOrigin(from: string | undefined, assetId: string | null) {
-  if (from === "assignments" || !assetId) return { href: "/asset-workspace/assets", label: "Assets" };
-  return { href: `/asset-workspace/assets/${encodeURIComponent(assetId)}`, label: "Asset Profile" };
+export function assignOrigin(assetId: string | null) {
+  if (!assetId) return { href: "/asset-workspace/assets", label: "Assets" };
+  return { href: profileHref(assetId), label: "Asset Profile" };
 }
 
-/** Profile and actions opened from Assignments live under `/assignments/{id}` so the sidebar keeps Assignments active. */
-export function profileHref(assetId: string, fromAssignments: boolean) {
-  return `/asset-workspace/${fromAssignments ? "assignments" : "assets"}/${encodeURIComponent(assetId)}`;
+export function profileHref(assetId: string) {
+  return `/asset-workspace/assets/${encodeURIComponent(assetId)}`;
 }
 
-export function actionHref(assetId: string, action: "assign" | "transfer" | "return", fromAssignments: boolean) {
-  return `${profileHref(assetId, fromAssignments)}/${action}`;
+export function actionHref(assetId: string, action: "assign" | "transfer" | "return") {
+  return `${profileHref(assetId)}/${action}`;
 }
-
-export const inAssignments = (pathname: string) => /^\/asset-workspace\/assignments(\/|$)/.test(pathname);
 
 export function assetAssignBlock(asset: AssetLike): CustodyBlock | null {
   return assignBlock({

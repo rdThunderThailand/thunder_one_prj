@@ -3,16 +3,18 @@ import type { ReactNode } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/lovable/button";
 import { ArrowLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { profileHref } from "../../domain/assignment-assign";
 import { ActionSteps } from "./ActionSteps";
 
 const crumb = "inline-flex min-h-8 items-center rounded-control text-accent-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring";
 type Origin = { href: string; label: string };
 
-/** Fixed above the scrolling body on FE 02–04 action pages. */
-export function AssignFlowCrumb({ origin, assetId, assetName, title }: { origin: Origin; assetId: string | null; assetName?: string; title: string }) {
-  const trail = assetId && origin.label === "Asset Profile"
-    ? [{ href: "/asset-workspace/assets", label: "Assets" }, { href: origin.href, label: assetName || "Asset Profile" }]
-    : [{ href: "/asset-workspace/assets", label: "Assets" }];
+/** Fixed above the scrolling body on the assign, transfer and return pages. */
+export function AssignFlowCrumb({ assetId, assetName, title }: { assetId: string | null; assetName?: string; title: string }) {
+  const trail = [
+    { href: "/asset-workspace/assets", label: "Assets" },
+    ...(assetId ? [{ href: profileHref(assetId), label: assetName || "Asset Profile" }] : []),
+  ];
   return (
     <nav
       aria-label="Breadcrumb"

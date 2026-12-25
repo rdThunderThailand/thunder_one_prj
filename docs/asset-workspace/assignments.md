@@ -5,8 +5,8 @@ redesign (`69771a7`), is merged into `feat/assetworkspace` and pushed. The backe
 `develop` (#349, #350, #359). Source checks and read-only browser checks passed; **no save (Assign / Transfer /
 Return / Move Location) has been run against a server**.
 
-Since 2026-12-26 Assignments is part of Assets: the menu item, the Current tab and the History tab below are no longer
-reachable, and their old addresses redirect.
+Since 2026-12-26 Assignments is part of Assets: the menu item, the Current tab and the History tab are gone, and
+their old addresses redirect.
 
 | Document | Role |
 | --- | --- |
@@ -51,13 +51,11 @@ Feature paths below are relative to `src/features/asset-workspace/`.
 
 | Item | Behavior | Main code |
 | --- | --- | --- |
-| Current tab | Search, Category / Location / Custodian filters, table, row menu, paging; row opens the profile | `components/assignments/AssignmentsCurrentView.tsx`, `AssignmentsTable.tsx`, `domain/assignment-current.ts` |
 | Assign | Steps: select asset → custodian (person or org unit) and details → review → result. Evidence upload. No PO page frame; follows the Transfer layout (owner 2026-11-10) | `components/assignments/AssignFlowView.tsx`, `use-assign-flow.ts`, `domain/assignment-assign.ts` |
 | Assign step 1 redesign | Compact table (asset + serial, Asset ID, Category, Location, Condition), Category / Location filters, paging through every Available asset, preselected asset pinned on top; no "Available" chip | `components/assignments/AssignSelectAsset.tsx`, `services/asset-assignments-write.ts` |
 | Transfer | Person or Team tab, To Location, optional Reason, condition Good / Fair; current holder left out of the picker; review and confirm | `components/assignments/TransferFlowView.tsx`, `use-transfer-flow.ts`, `domain/assignment-transfer.ts` |
 | Return | Return details and condition check, next status shown (auto), review and confirm | `components/assignments/ReturnFlowView.tsx`, `use-return-flow.ts`, `domain/assignment-return.ts` |
-| History tab | Event type / date range filters on the house date picker, table, Event Details card; condition shown on Return only | `components/assignments/AssignmentsHistoryView.tsx`, `domain/assignment-history.ts` |
-| Profile parts | Overview Current Assignment card, Assignments tab, History › Assignment with server-side filters and periods; profile kept inside Assignments | `components/assignments/ProfileAssignmentHistory.tsx`, `ProfileAssignmentEvents.tsx`, `domain/assignment-profile.ts` |
+| Profile parts | Overview Current Assignment card, Assignments tab, History › Assignment with server-side filters and periods | `components/assignments/ProfileAssignmentHistory.tsx`, `ProfileAssignmentEvents.tsx`, `domain/assignment-profile.ts` |
 | Move Location | Two-step dialog (choose location → Review, per PO UC-012) from the profile Location tab; active location tree; also opened by `?tab=location&action=move-location` | `components/assignments/MoveLocationFlow.tsx`, `domain/assignment-move-location.ts` |
 | Location tab | Current location and history on the profile; Location details and Photos disabled for phase 1 (owner) | `components/assignments/ProfileLocationView.tsx` |
 | Location History | History › Location History table with a side panel | `components/assignments/ProfileLocationHistory.tsx`, `domain/assignment-location-history.ts` |
@@ -101,13 +99,12 @@ Same-origin authenticated proxy; tenant selection happens on the server. Paths a
 | POST | `assets/{id}/transfer` | Transfer | #349 |
 | POST | `assets/{id}/return` | Return | #349 |
 | POST | `assets/{id}/move-location` | Move Location | #359 |
-| GET | `assignments` | Current tab | #350 |
-| GET | `assignments/history` | History tab | #350 |
+| GET | `assignments/history` | Assignment History | #350 |
 | GET | `assets/{id}/assignments` | profile history (`q`, dates, `custodyPeriod`, location at the time) | #350, #359 |
 | GET | `assets/{id}/location-history` | Location tab and History › Location | #359 |
 | GET | `assets/{id}` (+ `custody.note`) | Transfer, Return, profile | existing; `note` #350 |
 | GET | `assets/list?status=Available` | Assign step 1 picker (with `page`, `category_id`, `location_id`) | existing |
-| GET | `assets/filters` | Current tab filters, step 1 filters | existing |
+| GET | `assets/filters` | Assign step 1 filters | existing |
 | GET | `assets/registration-options/{persons,org-units,locations}` | custodian and location pickers | existing |
 
 No dependency, environment-variable or migration change on the frontend. Core added its functions and migration
@@ -117,7 +114,7 @@ No dependency, environment-variable or migration change on the frontend. Core ad
 
 | File | Change |
 | --- | --- |
-| `src/app/api/proxy/[...path]/route.ts` | no `assignments` branch: saves use the `assets` path; the Current and History tabs read Core from the server |
+| `src/app/api/proxy/[...path]/route.ts` | no `assignments` branch: saves use the `assets` path; Assignment History reads Core from the server |
 | `components/asset-profile/*` | Current Assignment card, Assignments / Location tabs, history sub-tabs (Assignment, Location) |
 | `components/assets-list/*` (profile tabs work) | one selected asset links to Assign / Transfer / Move Location / Update Status; blocked actions explain why |
 | `domain/status-tone.ts` | status and condition colours stay in the one map |
@@ -138,7 +135,7 @@ node src/features/asset-workspace/domain/assignment-history.check.mts
 node src/features/asset-workspace/domain/assignment-profile.check.mts
 node src/features/asset-workspace/domain/assignment-move-location.check.mts
 node src/features/asset-workspace/domain/assignment-location-history.check.mts
-node src/features/asset-workspace/services/asset-assignments-api.check.mts
+node src/features/asset-workspace/services/asset-assignments-history.check.mts
 node src/features/asset-workspace/services/asset-assignments-write.check.mts
 node src/features/asset-workspace/services/asset-assignments-profile-api.check.mts
 node src/features/asset-workspace/services/asset-assignments-location-history.check.mts

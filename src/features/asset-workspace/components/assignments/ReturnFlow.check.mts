@@ -82,7 +82,7 @@ assert.match(routeLoading, /data-assign-footer/);
 assert.match(routeLoading, /assign-flow:overflow-y-auto/);
 assert.doesNotMatch(render(AssignFlowLoading), /data-assign-footer/);
 const { ReturnFlowView } = load("./ReturnFlowView.tsx");
-const page = () => render(ReturnFlowView, { context: "ctx", assetId: asset.id, from: "assignments" });
+const page = () => render(ReturnFlowView, { context: "ctx", assetId: asset.id });
 const details = page();
 assert.match(details, /Return Summary/);
 assert.match(details, /To \(Return\)/);

@@ -55,7 +55,7 @@ export function AssetsHistoryTable({ rows, pending }: { rows: AssignmentHistoryE
             </td>
             <td className={cell}>
               <Link
-                href={profileHref(event.asset.id, false)}
+                href={profileHref(event.asset.id)}
                 title={name}
                 className="block truncate rounded-xs text-xs leading-5 font-semibold text-foreground hover:text-accent-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >

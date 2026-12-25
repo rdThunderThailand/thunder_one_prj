@@ -22,15 +22,15 @@ import { useReturnFlow, type ReturnFlow } from "./use-return-flow";
 export const RETURN_TITLE = { title: "Return Asset", subtitle: "Return this asset from its current custodian." };
 const denied = (code?: string) => code === "PERMISSION_DENIED" || code === "UNAUTHENTICATED";
 
-export function ReturnFlowView({ context, assetId, from, firstData }: {
-  context: string; assetId: string; from?: string; firstData?: ActionFirstData;
+export function ReturnFlowView({ context, assetId, firstData }: {
+  context: string; assetId: string; firstData?: ActionFirstData;
 }) {
   const flow = useReturnFlow(context, assetId, firstData);
-  const origin = assignOrigin(from, assetId);
-  const body = content(flow, from === "assignments");
+  const origin = assignOrigin(assetId);
+  const body = content(flow);
   return (
     <AssignFlowWorkspace>
-      <AssignFlowCrumb origin={origin} assetId={assetId} assetName={flow.asset?.name} title={RETURN_TITLE.title} />
+      <AssignFlowCrumb assetId={assetId} assetName={flow.asset?.name} title={RETURN_TITLE.title} />
       <div data-assign-body className="relative min-w-0 p-1 group-data-[bounded=true]/assign-flow:min-h-0 group-data-[bounded=true]/assign-flow:flex-1 group-data-[bounded=true]/assign-flow:overflow-y-auto">
         <ActionLayout
           head={<AssignFlowTitle origin={origin} steps={flow.steps} step={flow.step} {...RETURN_TITLE} />}
@@ -58,7 +58,7 @@ export function ReturnFlowView({ context, assetId, from, firstData }: {
   );
 }
 
-function content(flow: ReturnFlow, fromAssignments: boolean): { node: ReactNode; panel?: ReactNode; form: boolean } {
+function content(flow: ReturnFlow): { node: ReactNode; panel?: ReactNode; form: boolean } {
   if (flow.saved) return { node: <ReturnResult flow={flow} />, form: false };
   const detail = flow.detail.result;
   const options = flow.options.result;
@@ -80,7 +80,7 @@ function content(flow: ReturnFlow, fromAssignments: boolean): { node: ReactNode;
     return { form: false, node: (
       <EmptyState title="This asset can't be returned" body="Only Assigned assets with a current custodian can be returned." action={(
         <Button asChild variant="outline" size="sm">
-          <Link href={profileHref(asset.id, fromAssignments)}>View Asset</Link>
+          <Link href={profileHref(asset.id)}>View Asset</Link>
         </Button>
       )} />
     ) };

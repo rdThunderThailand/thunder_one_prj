@@ -74,13 +74,11 @@ export function ChangeStatusFooterLoading() {
 }
 
 /** Route loading for every lifecycle page; Retire passes its own title and subtitle. */
-/** `steps={null}` for pages without a stepper (FE 06 Label). */
-export function ChangeStatusLoading({ from, title = CHANGE_STATUS_TITLE, subtitle = CHANGE_STATUS_SUBTITLE, steps = CHANGE_STATUS_STEPS }: {
-  from?: "assignments"; title?: string; subtitle?: string; steps?: string[] | null;
+/** `steps={null}` for pages without a stepper (Label, Export, Warranty). */
+export function ChangeStatusLoading({ title = CHANGE_STATUS_TITLE, subtitle = CHANGE_STATUS_SUBTITLE, steps = CHANGE_STATUS_STEPS }: {
+  title?: string; subtitle?: string; steps?: string[] | null;
 }) {
-  const origin = from === "assignments"
-    ? { href: "/asset-workspace/assignments", label: "Assignments" }
-    : { href: "/asset-workspace/assets", label: "Assets" };
+  const origin = { href: "/asset-workspace/assets", label: "Assets" };
   return (
     <AssignFlowWorkspace>
       <div aria-hidden="true" className="flex items-center gap-2 text-xs text-muted-foreground">

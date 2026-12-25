@@ -23,17 +23,16 @@ import { useAssignFlow, type AssignFlow } from "./use-assign-flow";
 const denied = (code?: string) => code === "PERMISSION_DENIED" || code === "UNAUTHENTICATED";
 
 /** Assign flow: `/assets/assign` (with Select Asset) or `/assets/{id}/assign` (asset known). */
-export function AssignFlowView({ context, assetId, from, firstData }: {
-  context: string; assetId: string | null; from?: string; firstData?: ActionFirstData;
+export function AssignFlowView({ context, assetId, firstData }: {
+  context: string; assetId: string | null; firstData?: ActionFirstData;
 }) {
   const flow = useAssignFlow(context, assetId, firstData);
-  const origin = assignOrigin(from, assetId);
-  const body = content(context, flow, from === "assignments");
+  const origin = assignOrigin(assetId);
+  const body = content(context, flow);
   const showFooter = !flow.saved && body.form;
   return (
     <AssignFlowWorkspace>
       <AssignFlowCrumb
-        origin={origin}
         assetId={assetId}
         assetName={flow.asset?.name}
         title="Assign Asset"
@@ -86,7 +85,7 @@ export function AssignFlowView({ context, assetId, from, firstData }: {
   );
 }
 
-function content(context: string, flow: AssignFlow, fromAssignments: boolean): { node: ReactNode; panel?: ReactNode; form: boolean } {
+function content(context: string, flow: AssignFlow): { node: ReactNode; panel?: ReactNode; form: boolean } {
   const options = flow.options.result;
   if (flow.saved) return { node: <AssignResult before={flow.saved.before} after={flow.saved.after} />, form: false };
   // Select Asset does not use the options, so it does not wait for them.
@@ -127,7 +126,7 @@ function content(context: string, flow: AssignFlow, fromAssignments: boolean): {
         variant="outline"
         size="sm"
       >
-        <Link href={block === "has_custody" ? actionHref(detail.data.id, "transfer", fromAssignments) : profileHref(detail.data.id, fromAssignments)}>
+        <Link href={block === "has_custody" ? actionHref(detail.data.id, "transfer") : profileHref(detail.data.id)}>
           {block === "has_custody" ? "Transfer" : "View Asset"}
         </Link>
       </Button>
