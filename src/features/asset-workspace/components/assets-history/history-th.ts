@@ -1,6 +1,7 @@
 // Thai text and formats of the Assignment History page.
 import type { StatusTone } from "../../domain/status-tone.ts";
 import type { AssignmentHistoryEvent } from "../../services/asset-assignments-contract.ts";
+import type { AssetFilterOptions } from "../../services/assets-list-types.ts";
 import { thDate } from "../overview/overview-th.ts";
 
 type Action = AssignmentHistoryEvent["action"];
@@ -20,6 +21,8 @@ export const TH_HISTORY = {
   clearDates: "ล้างวันที่",
   apply: "ใช้",
   eventType: "ประเภทรายการ",
+  custodian: "ผู้ถือครอง",
+  custodianSelected: "ตัวเลือกปัจจุบัน",
   all: "ทั้งหมด",
   clear: "ล้างตัวกรอง",
   caption: "ประวัติการมอบหมาย เรียงจากล่าสุด",
@@ -58,6 +61,29 @@ export function thRange(from: string, to: string): string {
   if (from && to) return from === to ? show(from) : `${show(from)} – ${show(to)}`;
   if (from) return `ตั้งแต่ ${show(from)}`;
   return to ? `ถึง ${show(to)}` : TH_HISTORY.all;
+}
+
+const CUSTODIAN_TYPE = { person: "บุคคล", org_unit: "หน่วยงาน" } as const;
+
+/**
+ * Value and options of the custodian filter. The names list has current holders only, so the name of someone who has
+ * returned everything comes from the events on the page, where every filtered event has them on one side.
+ */
+export function thCustodianFilter(type: string | undefined, id: string | undefined,
+  holders: AssetFilterOptions["custodyTargets"], events: Pick<AssignmentHistoryEvent, "from" | "to">[]) {
+  const value = type || id ? `${type ?? ""}:${id ?? ""}` : "";
+  const chosen = (name: string | null) => `${TH_HISTORY.custodian}: ${name || TH_HISTORY.unnamed}`;
+  const known = events.flatMap((event) => [event.from, event.to]).find((holder) => holder && `${holder.type}:${holder.id}` === value);
+  const typeOnly = !id && (type === "person" || type === "org_unit") ? CUSTODIAN_TYPE[type] : null;
+  return {
+    value,
+    currentLabel: chosen(known ? known.name : typeOnly ?? TH_HISTORY.custodianSelected),
+    options: holders.map((holder) => {
+      const option = `${holder.type}:${holder.id}`;
+      // The closed dropdown shows the chosen option, so that one names the filter, as the design does.
+      return { value: option, label: option === value ? chosen(holder.name) : `${holder.name || TH_HISTORY.unnamed} (${CUSTODIAN_TYPE[holder.type]})` };
+    }),
+  };
 }
 
 /** The HTTP status behind a failed read, which is what the shared Thai error text is keyed by. */

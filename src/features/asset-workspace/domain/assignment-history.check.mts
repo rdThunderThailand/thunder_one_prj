@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readAssignmentHistoryQuery, assignmentHistoryQueryString, assignmentEventKey, assignmentHistoryDate,
+import { readAssignmentHistoryQuery, readCustodianHistoryQuery, HISTORY_FILTER_KEYS, assignmentHistoryQueryString, assignmentEventKey, assignmentHistoryDate,
   assignmentHistoryReason, assignmentHistoryRowNumber, assignmentEvidenceState, assignmentHistoryRangeLabel, ASSIGNMENT_EVENT_LABEL } from "./assignment-history.ts";
 import { assignmentEventsPageSchema, assignmentHistoryPageSchema } from "../services/asset-assignments-contract.ts";
 
@@ -22,6 +22,28 @@ for (const input of [{ page: "0" }, { pageSize: "101" }, { q: "x".repeat(201) },
 }
 assert.equal(readAssignmentHistoryQuery({ date_from: "2026-11-10", date_to: "2026-11-10" }).ok, true);
 assert.equal(readAssignmentHistoryQuery({ category_id: "invalid", custody_id: "invalid" }).ok, true);
+// The older history tab and the asset profile ignore a custodian, valid or not, and never send one.
+assert.deepEqual([...HISTORY_FILTER_KEYS], ["q", "event_type", "date_from", "date_to"]);
+for (const custody of [{ custody_type: "person", custody_id: id }, { custody_type: "team" }, { custody_id: id }, { custody_type: ["person", "org_unit"] }]) {
+  const old = readAssignmentHistoryQuery({ tab: "history", ...custody });
+  assert.deepEqual(old, { ok: true, tab: "history", query: { page: 1, pageSize: 20 }, filtered: false });
+  if (old.ok) assert.equal(assignmentHistoryQueryString(old.query), "page=1&pageSize=20");
+}
+// The Assignment History page filters by them.
+const byPerson = readCustodianHistoryQuery({ q: "Laptop", custody_type: "person", custody_id: id, page: "2" });
+assert.ok(byPerson.ok && byPerson.filtered);
+if (byPerson.ok) {
+  assert.equal(assignmentHistoryQueryString(byPerson.query), `q=Laptop&custody_type=person&custody_id=${id}&page=2&pageSize=20`);
+}
+const byType = readCustodianHistoryQuery({ custody_type: "org_unit" });
+assert.ok(byType.ok && byType.filtered, "a type alone filters too, as in Core");
+const noCustodian = readCustodianHistoryQuery({ custody_type: "", custody_id: "" });
+assert.ok(noCustodian.ok && !noCustodian.filtered);
+if (noCustodian.ok) assert.equal(assignmentHistoryQueryString(noCustodian.query), "page=1&pageSize=20");
+for (const input of [{ custody_id: id }, { custody_type: "team" }, { custody_type: "person", custody_id: "invalid" },
+  { custody_type: ["person", "org_unit"] }, { custody_type: "person", custody_id: [id, id] }, { custody_type: "person", page: "0" }]) {
+  assert.equal(readCustodianHistoryQuery(input).ok, false, JSON.stringify(input));
+}
 assert.equal(ASSIGNMENT_EVENT_LABEL.Assign, "Assignment");
 assert.deepEqual(assignmentHistoryDate("2026-11-09T18:30:00Z"), { date: "10 Nov 2026", time: "01:30" });
 assert.deepEqual(assignmentHistoryDate("invalid"), { date: "—", time: "—" });

@@ -8,7 +8,8 @@ import { BuildingIcon, FolderIcon, RefreshIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import {
-  ALL_ASSIGNED, FOLDER_TABS, folderUpdates, hasFolderFilter, openFolderId, type Folder, type FolderList, type FolderSeeds, type FolderTab,
+  ALL_ASSIGNED, FOLDER_TABS, folderUpdates, hasFolderFilter, openFolderId, tabUpdates, type Folder, type FolderList, type FolderSeeds,
+  type FolderTab,
 } from "../../domain/asset-folders";
 import type { AssetsListUrlState } from "../../hooks/use-assets-list-url";
 import { TH } from "./assets-th";
@@ -24,8 +25,7 @@ export function AssetsFolderPanel({ url, tab, seeds }: { url: AssetsListUrlState
       <Tabs
         variant="underline"
         value={tab}
-        // Looking at another tab keeps the page the list is on.
-        onValueChange={(next) => url.set({ tab: next, page: url.get("page") })}
+        onValueChange={(next) => url.set(tabUpdates(next as FolderTab, url.get))}
         className="flex min-h-0 flex-1 flex-col gap-2"
       >
         <TabsList aria-label={TH.folders} className="shrink-0 gap-4 border-b-0">

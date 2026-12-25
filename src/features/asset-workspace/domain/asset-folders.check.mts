@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ALL_ASSIGNED, categoryFolders, custodianFolders, folderUpdates, hasFolderFilter, openFolderId, openFolderTab } from "./asset-folders.ts";
+import { ALL_ASSIGNED, categoryFolders, custodianFolders, folderUpdates, hasFolderFilter, openFolderId, openFolderTab, tabUpdates } from "./asset-folders.ts";
 
 const url = (search: string) => (key: string) => new URLSearchParams(search).get(key) ?? undefined;
 /** What useAssetsListUrl().set does with the updates. */
@@ -47,11 +47,24 @@ assert.equal(openFolderId("custodians", url(all)), ALL_ASSIGNED);
 const person = apply(all, folderUpdates("custodians", { id: "p1", type: "person" }, url(all)));
 assert.equal(person, "tab=custodians&custody_type=person&custody_id=p1");
 assert.equal(openFolderId("custodians", url(person)), "p1");
-assert.equal(apply(person, folderUpdates("custodians", null, url(person))), "tab=custodians");
-assert.equal(apply(all, folderUpdates("custodians", null, url(all))), "tab=custodians");
+assert.equal(apply(person, folderUpdates("custodians", null, url(person))), "tab=categories");
+assert.equal(apply(all, folderUpdates("custodians", null, url(all))), "tab=categories");
 // A status the user chose for a custodian stays.
 const maintained = "tab=custodians&custody_type=person&custody_id=p1&status=In+Maintenance";
 assert.equal(url(apply(maintained, folderUpdates("custodians", { id: "u1", type: "org_unit" }, url(maintained))))("status"), "In Maintenance");
+
+// Showing another tab. Custodians starts on "All assigned", and leaving it goes back to all assets.
+const show = (tab: "categories" | "locations" | "custodians", search: string) => apply(search, tabUpdates(tab, url(search)));
+assert.equal(show("custodians", "q=tv"), "q=tv&tab=custodians&status=Assigned");
+assert.equal(openFolderId("custodians", url(show("custodians", ""))), ALL_ASSIGNED);
+assert.equal(show("categories", "q=tv&tab=custodians&status=Assigned"), "q=tv&tab=categories");
+assert.equal(show("locations", "tab=custodians&status=Assigned"), "tab=locations");
+// A folder or a status that is already chosen stays, and so does the page.
+assert.equal(show("custodians", "category_id=c1&page=2"), "category_id=c1&page=2&tab=custodians");
+assert.equal(show("custodians", "status=Available&page=2"), "status=Available&page=2&tab=custodians");
+assert.equal(show("categories", "tab=custodians&custody_type=person&custody_id=p1&status=Assigned"),
+  "tab=categories&custody_type=person&custody_id=p1&status=Assigned");
+assert.equal(show("locations", "tab=categories&status=Assigned&page=2"), "tab=locations&status=Assigned&page=2");
 
 const summary = { total: 5, byStatus: { Assigned: 2 }, byCategory: [{ id: "c1", name: "Screens", count: 3 }] };
 assert.deepEqual(categoryFolders(summary), { total: 5, folders: summary.byCategory });
