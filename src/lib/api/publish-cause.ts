@@ -147,8 +147,9 @@ export const deletedFileMessage = (names: string, tr: Tr = shellTr) =>
 
 export const failedFilesMessage = (names: string, tr: Tr) => tr(`ไฟล์ที่แปลงไม่สำเร็จ (${names}) กรุณาเปลี่ยนเป็นไฟล์อื่นก่อนเผยแพร่`, `Some files could not be converted (${names}). Replace them before you publish.`);
 export const processingFilesMessage = (names: string, tr: Tr) => tr(`ไฟล์กำลังแปลง (${names}) กรุณารอให้เสร็จแล้วลองเผยแพร่อีกครั้ง`, `Some files are still converting (${names}). Wait until they finish, then publish again.`);
+/** Core names the items without saying which are images, so the words fit both. */
 export const unknownLengthMessage = (names: string, tr: Tr) =>
-  tr(`ระบบยังไม่รู้ความยาวของวิดีโอ (${names}) กรุณาใส่ Duration ให้รายการนี้ใน Playlist/Layout ก่อนเผยแพร่`, `The length of some videos is not known yet (${names}). Set a Duration for them in the Playlist/Layout before you publish.`);
+  tr(`มีรายการที่ยังไม่มี Duration (${names}) กรุณาใส่ Duration ใน Playlist/Layout ก่อนเผยแพร่`, `Some items have no Duration (${names}). Set one in the Playlist/Layout before you publish.`);
 
 /**
  * The `cannot activate — …` refusal joins every file problem with "; " (failed, processing, trashed,

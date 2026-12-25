@@ -50,7 +50,7 @@ const thai = (th: string) => th;
 const onRetry = () => {};
 assert.equal(contentBlock([], playlist, thai, onRetry), null);
 assert.deepEqual(contentBlock(find([item("long", { durationSeconds: null })]), playlist, thai, onRetry), {
-  reason: "ระบบยังไม่รู้ความยาวของวิดีโอ (no length.mp4) กรุณาใส่ Duration ให้รายการนี้ใน Playlist/Layout ก่อนเผยแพร่",
+  reason: "มีรายการที่ยังไม่มี Duration (no length.mp4) กรุณาใส่ Duration ใน Playlist/Layout ก่อนเผยแพร่",
   fix: { kind: "link", href: "/media-workspace/playlists/p-1?focus=unknown-length", label: "เปิด Playlist" },
 });
 const layout = contentBlock(find([item("trash"), item("gone")]), { type: "composition", playlistId: null, compositionId: "c-1" }, english, onRetry);

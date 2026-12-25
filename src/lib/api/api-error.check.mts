@@ -260,10 +260,10 @@ assert.equal(mixed.cause, "files");
 for (const name of ["A.mp4", "B.mp4", "C.mp4", "D.mp4"]) assert.ok(mixed.message.includes(name), name);
 assert.ok(!/replace this file|conversion in flight|Trash:/.test(mixed.message));
 
-// CU-14ynqxzqht6: a video with no known length is named, with the fix, in the editor's own words.
+// CU-14ynqxzqht6: an item with no length is named, with the fix, in words that fit a video and an image.
 assert.equal(
   classifyApiError(new ApiError("Invalid input: cannot activate — unknown length, set a duration: Pole 288x576.mp4", 400), FALLBACK).message,
-  "ระบบยังไม่รู้ความยาวของวิดีโอ (Pole 288x576.mp4) กรุณาใส่ Duration ให้รายการนี้ใน Playlist/Layout ก่อนเผยแพร่",
+  "มีรายการที่ยังไม่มี Duration (Pole 288x576.mp4) กรุณาใส่ Duration ใน Playlist/Layout ก่อนเผยแพร่",
 );
 
 assert.ok(scheduleEndedMessage("01/12/2026 09:00").includes("01/12/2026 09:00"));
