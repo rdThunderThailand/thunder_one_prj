@@ -40,6 +40,7 @@ export function useProgramEdit(id: string) {
   const [baseline, setBaseline] = useState<ProgramEditState | null>(null);
   const [channels, setChannels] = useState<ChannelListItem[]>([]);
   const [loadError, setLoadError] = useState<ClassifiedError | null>(null);
+  const [loadTry, setLoadTry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ClassifiedError | null>(null);
 
@@ -69,7 +70,13 @@ export function useProgramEdit(id: string) {
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, loadTry]);
+
+  /** After a failed load only: the page goes back to its skeleton and reads everything again. */
+  const retryLoad = useCallback(() => {
+    setLoadError(null);
+    setLoadTry((count) => count + 1);
+  }, []);
 
   const isDirty = useMemo(
     () => (state && baseline ? isProgramDirty(baseline, state) : false),
@@ -162,6 +169,7 @@ export function useProgramEdit(id: string) {
     state,
     channels,
     loadError,
+    retryLoad,
     busy,
     failure,
     isDirty,

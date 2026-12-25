@@ -84,7 +84,21 @@ export function PublicationEditPage({ id }: { id: string }) {
     setPending("discard");
   });
   if (edit.loadError) {
-    return <ErrorState description={edit.loadError.message} />;
+    return (
+      <ErrorState
+        title={tr("เปิดหน้าแก้ไขไม่ได้", "Could not open the Edit page")}
+        description={edit.loadError.message}
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={edit.retryLoad}
+          >
+            {tr("ลองอีกครั้ง", "Try again")}
+          </Button>
+        }
+      />
+    );
   }
   if (!detail || !state || !displayStatus) {
     return <ProgramEditSkeleton />;
