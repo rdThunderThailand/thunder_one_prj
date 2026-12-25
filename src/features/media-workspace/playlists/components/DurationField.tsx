@@ -75,6 +75,9 @@ export function DurationField({
       {isVideo && ownLength !== null && (
         <p className="text-xs text-muted-foreground">{clipLengthNote(item.durationSeconds, ownLength)}</p>
       )}
+      {!isVideo && item.durationSeconds === null && ownLength !== null && (
+        <p className="text-xs text-muted-foreground">{`ถ้าไม่ใส่ จะแสดง ${ownLength} วินาที`}</p>
+      )}
     </Field>
   );
 }
