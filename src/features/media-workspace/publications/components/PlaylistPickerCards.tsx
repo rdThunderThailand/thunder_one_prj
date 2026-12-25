@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/ui/Badge";
 import { MediaThumb } from "@/components/ui/MediaThumb";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tag } from "@/components/ui/Tag";
 import { CalendarIcon, ClockIcon, GridIcon, UsersIcon } from "@/components/ui/icons";
@@ -76,7 +77,7 @@ type CardProps = { playlist: PlaylistListItem; selected: boolean; previews: Retu
 
 function PlaylistCover({ playlist, previews, className }: Pick<CardProps, "playlist" | "previews"> & { className: string }) {
   const cover = coverId(playlist);
-  return <MediaThumb url={cover ? previews.urls[cover] : undefined} thumbnailUrl={cover ? previews.thumbnailUrls[cover] : undefined} alt={playlist.name} className={className} />;
+  return <MediaThumb {...mediaThumbUrls(previews, cover)} alt={playlist.name} className={className} />;
 }
 
 export function PlaylistGridCard({ playlist, selected, previews, onSelect }: CardProps) {

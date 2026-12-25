@@ -5,6 +5,7 @@
 
 import { useMemo, useState } from "react";
 import { MediaThumb } from "@/components/ui/MediaThumb";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { formatDuration } from "@/features/media-workspace/playlists/duration";
 import { mediaKindLabel } from "@/lib/media-kind";
@@ -99,7 +100,12 @@ function PlaylistTimelineStrip({ items, assets, schedule, frame, onSeek }: {
               className="w-36 shrink-0 text-left"
             >
               <span className={`relative block aspect-video overflow-hidden rounded-lg border-2 bg-t1-black ${active ? "border-primary" : "border-transparent hover:border-primary-foreground/30"}`}>
-                <MediaThumb url={previews.urls[item.mediaAssetId]} kind={asset?.kind} alt={item.label ?? ""} className="h-full w-full rounded-none" />
+                <MediaThumb
+                  {...mediaThumbUrls(previews, item.mediaAssetId)}
+                  kind={asset?.kind}
+                  alt={item.label ?? ""}
+                  className="h-full w-full rounded-none"
+                />
                 <span className="absolute left-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded bg-overlay px-1 text-2xs font-bold text-primary-foreground">{index + 1}</span>
               </span>
               <span className="mt-1.5 block truncate text-ui font-semibold text-primary-foreground">{item.label ?? "Untitled item"}</span>

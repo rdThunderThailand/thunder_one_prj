@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { MediaThumb } from "@/components/ui/MediaThumb";
-import { assetCoverUrl } from "@/lib/youtube";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { ArrowRightIcon, EditIcon, ExpandIcon, ImageIcon, SettingsIcon } from "@/components/ui/icons";
 import { PreviewPanel } from "@/features/media-workspace/preview/PreviewPanel";
 import type { StagePreview } from "@/features/media-workspace/preview/composition-preview";
@@ -152,8 +152,7 @@ function PreviewAssetStrip({ preview, assets, onSeek }: { preview: StagePreview;
             title={`${label} · ${item.startSeconds.toFixed(1)}s`}
           >
             <MediaThumb
-              url={assetCoverUrl(asset, previews.urls[item.mediaAssetId])}
-              thumbnailUrl={previews.thumbnailUrls[item.mediaAssetId]}
+              {...mediaThumbUrls(previews, item.mediaAssetId, asset)}
               kind={asset?.kind}
               mimeType={asset?.file?.mime_type}
               alt={label}

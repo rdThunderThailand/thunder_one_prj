@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { MediaThumb } from "@/components/ui/MediaThumb";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { fetchMediaAssetPage } from "@/lib/api/media-api";
@@ -58,7 +59,7 @@ export function RecentUploadsCard({ completedCount }: { completedCount: number }
             const label = assetLabel(asset);
             return (
               <Link key={asset.id} href={`/media-workspace/assets/${asset.id}`} className="group flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                <MediaThumb url={previews.urls[asset.id]} thumbnailUrl={previews.thumbnailUrls[asset.id]} kind={asset.kind} mimeType={asset.file?.mime_type} alt={label} className="h-11 w-14 rounded-lg" />
+                <MediaThumb {...mediaThumbUrls(previews, asset.id)} kind={asset.kind} mimeType={asset.file?.mime_type} alt={label} className="h-11 w-14 rounded-lg" />
                 <span className="min-w-0">
                   <span className="block truncate text-xs font-medium text-foreground group-hover:text-primary">{label}</span>
                   <span className="block text-ui text-muted-foreground">{asset.kind?.toUpperCase() ?? "FILE"}{asset.created_at ? ` · ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(asset.created_at))}` : ""}</span>
