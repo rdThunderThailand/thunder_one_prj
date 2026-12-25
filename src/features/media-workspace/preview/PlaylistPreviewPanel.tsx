@@ -1,6 +1,7 @@
 "use client";
 
 import { MediaThumb } from "@/components/ui/MediaThumb";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { formatDuration } from "@/features/media-workspace/playlists/duration";
 import { mediaKindLabel } from "@/lib/media-kind";
@@ -50,7 +51,7 @@ export function PlaylistPreviewPanel({
           <>
             <div className="mb-4 flex items-center gap-3">
               <MediaThumb
-                url={previews.urls[nowPlaying.mediaAssetId]}
+                {...mediaThumbUrls(previews, nowPlaying.mediaAssetId)}
                 kind={asset?.kind}
                 alt={nowPlaying.label ?? "Now playing"}
                 className="h-14 w-20"

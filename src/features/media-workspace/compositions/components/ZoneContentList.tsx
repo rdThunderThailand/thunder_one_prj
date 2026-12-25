@@ -11,7 +11,8 @@ import {
   XIcon as X,
 } from "@/components/ui/icons";
 import { MediaThumb } from "@/components/ui/MediaThumb";
-import { assetCoverUrl } from "@/lib/youtube";
+import type { PreviewUrls } from "@/lib/api/media-api";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { formatDuration } from "@/features/media-workspace/playlists";
 import type { MediaAsset, PlaylistItem, PlaylistListItem } from "@/types/domain";
 import { playsUntilScheduleEnds, reorderAssetItem, totalZoneDurationSeconds, type ZoneBindingDraft } from "../zone-bindings";
@@ -19,7 +20,7 @@ import { playsUntilScheduleEnds, reorderAssetItem, totalZoneDurationSeconds, typ
 export function ZoneContentList({ binding, assets, previews, playlists, playlistDurations, playlistItemsById, onBindingChange }: {
   binding: ZoneBindingDraft;
   assets: MediaAsset[];
-  previews: Record<string, string | undefined>;
+  previews: PreviewUrls;
   playlists: PlaylistListItem[];
   playlistDurations: Record<string, number | undefined>;
   /** Items read on open — the only source for an inline Playlist (#326). */
@@ -78,7 +79,7 @@ export function ZoneContentList({ binding, assets, previews, playlists, playlist
           return (
             <div key={item.media_asset_id} className="flex items-center gap-2 rounded-lg border border-border bg-card p-2">
               <MediaThumb
-                url={assetCoverUrl(asset, previews[item.media_asset_id])}
+                {...mediaThumbUrls(previews, item.media_asset_id, asset)}
                 kind={asset?.kind}
                 mimeType={asset?.file?.mime_type}
                 alt={label}

@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { MEDIA_KIND_LABEL, mediaKindOf, startDurationSeconds } from "@/lib/media-kind";
-import { assetCoverUrl } from "@/lib/youtube";
+import type { PreviewUrls } from "@/lib/api/media-api";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { Input } from "@/components/ui/Input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/lovable/alert-dialog";
@@ -24,7 +25,7 @@ export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, 
   /** Media folders for the folder filter (subtree-inclusive, like the Playlist editor's drawer). */
   assetFolders: ContentFolder[];
   playlists: PlaylistListItem[];
-  previews: Record<string, string | undefined>;
+  previews: PreviewUrls;
   playlistPreviews: Record<string, ContentStill>;
   onChange: (next: ZoneBindingDraft) => void;
 }) {
@@ -74,7 +75,7 @@ export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, 
           const playlist = isPlaylist ? item as PlaylistListItem : null;
           const label = playlist?.name ?? asset?.title ?? asset?.file?.original_filename ?? "Untitled";
           const still = playlist ? playlistPreviews[playlist.id] : undefined;
-          const url = playlist ? still?.url : asset ? assetCoverUrl(asset, previews[asset.id]) : undefined;
+          const thumb = asset ? mediaThumbUrls(previews, asset.id, asset) : still;
           const caption = playlist
             ? `Playlist · ${playlist.total_duration_seconds == null ? "—" : formatDuration(playlist.total_duration_seconds)}`
             : `${asset ? MEDIA_KIND_LABEL[mediaKindOf(asset)] : "Image"}${asset?.duration_seconds == null ? "" : ` · ${formatDuration(asset.duration_seconds)}`}${showFolderPath ? ` · ${folderPath(assetFolders, asset?.folder_id)}` : ""}`;
@@ -96,8 +97,8 @@ export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, 
               className="flex w-full items-center gap-2 rounded-lg border border-border bg-card p-2 text-left hover:border-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <MediaThumb
-                url={url}
-                thumbnailUrl={still?.thumbnailUrl}
+                url={thumb?.url}
+                thumbnailUrl={thumb?.thumbnailUrl}
                 kind={asset?.kind ?? still?.kind}
                 mimeType={asset?.file?.mime_type ?? still?.mimeType}
                 alt={label}

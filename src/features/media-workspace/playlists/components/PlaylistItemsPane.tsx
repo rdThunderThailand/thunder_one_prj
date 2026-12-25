@@ -9,7 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ChevronDownIcon, ClipboardIcon, EyeIcon, MoreIcon, PlusIcon, SearchIcon, TransferIcon, TrashIcon } from "@/components/ui/icons";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { mediaKindLabel } from "@/lib/media-kind";
-import { assetCoverUrl } from "@/lib/youtube";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import type { MediaAsset } from "@/types/domain";
 import { LibrarySelectionBar } from "../../content-library/LibraryShell";
 import { useConfirmDialog } from "../../content-library/useConfirmDialog";
@@ -160,7 +160,12 @@ export function PlaylistItemsPane({
                   aria-label={`Select ${label}`}
                 />
                 <span className="w-4 text-xs text-muted-foreground">{index + 1}</span>
-                <MediaThumb url={assetCoverUrl(asset, previews.urls[item.mediaAssetId])} kind={item.kind ?? asset?.kind} alt={label} className="h-9 w-12" />
+                <MediaThumb
+                  {...mediaThumbUrls(previews, item.mediaAssetId, asset)}
+                  kind={item.kind ?? asset?.kind}
+                  alt={label}
+                  className="h-9 w-12"
+                />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
                     {nowPlayingId === item.key && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" />}

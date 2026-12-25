@@ -7,6 +7,7 @@ import { ExternalLinkIcon, GridIcon, ImageIcon, ListIcon, PlayIcon, SearchIcon, 
 import { assetCoverUrl } from "@/lib/youtube";
 import { Badge } from "@/components/ui/Badge";
 import { MediaThumb } from "@/components/ui/MediaThumb";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
@@ -159,8 +160,7 @@ export function MediaPickerModal({ assets, tags, selectedIds, loading, error, on
                       {isSelected ? "✓" : ""}
                     </span>
                     <MediaThumb
-                      url={assetCoverUrl(asset, previews.urls[asset.id])}
-                      thumbnailUrl={previews.thumbnailUrls[asset.id]}
+                      {...mediaThumbUrls(previews, asset.id, asset)}
                       kind={asset.kind}
                       mimeType={asset.file?.mime_type}
                       alt={label}

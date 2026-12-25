@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { MediaThumb } from "@/components/ui/MediaThumb";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tag } from "@/components/ui/Tag";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
@@ -98,8 +99,7 @@ export function PlaylistSidePanel({
 
       <div className="aspect-video w-full overflow-hidden rounded-lg bg-muted">
         <MediaThumb
-          url={coverId ? previews.urls[coverId] : undefined}
-          thumbnailUrl={coverId ? previews.thumbnailUrls[coverId] : undefined}
+          {...mediaThumbUrls(previews, coverId)}
           alt={playlist.name}
           className="h-full w-full rounded-none"
         />

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { MediaThumb } from "@/components/ui/MediaThumb";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { isPastPublication } from "@/features/media-workspace/publications/publication-status";
 import { mediaStatus } from "@/features/media-workspace/media-status";
@@ -85,8 +86,7 @@ export function ContentTab({ detail }: { detail: PlaylistDetail }) {
         <li key={`${item.media_asset_id}-${item.position}`} className="flex items-center gap-3">
           <span className="w-4 text-xs text-muted-foreground">{index + 1}</span>
           <MediaThumb
-            url={previews.urls[item.media_asset_id]}
-            thumbnailUrl={previews.thumbnailUrls[item.media_asset_id]}
+            {...mediaThumbUrls(previews, item.media_asset_id)}
             alt={item.title ?? "media"}
             className="h-9 w-12"
           />

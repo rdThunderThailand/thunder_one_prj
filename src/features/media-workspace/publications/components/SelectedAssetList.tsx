@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { mediaKindOf } from "@/lib/media-kind";
-import { assetCoverUrl } from "@/lib/youtube";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { useAppLocale } from "@/lib/use-app-locale";
 import { trFor } from "../delivery-copy";
 import { DEFAULT_IMAGE_DURATION_SECONDS } from "../draft-mapping";
@@ -54,7 +54,7 @@ export function SelectedAssetList({ assets }: { assets: MediaAsset[] }) {
           >
             <div className="flex items-start gap-3">
               <MediaThumb
-                url={assetCoverUrl(asset, previews.urls[asset.id])}
+                {...mediaThumbUrls(previews, asset.id, asset)}
                 kind={asset.kind}
                 mimeType={asset.file?.mime_type}
                 alt={filename}
