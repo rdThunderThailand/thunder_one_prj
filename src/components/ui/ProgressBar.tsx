@@ -1,7 +1,7 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-type ProgressBarColor = "indigo" | "emerald" | "red" | "amber";
+type ProgressBarColor = "indigo" | "emerald" | "red" | "amber" | "in-progress";
 
 interface ProgressBarProps extends Omit<HTMLAttributes<HTMLDivElement>, "color"> {
   value?: number;
@@ -15,6 +15,7 @@ const barColor: Record<ProgressBarColor, string> = {
   emerald: "bg-success",
   red: "bg-error",
   amber: "bg-warning",
+  "in-progress": "bg-in-progress",
 };
 
 export function ProgressBar({

@@ -1,6 +1,6 @@
 # Spec ส่งทีม Player: heartbeat, playback และความคืบหน้าการดาวน์โหลด
 
-- **สถานะ:** ข้อเสนอ รอทีม Player ยืนยัน (แก้ล่าสุด 24 ธ.ค. 2026) ฝั่งเซิร์ฟเวอร์ทำแค่ข้อ playback ตอบ 400 นอกนั้นยังไม่เริ่ม
+- **สถานะ:** ทีม Player ทำครบแล้วใน [Player 1.3.0](https://github.com/rdThunderThailand/Ads_Manager_WindowApp/commit/f8424c0) (25 ธ.ค. 2026 อ่านจากโค้ด ยังไม่ได้ลองบนจอ) สถานะฝั่งเซิร์ฟเวอร์และเว็บดูใน [แผน](plan-player-traffic-and-progress.md)
 - **เทียบกับโค้ด:** Player Windows 1.2.2 (`97bd63e6`, 24 ธ.ค. 2026) ยังไม่มีข้อ A1, A4, A5, B และ C ส่วน A2 กับ A3 มีอยู่แล้ว ไม่ต้องทำเพิ่ม
 - **การ์ด:** [ส่ง playback เป็นชุด](https://app.clickup.com/t/14ynqxzp6a6) · [รวม heartbeat กับ jobs](https://app.clickup.com/t/14ynqxzp6a7) · [แถบ % ตอนจอโหลดไฟล์](https://app.clickup.com/t/14ynqxzr39f)
 - **เหตุผลที่เลือกแบบนี้:** `docs/adr/0144-the-player-heartbeat-travels-with-jobs-and-playback-goes-in-batches.md` และ `docs/adr/0141-download-progress-comes-from-the-player-heartbeat.md`

@@ -3,8 +3,10 @@
 import { useState } from "react";
 import type { AppLocale } from "@/lib/app-locale";
 import { Button } from "@/components/ui/Button";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ChevronDownIcon, ChevronUpIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
+import { screenDownload } from "../delivery-download";
 import { fileCount, type ProgramFile, type ProofIndex } from "../delivery-files";
 import { canRetryScreen, type ScreenContext, type ScreenRow } from "../delivery-progress";
 import { screenText } from "../delivery-screen-text";
@@ -37,6 +39,7 @@ export function ScreenRowItem({
   const [isOpen, setIsOpen] = useState(false);
   const copy = detailCopy(locale);
   const text = screenText(row, known, proof, tz, locale, now);
+  const download = screenDownload(row);
   const Chevron = isOpen ? ChevronUpIcon : ChevronDownIcon;
   const detailId = `screen-${row.target.device_id}`;
 
@@ -57,8 +60,17 @@ export function ScreenRowItem({
             </span>
             <span className="flex min-w-0 flex-1 items-start gap-2">
               <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", TONE_DOT[row.tone])} />
-              <span className="min-w-0">
+              <span className="min-w-0 flex-1">
                 <span className={cn("block text-sm font-semibold", TONE_TEXT[row.tone])}>{text.label}</span>
+                {download && (
+                  // The label above already says the percent.
+                  <ProgressBar
+                    value={download.percent}
+                    color="in-progress"
+                    className="my-1.5"
+                    aria-hidden
+                  />
+                )}
                 {text.sub && <span className="block break-words text-xs text-muted-foreground">{text.sub}</span>}
               </span>
             </span>
