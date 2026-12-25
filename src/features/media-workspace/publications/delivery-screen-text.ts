@@ -1,8 +1,8 @@
 import type { AppLocale } from "@/lib/app-locale";
 import { formatAgo, formatWhen, trFor } from "./delivery-copy.ts";
-import { screenDownload } from "./delivery-download.ts";
+import { hasFiles, screenDownload } from "./delivery-download.ts";
 import { fileCount, lastPlayed, type ProgramFile, type ProofIndex } from "./delivery-files.ts";
-import { downloadPercent, hasFiles, type ScreenRow } from "./delivery-progress.ts";
+import { downloadPercent, type ScreenRow } from "./delivery-progress.ts";
 
 export type ScreenText = { label: string; sub: string };
 
@@ -28,14 +28,21 @@ export function screenText(
   const failed = row.failedFiles[0];
   const lost = since ? tr(`ขาดการติดต่อตั้งแต่ ${since}`, `Offline since ${since}`) : tr("ขาดการติดต่อ", "Offline");
 
+  const arrived = download && tr(`ได้แล้ว ${download.filesDone} จาก ${download.filesTotal} ไฟล์`, `${download.filesDone} of ${download.filesTotal} files`);
+  const reported = target.player_status_at ? tr(`จอรายงานเมื่อ ${formatAgo(target.player_status_at, now, locale)}`, `Screen reported ${formatAgo(target.player_status_at, now, locale)}`) : null;
+
   const text: Record<ScreenRow["code"], [string, (string | null)[]]> = {
-    playing: [
-      tr("เล่นอยู่", "Playing"),
-      [files, played ? tr(`ล่าสุด ${played.title} เมื่อ ${when(played.at)}`, `Latest ${played.title} at ${when(played.at)}`) : target.acked_at ? tr(`ยืนยันเมื่อ ${when(target.acked_at)}`, `Confirmed ${when(target.acked_at)}`) : null],
-    ],
+    playing: download
+      ? [tr(`เล่นอยู่ · โหลดไฟล์แล้ว ${download.percent}%`, `Playing · ${download.percent}% downloaded`), [arrived, reported]]
+      : [
+          tr("เล่นอยู่", "Playing"),
+          [files, played ? tr(`ล่าสุด ${played.title} เมื่อ ${when(played.at)}`, `Latest ${played.title} at ${when(played.at)}`) : target.acked_at ? tr(`ยืนยันเมื่อ ${when(target.acked_at)}`, `Confirmed ${when(target.acked_at)}`) : null],
+        ],
     "file-failed": [
-      tr(`ได้ไฟล์ครบ แต่เล่นไม่ขึ้น ${row.failedFiles.length} ไฟล์`, `Has the files, but ${row.failedFiles.length} will not play`),
-      [files, failed ? tr(`${failed.title} เมื่อ ${when(failed.at)}`, `${failed.title} at ${when(failed.at)}`) : null],
+      download
+        ? tr(`เล่นไม่ขึ้น ${row.failedFiles.length} ไฟล์ · โหลดไฟล์แล้ว ${download.percent}%`, `${row.failedFiles.length} will not play · ${download.percent}% downloaded`)
+        : tr(`ได้ไฟล์ครบ แต่เล่นไม่ขึ้น ${row.failedFiles.length} ไฟล์`, `Has the files, but ${row.failedFiles.length} will not play`),
+      [arrived ?? files, failed ? tr(`${failed.title} เมื่อ ${when(failed.at)}`, `${failed.title} at ${when(failed.at)}`) : null],
     ],
     starting: [
       tr("ได้ไฟล์แล้ว กำลังเริ่มเล่น", "Has the files, starting"),
@@ -44,10 +51,7 @@ export function screenText(
     downloading: download
       ? [
           tr(`กำลังดาวน์โหลด ${download.percent}%`, `Downloading ${download.percent}%`),
-          [
-            tr(`ได้แล้ว ${download.filesDone} จาก ${download.filesTotal} ไฟล์`, `${download.filesDone} of ${download.filesTotal} files`),
-            target.player_status_at ? tr(`จอรายงานเมื่อ ${formatAgo(target.player_status_at, now, locale)}`, `Screen reported ${formatAgo(target.player_status_at, now, locale)}`) : null,
-          ],
+          [arrived, reported],
         ]
       : [
           tr("กำลังดาวน์โหลด", "Downloading"),
