@@ -257,6 +257,7 @@ function DetailBody({
       {kind !== "draft" && (
         <DeliveryHeadline
           headline={headline}
+          bar={isEnded ? null : progress.bar}
           checkedAt={progress.checkedAt}
           isStale={progress.isStale}
           now={now}

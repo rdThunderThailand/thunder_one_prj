@@ -179,8 +179,8 @@ export function filterScreens(rows: ScreenRow[], query: string, filter: ScreenFi
 /** Above this many screens the list gets its search box and filter. */
 export const LONG_SCREEN_LIST = 10;
 
-/** The player's own percent of the file it is downloading. It describes the screen, not one Program, so it is
- *  shown only on a target that is downloading, online, and reported after that acknowledgement. */
+/** The percent of the one file a Player is downloading, for a Player too old to send `download` (ADR 0141). It
+ *  describes the screen, not one Program, so it is shown only on a target that is downloading, online, and reported after that acknowledgement. */
 export function downloadPercent(target: PublicationDeliveryTarget): number | null {
   if (target.status !== "downloading" || isOffline(target)) return null;
   const match = /^Downloading: (\d{1,3})%$/.exec(target.sync_status ?? "");

@@ -355,7 +355,7 @@ const [row] = buildScreens(detail({ targets: [{ ...withFiles, status: "playing" 
 assert.match(screenText(row, program, proof, TZ, "th", now).sub, /^สื่อ 4 ไฟล์ · /);
 assert.equal(screenText({ ...row, code: "downloading", failedFiles: [] }, null, null, TZ, "th", now).label, "กำลังดาวน์โหลด");
 const [bar] = buildScreens(detail({ targets: [downloading] }), null, null, now);
-assert.equal(screenText(bar, null, null, TZ, "th", now).label, "กำลังดาวน์โหลด 45%");
+assert.deepEqual(screenText(bar, null, null, TZ, "th", now), { label: "กำลังดาวน์โหลด", sub: "ไฟล์ที่กำลังโหลด 45%" }, "one file's percent is not the Program's");
 const [plain] = buildScreens(detail({ targets: [{ ...downloading, sync_status: undefined, player_status_at: undefined }] }), null, null, now);
 assert.equal(screenText(plain, null, null, TZ, "th", now).label, "กำลังดาวน์โหลด");
 assert.equal(screenText(buildScreens(detail({ targets: [playing] }), null, null, now)[0], null, null, TZ, "th", now).sub, "", "no files, no proof, no ack: nothing invented");
