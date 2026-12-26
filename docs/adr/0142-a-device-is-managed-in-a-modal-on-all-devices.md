@@ -4,6 +4,7 @@ Status: accepted (2026-12-22, owner; ClickUp `14ynqxzr9me`)
 **Workspace:** media
 **Builds on:** ADR 0140 (canvas output on All devices)
 **Needs:** Thunder_Core ADR 0039 (migration `20261222073618_player_update_device_target.sql`)
+**Amended by:** ADR 0145 (2026-12-25): decision 1, the modal becomes a side panel on the one update page
 
 ## Context
 

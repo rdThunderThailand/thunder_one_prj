@@ -11,7 +11,7 @@ import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
-import { formatBytes } from "@/features/media-workspace/playlists/totals";
+import { downloadBytes, formatBytes } from "@/features/media-workspace/playlists/totals";
 import { useAppLocale } from "@/lib/use-app-locale";
 import type { MediaAsset, Tag } from "@/types/domain";
 import { assetKind, defaultAssetPickerFilters, filterAssets, type AssetPickerFilters } from "../asset-filter";
@@ -38,11 +38,12 @@ function AssetDetail({ asset, previewUrl, thumbnailUrl }: { asset?: MediaAsset; 
   if (!asset) return <p className="p-5 text-sm text-muted-foreground">{tr("เลือกไฟล์เพื่อดูรายละเอียด", "Pick a file to see its details")}</p>;
   const filename = asset.file?.original_filename ?? asset.title ?? asset.id;
   const imageUrl = assetCoverUrl(asset, thumbnailUrl ?? (assetKind(asset) === "image" ? previewUrl : undefined));
+  const bytes = downloadBytes(asset);
   const fields = [
     [tr("ประเภท", tr("ประเภท", "Type")), contentTypeText(assetKind(asset), tr)],
     [tr("ความละเอียด", tr("ความละเอียด", "Resolution")), asset.width && asset.height ? `${asset.width} × ${asset.height}` : "—"],
     [tr("ระยะเวลา", tr("ระยะเวลา", "Duration")), asset.duration_seconds ? `${Math.round(asset.duration_seconds)}s` : "—"],
-    [tr("ขนาดไฟล์", "File size"), asset.file?.file_size_bytes === undefined ? "—" : formatBytes(asset.file.file_size_bytes)],
+    [tr("ขนาดไฟล์", "File size"), bytes === undefined ? "—" : formatBytes(bytes)],
     [tr("สร้างเมื่อ", "Created"), asset.created_at ? new Date(asset.created_at).toLocaleDateString() : "—"],
     [tr("สร้างโดย", "Created by"), asset.created_by?.display_name ?? "—"],
   ];

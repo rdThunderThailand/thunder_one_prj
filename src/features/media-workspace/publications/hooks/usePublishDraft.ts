@@ -15,7 +15,6 @@ import { hasAiringLeft, lastAiring } from "../schedule-airing";
 import { draftToSchedule, toStoredSchedule } from "../schedule-preset";
 import {
   activatePublication,
-  fetchPublication,
   saveBasicInfo,
   savePublicationContent,
   savePublicationSchedule,
@@ -140,27 +139,17 @@ export function usePublishDraft() {
       state.setRevision(res.revision);
     }
 
+    // Every write below moves `revision` on (ADR 0003). Keep each answer as it arrives: a save that
+    // stops halfway must not leave an old one behind, or the retry conflicts with itself.
     const contentItems = draftItemsToContentItems(state.assetItems);
-    const savedContent = contentItems.length > 0;
-    if (savedContent && state.basicInfo.publicationType !== "playlist") {
+    if (contentItems.length > 0 && state.basicInfo.publicationType !== "playlist") {
       // The RPC deletes every item of the linked playlist before inserting, so calling it with a
       // playlist the operator owns empties that playlist (ADR 0011).
-      await savePublicationContent(newId, contentItems);
+      state.setRevision((await savePublicationContent(newId, contentItems)).revision);
     }
 
-    const savedSchedule = policy.sendSchedule;
-    if (savedSchedule) {
-      await savePublicationSchedule(newId, draftToSchedule(state.schedule));
-    }
-
-    // `set_content`/`set_schedule` bump `revision` server-side too (ADR 0003) but
-    // don't return it, so re-fetch to keep the client's expected_revision from
-    // going stale and self-conflicting on the next save.
-    if (savedContent || savedSchedule) {
-      const fresh = await fetchPublication(newId);
-      if (typeof fresh.revision === "number") {
-        state.setRevision(fresh.revision);
-      }
+    if (policy.sendSchedule) {
+      state.setRevision((await savePublicationSchedule(newId, draftToSchedule(state.schedule))).revision);
     }
 
     return { kind: "saved", publicationId: newId, draft: state, isComplete: policy.isComplete };

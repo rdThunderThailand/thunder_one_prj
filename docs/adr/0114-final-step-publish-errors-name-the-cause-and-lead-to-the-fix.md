@@ -66,6 +66,7 @@ QA picked an Inactive Layout in the Program wizard, went through every step, pre
    | channels are not active (activate) | `channels-inactive` | (existing ADR 0099 wording) | Channels |
    | targets have no screens (activate) | `no-screens` | (existing #134 wording) | Channels |
    | `cannot activate — …` with any of: replace this file / remove or restore from Trash / file was deleted / wait — conversion in flight (activate) | `files` | every part, each with its files and what to do | step 2 (image/video); the Playlist or the Layout otherwise |
+   | any 401 (every call; added 2026-12-26) | `signed-out` | the sign-in expired: sign in again in another tab, then continue here | `/login` |
 
    Not mapped on purpose: `Already active` (a timed-out publish that succeeded; treated as success) and
    `publication not found` (the wizard re-creates the Draft). Server and transport failures (5xx,
