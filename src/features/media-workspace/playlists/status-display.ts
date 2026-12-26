@@ -16,8 +16,12 @@ export function playlistDisplayStatus(playlist: { status: PlaylistStatus }): Pla
 }
 
 /** The neutral "in use" tag beside the badge (ADR 0125 decision 3); null when unused or the count is missing. */
-export function playlistInUseLabel(playlist: { in_use_count?: number }): string | null {
-  return playlist.in_use_count ? `ใช้ใน ${playlist.in_use_count} Program` : null;
+export function playlistInUseLabel(
+  playlist: { in_use_count?: number },
+  tr: (th: string, en: string) => string = (th) => th,
+): string | null {
+  const n = playlist.in_use_count;
+  return n ? tr(`ใช้ใน ${n} Program`, `Used in ${n} ${n === 1 ? "Program" : "Programs"}`) : null;
 }
 
 export function statusBadge(status: PlaylistStatus): MediaStatusEntry {

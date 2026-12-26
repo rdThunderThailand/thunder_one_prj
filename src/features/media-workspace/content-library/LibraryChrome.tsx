@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/lovable/select";
+import type { AppLocale } from "@/lib/app-locale";
 import { cn } from "@/lib/utils";
 
 export type SummaryCard = {
@@ -103,7 +104,7 @@ export function LibraryEmpty({ title, hint, action, tone = "muted" }: { title: s
 }
 
 /** Lovable `MediaPagination` with a real page window and optional per-page select. */
-export function LibraryPagination({ page, totalPages, total, pageSize, onPage, itemLabel = "items", perPageOptions, onPageSize }: {
+export function LibraryPagination({ page, totalPages, total, pageSize, onPage, itemLabel = "items", perPageOptions, onPageSize, locale = "en" }: {
   page: number;
   totalPages: number;
   total: number;
@@ -112,16 +113,19 @@ export function LibraryPagination({ page, totalPages, total, pageSize, onPage, i
   itemLabel?: string;
   perPageOptions?: number[];
   onPageSize?: (size: number) => void;
+  /** Pages that follow the TH/EN switch pass it; the others stay English. */
+  locale?: AppLocale;
 }) {
+  const tr = (th: string, en: string) => (locale === "th" ? th : en);
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
   const start = Math.max(1, Math.min(page - 2, totalPages - 4));
   const pages = Array.from({ length: Math.min(5, totalPages) }, (_, i) => start + i);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-2xs text-muted-foreground">
-      <span>Showing {from} to {to} of {total.toLocaleString()} {itemLabel}</span>
+      <span>{tr(`แสดง ${from} ถึง ${to} จาก ${total.toLocaleString()} ${itemLabel}`, `Showing ${from} to ${to} of ${total.toLocaleString()} ${itemLabel}`)}</span>
       <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon" className="h-7 w-7" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page"><ChevronLeft className="h-3.5 w-3.5" /></Button>
+        <Button variant="ghost" size="icon" className="h-7 w-7" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label={tr("หน้าก่อน", "Previous page")}><ChevronLeft className="h-3.5 w-3.5" /></Button>
         {pages.map((n) => (
           <Button key={n} variant={n === page ? "default" : "ghost"} size="icon" className="h-7 w-7 text-2xs" onClick={() => onPage(n)} aria-current={n === page ? "page" : undefined}>{n}</Button>
         ))}
@@ -131,11 +135,11 @@ export function LibraryPagination({ page, totalPages, total, pageSize, onPage, i
             <Button variant="ghost" size="icon" className="h-7 w-7 text-2xs" onClick={() => onPage(totalPages)}>{totalPages}</Button>
           </>
         )}
-        <Button variant="ghost" size="icon" className="h-7 w-7" disabled={page >= totalPages} onClick={() => onPage(page + 1)} aria-label="Next page"><ChevronRight className="h-3.5 w-3.5" /></Button>
+        <Button variant="ghost" size="icon" className="h-7 w-7" disabled={page >= totalPages} onClick={() => onPage(page + 1)} aria-label={tr("หน้าถัดไป", "Next page")}><ChevronRight className="h-3.5 w-3.5" /></Button>
         {perPageOptions && onPageSize && (
           <Select value={String(pageSize)} onValueChange={(value) => onPageSize(Number(value))}>
-            <SelectTrigger className="ml-2 h-8 w-23 text-2xs" aria-label="Items per page"><SelectValue /></SelectTrigger>
-            <SelectContent>{perPageOptions.map((n) => <SelectItem key={n} value={String(n)}>{n} / page</SelectItem>)}</SelectContent>
+            <SelectTrigger className="ml-2 h-8 w-23 text-2xs" aria-label={tr("จำนวนแถวต่อหน้า", "Items per page")}><SelectValue /></SelectTrigger>
+            <SelectContent>{perPageOptions.map((n) => <SelectItem key={n} value={String(n)}>{n} / {tr("หน้า", "page")}</SelectItem>)}</SelectContent>
           </Select>
         )}
       </div>

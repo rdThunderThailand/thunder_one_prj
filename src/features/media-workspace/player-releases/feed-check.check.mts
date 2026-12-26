@@ -12,17 +12,17 @@ const withAsset = (change: Record<string, unknown>) => JSON.stringify({ Assets: 
 
 assert.equal(feedProblem(feed, "1.0.4", picked), null);
 assert.equal(feedProblem("﻿" + feed, "1.0.4", picked), null);
-assert.match(feedProblem(feed, "1.0.4", [...picked, { name: "manifest.sig", size: 88 }]) ?? "", /Upload only the two files from vpk pack/);
-assert.match(feedProblem(feed, "1.0.4", [...picked, { name: "extra.exe", size: 1 }]) ?? "", /extra\.exe is not a build file/);
+assert.match(feedProblem(feed, "1.0.4", [...picked, { name: "manifest.sig", size: 88 }]) ?? "", /เฉพาะ 2 ไฟล์ที่ได้จาก vpk pack/);
+assert.match(feedProblem(feed, "1.0.4", [...picked, { name: "extra.exe", size: 1 }]) ?? "", /extra\.exe ไม่ใช่ไฟล์ของเวอร์ชัน/);
 // typed 1.0.6, picked the 1.0.4 build
-assert.match(feedProblem(feed, "1.0.6", picked) ?? "", /not a build file for version 1\.0\.6/);
-assert.match(feedProblem(feed, "1.0.4", picked.slice(1)) ?? "", /Add SignagePlayer-1\.0\.4/);
-assert.match(feedProblem(null, "1.0.4", picked.slice(0, 1)) ?? "", /Add releases\.windows-x64\.json/);
-assert.match(feedProblem("{", "1.0.4", picked) ?? "", /not valid JSON/);
-assert.match(feedProblem("{}", "1.0.4", picked) ?? "", /exactly one package/);
-assert.match(feedProblem(JSON.stringify({ Assets: [{}, {}] }), "1.0.4", picked) ?? "", /exactly one package/);
-assert.match(feedProblem(withAsset({ Type: "Delta" }), "1.0.4", picked) ?? "", /Delta package/);
-assert.match(feedProblem(withAsset({ Version: "1.0.5" }), "1.0.4", picked) ?? "", /for version 1\.0\.5, not 1\.0\.4/);
-assert.match(feedProblem(withAsset({ FileName: "other.nupkg" }), "1.0.4", picked) ?? "", /lists other\.nupkg/);
-assert.match(feedProblem(feed, "1.0.4", [{ ...picked[0], size: 1 }, picked[1]]) ?? "", /is 1 bytes; .* says 50141229/);
+assert.match(feedProblem(feed, "1.0.6", picked) ?? "", /ไม่ใช่ไฟล์ของเวอร์ชัน 1\.0\.6/);
+assert.match(feedProblem(feed, "1.0.4", picked.slice(1)) ?? "", /ยังไม่ได้เลือก SignagePlayer-1\.0\.4/);
+assert.match(feedProblem(null, "1.0.4", picked.slice(0, 1)) ?? "", /ยังไม่ได้เลือก releases\.windows-x64\.json/);
+assert.match(feedProblem("{", "1.0.4", picked) ?? "", /ไม่ใช่ JSON/);
+assert.match(feedProblem("{}", "1.0.4", picked) ?? "", /ต้องมี package เดียว/);
+assert.match(feedProblem(JSON.stringify({ Assets: [{}, {}] }), "1.0.4", picked) ?? "", /ต้องมี package เดียว/);
+assert.match(feedProblem(withAsset({ Type: "Delta" }), "1.0.4", picked) ?? "", /แบบ Delta/);
+assert.match(feedProblem(withAsset({ Version: "1.0.5" }), "1.0.4", picked) ?? "", /ของเวอร์ชัน 1\.0\.5 ไม่ใช่ 1\.0\.4/);
+assert.match(feedProblem(withAsset({ FileName: "other.nupkg" }), "1.0.4", picked) ?? "", /ระบุไฟล์ other\.nupkg/);
+assert.match(feedProblem(feed, "1.0.4", [{ ...picked[0], size: 1 }, picked[1]]) ?? "", /ขนาด 1 bytes .* ระบุ 50141229/);
 console.log("feed-check ok");

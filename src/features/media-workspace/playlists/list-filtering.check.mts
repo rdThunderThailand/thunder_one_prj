@@ -53,6 +53,8 @@ assert.equal(playlistType(playlists[2]!), "standard");
 assert.equal(playlistContentType(playlists[0]!), "video");
 assert.equal(playlistContentType(playlists[1]!), "mixed");
 assert.equal(playlistContentType(playlists[2]!), null);
+assert.equal(playlistContentType({ ...playlists[0]!, item_kinds: ["web"] }), "web");
+assert.equal(playlistContentType({ ...playlists[0]!, item_kinds: ["image"] }), "image");
 assert.deepEqual(
   filterPlaylists(playlists, { ...all, type: "video" }).map((p) => p.id),
   ["kfc"]

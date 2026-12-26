@@ -3,6 +3,7 @@
 Status: accepted (2026-11-17, owner decisions in a grilling session on the v1.0 P0 list; scrutiny
 round 1 applied). Applies ADR 0049 §10 to the Program wizard and Edit page; no Core or schema change.
 §5 amended 2026-11-24 by ADR 0122 rule 17 (wizard fix jumps and causes).
+Amended 2026-12-25: the files inside the content are checked before Publish (see the last amendment).
 
 ## Context
 
@@ -65,6 +66,7 @@ QA picked an Inactive Layout in the Program wizard, went through every step, pre
    | channels are not active (activate) | `channels-inactive` | (existing ADR 0099 wording) | Channels |
    | targets have no screens (activate) | `no-screens` | (existing #134 wording) | Channels |
    | `cannot activate — …` with any of: replace this file / remove or restore from Trash / file was deleted / wait — conversion in flight (activate) | `files` | every part, each with its files and what to do | step 2 (image/video); the Playlist or the Layout otherwise |
+   | any 401 (every call; added 2026-12-26) | `signed-out` | the sign-in expired: sign in again in another tab, then continue here | `/login` |
 
    Not mapped on purpose: `Already active` (a timed-out publish that succeeded; treated as success) and
    `publication not found` (the wizard re-creates the Draft). Server and transport failures (5xx,
@@ -78,6 +80,23 @@ QA picked an Inactive Layout in the Program wizard, went through every step, pre
    - Every failed save carries its `cause`, not only the final step's: Next, the stepper jump and Save
      draft. The fix button therefore shows beside each.
    - The Edit page is unchanged.
+
+## Amendment 2026-12-25: the files inside the content are checked first
+
+The review said "ready" as soon as a Playlist or Layout was chosen, and Core then refused the Publish.
+
+1. Steps 4 and 5, the Edit page and the Republish button on the detail page read the items and their files, and
+   lock the button for what `media_publication_activate` refuses: nothing playable, an unknown length, a failed or
+   unfinished conversion, a file in Trash, deleted for good or without a file row. The words and the fix are the
+   ones a refused Publish shows.
+2. **Content that cannot be read locks the button too**, with "Check again". The page also looks again every 30 s
+   and on window focus. Saying "ready" about files nobody has seen is the message this amendment removes. The
+   cost: while the read keeps failing, a Publish that Core might accept has to wait.
+3. The Layout status lookup (§2) still leaves the button open when it fails; the same Layout is read by the check
+   above, so a failure there locks it.
+
+Not chosen: leaving the button open with a "could not check" line, as for schedule overlaps. An overlap only
+changes what plays; an unreadable file usually means the Publish itself is refused.
 
 ## Not chosen
 

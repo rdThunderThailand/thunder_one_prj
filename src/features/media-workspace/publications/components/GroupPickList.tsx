@@ -2,9 +2,11 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { ChevronDownIcon, SearchIcon } from "@/components/ui/icons";
+import { useAppLocale } from "@/lib/use-app-locale";
 import type { ChannelListItem } from "../../channels/types";
 import { canBeProgramTarget } from "../../channels/lifecycle-actions";
 import type { ChannelGroup } from "../../channel-groups/types";
+import { trFor } from "../delivery-copy";
 import { groupMemberIds, groupPickState } from "../group-picks";
 import { splitSyncGroups, splitSyncGroupText } from "../split-sync-groups";
 import { reachedChannels, type TargetSelection } from "../target-picker";
@@ -30,6 +32,7 @@ export function GroupPickList({
   onTickChannel: (channelId: string) => void;
   notice?: ReactNode;
 }) {
+  const tr = trFor(useAppLocale());
   const [search, setSearch] = useState("");
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
 
@@ -57,21 +60,21 @@ export function GroupPickList({
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search channel groups..."
+          placeholder={tr("ค้นหา Channel Group…", "Search channel groups...")}
           className="w-full rounded-lg border border-border py-2 pl-9 pr-3 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
         />
       </div>
-      <p className="text-xs text-muted-foreground">ติ๊กกลุ่ม = ทุกจอในกลุ่ม · กด ▾ เพื่อเลือกบางจอ</p>
+      <p className="text-xs text-muted-foreground">{tr("ติ๊กกลุ่ม = ทุกจอในกลุ่ม · กด ▾ เพื่อเลือกบางจอ", "Tick a Group = every screen in it · press ▾ to pick some screens")}</p>
 
       {notice}
 
-      {groups === null && <p className="text-xs text-muted-foreground">{groupsError ?? "Loading channel groups..."}</p>}
+      {groups === null && <p className="text-xs text-muted-foreground">{groupsError ?? tr("กำลังโหลด Channel Group…", "Loading channel groups...")}</p>}
       {groups !== null && groupsError && <p className="text-xs text-error">{groupsError}</p>}
       {groups !== null && groups.length === 0 && (
-        <p className="text-xs text-muted-foreground">No Channel Groups available yet — create one first.</p>
+        <p className="text-xs text-muted-foreground">{tr("ยังไม่มี Channel Group สร้างก่อนแล้วค่อยเลือก", "No Channel Groups available yet — create one first.")}</p>
       )}
       {groups !== null && groups.length > 0 && rows.length === 0 && (
-        <p className="text-xs text-muted-foreground">No channel groups match your search.</p>
+        <p className="text-xs text-muted-foreground">{tr("ไม่พบ Channel Group ที่ตรงกับคำค้น", "No channel groups match your search.")}</p>
       )}
 
       <div className="flex flex-col gap-2">
@@ -82,10 +85,10 @@ export function GroupPickList({
           const split = splits.find((s) => s.groupId === group.id);
           const line =
             pick.state === "whole"
-              ? `ทั้งกลุ่ม ${pick.total} จอ${isSync ? " · เริ่มเล่นพร้อมกัน" : ""}`
+              ? tr(`ทั้งกลุ่ม ${pick.total} จอ${isSync ? " · เริ่มเล่นพร้อมกัน" : ""}`, `Whole Group, ${screens(pick.total)}${isSync ? " · start together" : ""}`)
               : pick.state === "some"
-                ? `เลือกบางจอ (${pick.picked} จาก ${pick.total})`
-                : `${pick.total} channels`;
+                ? tr(`เลือกบางจอ (${pick.picked} จาก ${pick.total})`, `Some screens (${pick.picked} of ${pick.total})`)
+                : tr(`${pick.total} จอ`, screens(pick.total));
           return (
             <div
               key={group.id}
@@ -96,8 +99,8 @@ export function GroupPickList({
                   type="button"
                   role="checkbox"
                   aria-checked={pick.state === "whole" ? true : pick.state === "some" ? "mixed" : false}
-                  aria-label={`Select whole group ${group.name}`}
-                  title={pick.state === "whole" ? "เอาออกทั้งกลุ่ม" : "เลือกทั้งกลุ่ม (ทุกจอ)"}
+                  aria-label={tr(`เลือกทั้งกลุ่ม ${group.name}`, `Select whole group ${group.name}`)}
+                  title={pick.state === "whole" ? tr("เอาออกทั้งกลุ่ม", "Remove the whole Group") : tr("เลือกทั้งกลุ่ม (ทุกจอ)", "Pick the whole Group (every screen)")}
                   onClick={() => onTickGroup(group.id)}
                   className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                 >
@@ -106,7 +109,7 @@ export function GroupPickList({
                 <button
                   type="button"
                   aria-expanded={open}
-                  title={open ? "ซ่อนจอในกลุ่ม" : "ดูจอในกลุ่ม แล้วเลือกบางจอ"}
+                  title={open ? tr("ซ่อนจอในกลุ่ม", "Hide the screens") : tr("ดูจอในกลุ่ม แล้วเลือกบางจอ", "Show the screens and pick some")}
                   onClick={() => toggleOpen(group.id)}
                   className="flex min-w-0 flex-1 items-center gap-2 rounded text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                 >
@@ -138,12 +141,12 @@ export function GroupPickList({
                     />
                   ))}
                   {shown.length < members.length && (
-                    <p className="text-xs text-muted-foreground">{shown.length} จาก {members.length} จอ ตรงกับคำค้น</p>
+                    <p className="text-xs text-muted-foreground">{tr(`${shown.length} จาก ${members.length} จอ ตรงกับคำค้น`, `${shown.length} of ${members.length} screens match your search`)}</p>
                   )}
                 </div>
               )}
               {split && isSync && (
-                <p className="px-3 pb-3 text-xs text-muted-foreground">{splitSyncGroupText(split)}</p>
+                <p className="px-3 pb-3 text-xs text-muted-foreground">{splitSyncGroupText(split, tr)}</p>
               )}
             </div>
           );
@@ -152,6 +155,8 @@ export function GroupPickList({
     </div>
   );
 }
+
+const screens = (n: number) => `${n} ${n === 1 ? "screen" : "screens"}`;
 
 function MemberRow({
   member,
@@ -164,14 +169,18 @@ function MemberRow({
   via?: string;
   onTick: () => void;
 }) {
+  const tr = trFor(useAppLocale());
   const targetable = canBeProgramTarget(member);
   const title = !targetable
-    ? "เลือกจอนี้ไม่ได้ (Channel ไม่ได้ active)"
+    ? tr("เลือกจอนี้ไม่ได้ (Channel ไม่ได้ active)", "This screen cannot be picked (its Channel is not active)")
     : via
-      ? `เลือกมาจากทั้งกลุ่ม ${via} · เอาติ๊กออก = แยกจอนี้ออกจากกลุ่ม`
+      ? tr(
+          `เลือกมาจากทั้งกลุ่ม ${via} · เอาติ๊กออก = แยกจอนี้ออกจากกลุ่ม`,
+          `Picked with the whole group ${via} · untick to split this screen from the group`,
+        )
       : ticked
-        ? "เอาจอนี้ออก"
-        : "เลือกจอนี้";
+        ? tr("เอาจอนี้ออก", "Remove this screen")
+        : tr("เลือกจอนี้", "Pick this screen");
   return (
     <button
       type="button"
@@ -184,7 +193,7 @@ function MemberRow({
     >
       <PickBox checked={ticked} />
       <span className="min-w-0 flex-1 truncate">{member.name}</span>
-      {via && <span className="shrink-0 text-ui font-medium text-primary">ผ่านกลุ่ม</span>}
+      {via && <span className="shrink-0 text-ui font-medium text-primary">{tr("ผ่านกลุ่ม", "Via group")}</span>}
     </button>
   );
 }

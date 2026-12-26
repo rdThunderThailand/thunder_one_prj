@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRightIcon, ExternalLinkIcon, FolderIcon, GridIcon, ImageIcon, InfoIcon, ListIcon, PlusIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, FolderIcon, GridIcon, ImageIcon, InfoIcon, ListIcon, PlusIcon } from "@/components/ui/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,55 +13,19 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/lovable/alert-dialog";
 import { useAssetUpload } from "@/features/media-workspace/assets/useAssetUpload";
+import { branchCopy, branchTips, type Branch } from "../content-branch-copy";
+import { trFor } from "../delivery-copy";
 import type { MediaAsset, PublicationType, Tag } from "../types";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { startDurationSeconds } from "@/lib/media-kind";
 import { DEFAULT_IMAGE_DURATION_SECONDS } from "../draft-mapping";
 import { assetKind } from "../asset-filter";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
+import { ContentTypeGuide } from "./ContentTypeGuide";
 import { Dropzone } from "./Dropzone";
 import { MediaPickerModal } from "./MediaPickerModal";
 import { PlaylistPickerModal } from "./PlaylistPickerModal";
 import { CompositionPickerModal } from "./CompositionPickerModal";
-
-type Branch = "media" | "playlist" | "composition";
-
-const branchCopy: Record<Branch, { title: string; description: string; detail: string; border: string; selected: string; icon: string; text: string; panel: string }> = {
-  media: {
-    title: "MEDIA",
-    description: "ไฟล์เดี่ยว (ภาพ, วิดีโอ, เสียง, HTML)",
-    detail: "ใช้สำหรับเล่นแบบเดี่ยวบนหน้าจอ",
-    border: "border-t1-green-100 hover:border-t1-green-300 hover:bg-t1-green-50/40",
-    selected: "border-t1-green-300 bg-t1-green-50/40",
-    icon: "text-t1-green-500",
-    text: "text-t1-green-700",
-    panel: "bg-t1-green-50/60",
-  },
-  playlist: {
-    title: "PLAYLIST",
-    description: "ลำดับการเล่นเนื้อหา",
-    detail: "เล่นหลายรายการตามลำดับที่กำหนด",
-    border: "border-t1-blue-100 hover:border-t1-blue-300 hover:bg-t1-blue-50/40",
-    selected: "border-t1-blue-300 bg-t1-blue-50/40",
-    icon: "text-t1-blue-500",
-    text: "text-t1-blue-600",
-    panel: "bg-t1-blue-50/60",
-  },
-  composition: {
-    title: "LAYOUT",
-    description: "ออกแบบหลายโซนและการจัดวาง",
-    detail: "แบ่งหน้าจอเป็นหลายส่วนและวางเนื้อหา",
-    border: "border-t1-purple-100 hover:border-t1-purple-300 hover:bg-t1-purple-50/40",
-    selected: "border-t1-purple-300 bg-t1-purple-50/40",
-    icon: "text-t1-purple-500",
-    text: "text-t1-purple-700",
-    panel: "bg-t1-purple-50/60",
-  },
-};
-
-const branchTips: Record<Exclude<Branch, "media">, { heading: string; items: string[] }> = {
-  playlist: { heading: "Playlist เหมาะสำหรับ", items: ["ต้องการเล่นหลายสื่อแบบต่อเนื่อง", "กำหนดลำดับและระยะเวลาได้", "ใช้งานซ้ำได้หลายหน้าจอ"] },
-  composition: { heading: "Layout เหมาะสำหรับ", items: ["แบ่งหน้าจอหลายโซน (Zones)", "แสดงสื่อหลายประเภทพร้อมกัน", "เหมาะกับหน้าจอขนาดใหญ่"] },
-};
 
 const optionClass = "flex min-h-14 w-full items-center gap-3 rounded-lg border border-border bg-card px-4 text-left text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
 const optionHint = "block text-xs font-normal text-muted-foreground";
@@ -83,6 +47,7 @@ export function AssetLibraryStep({
   onContentSelected: () => void;
   busy: boolean;
 }) {
+  const tr = trFor(useAppLocale());
   const basicInfo = usePublicationDraftStore((s) => s.basicInfo);
   const assetItems = usePublicationDraftStore((s) => s.assetItems);
   const playlistId = usePublicationDraftStore((s) => s.playlistId);
@@ -165,8 +130,8 @@ export function AssetLibraryStep({
           >
             <FolderIcon className={`h-5 w-5 ${copy.icon}`} />
             <span>
-              เลือกจาก Media Library
-              <span className={optionHint}>เลือกไฟล์ที่มีอยู่แล้ว</span>
+              {tr("เลือกจาก Media Library", "From Media Library")}
+              <span className={optionHint}>{tr("เลือกไฟล์ที่มีอยู่แล้ว", "Files you already uploaded")}</span>
             </span>
           </button>
         </>
@@ -185,8 +150,8 @@ export function AssetLibraryStep({
         >
           {isPlaylist ? <ListIcon className={`h-5 w-5 ${copy.icon}`} /> : <GridIcon className={`h-5 w-5 ${copy.icon}`} />}
           <span className="flex-1">
-            {hasSelection ? `เปลี่ยน ${name}` : `เลือก ${name} ที่มีอยู่`}
-            <span className={optionHint}>{isPlaylist ? "เลือกจากรายการที่มีอยู่แล้ว" : "เลือกจาก Layout ที่บันทึกไว้"}</span>
+            {hasSelection ? tr(`เปลี่ยน ${name}`, `Change the ${name}`) : tr(`เลือก ${name} ที่มีอยู่`, `Choose a ${name}`)}
+            <span className={optionHint}>{isPlaylist ? tr("เลือกจากรายการที่มีอยู่แล้ว", "Pick a saved one") : tr("เลือกจาก Layout ที่บันทึกไว้", "Pick a saved one")}</span>
           </span>
           <ArrowRightIcon />
         </button>
@@ -198,19 +163,19 @@ export function AssetLibraryStep({
         >
           <PlusIcon className={`h-5 w-5 ${copy.icon}`} />
           <span className="flex-1">
-            สร้าง {name} ใหม่
-            <span className={optionHint}>{isPlaylist ? "จัดลำดับเนื้อหาและตั้งค่าการเล่น" : "ออกแบบการจัดวางและโซนเนื้อหา"}</span>
+            {tr(`สร้าง ${name} ใหม่`, `Create a new ${name}`)}
+            <span className={optionHint}>{isPlaylist ? tr("จัดลำดับเนื้อหาและตั้งค่าการเล่น", "Set order and timing") : tr("ออกแบบการจัดวางและโซนเนื้อหา", "Arrange the Zones")}</span>
           </span>
           <ArrowRightIcon />
         </a>
         <div className={`mt-auto rounded-lg p-3 ${copy.panel}`}>
           <p className={`flex items-center gap-2 text-sm font-semibold ${copy.text}`}>
             <InfoIcon />
-            {tips.heading}
+            {tr(...tips.heading)}
           </p>
           <ul className="mt-1.5 list-disc space-y-0.5 pl-7 text-xs text-muted-foreground">
             {tips.items.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item[0]}>{tr(...item)}</li>
             ))}
           </ul>
         </div>
@@ -221,8 +186,8 @@ export function AssetLibraryStep({
   return (
     <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
       <div>
-        <h1 className="text-base font-semibold text-foreground">Choose content</h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">{busy ? "กำลังบันทึก…" : "เลือกสิ่งที่จะสร้างหรือเผยแพร่"}</p>
+        <h1 className="text-base font-semibold text-foreground">{tr("เลือกสื่อ", "Choose content")}</h1>
+        <p className="mt-0.5 text-sm text-muted-foreground">{busy ? tr("กำลังบันทึก…", "Saving…") : tr("เลือกสิ่งที่จะสร้างหรือเผยแพร่", "Choose what this Program will play")}</p>
       </div>
       <fieldset disabled={busy} className="mt-3 grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_18rem]">
         {(Object.keys(branchCopy) as Branch[]).map((branch) => {
@@ -241,50 +206,38 @@ export function AssetLibraryStep({
                 <HeaderIcon className={`h-8 w-8 shrink-0 ${copy.icon}`} />
                 <span>
                   <span className={`block text-base font-semibold ${copy.text}`}>{copy.title}</span>
-                  <span className="block text-sm font-medium text-muted-foreground">{copy.description}</span>
-                  <span className="block text-xs text-muted-foreground">{copy.detail}</span>
+                  <span className="block text-sm font-medium text-muted-foreground">{tr(...copy.description)}</span>
+                  <span className="block text-xs text-muted-foreground">{tr(...copy.detail)}</span>
                 </span>
               </button>
               <div className="mt-3 flex flex-1 flex-col gap-2.5">{renderBranchBody(branch)}</div>
             </div>
           );
         })}
-        <aside className="rounded-xl border border-border p-4">
-          <h2 className="text-sm font-semibold text-foreground">ไม่แน่ใจว่าจะเลือกอะไร?</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">นี่คือแนวทางการเลือกประเภทเนื้อหา</p>
-          <div className="mt-3 space-y-3">
-            <Guide icon={ImageIcon} tone="text-t1-green-500 bg-t1-green-50" title="เลือก Media เมื่อ" items={["คุณมีไฟล์เดียวที่ต้องการแสดงผล", "ต้องการใช้ไฟล์ใน Playlist หรือ Layout", "ต้องการอัปโหลดไฟล์เก็บไว้ในคลังสื่อ"]} />
-            <Guide icon={ListIcon} tone="text-t1-blue-500 bg-t1-blue-50" title="เลือก Playlist เมื่อ" items={["ต้องการเล่นสื่อหลายชิ้นต่อกัน", "ต้องการกำหนดเวลา / ระยะเวลาแต่ละชิ้น", "ต้องการบริหารลำดับสื่อ"]} />
-            <Guide icon={GridIcon} tone="text-t1-purple-500 bg-t1-purple-50" title="เลือก Layout เมื่อ" items={["ต้องการแบ่งหน้าจอเป็นหลายส่วน", "ต้องการแสดงสื่อหลายประเภทพร้อมกัน", "เช่น ข่าว + สภาพอากาศ + โฆษณา"]} />
-          </div>
-          <div className="mt-3 border-t border-border pt-3">
-            <p className="text-xs font-medium text-foreground">เรียนรู้เพิ่มเติม</p>
-            <a href="#" className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary">
-              ดูคู่มือการใช้งาน <ExternalLinkIcon />
-            </a>
-          </div>
-        </aside>
+        <ContentTypeGuide />
       </fieldset>
       <AlertDialog open={kindMismatch !== null} onOpenChange={(open) => { if (!open) setKindMismatch(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>เพิ่มไฟล์นี้ไม่ได้</AlertDialogTitle>
-            <AlertDialogDescription>Publication นี้เป็น{publicationType === "video" ? "วิดีโอ" : "รูปภาพ"} ล้างเนื้อหาที่เลือกก่อนจึงจะเพิ่ม{kindMismatch === "video" ? "วิดีโอ" : "รูปภาพ"}ได้</AlertDialogDescription>
+            <AlertDialogTitle>{tr("เพิ่มไฟล์นี้ไม่ได้", "This file cannot be added")}</AlertDialogTitle>
+            <AlertDialogDescription>{publicationType === "video"
+              ? tr("Program นี้เป็นวิดีโอ ล้างเนื้อหาที่เลือกก่อนจึงจะเพิ่มรูปภาพได้", "This Program plays video. Clear the chosen content before you add an image.")
+              : tr("Program นี้เป็นรูปภาพ ล้างเนื้อหาที่เลือกก่อนจึงจะเพิ่มวิดีโอได้", "This Program plays images. Clear the chosen content before you add a video.")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogAction>รับทราบ</AlertDialogAction>
+            <AlertDialogAction>{tr("รับทราบ", "OK")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
       <AlertDialog open={pendingSwitch !== null} onOpenChange={(open) => { if (!open) setPendingSwitch(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>เปลี่ยนประเภทเนื้อหา?</AlertDialogTitle>
-            <AlertDialogDescription>การเปลี่ยนประเภทจะล้างเนื้อหาที่เลือกไว้ ส่วน Schedule และ Channels จะยังอยู่</AlertDialogDescription>
+            <AlertDialogTitle>{tr("เปลี่ยนประเภทเนื้อหา?", "Change the content type?")}</AlertDialogTitle>
+            <AlertDialogDescription>{tr("การเปลี่ยนประเภทจะล้างเนื้อหาที่เลือกไว้ ส่วน Schedule และ Channels จะยังอยู่", "Changing the type clears the chosen content. The schedule and Channels stay.")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { if (pendingSwitch) applySwitch(pendingSwitch.nextType, pendingSwitch.then); }}>เปลี่ยนประเภท</AlertDialogAction>
+            <AlertDialogCancel>{tr("ยกเลิก", "Cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { if (pendingSwitch) applySwitch(pendingSwitch.nextType, pendingSwitch.then); }}>{tr("เปลี่ยนประเภท", "Change type")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -292,23 +245,5 @@ export function AssetLibraryStep({
       {playlistPickerOpen && <PlaylistPickerModal selectedId={playlistId} onClose={() => setPlaylistPickerOpen(false)} onSelect={(id) => { setPlaylistId(id); setPlaylistPickerOpen(false); onContentSelected(); }} />}
       {compositionPickerOpen && <CompositionPickerModal selectedId={compositionId} onClose={() => setCompositionPickerOpen(false)} onSelect={(id) => { setCompositionId(id); setCompositionPickerOpen(false); onContentSelected(); }} />}
     </section>
-  );
-}
-
-function Guide({ icon: Icon, tone, title, items }: { icon: typeof ImageIcon; tone: string; title: string; items: string[] }) {
-  return (
-    <div className="border-b border-border pb-3 last:border-0 last:pb-0">
-      <div className="flex items-center gap-2.5">
-        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${tone}`}>
-          <Icon className="h-4 w-4" />
-        </span>
-        <p className="text-sm font-semibold text-foreground">{title}</p>
-      </div>
-      <ul className="mt-1.5 list-disc space-y-0.5 pl-10 text-xs leading-5 text-muted-foreground">
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </div>
   );
 }

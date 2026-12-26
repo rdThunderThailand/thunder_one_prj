@@ -2,10 +2,13 @@
 
 import { Badge } from "@/components/ui/Badge";
 import { BoxIcon, MonitorIcon } from "@/components/ui/icons";
+import { MediaThumb } from "@/components/ui/MediaThumb";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { channelStatus, channelTypeKey, channelTypeLabel } from "../channel-logic";
 import { nowPlayingName, nowPlayingRemaining, nowPlayingThumbnail, nowPlayingUnconfirmed } from "../now-playing";
 import type { Sort, SortKey } from "../list-filtering";
 import type { NowNextOccurrence } from "../../publications/now-next";
+import { trFor } from "../../publications/delivery-copy";
 import { mediaStatus } from "../../media-status";
 import type { ChannelListItem } from "../types";
 import { ChannelRowActionsMenu } from "./ChannelRowActionsMenu";
@@ -62,11 +65,12 @@ function ChannelRow({
   onChanged: (updated: ChannelListItem) => void;
   onDeleted: (id: string) => void;
 }) {
+  const tr = trFor(useAppLocale());
   const status = mediaStatus(channelStatus(channel));
   const TypeIcon = TYPE_ICON[channelTypeKey(channel)];
   const thumbnail = nowPlayingThumbnail(occurrence);
   const groups = channel.groups ?? [];
-  const airing = [nowPlayingUnconfirmed(occurrence), nowPlayingRemaining(occurrence)].filter(Boolean).join(" · ");
+  const airing = [nowPlayingUnconfirmed(occurrence), nowPlayingRemaining(occurrence, tr)].filter(Boolean).join(" · ");
 
   return (
     <tr
@@ -82,8 +86,11 @@ function ChannelRow({
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
             {thumbnail ? (
-              // eslint-disable-next-line @next/next/no-img-element -- a small, variably-sourced program thumbnail; not worth next/image's config here.
-              <img src={thumbnail} alt="" className="h-full w-full object-cover" />
+              <MediaThumb
+                url={thumbnail}
+                alt=""
+                className="h-full w-full"
+              />
             ) : (
               <TypeIcon className="h-4 w-4" />
             )}
@@ -103,7 +110,7 @@ function ChannelRow({
               {channel.name}
             </button>
             <p className="mt-0.5 max-w-52 truncate text-xs text-muted-foreground">
-              {channel.description || "No description"}
+              {channel.description || tr("ไม่มีคำอธิบาย", "No description")}
             </p>
           </div>
         </div>
@@ -118,7 +125,7 @@ function ChannelRow({
         <Badge color={status.color}>{status.label}</Badge>
       </td>
       <td className="px-3 py-3 text-muted-foreground">
-        {channel.location?.name ?? "Unassigned"}
+        {channel.location?.name ?? tr("ยังไม่ได้กำหนด", "Unassigned")}
       </td>
       <td className="px-3 py-3">
         {groups.length === 0 ? (
@@ -162,18 +169,19 @@ export function ChannelTable({
   onChanged: (updated: ChannelListItem) => void;
   onDeleted: (id: string) => void;
 }) {
+  const tr = trFor(useAppLocale());
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <table className="w-full min-w-[1080px] text-left text-sm">
         <thead>
           <tr className="border-b border-border bg-muted text-ui font-semibold uppercase tracking-wide text-muted-foreground">
             <SortHeader label="Channel" sortKey="name" sort={sort} onSortChange={onSortChange} className="w-64 px-4 py-2.5" />
-            <th className="px-3 py-2.5">Type</th>
-            <SortHeader label="Status" sortKey="status" sort={sort} onSortChange={onSortChange} className="px-3 py-2.5" />
-            <SortHeader label="Location" sortKey="location" sort={sort} onSortChange={onSortChange} className="px-3 py-2.5" />
+            <th className="px-3 py-2.5">{tr("ประเภท", "Type")}</th>
+            <SortHeader label={tr("สถานะ", "Status")} sortKey="status" sort={sort} onSortChange={onSortChange} className="px-3 py-2.5" />
+            <SortHeader label={tr("สถานที่", "Location")} sortKey="location" sort={sort} onSortChange={onSortChange} className="px-3 py-2.5" />
             <th className="px-3 py-2.5">Groups</th>
-            <th className="px-3 py-2.5">Now Playing</th>
-            <th className="px-4 py-2.5 text-right">Actions</th>
+            <th className="px-3 py-2.5">{tr("กำลังเล่น", "Now Playing")}</th>
+            <th className="px-4 py-2.5 text-right">{tr("จัดการ", "Actions")}</th>
           </tr>
         </thead>
         <tbody>

@@ -1,3 +1,5 @@
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../delivery-copy";
 import type { ChannelCategoryId, ChannelItem, ChannelStatus } from "../mock-data";
 import { GroupModeTag, PickBox } from "./GroupPickParts";
 
@@ -29,11 +31,12 @@ export function ChannelCard({
 }: {
   channel: ChannelItem;
   selected: boolean;
-  /** Set when a whole-Group pick reaches this Channel: the row shows "ผ่านกลุ่ม" (ADR 0136). */
+  /** Set when a whole-Group pick reaches this Channel: the row shows tr("ผ่านกลุ่ม", "Via Group") (ADR 0136). */
   viaGroupName?: string;
   onToggle: () => void;
 }) {
-  const viaTitle = `เลือกมาจากทั้งกลุ่ม ${viaGroupName} · เอาติ๊กออก = แยกจอนี้ออกจากกลุ่ม`;
+  const tr = trFor(useAppLocale());
+  const viaTitle = tr(`เลือกมาจากทั้งกลุ่ม ${viaGroupName} · เอาติ๊กออก = แยกจอนี้ออกจากกลุ่ม`, `Picked with the whole Group ${viaGroupName} · untick to take this screen out of it`);
   return (
     <button
       type="button"
@@ -44,7 +47,7 @@ export function ChannelCard({
     >
       <PickBox
         checked={selected}
-        title={viaGroupName ? viaTitle : selected ? "เอาจอนี้ออก" : "เลือกจอนี้"}
+        title={viaGroupName ? viaTitle : selected ? tr("เอาจอนี้ออก", "Remove this screen") : tr("เลือกจอนี้", "Pick this screen")}
       />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-foreground">{channel.name}</p>
@@ -65,7 +68,7 @@ export function ChannelCard({
             title={viaTitle}
             className="text-ui font-medium text-primary"
           >
-            ผ่านกลุ่ม
+            {tr("ผ่านกลุ่ม", "Via Group")}
           </span>
         )}
         <span className="flex items-center gap-1.5 text-muted-foreground">

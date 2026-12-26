@@ -1,8 +1,10 @@
 import type { PlayMode } from "@/features/media-workspace/playlists/types";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../delivery-copy";
 
-const OPTIONS: { value: PlayMode; label: string }[] = [
-  { value: "sequential", label: "เล่นตามลำดับ" },
-  { value: "shuffle", label: "สุ่มลำดับ" },
+const OPTIONS: { value: PlayMode; label: readonly [th: string, en: string] }[] = [
+  { value: "sequential", label: ["เล่นตามลำดับ", "In order"] },
+  { value: "shuffle", label: ["สุ่มลำดับ", "Shuffle"] },
 ];
 
 export function PlayModeRadios({
@@ -19,6 +21,7 @@ export function PlayModeRadios({
   disabled: boolean;
   onChange: (mode: PlayMode) => void;
 }) {
+  const tr = trFor(useAppLocale());
   return (
     <div
       role="radiogroup"
@@ -38,7 +41,7 @@ export function PlayModeRadios({
             disabled={disabled}
             onChange={() => onChange(option.value)}
           />
-          {option.label}
+          {tr(...option.label)}
         </label>
       ))}
     </div>

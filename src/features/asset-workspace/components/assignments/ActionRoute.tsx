@@ -15,9 +15,9 @@ const VIEWS = {
   retire: RetireFlowView, dispose: DisposeFlowView, label: LabelFlowView,
 };
 
-/** Server entry shared by `/assets/{id}/{action}` (profile) and `/assignments/{id}/{action}` (Assignments list). */
-export async function ActionRoute({ params, action, from }: {
-  params: Promise<{ assetId: string }>; action: keyof typeof VIEWS; from?: "assignments";
+/** Server entry shared by every `/assets/{id}/{action}` page. */
+export async function ActionRoute({ params, action }: {
+  params: Promise<{ assetId: string }>; action: keyof typeof VIEWS;
 }) {
   const [{ assetId }, session, token] = await Promise.all([params, getSession(), getAuthToken()]);
   if (session === "forbidden" || !session.tenantId || !session.userId) return <AccessDeniedState />;
@@ -32,7 +32,6 @@ export async function ActionRoute({ params, action, from }: {
       key={`${context}:${assetId}`}
       context={context}
       assetId={id}
-      from={from}
       firstData={firstData}
     />
   );

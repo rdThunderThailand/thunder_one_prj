@@ -1,3 +1,4 @@
+import type { Tr } from "../../../lib/shell-tr.ts";
 import type {
   ChannelFilters,
   ChannelListItem,
@@ -53,9 +54,10 @@ export function filterChannels(
       search.length === 0 ||
       channel.name.toLowerCase().includes(search) ||
       channel.location?.name.toLowerCase().includes(search) ||
+      (search === "attention" && needsAttention(channel)) ||
       (channel.player !== null &&
         (channel.player.name.toLowerCase().includes(search) || channel.player.code.toLowerCase().includes(search)
-          || channel.player.health.includes(search) || (search === "attention" && channel.player.health !== "online")));
+          || channel.player.health.includes(search)));
     const matchesType = filters.type === "all" || channelTypeKey(channel) === filters.type;
     const matchesStatus = filters.status === "all" || status === filters.status;
     const matchesLifecycle = filters.lifecycle === "all" || channel.lifecycle === filters.lifecycle;
@@ -64,20 +66,28 @@ export function filterChannels(
   });
 }
 
-export function findChannelAttention(channels: readonly ChannelListItem[]) {
-  return channels.flatMap((channel) =>
-    channel.player !== null && channel.player.health !== "online" ? [{ channel, device: channel.player }] : [])
-    .sort((a, b) => Number(a.device.health === "warning") - Number(b.device.health === "warning"));
+/** An unhealthy Player, or none on an Active Channel; a Draft or Inactive one is allowed to have none (ADR 0122 rule 4). */
+function needsAttention(channel: ChannelListItem): boolean {
+  return channel.player === null ? channel.lifecycle === "active" : channel.player.health !== "online";
 }
 
-export function formatChannelLastSeen(iso: string | null | undefined, now = Date.now()): string {
-  if (!iso) return "Never connected";
+/** Worst first: no Player never recovers by itself, then offline, then warning. */
+export function findChannelAttention(channels: readonly ChannelListItem[]) {
+  const rank = { no_player: 0, offline: 1, warning: 2, online: 3 };
+  return channels.filter(needsAttention)
+    .map((channel) => ({ channel, device: channel.player }))
+    .sort((a, b) => rank[a.device?.health ?? "no_player"] - rank[b.device?.health ?? "no_player"]);
+}
+
+export function formatChannelLastSeen(iso: string | null | undefined, now = Date.now(), tr: Tr = (_, en) => en): string {
+  if (!iso) return tr("ยังไม่เคยเชื่อมต่อ", "Never connected");
   const minutes = Math.floor((now - Date.parse(iso)) / 60_000);
-  if (!Number.isFinite(minutes) || minutes < 1) return "Last seen just now";
-  if (minutes < 60) return `Last seen ${minutes}m ago`;
+  if (!Number.isFinite(minutes) || minutes < 1) return tr("ติดต่อล่าสุดเมื่อครู่นี้", "Last seen just now");
+  if (minutes < 60) return tr(`ติดต่อล่าสุด ${minutes} นาทีที่แล้ว`, `Last seen ${minutes}m ago`);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `Last seen ${hours}h ago`;
-  return `Last seen ${Math.floor(hours / 24)}d ago`;
+  if (hours < 24) return tr(`ติดต่อล่าสุด ${hours} ชั่วโมงที่แล้ว`, `Last seen ${hours}h ago`);
+  const days = Math.floor(hours / 24);
+  return tr(`ติดต่อล่าสุด ${days} วันที่แล้ว`, `Last seen ${days}d ago`);
 }
 
 /** ADR 0122 rule 18 and ADR 0132 rule 8: history keeps a deleted Channel's or Group's name, marked. */

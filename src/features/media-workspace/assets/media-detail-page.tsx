@@ -42,6 +42,7 @@ import { FullscreenDialog, MoveToFolderDialog, TrashDialog } from "./media-detai
 import { InlineRename } from "./media-detail-rename";
 import { UsagePanel } from "./components/UsagePanel";
 import { KindIcon, MediaPreview, SectionCard, assetLabel, formatBytes, formatDate, formatDuration, type Icon } from "./media-detail-preview";
+import { formatBytes as formatFileSize } from "@/features/media-workspace/playlists/totals";
 
 export function MediaDetailPage({ assetId }: { assetId: string }) {
   const [asset, setAsset] = useState<MediaAsset | null>(null);
@@ -86,7 +87,7 @@ export function MediaDetailPage({ assetId }: { assetId: string }) {
   const isWeb = asset.kind === "web";
   const kindLabel = asset.kind ? asset.kind.charAt(0).toUpperCase() + asset.kind.slice(1) : "File";
   const mime = asset.file?.mime_type ?? "Unknown type";
-  const size = asset.file?.file_size_bytes != null ? `${(asset.file.file_size_bytes / 1024 / 1024).toFixed(1)} MB` : "—";
+  const size = asset.file?.file_size_bytes != null ? formatFileSize(asset.file.file_size_bytes) : "—";
   const watchUrl = isWeb ? youTubeWatchUrl(asset.url) : undefined;
   const readiness = playbackReadiness(asset);
   const facts: Array<[Icon, string, string]> = [

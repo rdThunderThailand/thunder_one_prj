@@ -2,7 +2,7 @@
 
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { mediaKindLabel } from "@/lib/media-kind";
-import { assetCoverUrl } from "@/lib/youtube";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import type { MediaAsset } from "@/types/domain";
 import {
@@ -13,7 +13,7 @@ import {
   type PlaylistPlayback,
   type Transition,
 } from "../types";
-import { hasUnknownLength } from "../duration";
+import { DurationField } from "./DurationField";
 import { Field, Select, TextArea } from "./form";
 import { RemoveOnField } from "./RemoveOnField";
 
@@ -72,7 +72,7 @@ export function PlaylistPropertiesPane({
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-3">
               <MediaThumb
-                url={assetCoverUrl(asset, previews.urls[selectedItem.mediaAssetId])}
+                {...mediaThumbUrls(previews, selectedItem.mediaAssetId, asset)}
                 kind={selectedItem.kind ?? asset?.kind}
                 alt={selectedItem.title ?? ""}
                 className="h-12 w-16"
@@ -86,26 +86,13 @@ export function PlaylistPropertiesPane({
               </div>
             </div>
 
-            <Field label="Duration">
-              {isVideo && !(asset && asset.duration_seconds == null) ? (
-                <p className="text-xs text-muted-foreground">ตามความยาวคลิป</p>
-              ) : (
-                <div className="relative">
-                  <input
-                    type="number"
-                    min={1}
-                    value={selectedItem.durationSeconds ?? ""}
-                    onChange={(e) => onItemPatch({ durationSeconds: Math.max(1, Number(e.target.value) || 1) })}
-                    aria-invalid={hasUnknownLength(selectedItem, asset) || undefined}
-                    className="h-9 w-full rounded-lg border border-border pl-3 pr-10 text-xs outline-none focus:border-ring aria-invalid:border-error"
-                  />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">sec</span>
-                  {hasUnknownLength(selectedItem, asset) && (
-                    <p className="mt-1 text-xs text-error">ระบบไม่รู้ความยาวคลิปนี้ ใส่จำนวนวินาทีที่ต้องการให้เล่นก่อนเผยแพร่</p>
-                  )}
-                </div>
-              )}
-            </Field>
+            <DurationField
+              key={`duration-${selectedItem.key}-${selectedItem.mediaAssetId}`}
+              item={selectedItem}
+              asset={asset}
+              isVideo={isVideo}
+              onChange={(durationSeconds) => onItemPatch({ durationSeconds })}
+            />
 
             <RemoveOnField
               key={selectedItem.key}

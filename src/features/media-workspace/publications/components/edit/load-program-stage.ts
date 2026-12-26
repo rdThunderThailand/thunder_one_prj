@@ -1,7 +1,9 @@
+import { ApiError, isSignedOut } from "@/lib/api/api-error";
 import { fetchMediaAsset } from "@/lib/api/media-api";
 import { decodeMetadata, fetchPlaylist } from "@/features/media-workspace/playlists";
 import { loadCompositionPreview, type StagePreview } from "@/features/media-workspace/preview/composition-preview";
 import { playlistItemToPreview, playlistPreviewStage } from "@/features/media-workspace/preview/playlist-preview";
+import type { PlaybackPreviewItem } from "@/features/media-workspace/preview/preview-clock";
 import type { MediaAsset } from "@/types/domain";
 import type { ProgramContent } from "../../program-edit";
 
@@ -28,4 +30,36 @@ export async function loadProgramStage(content: StageSource): Promise<{ preview:
   const ids = [...new Set(preview.zones.flatMap((z) => z.items.map((i) => i.mediaAssetId)))];
   const assets = await Promise.all(ids.map((id) => fetchMediaAsset(id)));
   return { preview, assets };
+}
+
+/** One file as Core has it now; `null` when it was deleted for good, `undefined` when it could not be read. */
+const readFile = (id: string): Promise<MediaAsset | null | undefined> =>
+  fetchMediaAsset(id).catch((err) => {
+    // Not about this file: no other read will work either.
+    if (isSignedOut(err)) throw err;
+    return err instanceof ApiError && err.status === 404 ? null : undefined;
+  });
+
+/**
+ * What a Program would play and the state of each file; one that could not be read is left out of `files`.
+ * A file `library` shows as healthy is not read again.
+ */
+export async function loadContentFiles(
+  content: StageSource & { items: readonly { media_asset_id: string; duration_seconds?: number | null }[] },
+  library: readonly MediaAsset[],
+): Promise<{ zones: { items: PlaybackPreviewItem[] }[]; files: Map<string, MediaAsset | null> }> {
+  const isInline = !content.playlistId && !content.compositionId;
+  const zones = isInline
+    ? [{ items: content.items.map((item) => ({ mediaAssetId: item.media_asset_id, durationSeconds: item.duration_seconds })) }]
+    : (await loadPreview(content)).zones;
+  const healthy = new Map(library.filter((file) => file.status === "ready" && file.duration_seconds != null).map((file) => [file.id, file]));
+  const ids = [...new Set(zones.flatMap((zone) => zone.items.map((item) => item.mediaAssetId)))];
+  const files = new Map<string, MediaAsset | null>();
+  await Promise.all(
+    ids.map(async (id) => {
+      const file = healthy.get(id) ?? (await readFile(id));
+      if (file !== undefined) files.set(id, file);
+    }),
+  );
+  return { zones, files };
 }

@@ -1,6 +1,6 @@
 import { AlertCircleIcon, ClockIcon, MinusIcon, ShieldIcon } from "@/components/ui/icons";
 import { BarChart } from "@/components/ui/BarChart";
-import { BreakdownBody } from "@/features/asset-workspace/components/overview/OverviewPage";
+import { BreakdownBody } from "@/features/asset-workspace/components/overview/BreakdownBody";
 import { WarrantyReportView } from "@/features/asset-workspace/components/reports/ReportViews";
 import {
   ExportCsvButton,
@@ -50,7 +50,7 @@ export default async function ReportsWarrantyPage({ searchParams }: { searchPara
                     };
                   })}
                 />
-                <div className="grid gap-3 lg:grid-cols-3">
+                <div className="grid gap-4 lg:grid-cols-3">
                   <Widget title="Warranty Status">
                     <ToneDonut
                       counts={r.byStatus}

@@ -71,6 +71,7 @@ assert.equal(screenStatus(playing, open), "playing");
 assert.equal(screenStatus(target({ status: "delivered" }), open), "starting");
 assert.equal(screenStatus(target({ status: "downloading" }), open), "downloading");
 assert.equal(screenStatus(target({ status: "pending" }), open), "waiting");
+assert.equal(screenStatus(target({ status: "pending" }), closed), "not-due", "Core gives the job out only inside its hours");
 assert.equal(screenStatus(target({ status: null, status_level: "warning" }), open), "waiting", "warning health is online");
 
 // Retry only for Error; never on an ended Program or an offline screen.
@@ -280,9 +281,23 @@ const lateOffline = { ...later, targets: [target({ status: "delivered", ...offli
 h = headline(lateOffline);
 assert.equal(h.title, "จะเริ่มเล่น 20 ธ.ค. 2026 เวลา 09:00");
 assert.equal(h.detail, "จอได้ไฟล์แล้ว 1 จาก 2 จอ · อีก 1 จอขาดการติดต่อ จะรับเองเมื่อกลับมาออนไลน์ · ตอนนี้ 1 จอที่ได้ไฟล์แล้วขาดการติดต่อ");
-const overnight = { ...later, display_status: "live" as const, playback_window: { ...later.playback_window!, state: "between" as const, next_opens_at: "2026-12-17T02:00:00Z" }, targets: [{ ...playing, ...offline }] };
+const overnight = { ...later, display_status: "live" as const, activated_at: "2026-12-14T02:00:00Z", schedule: { starts_at: "2026-12-13T17:00:00Z", ends_at: null, timezone: TZ, recurrence: { freq: "weekly" as const, days: [0, 1, 2, 3, 4, 5, 6], daily_start: "09:00", daily_end: "10:00" } }, playback_window: { ...later.playback_window!, state: "between" as const, next_opens_at: "2026-12-17T02:00:00Z" }, targets: [{ ...playing, ...offline }] };
 h = headline(overnight);
 assert.equal(h.title, "จะเล่นอีกครั้ง 17 ธ.ค. 2026 เวลา 09:00");
+
+// Published at 11:00 for 22:00 the same day: it never played, and the online screen takes the files at 22:00.
+const evening = detail({
+  display_status: "scheduled",
+  activated_at: "2026-12-16T04:00:00Z",
+  schedule: { starts_at: "2026-12-15T17:00:00Z", ends_at: "2026-12-16T17:00:00Z", timezone: TZ, recurrence: { freq: "weekly", days: [0, 1, 2, 3, 4, 5, 6], daily_start: "22:00", daily_end: "22:05" } },
+  playback_window: { state: "between", opened_at: null, closes_at: null, next_opens_at: "2026-12-16T15:00:00Z" },
+  targets: [target({ status: "pending" })],
+});
+h = headline(evening);
+assert.equal(h.title, "จะเริ่มเล่น 16 ธ.ค. 2026 เวลา 22:00");
+assert.equal(h.detail, "จอได้ไฟล์แล้ว 0 จาก 1 จอ · อีก 1 จอจะรับไฟล์เมื่อถึงเวลาเล่น");
+assert.deepEqual(tones(h), ["success", "pending", "pending"]);
+assert.equal(deliveryPollIntervalMs(evening, buildScreens(evening, null, null, now)), SLOW_DELIVERY_POLL_MS, "nothing moves until 22:00");
 
 // Ended: when it ended, how many confirmed, Duplicate.
 h = headline(
@@ -310,17 +325,27 @@ assert.equal(headline(detail({ targets: [] })).title, "ยังไม่มี�
 assert.deepEqual(headline(detail({ targets: [] })).steps, [], "no screens: no green steps");
 assert.equal(headline(detail({ status: "cancelled", display_status: "ended", targets: [] })).action, "duplicate");
 
+// The last round is over but the end date is not: it ended with that round, not at a date still ahead (CU-14ynqxzrqya).
+const lastRoundOver = detail({
+  display_status: "ended",
+  schedule: { starts_at: "2026-12-15T17:00:00Z", ends_at: "2026-12-18T17:00:00Z", timezone: TZ, recurrence: { freq: "weekly", days: [3], daily_start: "10:00", daily_end: "10:03" } },
+  playback_window: { state: "between", opened_at: null, closes_at: null, next_opens_at: null },
+  targets: [playing],
+});
+assert.equal(headline(lastRoundOver).title, "จบแล้วเมื่อ 10:03");
+assert.equal(headline(lastRoundOver).action, "duplicate");
+
 // English follows the same rules.
 const english = programHeadline(slow, buildScreens(slow, null, null, now), false, "en", now);
 assert.equal(english.title, "Taking longer than usual");
 assert.equal(formatWhen("2026-12-15T03:23:00Z", TZ, "en", now), "15 Dec 10:23");
 
 // Names: the Channel the operator chose, the player under it; no Channel → the player's name.
-const named = buildScreens(detail({ targets: [playing, target({ device_id: "d2", device_name: "Player-02" })] }), null, new Map([["dev-1", [{ id: "c1", channel: "จอเคาน์เตอร์", player: "Player-01" }]]]), now);
+const named = buildScreens(detail({ targets: [playing, target({ device_id: "d2", device_name: "Player-02" })] }), null, new Map([["dev-1", [{ id: "c1", channel: "จอเคาน์เตอร์", player: "Player-01", isActive: true, groupIds: [] }]]]), now);
 assert.deepEqual(named.map((r) => [r.name, r.playerName]), [["จอเคาน์เตอร์", "Player-01"], ["Player-02", null]]);
 
 // One player in two Channels: the Channel the Program targets wins; a Group target names both.
-const shared = new Map([["dev-1", [{ id: "c1", channel: "A", player: "P" }, { id: "c2", channel: "B", player: "P" }]]]);
+const shared = new Map([["dev-1", [{ id: "c1", channel: "A", player: "P", isActive: true, groupIds: [] }, { id: "c2", channel: "B", player: "P", isActive: true, groupIds: [] }]]]);
 const toChannel = (id: string | null) => detail({ targets: [playing], publication_targets: [{ target_type: id ? "channel" : "group", channel_id: id }] });
 assert.equal(buildScreens(toChannel("c1"), null, shared, now)[0].name, "A");
 assert.equal(buildScreens(toChannel(null), null, shared, now)[0].name, "A, B");
@@ -330,7 +355,7 @@ const [row] = buildScreens(detail({ targets: [{ ...withFiles, status: "playing" 
 assert.match(screenText(row, program, proof, TZ, "th", now).sub, /^สื่อ 4 ไฟล์ · /);
 assert.equal(screenText({ ...row, code: "downloading", failedFiles: [] }, null, null, TZ, "th", now).label, "กำลังดาวน์โหลด");
 const [bar] = buildScreens(detail({ targets: [downloading] }), null, null, now);
-assert.equal(screenText(bar, null, null, TZ, "th", now).label, "กำลังดาวน์โหลด 45%");
+assert.deepEqual(screenText(bar, null, null, TZ, "th", now), { label: "กำลังดาวน์โหลด", sub: "ไฟล์ที่กำลังโหลด 45%" }, "one file's percent is not the Program's");
 const [plain] = buildScreens(detail({ targets: [{ ...downloading, sync_status: undefined, player_status_at: undefined }] }), null, null, now);
 assert.equal(screenText(plain, null, null, TZ, "th", now).label, "กำลังดาวน์โหลด");
 assert.equal(screenText(buildScreens(detail({ targets: [playing] }), null, null, now)[0], null, null, TZ, "th", now).sub, "", "no files, no proof, no ack: nothing invented");

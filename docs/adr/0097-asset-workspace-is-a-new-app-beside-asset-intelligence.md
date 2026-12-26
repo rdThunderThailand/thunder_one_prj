@@ -38,7 +38,8 @@ Routes must be fixed now: Help `screenKey`s, nav config and every later screen h
    | `/assets/register` | Register Asset |
    | `/assets/import` | Bulk Import |
    | `/assets/scan` | Scan Asset |
-   | `/assignments` | Assignment List |
+   | `/assets/assign` | Assign Asset, with the asset chosen in its first step |
+   | `/assets/assignment-history` | Assignment History |
    | `/inventory` | Inventory Sessions |
    | `/inventory/[sessionId]` | Session Detail |
    | `/categories` | Category List |
@@ -50,15 +51,18 @@ Routes must be fixed now: Help `screenKey`s, nav config and every later screen h
    | `/settings` | Asset Workspace Settings |
    | `/my-assets` | Employee — My Assets |
 
+   - Amended 2026-12-26 (Assignments merged into Assets, approved by the CEO 2026-12-24): `/assignments` is no
+     longer a screen. Its old addresses redirect to the matching Assets pages
+     (`features/asset-workspace/domain/assignment-redirect.ts`).
    - **No Transfers route** — Transfer is a controlled action on the Asset and an entry in its
      history (Spec §8.2). Edit Asset, Assign, Return, Move Location and the other controlled actions
      are dialogs on their screens, not routes.
    - **No Devices / Device Groups / Provisioning routes** — Phase 2. They are added as new routes
      when Phase 2 opens; nothing is reserved for them now.
 4. **One navigation, filtered by role** (Spec §8.2–8.3):
-   - Asset Admin — Overview · Asset Management (Assets, Assignments, Inventory) · Asset Structure
-     (Categories, Locations) · Management (Lifecycle & Warranty, Reports, Settings) — 9 items.
-   - Manager — Overview, Assets, Assignments, Inventory, Reports — 5 items.
+   - Asset Admin — Overview · Asset Management (Assets, Inventory) · Asset Structure
+     (Categories, Locations) · Management (Lifecycle & Warranty, Reports, Settings) — 8 items.
+   - Manager — Overview, Assets, Inventory, Reports — 4 items.
    - Employee — My Assets pinned, then My Tasks, Scan Asset, Home (inert until each ships);
      `/my-assets` is the Employee's entry point.
    - Hiding a nav item is never authorization (Spec §6.3): every page and action checks permission
@@ -95,7 +99,7 @@ Routes must be fixed now: Help `screenKey`s, nav config and every later screen h
    | ` ` (root), `/assets` | `/` — replaces today's non-permanent `/asset-intelligence` → `/assets` rule |
    | `/assets/all` | `/assets` |
    | `/assets/all/:assetId` | `/assets/:assetId` |
-   | `/assets/allocation`, `/assets/borrow-return`, `/assets/transfer` | `/assignments` |
+   | `/assets/allocation`, `/assets/borrow-return`, `/assets/transfer` | `/assets?status=Assigned` |
    | `/assets/count` | `/inventory` |
    | `/assets/categories` | `/categories` |
    | `/assets/locations` | `/locations` |
@@ -125,7 +129,7 @@ Routes must be fixed now: Help `screenKey`s, nav config and every later screen h
 ## Consequences
 
 - Two Asset Apps exist in dev until release; only one is visible in production (the old one).
-- Phase 1 work package P1-02 AC changes: Asset Admin nav has **9** items in four groups (not 12 in
+- Phase 1 work package P1-02 AC changes: Asset Admin nav has **8** items in four groups (not 12 in
   five); FigJam references move to `515:635` / `515:720`.
 - Every new route gets its Help `screenKey` from this table; adding or renaming a route needs an
   amendment here.

@@ -38,6 +38,7 @@ import {
   DownOutlined,
   DownloadOutlined,
   EnvironmentOutlined,
+  EyeInvisibleOutlined,
   EyeOutlined,
   FieldTimeOutlined,
   FileAddOutlined,
@@ -73,6 +74,7 @@ import {
   PrinterOutlined,
   ProfileOutlined,
   ProjectOutlined,
+  QrcodeOutlined,
   ReadOutlined,
   RedoOutlined,
   RestOutlined,
@@ -105,6 +107,7 @@ import {
   UndoOutlined,
   UnorderedListOutlined,
   UpOutlined,
+  UserAddOutlined,
   UserDeleteOutlined,
   VideoCameraOutlined,
   YoutubeOutlined,
@@ -183,6 +186,7 @@ export const MuteIcon = icon(AudioMutedOutlined);
 export const SpeakerOnIcon = icon(SoundOutlined);
 export const SpeakerOffIcon = icon(MutedOutlined);
 export const EyeIcon = icon(EyeOutlined);
+export const EyeOffIcon = icon(EyeInvisibleOutlined);
 export const HeartIcon = icon(HeartOutlined);
 export const PaperPlaneIcon = icon(SendOutlined);
 export const ScheduleIcon = icon(ScheduleOutlined);
@@ -242,6 +246,7 @@ export const BuildingIcon = icon(BankOutlined);
 export const LockIcon = icon(LockOutlined);
 export const UsersIcon = icon(TeamOutlined);
 export const HourglassIcon = icon(HourglassOutlined);
+export const UserPlusIcon = icon(UserAddOutlined);
 export const UserMinusIcon = icon(UserDeleteOutlined);
 export const MinusIcon = icon(MinusOutlined);
 export const BookmarkIcon = icon(BookOutlined);
@@ -275,6 +280,7 @@ export const CategoryIcon = icon(TagsOutlined);
 export const WarrantyIcon = icon(SafetyCertificateOutlined);
 export const MyAssetsIcon = icon(ContainerOutlined);
 export const ScanIcon = icon(ScanOutlined);
+export const QrCodeIcon = icon(QrcodeOutlined);
 export const BulkImportIcon = icon(ImportOutlined);
 export const PrintIcon = icon(PrinterOutlined);
 

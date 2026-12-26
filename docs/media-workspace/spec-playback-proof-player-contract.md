@@ -1,5 +1,8 @@
 # Player spec — Playback Proof (what to report after each item plays)
 
+> **A newer version waits for the Player team (2026-12-24):** section A of `docs/media-workspace/player/spec-download-progress-player-contract.md` replaces the upload pace and the 4xx
+> rule here. The rest still applies.
+
 For: Player team (Android / Windows). Why: `docs/adr/0089-playback-proof-records-player-reported-outcomes.md`.
 
 **API reference (Swagger):** `POST /media/player/jobs` and `POST /media/player/playback` in the Core v1

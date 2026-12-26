@@ -1,0 +1,273 @@
+/*
+ * Platform shell POC: values read from Figma "Platform Home" (file CFieYf2HgTEssnxKQM2vLY, page 11:227).
+ * `.platform-shell` re-binds the design system's HSL triplets for its subtree only, so utilities such as
+ * `bg-card` or `border-border` resolve to the Figma colours here and stay unchanged in every Workspace.
+ * Portalled content (popover, drawer) renders outside that subtree: put `platform-shell` on it as well.
+ */
+.platform-shell {
+  --background: 210.00 20.00% 98.04%; /* #F9FAFB */
+  --foreground: 220.00 44.44% 10.59%; /* #0F1727 */
+  --card: 0.00 0.00% 100.00%; /* #FFFFFF */
+  --card-foreground: 229.09 84.62% 5.10%; /* #020618 */
+  --popover: 0.00 0.00% 100.00%; /* #FFFFFF */
+  --popover-foreground: 229.09 84.62% 5.10%; /* #020618 */
+  --primary: 219.91 94.64% 56.08%; /* #256CF9 */
+  --secondary: 210.00 40.00% 96.08%; /* #F1F5F9 */
+  --secondary-foreground: 222.86 48.28% 11.37%; /* #0F172B */
+  --muted: 214.29 30.43% 95.49%; /* #F0F3F7 */
+  --muted-foreground: 217.78 13.04% 40.59%; /* #5A6475 */
+  --accent: 210.00 100.00% 95.69%; /* #E9F4FF */
+  --accent-foreground: 219.91 94.19% 52.75%; /* #1561F8 */
+  --border: 212.31 22.81% 88.82%; /* #DCE2E9 */
+  --input: 212.31 22.81% 88.82%; /* #DCE2E9 */
+  --sidebar-background: 0.00 0.00% 100.00%; /* #FFFFFF */
+  --sidebar-foreground: 229.09 84.62% 5.10%; /* #020618 */
+  --sidebar-accent: 214.29 30.43% 95.49%; /* #F0F3F7 */
+  --sidebar-border: 212.31 22.81% 88.82%; /* #DCE2E9 */
+  --success: 144.97 83.24% 35.10%; /* #0FA44D */
+  --success-muted: 129.23 72.22% 92.94%; /* #E0FAE4 */
+  --warning: 34.47 100.00% 44.71%; /* #E48300 */
+  --warning-muted: 41.86 100.00% 91.57%; /* #FFF2D4 */
+  --error: 357.14 100.00% 45.29%; /* #E7000B */
+  --error-muted: 7.20 100.00% 95.10%; /* #FFE9E6 */
+  --info: 201.16 100.00% 40.59%; /* #0086CF */
+  --info-muted: 197.78 100.00% 94.71%; /* #E4F7FF */
+  --ps-link: #1561F8;
+  --ps-border-subtle: #E8EBF1;
+  --ps-success-text: #0C7F3B;
+  --ps-warning-text: #A35D00;
+  --ps-overlay: #03060D73;
+  color: hsl(var(--foreground));
+  /* Figma draws greyscale text; the macOS default thickens light text on dark or blue. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Figma Home/Scrollbar: 8px track, 6px thumb. The design system styles every scrollbar outside any
+ * layer, and `scrollbar-width`/`scrollbar-color` would switch these pseudo-elements off. */
+.platform-shell .platform-shell-scroll {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+  scrollbar-gutter: stable;
+}
+.platform-shell .platform-shell-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.platform-shell .platform-shell-scroll::-webkit-scrollbar-track {
+  margin-block: 4px;
+  border-radius: 4px;
+  background: hsl(var(--border));
+}
+.platform-shell .platform-shell-scroll::-webkit-scrollbar-thumb {
+  border: solid transparent;
+  border-width: 2px 1px;
+  border-radius: 4px;
+  background: hsl(var(--muted-foreground));
+  background-clip: padding-box;
+}
+
+@theme inline {
+  --font-thai: var(--font-anuphan), var(--font-manrope), sans-serif;
+  --color-link: var(--ps-link);
+  --color-hairline: var(--ps-border-subtle);
+  --color-success-text: var(--ps-success-text);
+  --color-warning-text: var(--ps-warning-text);
+  --color-scrim: var(--ps-overlay);
+}
+
+/* Figma text styles. `thai` faces are Anuphan for both scripts; the rest are Manrope. */
+@utility figma-page-title {
+  font-family: var(--font-manrope), var(--font-noto-sans-thai), sans-serif;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+@utility figma-heading {
+  font-family: var(--font-anuphan), var(--font-manrope), sans-serif;
+  font-size: 16px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+@utility figma-card-title {
+  font-family: var(--font-anuphan), var(--font-manrope), sans-serif;
+  font-size: 14px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+@utility figma-body {
+  font-family: var(--font-anuphan), var(--font-manrope), sans-serif;
+  font-size: 14px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@utility figma-body-sm {
+  font-family: var(--font-anuphan), var(--font-manrope), sans-serif;
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@utility figma-nav {
+  font-family: var(--font-anuphan), var(--font-manrope), sans-serif;
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+@utility figma-nav-active {
+  font-family: var(--font-anuphan), var(--font-manrope), sans-serif;
+  font-size: 11px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+@utility figma-nav-latin {
+  font-family: var(--font-manrope), var(--font-noto-sans-thai), sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+@utility figma-group-label {
+  font-family: var(--font-anuphan), var(--font-manrope), sans-serif;
+  font-size: 10px;
+  line-height: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+@utility figma-collapse {
+  font-family: var(--font-anuphan), var(--font-manrope), sans-serif;
+  font-size: 14px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+@utility figma-section {
+  font-family: var(--font-anuphan), var(--font-manrope), sans-serif;
+  font-size: 11px;
+  line-height: 20px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+@utility figma-news-title {
+  font-family: var(--font-anuphan), var(--font-manrope), sans-serif;
+  font-size: 11px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+@utility figma-link {
+  font-family: var(--font-manrope), var(--font-noto-sans-thai), sans-serif;
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+@utility figma-label {
+  font-family: var(--font-manrope), var(--font-noto-sans-thai), sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+@utility figma-row-title {
+  font-family: var(--font-manrope), var(--font-noto-sans-thai), sans-serif;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+@utility figma-micro {
+  font-family: var(--font-manrope), var(--font-noto-sans-thai), sans-serif;
+  font-size: 9px;
+  line-height: 13.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@utility figma-caption {
+  font-family: var(--font-manrope), var(--font-noto-sans-thai), sans-serif;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@utility figma-user-name {
+  font-family: var(--font-manrope), var(--font-noto-sans-thai), sans-serif;
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+@utility figma-user-role {
+  font-family: var(--font-manrope), var(--font-noto-sans-thai), sans-serif;
+  font-size: 8px;
+  line-height: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@utility figma-tag {
+  font-family: var(--font-manrope), var(--font-noto-sans-thai), sans-serif;
+  font-size: 8px;
+  line-height: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+@utility figma-kpi {
+  font-family: var(--font-manrope), var(--font-noto-sans-thai), sans-serif;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+@utility figma-search {
+  font-family: var(--font-manrope), var(--font-noto-sans-thai), sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+
+/*
+ * Chrome rounds a font's ascent and descent to whole device pixels, which puts 12px text 1px higher
+ * than Figma on a 1x screen. A 2x screen rounds finer and already matches, so only 1x is corrected.
+ * `figma-snap` is for the text itself; the `-box` ones are for a fixed-height, centred box that also
+ * holds an icon or a background, where a 1px taller line moves the text alone.
+ */
+@media (max-resolution: 1.1dppx) {
+  .figma-snap {
+    position: relative;
+    top: 1px;
+  }
+  .figma-snap-box {
+    line-height: 17px;
+  }
+  .figma-snap-box-thai {
+    line-height: 21px;
+  }
+}

@@ -28,8 +28,9 @@ function ChannelRow({
 }) {
   const inOtherGroups = otherGroups(channel, groupId);
   const blockedBy = blockingSyncGroup(channel, groupId, playbackMode);
+  const isInactive = channel.lifecycle !== "active";
   // A blocked Channel that is already ticked stays removable.
-  const isDisabled = blockedBy !== null && !checked;
+  const isDisabled = (blockedBy !== null || isInactive) && !checked;
   return (
     <label
       className={`flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0 ${
@@ -47,7 +48,9 @@ function ChannelRow({
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-foreground">{channel.name}</p>
         <p className="truncate text-xs text-muted-foreground">{channel.location?.name ?? "Unassigned"}</p>
-        {blockedBy ? (
+        {isInactive && !checked ? (
+          <p className="truncate text-xs text-warning">Only active Channels can join a Group</p>
+        ) : blockedBy ? (
           <p className="truncate text-xs text-warning">Already in synchronized group {blockedBy.name}</p>
         ) : (
           inOtherGroups.length > 0 && (

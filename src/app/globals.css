@@ -4,6 +4,7 @@
 @import "../design-system/t1-tailwind-v4.css";
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "../features/platform-shell/platform-shell.css";
 
 /*
  * Design tokens come from the ThunderOne design system (ADR 0096):
@@ -41,6 +42,15 @@
   --color-border-subtle: #F3F4F6; /* t1 gray-100 */
   --color-overlay: rgb(17 24 39 / 45%); /* t1 gray-900 */
   --color-program: var(--program);
+
+  /* Donut slices for asset categories, values from Figma Overview v3 (236:1289). Kept apart from
+     success/warning/info: a slice names a category, not a status. */
+  --color-category-1: #256CF9;
+  --color-category-2: #FFB900;
+  --color-category-3: #0FA44D;
+  --color-category-4: #E48300;
+  --color-category-5: #0086CF;
+  --color-category-6: #009689;
 
   --shadow-float: 0 14px 36px rgb(17 24 39 / 12%);
   --shadow-dialog: 0 24px 60px rgb(17 24 39 / 18%);

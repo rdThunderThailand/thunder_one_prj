@@ -48,7 +48,7 @@ export function SessionAssetsView({ sessionId, counts, data, canVerify, options 
   const verifying = picked ?? hit;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {counts && <AssetsKpi counts={counts} />}
       <div className="flex flex-wrap items-center gap-2">
         <ReportFilterBar

@@ -1,22 +1,26 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { assetListQueryString, readAssetListSearch, withListDefaults, type AssetListDefaults } from "../../services/assets-list-query";
+import { assetListQueryString, assetView, fitSmallScreen, followsScreen, readAssetListSearch, withListDefaults, type AssetListDefaults } from "../../services/assets-list-query";
 import type { AssetsListSeeds } from "../../services/assets-list-seed";
 import { useAssetsListData } from "../../hooks/use-assets-list-data";
 import { LIST_FILTER_KEYS, useAssetsListUrl } from "../../hooks/use-assets-list-url";
 import { AssetsFilters } from "./AssetsFilters";
 import { AssetsSummary } from "./AssetsSummary";
-import { AssetsPageActions } from "./AssetsListToolbar";
+import { AssetsPageActions, AssetsSortControl } from "./AssetsListToolbar";
 import { AssetsListContent } from "./AssetsListContent";
 import { AssetsSummaryLoading } from "./AssetsListLoading";
-import { AssetsListWorkspace } from "./AssetsListWorkspace";
+import { AssetsListFrame } from "./AssetsListFrame";
 import { AssetsSectionError } from "./AssetsSectionError";
 import { AssetsImportBatchFilter } from "./AssetsImportBatchFilter";
+import { AssetsFolderPanel } from "./AssetsFolderPanel";
+import { AssetsFolderHeading } from "./AssetsFolderHeading";
+import { AssetsViewSwitch } from "./AssetsViewSwitch";
+import { TH, TH_FILTERS, TH_RETRY, thError } from "./assets-th";
 import { ScanAssetDialog } from "../scan-asset/ScanAssetDialog";
+import { ALL_ASSIGNED, folderUpdates, openFolderId, openFolderTab } from "../../domain/asset-folders";
 import { filteredAssetExport } from "../../domain/asset-export";
 import { startAssetExport } from "../lifecycle/export-handoff";
 import { useAssetLabels } from "../../hooks/use-asset-labels";
@@ -24,13 +28,30 @@ import { useAssetsSelection } from "../../hooks/use-assets-selection";
 import { AssetLabelsDialog } from "../asset-labels/AssetLabelsDialog";
 import { useCategoryFilterLabel } from "../../hooks/use-category-filter-label";
 
+/** The server cannot know the screen, so its HTML has the cards or rows of the largest one; CSS hides the extra ones. */
+function useMinWidth(px: number) {
+  const media = `(min-width: ${px}px)`;
+  return useSyncExternalStore(
+    (onChange) => {
+      const list = window.matchMedia(media);
+      list.addEventListener("change", onChange);
+      return () => list.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(media).matches,
+    () => true,
+  );
+}
+
 export function AssetsListView({ context, listDefaults, seeds }: { context: string; listDefaults?: AssetListDefaults; seeds?: AssetsListSeeds }) {
   const url = useAssetsListUrl();
   const parsed = readAssetListSearch(url.search);
   const defaults = readAssetListSearch("");
   if (!defaults.success) throw new Error("Invalid default asset query");
   const query = withListDefaults(parsed.success ? parsed.data : defaults.data, url.search, listDefaults);
-  const { summary, filters, list } = useAssetsListData(context, parsed.success ? query : null, url.search, seeds);
+  const { summary, filters, list: loaded } = useAssetsListData(context, parsed.success ? query : null, url.search, seeds);
+  const large = useMinWidth(1920);
+  const view = assetView(url.search);
+  const list = !large && loaded.data ? { ...loaded, data: fitSmallScreen(loaded.data, url.search) } : loaded;
   const missingCategoryOption = Boolean(parsed.success && filters.data && query.category_id
     && !filters.data.categories.some((category) => category.id === query.category_id));
   const selectedCategory = useCategoryFilterLabel(context, query.category_id, missingCategoryOption);
@@ -38,17 +59,28 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
   const [scanOpen, setScanOpen] = useState(false);
   const scanTriggerRef = useRef<HTMLButtonElement>(null);
   const hasFilters = LIST_FILTER_KEYS.some((key) => url.get(key));
-  // Arriving with a filter (e.g. from an Overview tile) starts with the totals folded so the filtered rows get the room.
-  const [folded, setFolded] = useState(hasFilters);
+  const [folded, setFolded] = useState(false);
   const summaryRef = useRef<HTMLDivElement>(null);
   const requestedKey = parsed.success ? assetListQueryString(query) : `invalid:${url.search}`;
   const exportReady = parsed.success && !list.pending && !list.error && Boolean(list.data) && list.dataKey === requestedKey;
-  const labels = useAssetLabels(context, `${requestedKey}:${exportReady ? "ready" : "unavailable"}`);
+  // Not `exportReady`: a failed refresh of the same list must not close the window and drop its PDF. Lost access must.
+  const labels = useAssetLabels(context, `${requestedKey}:${denied ? "denied" : ""}`);
   const selection = useAssetsSelection(`${context}:${requestedKey}`, list.data?.rows ?? []);
   const actionsPending = labels.phase === "loading" || labels.phase === "generating";
   const router = useRouter();
-  const listSearch = parsed.success ? assetListQueryString(query, { omitDefaultSort: true }) : "";
-  const from = listSearch ? `/asset-workspace/assets?${listSearch}` : "/asset-workspace/assets";
+  const tab = openFolderTab(url.get);
+  const folderId = openFolderId(tab, url.get);
+  const folderOptions = { categories: filters.data?.categories, locations: filters.data?.locations, custodians: filters.data?.custodyTargets }[tab];
+  const folderName = folderId === ALL_ASSIGNED ? TH.allAssigned
+    : folderOptions?.find((option) => option.id === folderId)?.name ?? (tab === "categories" ? selectedCategory?.name : null) ?? TH.selectedFolder;
+  const historyHref = tab === "custodians" && query.custody_type && query.custody_id
+    ? `/asset-workspace/assets/assignment-history?${new URLSearchParams({ custody_type: query.custody_type, custody_id: query.custody_id })}`
+    : undefined;
+  const listSearch = new URLSearchParams(parsed.success ? assetListQueryString(query, { omitDefaultSort: true }) : "");
+  // Coming back must not turn the size of this screen into a picked one.
+  if (followsScreen(query, url.search)) listSearch.delete("pageSize");
+  for (const key of ["view", "tab"]) if (url.get(key)) listSearch.set(key, url.get(key)!);
+  const from = `/asset-workspace/assets${listSearch.size ? `?${listSearch}` : ""}`;
 
   /** FE 05: Export opens the export page; the selection or the list filters go with it (E1). */
   function openExport(ids?: string[]) {
@@ -58,7 +90,7 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
       const request = filteredAssetExport(query, list.data.total).request;
       const filters = request.scope === "filtered" ? request.filters as Record<string, string> : {};
       startAssetExport(router.push, { from, filters: Object.keys(filters).length ? filters : undefined });
-    } catch { toast.error("The export scope could not be prepared. Refresh the list and try again."); }
+    } catch { toast.error(TH.exportFailed); }
   }
 
   /** FE 07: scrolling the rows folds the totals away so the table gets their room; back at the top they return. */
@@ -77,22 +109,22 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
   }
 
   return (
-    <AssetsListWorkspace>
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <PageHeader title="Assets" subtitle="View and manage all organizational assets" />
-          {!denied && (
-            <AssetsPageActions
-              context={context}
-              onScan={() => setScanOpen(true)}
-              scanTriggerRef={scanTriggerRef}
-              onExport={() => openExport()}
-              exportDisabled={!exportReady}
-              onLabels={openLabels}
-              labelsDisabled={!exportReady || actionsPending}
-            />
-          )}
-        </div>
+    <AssetsListFrame updatedAt={seeds && new Date(seeds.summary.at).toISOString()}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* The shell header already shows the title. */}
+        <h1 className="sr-only">{TH.title}</h1>
+        <p className="text-2xs leading-4.5 text-muted-foreground">{TH.subtitle}</p>
+        {!denied && (
+          <AssetsPageActions
+            context={context}
+            onScan={() => setScanOpen(true)}
+            scanTriggerRef={scanTriggerRef}
+            onExport={() => openExport()}
+            exportDisabled={!exportReady}
+            onLabels={openLabels}
+            labelsDisabled={!exportReady || actionsPending}
+          />
+        )}
       </div>
       <div
         ref={summaryRef} inert={folded} aria-busy={summary.pending}
@@ -100,20 +132,36 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
       >
         <div className="min-h-0 space-y-2 overflow-hidden">
           {summary.error && (
-            <AssetsSectionError title="Couldn’t load asset totals" message={summary.error.message} pending={summary.pending} retry={summary.retry} />
+            <AssetsSectionError title={TH.totalsFailed} message={thError(summary.error.status)} pending={summary.pending} retry={summary.retry} text={TH_RETRY} />
           )}
-          {summary.data ? <AssetsSummary result={{ ok: true, data: summary.data }} status={url.get("status")} onStatus={(status) => url.set({ status })} /> : summary.pending ? <AssetsSummaryLoading /> : null}
+          {summary.data ? (
+            <AssetsSummary
+              result={{ ok: true, data: summary.data }}
+              warranty={seeds?.warranty}
+              status={url.get("status")}
+              onStatus={(status) => url.set({ status })}
+            />
+          ) : summary.pending ? <AssetsSummaryLoading /> : null}
         </div>
       </div>
       <AssetsFilters
         result={filters.data ? { ok: true, data: filters.data } : filters.error}
-        loading={filters.pending && !filters.data} url={url}
+        url={url}
         selectedCategory={selectedCategory}
         showClear={hasFilters || !parsed.success || list.error?.status === 400}
-        showApplied
+        text={TH_FILTERS}
+        bar={{
+          hidden: tab === "locations" ? "location" : "category",
+          trailing: (
+            <>
+              <AssetsViewSwitch view={view} onChange={(next) => url.set({ view: next === "list" ? next : undefined, pageSize: undefined })} />
+              <AssetsSortControl value={query.sort} pending={list.pending} onChange={(sort) => url.set({ sort })} />
+            </>
+          ),
+        }}
       />
       {filters.error && (
-        <AssetsSectionError title="Couldn’t load filter options" message={filters.error.message} pending={filters.pending} retry={filters.retry} />
+        <AssetsSectionError title={TH.filtersFailed} message={thError(filters.error.status)} pending={filters.pending} retry={filters.retry} text={TH_RETRY} />
       )}
       {parsed.success && query.import_batch_id && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -121,7 +169,17 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
         </div>
       )}
       <AssetsListContent
-        resource={list} query={query} url={url} filtered={hasFilters}
+        view={view}
+        panel={<AssetsFolderPanel url={url} tab={tab} seeds={seeds?.folders} />}
+        heading={folderId && (
+          <AssetsFolderHeading
+            name={tab === "categories" && query.include_child_categories === "true" ? TH_FILTERS.withChildren(folderName) : folderName}
+            total={exportReady ? list.data?.total ?? null : null}
+            historyHref={historyHref}
+            onBack={() => url.set(folderUpdates(tab, null, url.get))}
+          />
+        )}
+        resource={list} url={url} filtered={hasFilters}
         requestedKey={requestedKey}
         onExportSelected={(ids) => openExport(ids)}
         exportPending={actionsPending}
@@ -139,6 +197,6 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
           }}
         />
       )}
-    </AssetsListWorkspace>
+    </AssetsListFrame>
   );
 }

@@ -6,6 +6,8 @@ Status: proposed (2026-12-16; owner decisions in a two-round grilling session, d
 targets the UI offers Retry for)
 **Keeps:** ADR 0080 (display status and its rules), ADR 0089 (evidence only, no rate)
 **Plan:** `docs/media-workspace/program/plan-detail-after-publish.md`
+**Amended by:** ADR 0134 (2026-12-23): each screen's row also shows its Channel Capture
+**Amended by:** ADR 0141 (proposed): §4 and §13, a progress bar counted in bytes while a screen downloads
 
 ## Context
 
@@ -53,7 +55,8 @@ Evidence available today, with no Core change:
    | File not playing | Playing, but the newest Playback Proof entry of at least one file is `failed` | error |
    | Playing | online, `playing`, window open | success |
    | Starting | online, `delivered`, window open | in-progress |
-   | Downloading / Waiting | online, `downloading` / `pending` | in-progress |
+   | Downloading / Waiting | online, `downloading` / `pending` with the window open | in-progress |
+   | Not due yet (added 2026-12-24) | online, `pending`, window not open: Core gives the job out only inside its hours | info |
 
    Playing also shows the last media and time from Playback Proof when there is one, else the time the
    screen confirmed. A missing entry never lowers the status; a `failed` entry does, until a later play of

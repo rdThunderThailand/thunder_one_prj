@@ -3,17 +3,20 @@
 import { env } from "@/config/env";
 import { getAuthToken, getSession } from "@/features/auth/services/get-session";
 import type { CanvasOutputRequest } from "../channels/canvas-output";
+import { NO_TOKEN } from "./device-detail";
 import type { FleetDevice } from "./device-state";
 
 type Selection = { name: string; version: string; files: { name: string; size: number }[] };
 type Command =
   | (Selection & { action: "prepare" })
-  | (Selection & { action: "register"; id: string })
+  | (Selection & { action: "register"; id: string; description: string })
   | { action: "download"; id: string; file: string };
 
 type Release = {
   id: string;
   display_name: string;
+  /** Our team's note about the version. Null when there is none, absent from an older Core. */
+  description?: string | null;
   version: string;
   created_at: string;
   files: { name: string; size: number; sha256: string }[];
@@ -27,7 +30,7 @@ type PilotMember = {
   added_at: string;
   device: Device | null;
   last_check: { app_version: string; checked_at: string } | null;
-  latest_report: { state: string; running_version: string | null; error_code: string | null; received_at: string } | null;
+  latest_report: { release_id: string | null; state: string; running_version: string | null; error_stage: string | null; error_code: string | null; received_at: string } | null;
 };
 type Target = { release_id: string | null; paused: boolean; policy_revision: number; updated_at: string } | null;
 
@@ -60,17 +63,17 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PILOT_TARGET = "player-update/targets/pilot/windows-x64";
 const PRODUCTION_TARGET = "player-update/targets/production/windows-x64";
 
-/** Calls a Core Player release admin route. A 400 shows Core's own reason when `showReason` is set. */
+/** Calls a Core Player release admin route, or another Core route under `root`. A 400 shows Core's own reason when `showReason` is set. */
 async function coreRequest<T>(
   path: string,
-  init: { method: string; body?: unknown; showReason?: boolean; conflict?: string; tenantId?: string; denied?: string } = { method: "GET" },
+  init: { method: string; body?: unknown; showReason?: boolean; conflict?: string; tenantId?: string; denied?: string; missing?: string; root?: string } = { method: "GET" },
 ): Promise<Result<T>> {
   const session = await getSession();
   if (session === "forbidden" || !session.isSuperAdmin) return { error: "Player releases require platform administrator access." };
   const token = await getAuthToken();
   if (!token || !env.coreApiUrl || !env.coreApiKey) return { error: "Could not connect to Player releases." };
   try {
-    const response = await fetch(`${env.coreApiUrl}/api/core/v1/media/${path}`, {
+    const response = await fetch(`${env.coreApiUrl}/api/core/v1/${init.root ?? "media"}/${path}`, {
       method: init.method,
       headers: {
         Authorization: `Bearer ${token}`,
@@ -92,7 +95,7 @@ async function coreRequest<T>(
     if (response.status === 400) return { error: "Check the release details and upload all selected files." };
     if (response.status === 403 && init.denied) return { error: init.denied };
     if (response.status === 401 || response.status === 403) return { error: "Player releases require platform administrator access." };
-    if (response.status === 404) return { error: "This item no longer exists. Refresh the page." };
+    if (response.status === 404) return { error: init.missing ?? "This item no longer exists. Refresh the page." };
     return { error: "Could not complete the Player release request. Try again." };
   } catch {
     return { error: "Could not connect to Player releases. Try again." };
@@ -115,8 +118,8 @@ export async function preparePlayerRelease(selection: Selection) {
   return command<{ id: string; uploads: { name: string; url: string }[] }>({ ...selection, action: "prepare" });
 }
 
-export async function registerPlayerRelease(id: string, selection: Selection) {
-  return command<{ id: string }>({ ...selection, action: "register", id });
+export async function registerPlayerRelease(id: string, selection: Selection, description: string) {
+  return command<{ id: string }>({ ...selection, action: "register", id, description });
 }
 
 export async function downloadPlayerRelease(id: string, file: string) {
@@ -138,6 +141,11 @@ export async function revokePlayerRelease(admittedId: string) {
 /** ADR 0028 §11 amendment 2: display name only, in any status. */
 export async function renamePlayerRelease(downloadId: string, name: string) {
   return byId(downloadId, () => coreRequest<null>(`player-releases/${downloadId}`, { method: "PATCH", body: { name } }));
+}
+
+/** Core ADR 0043: an empty text removes the note. */
+export async function describePlayerRelease(downloadId: string, description: string) {
+  return byId(downloadId, () => coreRequest<null>(`player-releases/${downloadId}`, { method: "PATCH", body: { description } }));
 }
 
 /** ADR 0028 §11 amendment 2: only a release that is not approved; its version can then be uploaded again. */
@@ -172,6 +180,27 @@ export async function setDeviceCanvasOutput(assetId: string, tenantId: string, r
     : coreRequest<unknown>(path, { method: "PUT", body: request.body, showReason: true, tenantId, denied }));
 }
 
+/** The device's name everywhere in the platform, through its own tenant. */
+export async function renameDevice(assetId: string, tenantId: string, name: string) {
+  if (!UUID.test(tenantId)) return { error: "This item no longer exists. Refresh the page." };
+  return byId(assetId, () => coreRequest<unknown>(`${tenantId}/assets/${assetId}`, { method: "PATCH", body: { name }, root: "tenants" }));
+}
+
+/** Core ADR 0039: the version of one device, instead of its update group's. Null goes back to the group. */
+export async function setDeviceTarget(assetId: string, releaseId: string | null) {
+  if (releaseId !== null && !UUID.test(releaseId)) return { error: "Choose an admitted release." };
+  return byId(assetId, () => coreRequest<{ policy_revision: number | null }>(`player-update/devices/${assetId}/target`, {
+    method: "PUT", body: { release_id: releaseId }, showReason: true,
+  }));
+}
+
+/** Core ADR 0039: `reveal` reads the working token; `rotate` revokes it and answers a new one. Core audits both. */
+export async function requestDeviceToken(assetId: string, action: "reveal" | "rotate") {
+  return byId(assetId, () => coreRequest<{ token: string }>(`player-update/devices/${assetId}/token`, {
+    method: "POST", body: { action }, showReason: true, missing: action === "reveal" ? NO_TOKEN : undefined,
+  }));
+}
+
 export async function addPilotMember(assetId: string) {
   return byId(assetId, () => coreRequest<null>(`player-update/ring-members/${assetId}`, { method: "PUT", body: { ring: "pilot" }, showReason: true }));
 }
@@ -197,6 +226,12 @@ export async function pausePilotTarget(isPaused: boolean) {
 
 export async function getRolloutStatus() {
   return coreRequest<RolloutStatus>("player-update/rollouts/production/windows-x64");
+}
+
+/** Core ADR 0043 decision 7: Core refuses every change of the rollout while it is shut. An older Core does not say, and then it counts as open. */
+export async function isRolloutOpen() {
+  const result = await coreRequest<{ open?: boolean } | null>(PRODUCTION_TARGET);
+  return "error" in result || result.data?.open !== false;
 }
 
 export async function setProductionTarget(releaseId: string | null) {

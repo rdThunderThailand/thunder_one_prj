@@ -4,7 +4,7 @@
 // Organization boundary: a record that belongs to another Organization renders
 // NotFoundState, never AccessDeniedState — "access denied" would confirm the
 // record exists. AccessDeniedState is only for a page the role cannot use.
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { EmptyState as EmptyStateBase } from "@/components/ui/EmptyState";
 import { BoxIcon, LockIcon, SearchIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -32,10 +32,10 @@ export function LoadingState({ rows = 5 }: { rows?: number }) {
   );
 }
 
-export function EmptyState({ title = "Nothing here yet", body = "Items appear here once they are added.", action }: StateProps) {
+export function EmptyState({ title = "Nothing here yet", body = "Items appear here once they are added.", action, icon = BoxIcon }: StateProps & { icon?: ComponentType<{ className?: string }> }) {
   return (
     <EmptyStateBase
-      icon={BoxIcon}
+      icon={icon}
       title={title}
       detail={body}
       action={action}

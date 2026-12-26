@@ -16,13 +16,14 @@ import { publicationPreviewTarget } from "@/features/media-workspace/preview/pub
 import { mediaStatus } from "../../media-status";
 import { programHeadline } from "../delivery-headline";
 import { buildScreens, isProgramEnded, screenContext } from "../delivery-progress";
+import { trFor } from "../delivery-copy";
 import { detailCopy } from "../detail-copy";
 import { useChannelNames } from "../hooks/useChannelNames";
 import { useDeliveryProgress } from "../hooks/useDeliveryProgress";
 import { useNowTick } from "../hooks/useNowTick";
 import { useOutranking } from "../hooks/useOutranking";
 import { useProgramFiles } from "../hooks/useProgramFiles";
-import { publicationDrift } from "../publication-drift";
+import { newScreenDrift, publicationDrift } from "../publication-drift";
 import { backLink, safeReturnTo } from "../return-to";
 import { DEFAULT_TIMEZONE } from "../schedule";
 import {
@@ -134,7 +135,7 @@ function DetailBody({
   const ctx = screenContext(detail, now);
   const rows = buildScreens(detail, progress.proof, channels, now);
   const headline = programHeadline(detail, rows, isEnded, locale, now, useOutranking(id, detail, rows, now));
-  const drift = publicationDrift(detail);
+  const drift = [...publicationDrift(detail), ...newScreenDrift(detail, channels)];
   const back = backLink(returnTo);
   const editHref =
     kind === "draft"
@@ -204,7 +205,7 @@ function DetailBody({
   const duplicate = () =>
     run(async () => {
       const copyOf = await duplicatePublication(id);
-      const dropped = droppedGroupsMessage(copyOf.dropped_groups);
+      const dropped = droppedGroupsMessage(copyOf.dropped_groups, trFor(locale));
       if (dropped) toast.warning(dropped);
       router.push(`${PROGRAM_HREF}/create?id=${copyOf.publication_id}`);
     });
@@ -250,12 +251,14 @@ function DetailBody({
         locale={locale}
         isBusy={isBusy}
         onRepublish={republish}
+        onEdit={() => router.push(editHref)}
       />
 
       {/* A draft has never been activated: there are no publish jobs to report on and nothing to poll for. */}
       {kind !== "draft" && (
         <DeliveryHeadline
           headline={headline}
+          bar={isEnded ? null : progress.bar}
           checkedAt={progress.checkedAt}
           isStale={progress.isStale}
           now={now}

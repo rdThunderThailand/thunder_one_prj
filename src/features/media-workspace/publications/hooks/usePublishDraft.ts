@@ -1,70 +1,44 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import {
-  draftItemsToContentItems,
-  basicInfoToForm,
-  targetsFromSelection,
-} from "../draft-mapping";
+import { classifyApiError, describeApiError, UserFacingError, scheduleEndedMessage } from "@/lib/api/api-error";
+import type { Tr, Words } from "@/lib/shell-tr";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../delivery-copy";
+import { basicInfoToForm, draftItemsToContentItems, targetsFromSelection } from "../draft-mapping";
+import { DraftSaveError, draftSavePolicy, requireCompleteDraftSave, type DraftPersistResult } from "../draft-save-policy";
+import { computeEligibility, programGateInputFromDraft } from "../publish-eligibility";
+import { formatDmy } from "../schedule";
 import { hasAiringLeft, lastAiring } from "../schedule-airing";
-import { draftToSchedule, isDraftValid, toStoredSchedule } from "../schedule-preset";
+import { draftToSchedule, toStoredSchedule } from "../schedule-preset";
 import {
   activatePublication,
-  checkScheduleConflicts,
-  fetchMediaAssets,
-  fetchPublication,
-  fetchTags,
   saveBasicInfo,
   savePublicationContent,
   savePublicationSchedule,
 } from "../services/publications-api";
-import { fetchChannels } from "../../channels/services/channels-api";
-import type { ChannelListItem } from "../../channels/types";
-import { targetDeviceIds } from "../program-edit";
-import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
-import { computeEligibility, programGateInputFromDraft } from "../publish-eligibility";
 import { validateStep } from "../step-validation";
-import { classifyApiError, UserFacingError, scheduleEndedMessage, type ClassifiedError, type PublishCause } from "@/lib/api/api-error";
-import { channelsKey } from "../channels-logic";
-import { formatDmy } from "../schedule";
-import type { MediaAsset, Priority, PublicationSchedule, ScheduleConflict, Tag } from "../types";
-import { reachesSyncGroup, runSyncPhaseCheck, type SyncPhaseRows } from "../sync-phase";
-import { DraftSaveError, draftSavePolicy, requireCompleteDraftSave, type DraftPersistResult } from "../draft-save-policy";
+import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
+import { usePublishRefs } from "./usePublishRefs";
+import { useScheduleConflicts } from "./useScheduleConflicts";
+import { useWizardFailure } from "./useWizardFailure";
+
+export const SAVE_FAILED: Words = ["บันทึก draft ไม่สำเร็จ กรุณาลองใหม่", "Could not save the draft. Please try again."];
+const PUBLISH_FAILED: Words = ["เผยแพร่ Program ไม่สำเร็จ กรุณาลองใหม่", "Could not publish the Program. Please try again."];
 
 export function usePublishDraft() {
   const router = useRouter();
-  const [channels, setChannels] = useState<ChannelListItem[]>([]);
-  const [tags, setTags] = useState<Tag[]>([]);
-  const [assets, setAssets] = useState<MediaAsset[]>([]);
-  // Assets load on their own track from the other refs: the wizard owns the single
-  // read, and AssetLibraryStep's post-upload callback needs to re-run just this one.
-  const [assetsLoading, setAssetsLoading] = useState(true);
-  const [assetsError, setAssetsError] = useState<string | null>(null);
-  const [loadingRefs, setLoadingRefs] = useState(true);
-  const [channelsError, setChannelsError] = useState<string | null>(null);
-  const channelsRequest = useRef<Promise<{ channels: ChannelListItem[]; failed: boolean }> | null>(null);
+  const tr = trFor(useAppLocale());
+  const { channelsRequest, ...refs } = usePublishRefs(tr);
+  const { channels, assets, assetsLoading, loadingRefs } = refs;
+  const { showRevisionConflict, showMessage, ...failure } = useWizardFailure(tr);
+  const { clearError, showFailure } = failure;
   const [saving, setSaving] = useState(false);
-  // `cause` rides with the message so the page can offer the fix (ADR 0114); a plain setError clears it.
-  const [errorState, setErrorState] = useState<{ message: string; cause: PublishCause | null } | null>(null);
-  const error = errorState?.message ?? null;
-  const errorCause = errorState?.cause ?? null;
-  const setError = useCallback((message: string | null) => setErrorState(message ? { message, cause: null } : null), []);
-  // Every failed save keeps its cause, so the fix shows beside it (ADR 0122 rule 17 amends ADR 0114 §5).
-  const showFailure = useCallback((failure: ClassifiedError) => setErrorState({ message: failure.message, cause: failure.cause ?? null }), []);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [savingNext, setSavingNext] = useState(false);
   const [publishedId, setPublishedId] = useState<string | null>(null);
-  const [conflicts, setConflicts] = useState<ScheduleConflict[]>([]);
-  const [checkingConflicts, setCheckingConflicts] = useState(false);
-  const [conflictsError, setConflictsError] = useState<string | null>(null);
-  // ADR 0135 Part 2: advisory only, so it never feeds `eligibility`.
-  const [syncPhase, setSyncPhase] = useState<SyncPhaseRows>({ status: "idle" });
-  // Named distinctly from `conflicts` above — that's schedule/channel overlap
-  // (media_schedule_conflicts). This is the draft revision optimistic-lock
-  // conflict (docs/adr/0003), a different domain entirely.
-  const [revisionConflict, setRevisionConflict] = useState<string | null>(null);
   // ADR 0086 §10: the id a save found dead. Keyed by id, so a save as new or a discard ends it.
   const [staleDraftId, setStaleDraftId] = useState<string | null>(null);
 
@@ -84,6 +58,7 @@ export function usePublishDraft() {
   const isMuted = usePublicationDraftStore((s) => s.isMuted);
 
   const draft = { publicationId, idempotencyKey, step, furthestStep, basicInfo, assetItems, playlistId, compositionId, channelIds, groupIds, groupNamesById, schedule, isMuted };
+  const { conflicts, checkingConflicts, conflictsError, syncPhase } = useScheduleConflicts(channels);
   const eligibility = computeEligibility({
     program: programGateInputFromDraft(draft, channels),
     // Step 2 (Prepare Content) owns the name/type gate after the ver02 re-cut (ADR 0072 §2).
@@ -98,153 +73,6 @@ export function usePublishDraft() {
   });
   const canPublish = eligibility.canPublish;
   const eligibilityChecks = eligibility.checks;
-
-  // The wizard's single Asset-library read. Returns the fresh list so the upload
-  // callback in AssetLibraryStep can await it before selecting the new Asset.
-  const reloadAssets = useCallback(
-    (): Promise<MediaAsset[]> =>
-      fetchMediaAssets()
-        .then((data) => {
-          setAssets(data);
-          setAssetsError(null);
-          return data;
-        })
-        .catch((err) => {
-          setAssets([]);
-          setAssetsError(classifyApiError(err, "Failed to load assets.").message);
-          return [];
-        })
-        .finally(() => setAssetsLoading(false)),
-    []
-  );
-
-  useEffect(() => {
-    let isMounted = true;
-
-    // #228: saves await this same read, including its failure result.
-    const channelRead = fetchChannels().then((channels) => ({ channels, failed: false })).catch(() => {
-        if (isMounted) {
-          setChannelsError("โหลด Channels ไม่สำเร็จ กรุณาโหลดหน้าใหม่ก่อนบันทึก");
-        }
-        return { channels: [], failed: true };
-      });
-    channelsRequest.current = channelRead;
-    Promise.all([
-      channelRead,
-      fetchTags().catch(() => []),
-    ]).then(([fetchedChannels, fetchedTags]) => {
-      if (isMounted) {
-        setChannels(fetchedChannels.channels);
-        setTags(fetchedTags);
-        setLoadingRefs(false);
-      }
-    });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    void reloadAssets();
-  }, [reloadAssets]);
-
-  // A failed re-read keeps the list already shown.
-  const reloadChannels = useCallback(() => {
-    fetchChannels()
-      // The same list again would restart the overlap check, so only a real change replaces it.
-      .then((next) => setChannels((current) => (channelsKey(current) === channelsKey(next) ? current : next)))
-      .catch(() => {});
-  }, []);
-
-  const channelIdsStr = channelIds.join(",");
-  // The stored shape is the one thing a conflict depends on: any field of any preset
-  // (month days, dates, Continuous times) that changes it re-triggers the check.
-  const scheduleKey = isDraftValid(schedule) ? JSON.stringify(draftToSchedule(schedule)) : "";
-
-  useEffect(() => {
-    let cancelled = false;
-
-    if ((channelIds.length === 0 && groupIds.length === 0) || scheduleKey === "") {
-      // Deferred by a tick on purpose: this repo's lint (React Compiler rules)
-      // rejects a synchronous setState inside an effect body.
-      const resetTimer = setTimeout(() => {
-        if (!cancelled) {
-          setConflicts([]);
-          setCheckingConflicts(false);
-          setConflictsError(null);
-          setSyncPhase({ status: "idle" });
-        }
-      }, 0);
-      return () => {
-        cancelled = true;
-        clearTimeout(resetTimer);
-      };
-    }
-
-    const timer = setTimeout(() => {
-      setCheckingConflicts(true);
-      // A new round: earlier phase lines are stale until it answers.
-      setSyncPhase({ status: "idle" });
-      const payload = JSON.parse(scheduleKey) as PublicationSchedule;
-      checkScheduleConflicts({
-        publication_id: publicationId,
-        // Same Group expansion as the edit page: a Group-only Draft still reaches Players (ADR 0080).
-        device_ids: targetDeviceIds(channels, targetsFromSelection(channelIds, groupIds, groupNamesById, channels)),
-        starts_at: payload.starts_at,
-        ends_at: payload.ends_at,
-        recurrence: payload.recurrence,
-        timezone: payload.timezone,
-        priority: basicInfo.priorityId as Priority,
-      })
-        .then((res) => {
-          if (!cancelled) {
-            setConflicts(res);
-            setCheckingConflicts(false);
-            setConflictsError(null);
-            const self = {
-              publicationId,
-              channels,
-              selection: { channelIds, groupIds },
-              schedule: payload,
-              priority: basicInfo.priorityId as Priority,
-              isLayout: basicInfo.publicationType === "composition",
-            };
-            if (reachesSyncGroup(channels, self.selection)) setSyncPhase({ status: "checking" });
-            runSyncPhaseCheck(self, res, checkScheduleConflicts)
-              .then((rows) => {
-                if (!cancelled) setSyncPhase({ status: "done", self, rows });
-              })
-              .catch(() => {
-                if (!cancelled) setSyncPhase({ status: "failed" });
-              });
-          }
-        })
-        .catch((err) => {
-          if (!cancelled) {
-            setSyncPhase({ status: "idle" });
-            setConflicts([]);
-            setCheckingConflicts(false);
-            setConflictsError(classifyApiError(err, "Failed to check schedule conflicts.").message);
-          }
-        });
-    }, 400);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [
-    publicationId,
-    channels,
-    channelIds,
-    channelIdsStr,
-    groupIds,
-    groupNamesById,
-    scheduleKey,
-    basicInfo.priorityId,
-    basicInfo.publicationType,
-  ]);
 
   /**
    * Persists basic info → content → schedule with the fields captured for this request.
@@ -261,7 +89,7 @@ export function usePublishDraft() {
     // (media_publication_upsert, ADR 0049 §12, revised 2026-08-26) exactly like an unpicked
     // Playlist. Publishing still requires it; that guard stays.
     if (forPublish && state.basicInfo.publicationType === "composition" && !state.compositionId) {
-      throw new UserFacingError("กรุณาเลือก Layout ก่อนบันทึก");
+      throw new UserFacingError(["กรุณาเลือก Layout ก่อนบันทึก", "Choose a Layout before you save"]);
     }
     // ver02 (ADR 0072 §2) runs Choose Content (step 1) before Prepare Content (step 2), where
     // the name is entered. `media_publication_upsert` refuses an empty name, so a draft with no
@@ -270,7 +98,7 @@ export function usePublishDraft() {
     if (!policy.shouldPersist) return { kind: "skipped", reason: state.basicInfo.name.trim() ? "content" : "name" };
     const channelResult = policy.sendTargets ? await channelsRequest.current : null;
     if (policy.sendTargets && (!channelResult || channelResult.failed)) {
-      throw new DraftSaveError("โหลด Channels ไม่สำเร็จ กรุณาโหลดหน้าใหม่ก่อนบันทึก");
+      throw new DraftSaveError(["โหลด Channels ไม่สำเร็จ กรุณาโหลดหน้าใหม่ก่อนบันทึก", "Could not load Channels. Reload the page before you save."]);
     }
     const targets =
       policy.sendTargets
@@ -285,11 +113,11 @@ export function usePublishDraft() {
       // The draft id lives in localStorage forever, but the row it points at can be
       // deleted (or leave `draft` via cancel/activate) elsewhere. ADR 0086 §10: a new
       // row only when the operator chose Save as new after reading this message.
-      const failure = classifyApiError(err, "บันทึก draft ไม่สำเร็จ กรุณาลองใหม่");
-      if (state.publicationId && failure.reason === "stale-draft") {
+      const refusal = classifyApiError(err, SAVE_FAILED);
+      if (state.publicationId && refusal.reason === "stale-draft") {
         if (!options.asNew) {
           setStaleDraftId(state.publicationId);
-          throw new DraftSaveError("draft เดิมถูกลบ ยกเลิก หรือเผยแพร่ไปแล้ว จึงบันทึกลงไปไม่ได้");
+          throw new DraftSaveError(["draft เดิมถูกลบ ยกเลิก หรือเผยแพร่ไปแล้ว จึงบันทึกลงไปไม่ได้", "This draft was deleted, cancelled or published, so it cannot be saved."]);
         }
         // Re-minting first: reusing the old key would resolve the retry back to
         // the same dead row instead of creating a fresh draft (docs/adr/0007 media).
@@ -298,7 +126,7 @@ export function usePublishDraft() {
       } else {
         // Surfaced as a dedicated banner (CreatePublicationPage), not the generic
         // error text — "reload" / "overwrite" are actions, not just a message.
-        if (failure.kind === "conflict") setRevisionConflict(failure.message);
+        if (refusal.kind === "conflict") showRevisionConflict(err);
         throw err;
       }
     }
@@ -311,27 +139,17 @@ export function usePublishDraft() {
       state.setRevision(res.revision);
     }
 
+    // Every write below moves `revision` on (ADR 0003). Keep each answer as it arrives: a save that
+    // stops halfway must not leave an old one behind, or the retry conflicts with itself.
     const contentItems = draftItemsToContentItems(state.assetItems);
-    const savedContent = contentItems.length > 0;
-    if (savedContent && state.basicInfo.publicationType !== "playlist") {
+    if (contentItems.length > 0 && state.basicInfo.publicationType !== "playlist") {
       // The RPC deletes every item of the linked playlist before inserting, so calling it with a
       // playlist the operator owns empties that playlist (ADR 0011).
-      await savePublicationContent(newId, contentItems);
+      state.setRevision((await savePublicationContent(newId, contentItems)).revision);
     }
 
-    const savedSchedule = policy.sendSchedule;
-    if (savedSchedule) {
-      await savePublicationSchedule(newId, draftToSchedule(state.schedule));
-    }
-
-    // `set_content`/`set_schedule` bump `revision` server-side too (ADR 0003) but
-    // don't return it, so re-fetch to keep the client's expected_revision from
-    // going stale and self-conflicting on the next save.
-    if (savedContent || savedSchedule) {
-      const fresh = await fetchPublication(newId);
-      if (typeof fresh.revision === "number") {
-        state.setRevision(fresh.revision);
-      }
+    if (policy.sendSchedule) {
+      state.setRevision((await savePublicationSchedule(newId, draftToSchedule(state.schedule))).revision);
     }
 
     return { kind: "saved", publicationId: newId, draft: state, isComplete: policy.isComplete };
@@ -344,13 +162,13 @@ export function usePublishDraft() {
     // else is required here: a draft should save with as little filled in as the
     // backend will accept.
     if (!usePublicationDraftStore.getState().basicInfo.name.trim()) {
-      const message = "กรุณากรอกชื่อ Publication ก่อนบันทึกร่าง";
-      setError(message);
-      toast.error(message);
+      const say = (tr: Tr) => tr("กรุณากรอกชื่อ Program ก่อนบันทึกร่าง", "Enter a Program name before you save the draft");
+      showMessage(say);
+      toast.error(say(tr));
       return null;
     }
     setSaving(true);
-    setError(null);
+    clearError();
     // ADR 0086 §10: once a save found the id stale, the same button reads "บันทึกเป็นแบบร่างใหม่".
     const asNew = isStaleDraft;
     try {
@@ -358,15 +176,11 @@ export function usePublishDraft() {
       if (result.kind === "saved") router.replace(`/media-workspace/program/create?id=${encodeURIComponent(result.publicationId)}`);
       const complete = requireCompleteDraftSave(result);
       usePublicationDraftStore.getState().markSaved(complete.draft);
-      toast.success(asNew ? "บันทึกเป็น draft ใหม่แล้ว" : "บันทึกร่างแล้ว");
+      toast.success(asNew ? tr("บันทึกเป็น draft ใหม่แล้ว", "Saved as a new draft") : tr("บันทึกร่างแล้ว", "Draft saved"));
       return complete.publicationId;
     } catch (err) {
-      const classified = classifyApiError(err, "Failed to save draft.");
-      // The revision-conflict banner already shows this — avoid saying it twice.
-      if (classified.kind !== "conflict") {
-        showFailure(classified);
-        toast.error(classified.message);
-      }
+      const refusal = showFailure(err, SAVE_FAILED);
+      if (refusal) toast.error(refusal.message);
       return null;
     } finally {
       setSaving(false);
@@ -380,11 +194,11 @@ export function usePublishDraft() {
     if (stored && !hasAiringLeft(stored)) {
       const end = lastAiring(stored);
       const label = end ? `${formatDmy(end.date)} ${end.time}` : undefined;
-      setErrorState({ message: scheduleEndedMessage(label), cause: "schedule-ended" });
+      showMessage((tr) => scheduleEndedMessage(label, tr), "schedule-ended");
       return;
     }
     setSaving(true);
-    setError(null);
+    clearError();
     try {
       const result = requireCompleteDraftSave(await persistDraft(true));
       const newId = result.publicationId;
@@ -393,42 +207,29 @@ export function usePublishDraft() {
       state.cancelDraft();
       router.push(`/media-workspace/program/${newId}`);
     } catch (err) {
-      const classified = classifyApiError(err, "เผยแพร่ Program ไม่สำเร็จ กรุณาลองใหม่");
+      const refusal = describeApiError(err, PUBLISH_FAILED, tr);
       // A retry after a timed-out publish lands here: the backend refused because
       // the first attempt already activated it, so this is a success reaching us late.
-      if (classified.kind === "already-active" && state.publicationId) {
+      if (refusal.kind === "already-active" && state.publicationId) {
         setPublishedId(state.publicationId);
         state.cancelDraft();
         router.push(`/media-workspace/program/${state.publicationId}`);
         return;
       }
-      if (classified.kind !== "conflict") setErrorState({ message: classified.message, cause: classified.cause ?? null });
+      showFailure(err, PUBLISH_FAILED);
     } finally {
       setSaving(false);
     }
   };
 
   return {
-    channels,
-    channelsError,
-    tags,
-    assets,
-    reloadAssets,
-    reloadChannels,
-    assetsLoading,
-    assetsError,
-    loadingRefs,
+    ...refs,
+    ...failure,
     saving,
-    error,
-    errorCause,
-    setError,
-    showFailure,
     publishedId,
     conflicts,
     checkingConflicts,
     conflictsError,
-    revisionConflict,
-    setRevisionConflict,
     syncPhase,
     saveDraft,
     publishNow,

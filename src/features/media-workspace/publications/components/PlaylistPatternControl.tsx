@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/Button";
 import { setPlaylistPlayMode } from "@/features/media-workspace/playlists";
 import type { PlayMode } from "@/features/media-workspace/playlists/types";
 import { fetchAffectedPrograms } from "@/features/media-workspace/publish-changes/publish-changes-api";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../delivery-copy";
 import { applyPlaybackPattern } from "../playback-pattern-apply";
 import { PlayModeRadios } from "./PlayModeRadios";
 import { SharedWriteNote, useSharedWriteConfirm } from "./SharedWriteConfirm";
@@ -25,6 +27,7 @@ export function PlaylistPatternControl({
   playMode: PlayMode;
   onPlaylistChanged?: () => void;
 }) {
+  const tr = trFor(useAppLocale());
   const [savedMode, setSavedMode] = useState(playMode);
   const [mode, setMode] = useState(playMode);
   const [programCount, setProgramCount] = useState<number | null>(null);
@@ -59,19 +62,19 @@ export function PlaylistPatternControl({
       setSavedMode(mode);
       onPlaylistChanged?.();
     } else if (outcome.kind === "count-failed") {
-      setError("ตรวจสอบ Program ที่ใช้ Playlist นี้ไม่สำเร็จ ยังไม่ได้บันทึก ลองอีกครั้ง");
+      setError(tr("ตรวจสอบ Program ที่ใช้ Playlist นี้ไม่สำเร็จ ยังไม่ได้บันทึก ลองอีกครั้ง", "Could not check which Programs use this Playlist. Nothing was saved. Try again."));
     } else if (outcome.kind === "save-failed") {
-      setError("บันทึกลำดับการเล่นไม่สำเร็จ ลองอีกครั้ง");
+      setError(tr("บันทึกลำดับการเล่นไม่สำเร็จ ลองอีกครั้ง", "Could not save the play order. Try again."));
     }
   };
 
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h3 className="text-sm font-semibold text-foreground">ลำดับการเล่น</h3>
+        <h3 className="text-sm font-semibold text-foreground">{tr("ลำดับการเล่น", "Play order")}</h3>
         <PlayModeRadios
           name="playlist-play-mode"
-          label="ลำดับการเล่น"
+          label={tr("ลำดับการเล่น", "Play order")}
           value={mode}
           disabled={saving}
           onChange={setMode}
@@ -97,7 +100,7 @@ export function PlaylistPatternControl({
           disabled={saving}
           onClick={apply}
         >
-          {saving ? "กำลังบันทึก…" : "บันทึกลง Playlist"}
+          {saving ? tr("กำลังบันทึก…", "Saving…") : tr("บันทึกลง Playlist", "Save to the Playlist")}
         </Button>
       )}
       {dialog}

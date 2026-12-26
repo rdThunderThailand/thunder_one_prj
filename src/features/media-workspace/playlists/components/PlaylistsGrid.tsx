@@ -5,14 +5,14 @@ import { useMemo } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Tag } from "@/components/ui/Tag";
 import { MediaThumb } from "@/components/ui/MediaThumb";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { decodeMetadata } from "../metadata";
 import { formatDuration } from "../duration";
-import { playlistContentType } from "../list-filtering";
+import { CONTENT_TYPE_LABEL, playlistContentType } from "../list-filtering";
 import { playlistDisplayStatus, playlistInUseLabel, statusBadge } from "../status-display";
 import type { PlaylistListItem } from "../types";
 
-const typeLabel = { video: "Video", image: "Image", mixed: "Mixed" } as const;
 const statusVariant = (color: string) => color === "green" ? "success" : color === "yellow" ? "warning" : "neutral";
 
 export function PlaylistsGrid({ rows }: { rows: PlaylistListItem[] }) {
@@ -28,7 +28,7 @@ export function PlaylistsGrid({ rows }: { rows: PlaylistListItem[] }) {
         const inUse = playlistInUseLabel(playlist);
         return (
           <Link key={playlist.id} href={`/media-workspace/playlists/${playlist.id}`} className="group overflow-hidden rounded-lg border border-border bg-card transition hover:border-foreground/20 hover:shadow-float">
-            <MediaThumb url={cover ? previews.urls[cover] : undefined} thumbnailUrl={cover ? previews.thumbnailUrls[cover] : undefined} alt={playlist.name} className="aspect-video w-full rounded-none" />
+            <MediaThumb {...mediaThumbUrls(previews, cover)} alt={playlist.name} className="aspect-video w-full rounded-none" />
             <div className="p-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -41,7 +41,7 @@ export function PlaylistsGrid({ rows }: { rows: PlaylistListItem[] }) {
                 </div>
               </div>
               <p className="mt-3 text-2xs text-muted-foreground">
-                {type ? typeLabel[type] : "—"} · {playlist.total_duration_seconds == null ? "—" : formatDuration(playlist.total_duration_seconds)} · {playlist.item_count.toLocaleString()} items
+                {type ? CONTENT_TYPE_LABEL[type] : "—"} · {playlist.total_duration_seconds == null ? "—" : formatDuration(playlist.total_duration_seconds)} · {playlist.item_count.toLocaleString()} items
               </p>
             </div>
           </Link>

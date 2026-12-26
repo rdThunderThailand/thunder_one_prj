@@ -5,9 +5,11 @@ import { Badge } from "@/components/ui/Badge";
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { mediaKindOf } from "@/lib/media-kind";
-import { assetCoverUrl } from "@/lib/youtube";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../delivery-copy";
 import { DEFAULT_IMAGE_DURATION_SECONDS } from "../draft-mapping";
-import { CONTENT_TYPE_TEXT, lengthText } from "../program-text";
+import { contentTypeText, lengthText } from "../program-text";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import type { MediaAsset } from "../types";
 
@@ -23,6 +25,7 @@ function toPositiveInt(raw: string): number {
 
 /** The loose media this Program plays, each with the settings that belong to this Program only. */
 export function SelectedAssetList({ assets }: { assets: MediaAsset[] }) {
+  const tr = trFor(useAppLocale());
   const assetItems = usePublicationDraftStore((s) => s.assetItems);
   const toggleAssetItem = usePublicationDraftStore((s) => s.toggleAssetItem);
   const setAssetDuration = usePublicationDraftStore((s) => s.setAssetDuration);
@@ -51,7 +54,7 @@ export function SelectedAssetList({ assets }: { assets: MediaAsset[] }) {
           >
             <div className="flex items-start gap-3">
               <MediaThumb
-                url={assetCoverUrl(asset, previews.urls[asset.id])}
+                {...mediaThumbUrls(previews, asset.id, asset)}
                 kind={asset.kind}
                 mimeType={asset.file?.mime_type}
                 alt={filename}
@@ -68,13 +71,13 @@ export function SelectedAssetList({ assets }: { assets: MediaAsset[] }) {
                   variant="neutral"
                   className="mt-1 whitespace-nowrap"
                 >
-                  {CONTENT_TYPE_TEXT[kind]}
+                  {contentTypeText(kind, tr)}
                 </Badge>
               </div>
               <button
                 type="button"
                 onClick={() => toggleAssetItem({ id: asset.id, durationSeconds: item.duration_seconds })}
-                aria-label={`เอา ${filename} ออก`}
+                aria-label={tr(`เอา ${filename} ออก`, `Remove ${filename}`)}
                 className={ICON_BUTTON_CLASS}
               >
                 <XIcon className="h-4 w-4" />
@@ -82,14 +85,14 @@ export function SelectedAssetList({ assets }: { assets: MediaAsset[] }) {
             </div>
 
             {kind === "video" && !!asset.duration_seconds && (
-              <p className="text-sm text-muted-foreground">{`ยาว ${lengthText(asset.duration_seconds)}`}</p>
+              <p className="text-sm text-muted-foreground">{tr(`ยาว ${lengthText(asset.duration_seconds)}`, `${lengthText(asset.duration_seconds)} long`)}</p>
             )}
 
             {(hasDuration || hasTransition) && (
               <div className="grid grid-cols-2 gap-3">
                 {hasDuration && (
                   <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                    แสดงกี่วินาที
+                    {tr("แสดงกี่วินาที", "Seconds on screen")}
                     <input
                       type="number"
                       min={1}
@@ -108,14 +111,14 @@ export function SelectedAssetList({ assets }: { assets: MediaAsset[] }) {
                 )}
                 {hasTransition && (
                   <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                    เปลี่ยนภาพแบบ
+                    {tr("เปลี่ยนภาพแบบ", "Transition")}
                     <select
                       value={item.transition ?? "cut"}
                       onChange={(event) => setAssetTransition(item.media_asset_id, event.target.value as "cut" | "fade")}
                       className={FIELD_CLASS}
                     >
-                      <option value="cut">ตัดภาพ</option>
-                      <option value="fade">จางภาพ</option>
+                      <option value="cut">{tr("ตัดภาพ", "Cut")}</option>
+                      <option value="fade">{tr("จางภาพ", "Fade")}</option>
                     </select>
                   </label>
                 )}
@@ -124,12 +127,12 @@ export function SelectedAssetList({ assets }: { assets: MediaAsset[] }) {
 
             {hasMany && (
               <div className="flex items-center gap-1">
-                <span className="mr-auto text-xs text-muted-foreground">{`ลำดับที่ ${index + 1}`}</span>
+                <span className="mr-auto text-xs text-muted-foreground">{tr(`ลำดับที่ ${index + 1}`, `Number ${index + 1}`)}</span>
                 <button
                   type="button"
                   onClick={() => moveAssetItem(item.media_asset_id, -1)}
                   disabled={index === 0}
-                  aria-label={`เลื่อน ${filename} ขึ้น`}
+                  aria-label={tr(`เลื่อน ${filename} ขึ้น`, `Move ${filename} up`)}
                   className={ICON_BUTTON_CLASS}
                 >
                   <ChevronUpIcon className="h-4 w-4" />
@@ -138,7 +141,7 @@ export function SelectedAssetList({ assets }: { assets: MediaAsset[] }) {
                   type="button"
                   onClick={() => moveAssetItem(item.media_asset_id, 1)}
                   disabled={index === assetItems.length - 1}
-                  aria-label={`เลื่อน ${filename} ลง`}
+                  aria-label={tr(`เลื่อน ${filename} ลง`, `Move ${filename} down`)}
                   className={ICON_BUTTON_CLASS}
                 >
                   <ChevronDownIcon className="h-4 w-4" />

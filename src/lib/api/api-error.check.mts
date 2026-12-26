@@ -90,6 +90,12 @@ assert.equal(classifyApiError(new ApiError("HTTP Error 403", 403), FALLBACK).kin
 assert.equal(classifyApiError(new ApiError("HTTP Error 400", 400), FALLBACK).kind, "rejected");
 assert.equal(classifyApiError(new ApiError("HTTP Error 404", 404), FALLBACK).kind, "not-found");
 
+// 401 names the way out whatever Core wrote, and is not offered another try.
+const signedOut = classifyApiError(new ApiError("Unauthorized: missing or invalid user token", 401), FALLBACK);
+assert.equal(signedOut.kind, "rejected");
+assert.equal(signedOut.cause, "signed-out");
+assert.ok(signedOut.message.includes("ล็อกอินใหม่"));
+
 // A conflict message carried on a 404 still classifies as "conflict" — message-based branches keep priority over status.
 assert.equal(classifyApiError(new ApiError("Already modified: draft was changed elsewhere", 404), FALLBACK).kind, "conflict");
 
@@ -260,10 +266,10 @@ assert.equal(mixed.cause, "files");
 for (const name of ["A.mp4", "B.mp4", "C.mp4", "D.mp4"]) assert.ok(mixed.message.includes(name), name);
 assert.ok(!/replace this file|conversion in flight|Trash:/.test(mixed.message));
 
-// CU-14ynqxzqht6: a video with no known length is named, with the fix, in the editor's own words.
+// CU-14ynqxzqht6: an item with no length is named, with the fix, in words that fit a video and an image.
 assert.equal(
   classifyApiError(new ApiError("Invalid input: cannot activate — unknown length, set a duration: Pole 288x576.mp4", 400), FALLBACK).message,
-  "ระบบยังไม่รู้ความยาวของวิดีโอ (Pole 288x576.mp4) กรุณาใส่ Duration ให้รายการนี้ใน Playlist/Layout ก่อนเผยแพร่",
+  "มีรายการที่ยังไม่มี Duration (Pole 288x576.mp4) กรุณาใส่ Duration ใน Playlist/Layout ก่อนเผยแพร่",
 );
 
 assert.ok(scheduleEndedMessage("01/12/2026 09:00").includes("01/12/2026 09:00"));

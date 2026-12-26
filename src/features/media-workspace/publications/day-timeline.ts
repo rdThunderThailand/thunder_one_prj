@@ -1,5 +1,6 @@
 import { DEFAULT_TIMEZONE, END_OF_DAY, shiftYmd, utcToZonedParts, zonedToUtcIso } from "./schedule.ts";
 import { airsOn, upcomingDays } from "./schedule-airing.ts";
+import { thai, type Tr } from "./delivery-copy.ts";
 import { hoursText } from "./program-text.ts";
 import { overlapKind, type OverlapKind } from "./overlap-outcome.ts";
 import type { Priority, PublicationSchedule, ScheduleConflict } from "./types/index.ts";
@@ -31,7 +32,7 @@ export function clock(minutes: number): string {
   return `${String(Math.floor(minutes / HOUR)).padStart(2, "0")}:${String(Math.floor(minutes % HOUR)).padStart(2, "0")}`;
 }
 
-export const intervalText = ({ from, to }: Interval) => hoursText(clock(from), clock(to));
+export const intervalText = ({ from, to }: Interval, tr: Tr = thai) => hoursText(clock(from), clock(to), tr);
 
 export function intersect(a: Interval, b: Interval): Interval | null {
   const from = Math.max(a.from, b.from);
@@ -89,6 +90,7 @@ export function buildDayTimeline(
   conflicts: readonly ScheduleConflict[],
   now: Date = new Date(),
   mootIds: ReadonlySet<string> = new Set(),
+  tr: Tr = thai,
 ): DayTimeline | null {
   const zone = self.schedule.timezone || DEFAULT_TIMEZONE;
   const today = utcToZonedParts(now.toISOString(), zone).date;
@@ -127,13 +129,13 @@ export function buildDayTimeline(
   const kinds = [...new Set(telling.map(({ conflict }) => overlapKind(conflict)))];
   return {
     date,
-    self: { id: "self", name: self.name, priority: self.priority, hours: intervalText(own), interval: own },
+    self: { id: "self", name: self.name, priority: self.priority, hours: intervalText(own, tr), interval: own },
     others: hits
       .map(({ conflict, interval }) => ({
         id: conflict.publication_id,
         name: conflict.name,
         priority: conflict.priority,
-        hours: intervalText(interval),
+        hours: intervalText(interval, tr),
         interval,
       }))
       .sort((a, b) => a.interval.from - b.interval.from || a.name.localeCompare(b.name)),
@@ -142,7 +144,7 @@ export function buildDayTimeline(
     overlaps: kinds.map((kind) => ({
       kind,
       hours: mergeIntervals(telling.filter(({ conflict }) => overlapKind(conflict) === kind).map(({ overlap }) => overlap))
-        .map(intervalText)
+        .map((part) => intervalText(part, tr))
         .join(", "),
     })),
   };

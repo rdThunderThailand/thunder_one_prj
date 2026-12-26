@@ -1,8 +1,10 @@
 import type { AppLocale } from "@/lib/app-locale";
 import { formatStart, formatWhen, trFor, type Tr } from "./delivery-copy.ts";
-import { hasFiles, isTakingLong, isWindowOpen, type ScreenRow, type ScreenTone } from "./delivery-progress.ts";
+import { hasFiles, isDownloading, screenDownload } from "./delivery-download.ts";
+import { isTakingLong, isWindowOpen, type ScreenRow, type ScreenTone } from "./delivery-progress.ts";
 import { outrankingText, type Outranking } from "./outranking.ts";
-import { DEFAULT_TIMEZONE } from "./schedule.ts";
+import { hasAiredSince, lastAiring } from "./schedule-airing.ts";
+import { DEFAULT_TIMEZONE, zonedToUtcIso } from "./schedule.ts";
 import type { PublicationDetail } from "./types/index.ts";
 
 // The one sentence about all screens, and the three steps under it (ADR 0138 decisions 3 and 4).
@@ -35,6 +37,7 @@ type Counts = {
   unconfirmed: number;
   reconnecting: number;
   moving: number;
+  notDue: number;
   finished: number;
 };
 
@@ -49,6 +52,7 @@ function count(rows: ScreenRow[]): Counts {
     unconfirmed: is("unconfirmed"),
     reconnecting: is("reconnecting"),
     moving: is("waiting", "downloading", "starting"),
+    notDue: is("not-due"),
     finished: is("finished"),
   };
 }
@@ -67,7 +71,7 @@ function offlineNote({ tr, locale, tz, now, rows, c }: Ctx): string {
   return tr(`${lost[0].name} ขาดการติดต่อ${when ? `ตั้งแต่ ${when}` : ""} ${rest}`, `${lost[0].name} lost contact${when ? ` at ${when}` : ""}, ${rest}`);
 }
 
-function steps({ tr, locale, tz, now, detail, c, isSlow }: Ctx, isEnded: boolean, isScheduled: boolean): DeliveryStep[] {
+function steps({ tr, locale, tz, now, rows, detail, c, isSlow }: Ctx, isEnded: boolean, isScheduled: boolean): DeliveryStep[] {
   const offline = offlineCount(c);
   const total = c.total;
   const done: StepTone = isEnded ? "neutral" : "success";
@@ -75,7 +79,7 @@ function steps({ tr, locale, tz, now, detail, c, isSlow }: Ctx, isEnded: boolean
     c.gotFiles === total ? done
       : c.errors > 0 && !isEnded ? "error"
         : isEnded || offline > 0 || isSlow ? "warning"
-          : c.moving > 0 ? "in-progress" : "pending";
+          : c.moving > 0 || rows.some(isDownloading) ? "in-progress" : "pending";
   const play: StepTone =
     c.playing === total || (isEnded && c.finished === total) ? done
       : c.errors > 0 && !isEnded ? "error"
@@ -103,7 +107,10 @@ function steps({ tr, locale, tz, now, detail, c, isSlow }: Ctx, isEnded: boolean
 type Text = Pick<DeliveryHeadline, "tone" | "icon" | "title" | "detail" | "action">;
 
 function endedText({ tr, locale, tz, now, detail, c }: Ctx): Text {
-  const endedAt = detail.cancelled_at ?? detail.schedule?.ends_at ?? detail.playback_window?.closes_at;
+  // With no round left the Program ends before its end date, which is then still ahead.
+  const endsAt = detail.schedule?.ends_at;
+  const last = endsAt && Date.parse(endsAt) > now.getTime() ? lastAiring(detail.schedule!) : null;
+  const endedAt = detail.cancelled_at ?? (last ? zonedToUtcIso(last.date, last.time, tz) : endsAt) ?? detail.playback_window?.closes_at;
   return {
     tone: "neutral",
     icon: "stop",
@@ -178,16 +185,17 @@ function allOfflineText(x: Ctx): Text {
 }
 
 function scheduledText(x: Ctx): Text {
-  const { tr, locale, tz, detail, rows, c } = x;
+  const { tr, locale, tz, now, detail, rows, c } = x;
   const startsAt = detail.playback_window?.next_opens_at ?? detail.schedule?.starts_at;
   const when = startsAt ? formatStart(startsAt, tz, locale) : "";
   const parts = [tr(`จอได้ไฟล์แล้ว ${c.gotFiles} จาก ${c.total} จอ`, `${c.gotFiles} of ${c.total} screens have the files`)];
   if (c.moving > 0) parts.push(tr(`อีก ${c.moving} จอกำลังรับไฟล์`, `${c.moving} still receiving`));
+  if (c.notDue > 0) parts.push(tr(`อีก ${c.notDue} จอจะรับไฟล์เมื่อถึงเวลาเล่น`, `${c.notDue} will take them at the start time`));
   const lostWithout = rows.filter((row) => row.code === "reconnecting" && !hasFiles(row.target)).length;
   const lostWith = offlineCount(c) - lostWithout;
   if (lostWithout > 0) parts.push(tr(`อีก ${lostWithout} จอขาดการติดต่อ จะรับเองเมื่อกลับมาออนไลน์`, `${lostWithout} lost contact and will take it when back online`));
   if (lostWith > 0) parts.push(tr(`ตอนนี้ ${lostWith} จอที่ได้ไฟล์แล้วขาดการติดต่อ`, `${lostWith} with the files lost contact for now`));
-  const again = detail.playback_window?.state === "between";
+  const again = detail.playback_window?.state === "between" && detail.schedule != null && hasAiredSince(detail.schedule, detail.activated_at, now);
   return {
     tone: "info",
     icon: "clock",
@@ -197,6 +205,9 @@ function scheduledText(x: Ctx): Text {
   };
 }
 
+/** Said while files are on their way: the screens do not need this page (ADR 0141 decision 6). */
+const canClose = (tr: Tr) => tr("ปิดหน้านี้ได้ จอโหลดต่อเองจนเสร็จ", "You can close this page, the screens finish the download by themselves.");
+
 function playingText(x: Ctx): Text {
   const { tr, locale, tz, now, rows, c } = x;
   if (c.playing === c.total) {
@@ -205,11 +216,12 @@ function playingText(x: Ctx): Text {
       tone: "success",
       icon: "check",
       title: tr(c.total === 1 ? "เล่นอยู่บนจอ" : `เล่นอยู่ครบทั้ง ${c.total} จอ`, c.total === 1 ? "Playing on the screen" : `Playing on all ${c.total} screens`),
-      detail: latest ? tr(`${c.total === 1 ? "จอ" : "ทุกจอ"}ยืนยันแล้วเมื่อ ${formatWhen(latest, tz, locale, now)}`, `Confirmed ${formatWhen(latest, tz, locale, now)}`) : "",
+      detail: rows.some(isDownloading) ? tr(`จอเล่นไฟล์ที่ได้แล้วก่อน ไฟล์ที่เหลือยังโหลดอยู่ ${canClose(tr)}`, `The files that arrived play first, the rest still download. ${canClose(tr)}`) : latest ? tr(`${c.total === 1 ? "จอ" : "ทุกจอ"}ยืนยันแล้วเมื่อ ${formatWhen(latest, tz, locale, now)}`, `Confirmed ${formatWhen(latest, tz, locale, now)}`) : "",
       action: null,
     };
   }
-  const detail = offlineCount(c) > 0 ? offlineNote(x) : tr(`อีก ${c.moving} จอยังไม่เริ่มเล่น`, `${c.moving} not started yet`);
+  const notStarted = tr(`อีก ${c.moving} จอยังไม่เริ่มเล่น`, `${c.moving} not started yet`);
+  const detail = offlineCount(c) > 0 ? offlineNote(x) : rows.some(isDownloading) ? tr(`${notStarted} ${canClose(tr)}`, `${notStarted}. ${canClose(tr)}`) : notStarted;
   return {
     tone: offlineCount(c) > 0 ? "warning" : "in-progress",
     icon: offlineCount(c) > 0 ? "alert" : "send",
@@ -220,7 +232,17 @@ function playingText(x: Ctx): Text {
 }
 
 function sendingText(x: Ctx): Text {
-  const { tr, c } = x;
+  const { tr, rows, c } = x;
+  // A number that still comes in says why it is slow, so nothing has to be guessed.
+  if (x.isSlow && rows.some(screenDownload)) {
+    return {
+      tone: "warning",
+      icon: "clock",
+      title: tr("ใช้เวลานานกว่าปกติ", "Taking longer than usual"),
+      detail: `${tr("จอยังโหลดไฟล์อยู่ ไฟล์อาจใหญ่หรือเน็ตช้า", "The screens are still downloading. The files may be large, or the network slow.")} ${canClose(tr)}`,
+      action: null,
+    };
+  }
   if (x.isSlow) {
     return {
       tone: "warning",
@@ -231,11 +253,14 @@ function sendingText(x: Ctx): Text {
       ...(x.outranking && outrankingText(x.outranking, c.moving, tr)),
     };
   }
+  const sending = rows.some(isDownloading)
+    ? canClose(tr)
+    : tr("ปิดหน้านี้ได้ ระบบส่งต่อเอง จอเช็คงานใหม่ประมาณนาทีละครั้ง", "You can close this page. Screens check for jobs about once a minute.");
   return {
     tone: "in-progress",
     icon: "send",
     title: tr("กำลังส่งไปที่จอ", "Sending to the screens"),
-    detail: [tr("จอเช็คงานใหม่ประมาณนาทีละครั้ง ปิดหน้านี้ได้ ระบบส่งต่อเอง", "Screens check for jobs about once a minute. You can close this page."), offlineCount(c) > 0 ? offlineNote(x) : null].filter(Boolean).join(" · "),
+    detail: offlineCount(c) > 0 ? `${sending} · ${offlineNote(x)}` : sending,
     action: null,
   };
 }

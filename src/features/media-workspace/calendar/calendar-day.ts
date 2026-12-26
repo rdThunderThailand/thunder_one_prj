@@ -1,4 +1,4 @@
-import { DEFAULT_TIMEZONE, shiftYmd, utcToZonedParts } from "../publications/schedule.ts";
+import { DEFAULT_TIMEZONE, shiftYmd, utcToZonedParts, zonedToUtcIso } from "../publications/schedule.ts";
 import { formatClock } from "../publications/now-next-view.ts";
 import type { NowNextPriority } from "../publications/now-next.ts";
 import type { CalendarPublication, CalendarRow, CalendarSegment } from "./calendar-api.ts";
@@ -7,7 +7,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 // ponytail: fixed +07:00 — Asia/Bangkok has no DST (ADR 0085 §2); derive from display_timezone if another zone is offered.
 const OFFSET = "+07:00";
-const dayStartMs = (ymd: string) => Date.parse(`${ymd}T00:00:00${OFFSET}`);
+const dayStartMs = (ymd: string, timeZone = DEFAULT_TIMEZONE) => Date.parse(zonedToUtcIso(ymd, "00:00", timeZone));
 
 export const todayYmd = (now: Date = new Date()) => utcToZonedParts(now.toISOString(), DEFAULT_TIMEZONE).date;
 
@@ -88,16 +88,22 @@ export function initialScrollPercent(ymd: string, now: number): number {
   return current === null ? (8 / 24) * 100 : Math.max(0, current - (1 / 24) * 100);
 }
 
-/** `HH:MM` in Bangkok; the day's closing midnight reads "24:00" so a block never seems to end before it starts. */
-export function clockLabel(iso: string, ymd: string): string {
-  return Date.parse(iso) >= dayStartMs(ymd) + DAY_MS ? "24:00" : formatClock(iso, DEFAULT_TIMEZONE);
+/** `HH:MM`; the day's closing midnight reads "24:00" so a block never seems to end before it starts. */
+export function clockLabel(iso: string, ymd: string, timeZone = DEFAULT_TIMEZONE): string {
+  return Date.parse(iso) >= dayStartMs(ymd, timeZone) + DAY_MS ? "24:00" : formatClock(iso, timeZone);
 }
 
 /** "All day" when the range covers the whole day (ADR 0085 Rev.3), else `HH:MM–HH:MM` joined by `separator`. */
-export function rangeLabel(opensAt: string, closesAt: string, ymd: string, separator = "–"): string {
-  const start = dayStartMs(ymd);
-  if (Date.parse(opensAt) <= start && Date.parse(closesAt) >= start + DAY_MS) return "All day";
-  return `${clockLabel(opensAt, ymd)}${separator}${clockLabel(closesAt, ymd)}`;
+export function rangeLabel(opensAt: string, closesAt: string, ymd: string, separator = "–", timeZone = DEFAULT_TIMEZONE, allDay = "All day"): string {
+  const start = dayStartMs(ymd, timeZone);
+  if (Date.parse(opensAt) <= start && Date.parse(closesAt) >= start + DAY_MS) return allDay;
+  return `${clockLabel(opensAt, ymd, timeZone)}${separator}${clockLabel(closesAt, ymd, timeZone)}`;
+}
+
+/** A window as Now & Next holds it, not clipped to one day. Only an end at midnight needs the day rules. */
+export function windowLabel(opensAt: string, closesAt: string, timeZone: string, separator: string, allDay: string): string {
+  if (formatClock(closesAt, timeZone) !== "00:00") return `${formatClock(opensAt, timeZone)}${separator}${formatClock(closesAt, timeZone)}`;
+  return rangeLabel(opensAt, closesAt, utcToZonedParts(opensAt, timeZone).date, separator, timeZone, allDay);
 }
 
 /** "25 min", "2 h", "2 h 15 min". */

@@ -1,6 +1,7 @@
 /** Run: node src/features/media-workspace/channels/now-playing.check.mts */
 import assert from "node:assert/strict";
 import {
+  durationLabel,
   indexNowNextByChannel,
   nowPlayingAllNames,
   nowPlayingName,
@@ -8,6 +9,7 @@ import {
   nowPlayingThumbnail,
   nowPlayingUnconfirmed,
   nowPlayingWindow,
+  withLiveHealth,
 } from "./now-playing.ts";
 import type { NowNextOccurrence, NowNextRow } from "../publications/now-next.ts";
 
@@ -112,10 +114,45 @@ assert.equal(nowPlayingWindow(single, "Asia/Bangkok"), "19:00 – 21:00");
 assert.equal(nowPlayingWindow({ ...single, closes_at: null }, "Asia/Bangkok"), "19:00");
 assert.equal(nowPlayingWindow(null, "Asia/Bangkok"), null);
 
+// An end at midnight reads "24:00", a whole day "All day" (CU-14ynqxzrqyq). Bangkok midnight is 17:00Z.
+const hours = (opens_at: string, closes_at: string | null, tr?: (th: string, en: string) => string) =>
+  nowPlayingWindow({ ...single, opens_at, closes_at }, "Asia/Bangkok", tr);
+assert.equal(hours("2026-09-13T17:00:00Z", "2026-09-14T17:00:00Z"), "All day");
+assert.equal(hours("2026-09-13T17:00:00Z", "2026-09-14T17:00:00Z", (th) => th), "ทั้งวัน");
+assert.equal(hours("2026-09-13T17:00:00Z", "2026-09-16T17:00:00Z"), "All day", "several whole days");
+assert.equal(hours("2026-09-14T11:00:00Z", "2026-09-14T17:00:00Z"), "18:00 – 24:00");
+assert.equal(hours("2026-09-14T03:00:00Z", "2026-09-16T17:00:00Z"), "10:00 – 24:00", "started mid-day");
+assert.equal(hours("2026-09-14T15:00:00Z", "2026-09-14T19:00:00Z"), "22:00 – 02:00", "past midnight is left as it is");
+assert.equal(hours("2026-09-13T17:00:00Z", "2026-09-14T01:00:00Z"), "00:00 – 08:00");
+assert.equal(hours("2026-09-13T17:00:00Z", null), "00:00", "no end: only the start");
+
 // Nothing confirms it plays, e.g. the screen is offline: the row says so (QA 2026-12-17).
 assert.equal(nowPlayingUnconfirmed(single), null);
 assert.equal(nowPlayingUnconfirmed({ ...single, playback_state: "not_confirmed" }), "Scheduled");
 assert.equal(nowPlayingUnconfirmed({ ...single, playback_state: "stale" }), "Playback stale");
 assert.equal(nowPlayingUnconfirmed(null), null);
+
+const thai = (th: string) => th;
+assert.equal(nowPlayingRemaining(single, thai), "เหลือ 1 ชม. 20 นาที");
+assert.equal(durationLabel(3600, thai), "1 ชม.");
+assert.equal(durationLabel(-5), "0m");
+
+// The list follows the Player status Now & Next read, but only for the Player the Channel has.
+const listed = [
+  { id: "ch-1", health: "online", player: { id: "dev-1", health: "online", last_heartbeat_at: "2026-09-14T11:00:00Z" } },
+  { id: "ch-2", health: "online", player: { id: "dev-2", health: "online", last_heartbeat_at: null } },
+  { id: "ch-3", health: null, player: null },
+] as unknown as Parameters<typeof withLiveHealth>[0];
+const liveRow = (channelId: string, deviceId: string) =>
+  ({
+    row_type: "channel",
+    channel: { id: channelId },
+    devices: [{ id: deviceId, status_level: "offline", last_heartbeat_at: "2026-09-14T12:00:00Z" }],
+  }) as unknown as NowNextRow;
+const live = withLiveHealth(listed, [liveRow("ch-1", "dev-1"), liveRow("ch-2", "dev-old"), liveRow("ch-3", "dev-3")]);
+assert.equal(live[0]!.health, "offline");
+assert.equal(live[0]!.player!.last_heartbeat_at, "2026-09-14T12:00:00Z");
+assert.equal(live[1]!.health, "online");
+assert.equal(live[2]!.health, null);
 
 console.log("now-playing.check.mts — all assertions passed");

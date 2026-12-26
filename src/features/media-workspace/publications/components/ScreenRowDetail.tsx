@@ -2,8 +2,8 @@
 
 import type { ReactNode } from "react";
 import type { AppLocale } from "@/lib/app-locale";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 import { failureText, formatBytes, formatWhen, trFor } from "../delivery-copy";
+import { isDownloading, screenDownload } from "../delivery-download";
 import { screenFiles, type ProgramFile, type ProofIndex } from "../delivery-files";
 import { downloadPercent, type ScreenRow } from "../delivery-progress";
 import { ScreenFileList } from "./ScreenFileList";
@@ -37,7 +37,7 @@ export function ScreenRowDetail({
 }) {
   const tr = trFor(locale);
   const { target, code } = row;
-  const percent = downloadPercent(target);
+  const download = screenDownload(row);
   const files = screenFiles(target, known, proof?.get(target.device_id) ?? []);
   const clock = (iso: string | null | undefined) => (iso ? formatWhen(iso, tz, locale, now) : null);
   // The player's own words are shown as sent; a file that will not play gets a plain reason.
@@ -50,10 +50,18 @@ export function ScreenRowDetail({
   const free = target.storage_free_bytes != null ? formatBytes(target.storage_free_bytes) : null;
   const heartbeat = clock(target.last_heartbeat_at);
   const first: [string, string | null][] =
-    code === "downloading"
+    isDownloading(row)
       ? [
-          [tr("เริ่มไฟล์นี้เมื่อ", "Started this file"), clock(target.acked_at)],
-          [tr("จอรายงานล่าสุด", "Screen reported"), percent !== null ? clock(target.player_status_at) : null],
+          // A Player too old to send `download` acknowledges once per file, a newer one once per Program.
+          [
+            target.status === "playing"
+              ? tr("ยืนยันว่าเล่นเมื่อ", "Confirmed playing")
+              : download
+                ? tr("เริ่มโหลดเมื่อ", "Download started")
+                : tr("เริ่มไฟล์นี้เมื่อ", "Started this file"),
+            clock(target.acked_at),
+          ],
+          [tr("จอรายงานล่าสุด", "Screen reported"), download || downloadPercent(target) !== null ? clock(target.player_status_at) : null],
         ]
       : code === "error"
         ? [
@@ -61,14 +69,14 @@ export function ScreenRowDetail({
             [tr("ติดต่อล่าสุด", "Last contact"), heartbeat],
           ]
         : [
-            [tr("ไฟล์ครบเมื่อ", "Files complete"), code === "waiting" ? null : clock(target.acked_at)],
+            [tr("ไฟล์ครบเมื่อ", "Files complete"), code === "waiting" || code === "not-due" ? null : clock(target.acked_at)],
             [tr("ติดต่อล่าสุด", "Last contact"), heartbeat],
           ];
   const stats = [...first, [tr("พื้นที่ว่างในเครื่อง", "Free space on the screen"), free] as [string, string | null]].filter(
     (entry): entry is [string, string] => entry[1] !== null,
   );
 
-  if (!reason && percent === null && files.length === 0 && stats.length === 0) {
+  if (!reason && !download?.bytes && files.length === 0 && stats.length === 0) {
     return (
       <p className="border-t border-border pt-4 text-sm text-muted-foreground">
         {tr("จอนี้ยังไม่เคยส่งข้อมูลมา จะแสดงรายละเอียดเมื่อจอเชื่อมต่อ", "This screen has not sent any data yet. Details appear once it connects.")}
@@ -84,11 +92,13 @@ export function ScreenRowDetail({
           <p className="mt-0.5 break-words text-sm text-foreground">{reason}</p>
         </div>
       )}
-      {percent !== null && (
-        <div>
-          <p className="mb-2 text-sm font-semibold text-foreground">{tr(`ไฟล์ที่กำลังโหลด ${percent}%`, `File downloading ${percent}%`)}</p>
-          <ProgressBar value={percent} />
-        </div>
+      {download?.bytes && (
+        <p className="text-sm font-semibold text-foreground">
+          {tr(
+            `โหลดแล้ว ${formatBytes(download.bytes.done)} จาก ${formatBytes(download.bytes.total)}`,
+            `Downloaded ${formatBytes(download.bytes.done)} of ${formatBytes(download.bytes.total)}`,
+          )}
+        </p>
       )}
       <ScreenFileList
         files={files}

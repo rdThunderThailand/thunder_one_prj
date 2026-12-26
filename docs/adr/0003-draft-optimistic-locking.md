@@ -108,3 +108,15 @@ save cycle. This is accepted and recorded here so it is not rediscovered as a bu
 `kind: "conflict"` is now reachable and consumed. Any *other* backend message starting with
 `Already ` will be classified as `rejected`, not `conflict` — a new one that genuinely means
 "conflict" must opt in by matching the agreed message, not by returning 409.
+
+## Amendment — the client keeps the revision each write returns (2026-12-26, ClickUp `14ynqxzruga`)
+
+`media_publication_set_content` and `media_publication_set_schedule` return the new `revision`. The
+Create wizard and the Edit page store it after every write. They used to store it once, at the end of
+the save cycle (the wizard re-read the Program for it), so a save that stopped halfway, for example
+because the sign-in expired, left an old revision behind and the retry was refused as someone else's
+edit.
+
+Enforcement does not change: only `upsert` checks `p_expected_revision`. One case remains: when a write
+succeeds but its answer never arrives, the client cannot know the new revision, so the retry still shows
+the conflict banner.

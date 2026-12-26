@@ -27,6 +27,8 @@ assert.equal((publishCauseFix("no-content", playlist) as { step: number }).step,
 assert.equal(publishCauseFix("no-screens", layout)?.kind, "link");
 assert.equal(publishCauseFix("zones-unbound", video), null); // no Layout bound, nothing to open
 
+assert.deepEqual(publishCauseFix("signed-out", video), { kind: "link", href: "/login", label: "ล็อกอินใหม่" });
+
 assert.equal(publishFixCard("schedule-invalid", 3), "schedule");
 assert.equal(publishFixCard("targets", 3), "targets");
 assert.equal(publishFixCard("channels-deleted", 3), "targets");

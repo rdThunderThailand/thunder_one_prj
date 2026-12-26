@@ -5,7 +5,7 @@ import { MediaThumb } from "@/components/ui/MediaThumb";
 import { SearchIcon } from "@/components/ui/icons";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { MEDIA_KIND_LABEL } from "@/lib/media-kind";
-import { assetCoverUrl } from "@/lib/youtube";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import type { ContentFolder, MediaAsset, Tag } from "@/types/domain";
 import { ASSET_SORT_OPTIONS, DEFAULT_ASSET_SORT, sortAssets, type AssetSortKey } from "../../assets/asset-sort";
 import { FolderFilter } from "../../content-library/FolderFilter";
@@ -166,7 +166,7 @@ export function AssetPicker({
                   className="h-4 w-4 shrink-0 accent-primary"
                 />
                 <MediaThumb
-                  url={assetCoverUrl(asset, previews.urls[asset.id])}
+                  {...mediaThumbUrls(previews, asset.id, asset)}
                   kind={asset.kind}
                   mimeType={asset.file?.mime_type}
                   alt={label}

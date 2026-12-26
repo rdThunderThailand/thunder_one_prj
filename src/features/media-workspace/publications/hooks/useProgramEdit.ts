@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { classifyApiError, type ClassifiedError } from "@/lib/api/api-error";
 import { useAppLocale } from "@/lib/use-app-locale";
 import { fetchPlaylist } from "@/features/media-workspace/playlists";
@@ -39,6 +40,7 @@ export function useProgramEdit(id: string) {
   const [baseline, setBaseline] = useState<ProgramEditState | null>(null);
   const [channels, setChannels] = useState<ChannelListItem[]>([]);
   const [loadError, setLoadError] = useState<ClassifiedError | null>(null);
+  const [loadTry, setLoadTry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ClassifiedError | null>(null);
 
@@ -68,7 +70,13 @@ export function useProgramEdit(id: string) {
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, loadTry]);
+
+  /** After a failed load only: the page goes back to its skeleton and reads everything again. */
+  const retryLoad = useCallback(() => {
+    setLoadError(null);
+    setLoadTry((count) => count + 1);
+  }, []);
 
   const isDirty = useMemo(
     () => (state && baseline ? isProgramDirty(baseline, state) : false),
@@ -145,12 +153,15 @@ export function useProgramEdit(id: string) {
           detail.revision,
         );
         let revision = saved.revision ?? detail.revision;
+        // Kept before the next write: if that one fails, the retry must not conflict with this save.
+        setDetail({ ...detail, revision });
         if (state.schedule && changed("schedule")) {
           revision = (await savePublicationSchedule(id, state.schedule)).revision;
         }
         setDetail({ ...detail, revision });
         setBaseline(state);
         if (thenActivate) await activatePublication(id);
+        else toast.success(trFor(localeRef.current)("บันทึกร่างแล้ว", "Draft saved"));
       }),
     [run, state, detail, baseline, id],
   );
@@ -160,6 +171,7 @@ export function useProgramEdit(id: string) {
     state,
     channels,
     loadError,
+    retryLoad,
     busy,
     failure,
     isDirty,

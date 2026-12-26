@@ -8,8 +8,9 @@ import type { PlaylistListItem, PlaylistType } from "./types";
 
 /** What the list's Type column and filter show — distinct from `PlaylistType`
  *  (standard/dynamic, an unrelated metadata concept the create wizard still owns). */
-export const CONTENT_TYPES = ["video", "image", "mixed"] as const;
+export const CONTENT_TYPES = ["video", "image", "web", "mixed"] as const;
 export type ContentType = (typeof CONTENT_TYPES)[number];
+export const CONTENT_TYPE_LABEL: Record<ContentType, string> = { video: "Video", image: "Image", web: "YouTube", mixed: "Mixed" };
 
 export type ListFilters = {
   query: string;
@@ -23,14 +24,15 @@ export function playlistType(playlist: PlaylistListItem): PlaylistType {
   return decodeMetadata(playlist.metadata).info.playlistType ?? "standard";
 }
 
-/** Video / Image / Mixed, derived from the distinct asset kinds the playlist's items
+/** Video / Image / YouTube / Mixed, derived from the distinct asset kinds the playlist's items
  *  hold (Thunder_Core migration 20260902160000) — null for a playlist with no items or
  *  for a row a stale backend hasn't caught up to yet, rendered as "—". */
 export function playlistContentType(playlist: PlaylistListItem): ContentType | null {
   const kinds = new Set(playlist.item_kinds ?? []);
   if (kinds.size === 0) return null;
   if (kinds.size > 1) return "mixed";
-  return kinds.has("video") ? "video" : "image";
+  if (kinds.has("video")) return "video";
+  return kinds.has("web") ? "web" : "image";
 }
 
 export function playlistCampaignId(playlist: PlaylistListItem): string | undefined {

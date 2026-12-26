@@ -14,7 +14,7 @@ import { DonutChart } from "@/components/ui/DonutChart";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { ChannelListItem } from "@/features/media-workspace/channels";
 import type { PublicationListItem } from "@/features/media-workspace/publications";
-import { scheduleDotClass, scheduleTime, targetSummary, todaysSchedule } from "../todays-schedule";
+import { SCHEDULE_PANEL_ROWS, scheduleDotClass, targetSummary, todaysSchedule } from "../todays-schedule";
 import { QuickActionsCard } from "./QuickActionsCard";
 
 function formatTime(iso: string, timeZone = "Asia/Bangkok") {
@@ -111,6 +111,7 @@ export function LowerOverview({ channels, publications, loadFailed }: LowerOverv
   }, [channels, publications]);
 
   const isLoading = channels === null || publications === null;
+  const moreToday = loadFailed ? 0 : data.schedule.length - SCHEDULE_PANEL_ROWS;
   const healthRows = [
     ["Online", data.health.online, "bg-success", "var(--color-success)"],
     ["Warning", data.health.warning, "bg-warning", "var(--color-warning)"],
@@ -134,10 +135,10 @@ export function LowerOverview({ channels, publications, loadFailed }: LowerOverv
           <p className="py-10 text-center text-sm text-muted-foreground">No scheduled publications for today</p>
         ) : (
           <ol>
-            {data.schedule.map((row) => (
+            {data.schedule.slice(0, SCHEDULE_PANEL_ROWS).map(({ row, time }) => (
               <li key={row.id} className="grid grid-cols-[8px_52px_minmax(0,1fr)_auto] items-center gap-3 border-b border-border py-4 text-xs last:border-0">
                 <span className={`h-2 w-2 rounded-full ${scheduleDotClass(row)}`} />
-                <time className="font-semibold text-muted-foreground">{scheduleTime(row)}</time>
+                <time className="font-semibold text-muted-foreground">{time}</time>
                 <span className="min-w-0">
                   <span className="block truncate font-medium text-foreground">{row.name}</span>
                   <span className="mt-1 block text-2xs text-muted-foreground">Program</span>
@@ -146,6 +147,11 @@ export function LowerOverview({ channels, publications, loadFailed }: LowerOverv
               </li>
             ))}
           </ol>
+        )}
+        {moreToday > 0 && (
+          <Link href="/media-workspace/calendar" className="mt-auto pt-3 text-center text-xs font-medium text-primary hover:underline">
+            +{moreToday} more today
+          </Link>
         )}
       </Card>
 
@@ -173,7 +179,7 @@ export function LowerOverview({ channels, publications, loadFailed }: LowerOverv
                 <DonutChart segments={healthRows.map(([label, value, , color]) => ({ label, value, color }))} size={144} strokeWidth={18} />
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                   <strong className="text-2xl text-foreground">{data.total}</strong>
-                  <span className="text-xs text-muted-foreground">Total</span>
+                  <span className="text-xs text-muted-foreground">With a screen</span>
                 </div>
               </div>
               <div className="min-w-0 flex-1 space-y-5">

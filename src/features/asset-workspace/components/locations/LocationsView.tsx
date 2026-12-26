@@ -52,7 +52,7 @@ export function LocationsView({ locations }: { locations: Location[] | null }) {
   const shown = locations ? filterLocations(locations, filters) : [];
 
   return (
-    <div className="@container space-y-3 p-6">
+    <div className="@container space-y-4">
       <PageHeader
         title="Locations"
         subtitle="Sites, buildings, floors and rooms where assets are kept"
@@ -67,7 +67,7 @@ export function LocationsView({ locations }: { locations: Location[] | null }) {
         />
       ) : (
         <>
-          <div className="grid gap-3 lg:grid-cols-3">
+          <div className="grid gap-4 lg:grid-cols-3">
             <Card className="p-4 lg:col-span-2">
               <h2 className="mb-3 text-sm font-semibold text-foreground">Map</h2>
               <AssetMap
@@ -170,12 +170,12 @@ function Hierarchy({ rows, totals }: { rows: TreeRow[]; totals: Map<string, numb
               onClick={() => toggle(row.id)}
               className="rounded p-0.5 text-muted-foreground hover:bg-muted"
             >
-              {collapsed.has(row.id) ? <ChevronRightIcon className="h-3 w-3" /> : <ChevronDownIcon className="h-3 w-3" />}
+              {collapsed.has(row.id) ? <ChevronRightIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
             </button>
           ) : (
-            <span className="w-4" />
+            <span className="w-5" />
           )}
-          <LocationIcon className="h-3.5 w-3.5 text-muted-foreground" />
+          <LocationIcon className="h-4 w-4 text-muted-foreground" />
           <Link
             href={detailHref(row.id)}
             className="truncate hover:text-primary hover:underline"

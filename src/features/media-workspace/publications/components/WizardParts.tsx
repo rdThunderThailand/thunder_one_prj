@@ -1,17 +1,20 @@
 import type { ReactNode } from "react";
-import { CalendarIcon, ClockIcon } from "@/components/ui/icons";
+import { CalendarIcon, CheckCircleIcon, ClockIcon, WarningTriangleIcon } from "@/components/ui/icons";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../delivery-copy";
 import type { DraftSummary } from "../hooks/useDraftSummary";
 import { NO_TIME, overlapEffect } from "../overlap-outcome";
 import type { OverlapReading } from "../overlap-reading";
-import type { ScheduleText } from "../program-text";
+import { countText, type ScheduleText } from "../program-text";
 
 // Small pieces steps 3, 4 and 5 of the Create wizard share.
 
 export function StepHeading({ step, title, subtitle, action }: { step: number; title: string; subtitle?: string; action?: ReactNode }) {
+  const tr = trFor(useAppLocale());
   return (
     <div className="flex items-start justify-between gap-4">
       <div>
-        <h1 className="text-xl font-extrabold tracking-tight text-foreground">{`ขั้น ${step} — ${title}`}</h1>
+        <h1 className="text-xl font-extrabold tracking-tight text-foreground">{`${tr("ขั้น", "Step")} ${step} — ${title}`}</h1>
         {subtitle && <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       {action}
@@ -82,7 +85,8 @@ export function WarningBox({ title, children }: { title: string; children: React
 
 /** The schedule set in step 3. One that ran out while the page was open is still shown, marked as over. */
 export function ScheduleSummary({ summary }: { summary: Pick<DraftSummary, "scheduleText" | "timezoneText" | "endedAt" | "contentEnd"> }) {
-  if (!summary.scheduleText) return <p className="text-sm text-muted-foreground">ยังไม่ได้ตั้งเวลา</p>;
+  const tr = trFor(useAppLocale());
+  if (!summary.scheduleText) return <p className="text-sm text-muted-foreground">{tr("ยังไม่ได้ตั้งเวลา", "No schedule yet")}</p>;
   return (
     <>
       <ScheduleFacts
@@ -90,16 +94,16 @@ export function ScheduleSummary({ summary }: { summary: Pick<DraftSummary, "sche
         timezone={summary.timezoneText}
       />
       {summary.endedAt && (
-        <WarningBox title="ช่วงเวลานี้ผ่านไปแล้ว">
-          <p className="mt-0.5">{`จบเมื่อ ${summary.endedAt}`}</p>
+        <WarningBox title={tr("ช่วงเวลานี้ผ่านไปแล้ว", "This time is already over")}>
+          <p className="mt-0.5">{tr(`จบเมื่อ ${summary.endedAt}`, `Ended ${summary.endedAt}`)}</p>
         </WarningBox>
       )}
       {summary.contentEnd && (
-        <WarningBox title="สื่อทุกชิ้นมีเวลานำออก">
+        <WarningBox title={tr("สื่อทุกชิ้นมีเวลานำออก", "Every media item has a Remove on time")}>
           <p className="mt-0.5">
             {summary.contentEnd.isBeforeStart
-              ? `สื่อจะหมด ${summary.contentEnd.at} ก่อน Program เริ่มเล่น จอจะไม่มีสื่อให้เล่น`
-              : `สื่อจะหมด ${summary.contentEnd.at} แล้ว Program จะจบเอง`}
+              ? tr(`สื่อจะหมด ${summary.contentEnd.at} ก่อน Program เริ่มเล่น จอจะไม่มีสื่อให้เล่น`, `The media runs out ${summary.contentEnd.at}, before the Program starts. The screens will have nothing to play.`)
+              : tr(`สื่อจะหมด ${summary.contentEnd.at} แล้ว Program จะจบเอง`, `The media runs out ${summary.contentEnd.at}, then the Program ends by itself.`)}
           </p>
         </WarningBox>
       )}
@@ -109,19 +113,39 @@ export function ScheduleSummary({ summary }: { summary: Pick<DraftSummary, "sche
 
 /** What the screens do while other Programs run at the same time. An overlap never stops Publish (ADR 0068). */
 export function OverlapNotice({ overlaps, ending }: { overlaps: OverlapReading; ending: string }) {
+  const tr = trFor(useAppLocale());
   const { groups, lost } = overlaps;
   if (groups.length === 0) return null;
+  const total = groups.reduce((count, group) => count + group.conflicts.length, 0);
   return (
-    <WarningBox title={`มี ${groups.reduce((count, group) => count + group.conflicts.length, 0)} Program ในเวลาเดียวกัน`}>
+    <WarningBox title={tr(`มี ${total} Program ในเวลาเดียวกัน`, `${countText(total, "Program", tr)} at the same time`)}>
       {groups.map((group) => (
         <p
           key={group.kind}
           className="mt-0.5"
         >
-          {`${groups.length > 1 ? `${group.conflicts.length} Program: ` : ""}${overlapEffect(group, lost ?? NO_TIME)}`}
+          {`${groups.length > 1 ? `${countText(group.conflicts.length, "Program", tr)}: ` : ""}${overlapEffect(group, lost ?? NO_TIME, tr)}`}
         </p>
       ))}
       <p className="mt-0.5">{ending}</p>
     </WarningBox>
+  );
+}
+
+/** Step 5's one answer: ready, or what stops it. */
+export function Banner({ title, isReady = false, action, children }: { title: string; isReady?: boolean; action?: ReactNode; children: ReactNode }) {
+  const Icon = isReady ? CheckCircleIcon : WarningTriangleIcon;
+  return (
+    <div
+      role="status"
+      className={`flex flex-wrap items-center gap-4 rounded-2xl border p-5 ${isReady ? "border-success/30 bg-success-muted" : "border-warning/30 bg-warning-muted"}`}
+    >
+      <Icon className={`h-10 w-10 shrink-0 text-4xl ${isReady ? "text-success" : "text-warning"}`} />
+      <div className="min-w-0 flex-1 wrap-anywhere">
+        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        <p className="text-sm text-foreground">{children}</p>
+      </div>
+      {action}
+    </div>
   );
 }

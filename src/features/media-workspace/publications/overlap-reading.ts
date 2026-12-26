@@ -1,6 +1,7 @@
 import type { ChannelListItem } from "../channels/types/index.ts";
 import { airingInterval, intersect, intervalText, mergeIntervals, type Interval } from "./day-timeline.ts";
 import { OVERLAP_ORDER, overlapKind, shortNames, type LostTime, type OverlapGroup } from "./overlap-outcome.ts";
+import { thai, type Tr } from "./delivery-copy.ts";
 import { DEFAULT_TIMEZONE, formatDmy, utcToZonedParts } from "./schedule.ts";
 import { upcomingDays } from "./schedule-airing.ts";
 import { targetableChannels } from "./target-picker.ts";
@@ -68,7 +69,7 @@ function isCertain({ schedule, hasEveryDay }: Read, conflicts: readonly Schedule
 const isInside = (part: Interval, wholes: readonly Interval[]) => wholes.some((whole) => whole.from <= part.from && whole.to >= part.to);
 
 /** How much of the time still to come `conflicts` take; null when what they took is over. */
-function readLoss(read: Read | null, conflicts: readonly ScheduleConflict[]): Loss | null {
+function readLoss(read: Read | null, conflicts: readonly ScheduleConflict[], tr: Tr): Loss | null {
   if (!read || read.days.length === 0 || conflicts.some((conflict) => !conflict.recurrence)) return UNKNOWN;
   const days = read.days.map((day) => {
     const shared = sharedTime(day, conflicts, read.zone);
@@ -76,7 +77,7 @@ function readLoss(read: Read | null, conflicts: readonly ScheduleConflict[]): Lo
     return {
       date: day.date,
       left,
-      text: left.map(intervalText).join(", "),
+      text: left.map((part) => intervalText(part, tr)).join(", "),
       hasPassedPart: left.length < shared.length,
       isAll: isInside({ from: Math.max(day.own.from, day.passed), to: day.own.to }, left),
       isNow: left.some((part) => part.from <= day.passed && day.passed < part.to),
@@ -106,13 +107,14 @@ export function readOverlaps(
   schedule: PublicationSchedule | null,
   reached: readonly ChannelListItem[],
   now: Date = new Date(),
+  tr: Tr = thai,
 ): OverlapReading {
   const channels = targetableChannels(reached);
   const read = schedule && readDays(schedule, now);
   const isOn = (conflict: ScheduleConflict, channel: ChannelListItem) =>
     !conflict.device_ids || (!!channel.player && conflict.device_ids.includes(channel.player.id));
 
-  const current = conflicts.filter((conflict) => readLoss(read, [conflict]) !== null);
+  const current = conflicts.filter((conflict) => readLoss(read, [conflict], tr) !== null);
   const losers = current.filter((conflict) => overlapKind(conflict) === "loses");
 
   const isMoot = (conflict: ScheduleConflict) => {
@@ -130,7 +132,7 @@ export function readOverlaps(
 
   const lostScreens = channels.flatMap((channel) => {
     const above = losers.filter((loser) => isOn(loser, channel));
-    const loss = above.length > 0 ? readLoss(read, above) : null;
+    const loss = above.length > 0 ? readLoss(read, above, tr) : null;
     return loss ? [{ name: channel.name, loss }] : [];
   });
   const hours = new Set(lostScreens.map(({ loss }) => loss.hours));
@@ -155,8 +157,10 @@ export function readOverlaps(
       {
         kind,
         conflicts: hasMoot ? [...own, ...moot] : own,
-        place: isPartial ? `${shortNames(names, "จอ")} (${names.length} จาก ${channels.length} จอ)` : null,
-        by: hasMoot ? shortNames(own.map((conflict) => conflict.name), "Program") : null,
+        place: isPartial
+          ? `${shortNames(names, "จอ", tr)} (${tr(`${names.length} จาก ${channels.length} จอ`, `${names.length} of ${channels.length} screens`)})`
+          : null,
+        by: hasMoot ? shortNames(own.map((conflict) => conflict.name), "Program", tr) : null,
       },
     ];
   });

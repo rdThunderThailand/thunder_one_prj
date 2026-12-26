@@ -11,16 +11,15 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { APP_LOCALES, applyAppLocale, type AppLocale } from "@/lib/app-locale";
 import { cn } from "@/lib/utils";
 
-const NAME: Record<AppLocale, string> = { th: "ภาษาไทย", en: "English" };
+export const LANGUAGE_NAME: Record<AppLocale, string> = { th: "ภาษาไทย", en: "English" };
 
-/**
- * The user's primary language for the whole app (lib/app-locale). Applies at once (`<html lang>`,
- * cookie), saves through `/api/me/language` to `users.preferred_language` when Core accepts it, then
- * refreshes server components so everything rendered on the server follows. Surfaces that read the
- * language today: the Help panel and the public Help Center. Other page copy is not translated yet:
- * there is no i18n catalogue in this repo.
- */
-export function LanguageSwitch({ initialLocale, className }: { initialLocale: AppLocale; className?: string }) {
+export interface LanguageChoice {
+  locale: AppLocale;
+  choose: (next: AppLocale) => void;
+}
+
+/** The language state behind every switch: the Topbar dropdown and the platform shell's user menu. */
+export function useLanguageChoice(initialLocale: AppLocale): LanguageChoice {
   const router = useRouter();
   const [locale, setLocale] = useState<AppLocale>(initialLocale);
 
@@ -36,6 +35,19 @@ export function LanguageSwitch({ initialLocale, className }: { initialLocale: Ap
     void applyAppLocale(next).then(() => router.refresh());
   };
 
+  return { locale, choose };
+}
+
+/**
+ * The user's primary language for the whole app (lib/app-locale). Applies at once (`<html lang>`,
+ * cookie), saves through `/api/me/language` to `users.preferred_language` when Core accepts it, then
+ * refreshes server components so everything rendered on the server follows. Surfaces that read the
+ * language today: the Help panel and the public Help Center. Other page copy is not translated yet:
+ * there is no i18n catalogue in this repo.
+ */
+export function LanguageSwitch({ initialLocale, className }: { initialLocale: AppLocale; className?: string }) {
+  const { locale, choose } = useLanguageChoice(initialLocale);
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -49,7 +61,7 @@ export function LanguageSwitch({ initialLocale, className }: { initialLocale: Ap
         {APP_LOCALES.map((l) => (
           <DropdownMenuItem key={l} lang={l} onSelect={() => choose(l)} className="gap-2">
             <Globe aria-hidden="true" className="text-muted-foreground" />
-            <span className="flex-1">{NAME[l]}</span>
+            <span className="flex-1">{LANGUAGE_NAME[l]}</span>
             <span className="text-2xs font-bold uppercase text-muted-foreground">{l}</span>
             {l === locale && <Check aria-label="selected" className="text-primary" />}
           </DropdownMenuItem>
