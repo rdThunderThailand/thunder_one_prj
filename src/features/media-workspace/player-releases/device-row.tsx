@@ -2,8 +2,9 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/lovable/checkbox";
 import { ArrowRightIcon } from "@/components/ui/icons";
-import type { FleetRow } from "./all-devices-panel";
+import type { FleetRow } from "./devices-tab";
 import { HEALTH, runningVersion } from "./device-detail";
+import { DeviceName } from "./device-name";
 import { formatThaiTime } from "./device-state";
 import { StageBar } from "./rollout-bars";
 import { BLOCK_REASONS } from "./update-state";
@@ -30,13 +31,7 @@ export function DeviceRow({ row: { device, state }, chosenVersion, isPicked, isD
         </td>
       )}
       <td className="p-3 font-medium">
-        <button
-          type="button"
-          onClick={() => onOpen(device.id)}
-          className="cursor-pointer rounded-sm text-left text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {device.name}
-        </button>
+        <DeviceName name={device.name} onOpen={() => onOpen(device.id)} />
         {device.active_channel && <span className="block text-xs font-normal text-muted-foreground">{device.active_channel.name}</span>}
       </td>
       <td className="whitespace-nowrap p-3">

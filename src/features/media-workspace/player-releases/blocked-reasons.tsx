@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/Button";
-import type { FleetRow } from "./all-devices-panel";
+import type { FleetRow } from "./devices-tab";
 import { BLOCK_REASONS, type BlockReason } from "./update-state";
 
 /** Why devices cannot update from here, how many, and what has to happen first. */

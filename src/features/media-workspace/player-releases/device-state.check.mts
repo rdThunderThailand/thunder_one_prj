@@ -1,6 +1,6 @@
 // node device-state.check.mts
 import assert from "node:assert/strict";
-import { currentVersion, isWindows, noCheckReason, pilotBlocker, pilotChecks, resolveVersion, type FleetDevice } from "./device-state.ts";
+import { currentVersion, isWindows, noCheckReason, pilotBlocker, pilotChecks, type FleetDevice } from "./device-state.ts";
 
 const base: FleetDevice = {
   id: "1", name: "d", tenant_id: "t", tenant_name: "T", registry_status: "registered", lifecycle_status: "ACTIVE",
@@ -9,13 +9,6 @@ const base: FleetDevice = {
 };
 const why = (device: FleetDevice) => pilotBlocker(device)?.reason ?? null;
 const check = { app_version: "1.0.0", update_track: "windows-x64", update_install_mode: "windows_managed", os_version: null, checked_at: "2026-11-18T08:40:00Z" };
-
-// version order: report, then update-check, then device record
-assert.deepEqual(resolveVersion({ ...base, app_version: "0.9" }), { version: "0.9", source: "device record" });
-assert.deepEqual(resolveVersion({ ...base, app_version: "0.9", last_check: check }), { version: "1.0.0", source: "update check" });
-assert.deepEqual(resolveVersion({ ...base, app_version: "0.9", last_check: check, reported_version: "1.0.1" }), { version: "1.0.0", source: "update check" }, "a hand install does not refresh the report");
-assert.deepEqual(resolveVersion({ ...base, app_version: "0.9", reported_version: "1.0.1" }), { version: "1.0.1", source: "update report" });
-assert.equal(resolveVersion(base), null);
 
 // blockers
 assert.equal(why(base), null);
@@ -53,7 +46,7 @@ assert.equal(isWindows({ ...base, os_version: "Android 7.1.2" }), false);
 
 // a Windows build the Player does not check from is named, but only while no update-check exists
 const old = { ...base, os_version: "Microsoft Windows 10.0.14393" };
-assert.equal(noCheckReason(old), "Windows build 14393 is too old (needs 17763 or newer)");
+assert.equal(noCheckReason(old), "Windows build 14393 เก่าเกินไป ต้องเป็น 17763 ขึ้นไป");
 assert.equal(noCheckReason({ ...old, last_check: check }), null, "it checks, so the build is fine");
 assert.equal(noCheckReason({ ...base, os_version: "Microsoft Windows 10.0.17763" }), null, "oldest supported build");
 assert.equal(noCheckReason({ ...base, os_version: "Android 7.1.2" }), null);

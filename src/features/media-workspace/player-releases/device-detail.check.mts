@@ -1,6 +1,6 @@
 // node device-detail.check.mts
 import assert from "node:assert/strict";
-import { compareVersions, isUpdating, NO_TOKEN, thaiError, updateOf, versionChoices, versionLock, versionSupport } from "./device-detail.ts";
+import { compareVersions, isUpdating, NO_TOKEN, reportLabel, thaiError, updateOf, versionChoices, versionLock, versionSupport } from "./device-detail.ts";
 import { formatThaiTime, type FleetDevice } from "./device-state.ts";
 
 const check = { app_version: "1.1.0", update_track: "windows-x64", update_install_mode: "windows_managed", os_version: null, checked_at: "x" };
@@ -38,6 +38,7 @@ assert.equal(own("downloading", null, { production_outcome: "timed_out" })?.tone
 const releases = ["1.0.8", "1.1.1", "1.0.10", "1.1.0"].map((version) => ({ id: version, version }));
 assert.deepEqual(versionChoices(base, releases).map((choice) => [choice.version, choice.canPick]), [["1.1.1", true], ["1.1.0", false], ["1.0.10", false], ["1.0.8", false]]);
 assert.ok(versionChoices({ ...base, last_check: null }, releases).every((choice) => !choice.canPick));
+assert.ok(versionChoices({ ...base, app_version: "1.2.0" }, releases).every((choice) => !choice.canPick), "the heartbeat already reports a newer version than the last check");
 assert.equal(versionLock(base), null);
 assert.ok(versionLock({ ...base, last_check: null }));
 assert.ok(versionLock({ ...base, last_check: { ...check, app_version: "1.0.4" } })?.includes("1.0.5"));
@@ -50,5 +51,10 @@ assert.deepEqual(versionSupport([on({ multi_zone_v1: true, web_v1: true }), on({
 assert.equal(thaiError("Choose a version newer than 1.1.0."), "เลือกเวอร์ชันที่สูงกว่าเวอร์ชันที่เครื่องใช้อยู่");
 assert.equal(thaiError(NO_TOKEN), NO_TOKEN);
 assert.equal(thaiError("anything"), "ทำรายการไม่สำเร็จ ลองอีกครั้ง");
+assert.equal(thaiError("The production ring is not open."), "ส่วนนี้ยังไม่เปิดใช้ในระบบจริง");
+assert.match(thaiError("The feed is for another version."), /ไฟล์ไม่ผ่านการตรวจ.*The feed is for another version/, "the exact reason stays readable");
+assert.equal(thaiError("เลือกไฟล์ใหม่"), "เลือกไฟล์ใหม่", "Thai text passes through");
+assert.deepEqual(["downloading", "rolled_back", "brand_new"].map(reportLabel), ["กำลังดาวน์โหลด", "กลับไปใช้เวอร์ชันเดิม", "brand_new"]);
+assert.equal(versionSupport([on({ web_v1: true }), on({ canvas_output_v1: true })], "1.1.1")[0].note, "รองรับ 1 จาก 2 เครื่อง");
 assert.ok(formatThaiTime("2026-12-22T07:02:00Z").includes("2026"));
 console.log("device-detail ok");

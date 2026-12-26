@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/lovable/checkbox";
-import type { FleetRow } from "./all-devices-panel";
+import type { FleetRow } from "./devices-tab";
 import { DeviceRow } from "./device-row";
 
 const PAGE = 15;

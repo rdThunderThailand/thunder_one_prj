@@ -70,18 +70,24 @@ export function fleetTargets(target: TargetRow, members: MemberRow[], releases: 
   };
 }
 
+/** What the update group offers this device, or null when it is outside the group, has its own version, or the group has none. */
+export function groupOfferOf(device: FleetDevice, { group }: FleetTargets): GroupOffer | null {
+  if (device.device_target || device.ring !== "pilot" || !group.version) return null;
+  return { version: group.version, isPaused: group.isPaused, report: group.members[device.id] ?? null };
+}
+
 type Applied = { releaseId: string | null; version: string; report: Report; offer: GroupOffer | null };
 
 /** The version a device is offered, from the first of the three it belongs to. It never falls through (ADR 0145 decision 3). */
-function appliedTo(device: FleetDevice, { group, rollout }: FleetTargets): Applied | null {
+function appliedTo(device: FleetDevice, targets: FleetTargets): Applied | null {
   const own = device.device_target;
   if (own) return own.release_status === "revoked" ? null : { releaseId: own.release_id, version: own.version, report: own.report, offer: null };
   if (device.ring === "pilot") {
-    if (!group.version) return null;
-    const report = group.members[device.id] ?? null;
-    return { releaseId: group.releaseId, version: group.version, report, offer: { version: group.version, isPaused: group.isPaused, report } };
+    const offer = groupOfferOf(device, targets);
+    return offer && { releaseId: targets.group.releaseId, version: offer.version, report: offer.report, offer };
   }
   // A device still waiting for a rollout slot has no outcome yet, so nothing was sent to it.
+  const { rollout } = targets;
   if (!device.production_outcome || !rollout.version) return null;
   return { releaseId: rollout.releaseId, version: rollout.version, report: device.target_report, offer: null };
 }

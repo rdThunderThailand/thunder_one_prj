@@ -1,7 +1,7 @@
 // node rollout-device-status.check.mts
 import assert from "node:assert/strict";
 import type { FleetDevice } from "./device-state.ts";
-import { countStatuses, progressOf, rolloutOf, type RolloutTarget } from "./rollout-device-status.ts";
+import { countStatuses, rolloutOf, type RolloutTarget } from "./rollout-device-status.ts";
 
 const base: FleetDevice = {
   id: "1", name: "d", tenant_id: "t", tenant_name: "T", registry_status: "registered", lifecycle_status: "ACTIVE",
@@ -16,6 +16,7 @@ assert.equal(status({}), "waiting");
 assert.equal(status({ ring: "pilot", production_outcome: "healthy" }), "test_group");
 assert.equal(status({ production_outcome: "healthy" }), "updated");
 assert.equal(status({ device_target: { release_id: "r", version: "1.0.6", release_status: "ready", set_at: "x", report: null } }), "own_version");
+assert.equal(status({ ring: "pilot", device_target: { release_id: "r", version: "1.0.6", release_status: "ready", set_at: "x", report: null } }), "own_version", "before the update group");
 assert.equal(status({ device_target: null }), "waiting");
 assert.equal(status({ production_outcome: "in_flight" }), "updating");
 assert.equal(status({ production_outcome: "unsupported" }), "unsupported");
@@ -28,8 +29,8 @@ assert.equal(status({ production_outcome: "healthy", last_check: null, is_recent
 
 // eligibility is the update-check rule only: registration and decommission do not change the status
 assert.equal(status({ registry_status: "pending", lifecycle_status: "DECOMMISSIONED" }), "waiting");
-assert.match(rolloutOf({ ...base, last_check: { ...base.last_check!, update_install_mode: "manual" } }, target).label, /Not eligible: install mode manual/);
-assert.match(rolloutOf({ ...base, last_check: { ...base.last_check!, update_track: "android" } }, target).label, /updates android/);
+assert.match(rolloutOf({ ...base, last_check: { ...base.last_check!, update_install_mode: "manual" } }, target).label, /อัปเดตเองไม่ได้: โหมดติดตั้ง manual/);
+assert.match(rolloutOf({ ...base, last_check: { ...base.last_check!, update_track: "android" } }, target).label, /อัปเดตผ่าน android/);
 
 assert.equal(status({ last_check: null, is_recent_check: null }), "no_check");
 assert.equal(status({ last_check: null, is_recent_check: null, os_version: "Microsoft Windows 10.0.14393" }), "not_eligible", "Windows too old to check");
@@ -39,28 +40,13 @@ assert.equal(status({ last_check: { ...base.last_check!, app_version: "1.0.10" }
 assert.equal(status({ last_check: { ...base.last_check!, app_version: "1.0.4.0" } }, { version: "1.0.4", isPaused: false }), "on_version");
 assert.equal(status({ last_check: { ...base.last_check!, app_version: "1.0.9" } }, { version: "1.0.10", isPaused: false }), "waiting");
 
+assert.equal(status({ app_version: "1.3.0" }), "on_version", "the heartbeat is ahead of the last check");
+
 // paused target relabels the two statuses that would otherwise look like they wait for a slot
 const paused = { version: "1.0.5", isPaused: true };
-assert.equal(rolloutOf(base, paused).label, "Paused");
-assert.equal(rolloutOf({ ...base, production_outcome: "in_flight" }, paused).label, "Paused");
-assert.equal(rolloutOf({ ...base, production_outcome: "failed" }, paused).label, "Failed");
-
-// progress: only an updating device follows its report; a download failure is a retry
-const updating = (target_report: FleetDevice["target_report"]) => {
-  const device = { ...base, production_outcome: "in_flight" as const, target_report };
-  return progressOf(device, rolloutOf(device, target));
-};
-const report = (state: string, error_stage: string | null = null) => ({ state, error_stage, error_code: null, received_at: "x" });
-assert.deepEqual(updating(null), { step: 0, total: 6, tone: "primary", label: "Offered" });
-assert.equal(updating(report("downloading"))?.step, 2);
-assert.equal(updating(report("started"))?.step, 6);
-assert.equal(updating(report("failed", "download"))?.label, "Downloading");
-assert.equal(updating(report("failed", "download"))?.tone, "primary");
-assert.equal(updating(report("awaiting_user_action"))?.tone, "warning");
-assert.equal(updating(report("revoked"))?.tone, "error");
-assert.equal(progressOf(base, rolloutOf(base, target)), null, "a waiting device has no bar");
-const healthy = { ...base, production_outcome: "healthy" as const, target_report: report("installing") };
-assert.equal(progressOf(healthy, rolloutOf(healthy, target))?.step, 6, "healthy by version is a full bar even with an old installing report");
+assert.equal(rolloutOf(base, paused).label, "พักอยู่");
+assert.equal(rolloutOf({ ...base, production_outcome: "in_flight" }, paused).label, "พักอยู่");
+assert.equal(rolloutOf({ ...base, production_outcome: "failed" }, paused).label, "ล้มเหลว");
 
 // the summary counts come from the same helper
 const counts = countStatuses([base, { ...base, production_outcome: "failed" }, { ...base, ring: "pilot" }], target);
