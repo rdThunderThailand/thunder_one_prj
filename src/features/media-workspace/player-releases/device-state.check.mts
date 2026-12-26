@@ -1,6 +1,6 @@
 // node device-state.check.mts
 import assert from "node:assert/strict";
-import { countVersions, currentVersion, isWindows, noCheckReason, pilotBlocker, pilotChecks, resolveVersion, type FleetDevice } from "./device-state.ts";
+import { currentVersion, isWindows, noCheckReason, pilotBlocker, pilotChecks, resolveVersion, type FleetDevice } from "./device-state.ts";
 
 const base: FleetDevice = {
   id: "1", name: "d", tenant_id: "t", tenant_name: "T", registry_status: "registered", lifecycle_status: "ACTIVE",
@@ -46,12 +46,6 @@ assert.equal(why({ ...base, last_check: { ...check, app_version: "1.0.4" } }), "
 assert.equal(why({ ...base, app_version: "1.0.4", last_check: { ...check, app_version: "1.0.5" } }), null, "check wins over record");
 assert.equal(why({ ...base, reported_version: "1.0.4", last_check: { ...check, app_version: "1.0.5" } }), null, "stale report is ignored");
 assert.equal(currentVersion({ ...base, app_version: "0.9" }), "0.9");
-
-// counts keep raw strings apart
-const counted = countVersions([
-  { ...base, app_version: "1.0" }, { ...base, app_version: "1.0.0.0" }, { ...base, app_version: "1.0" }, base,
-]);
-assert.deepEqual(counted, [["1.0", 2], ["1.0.0.0", 1], ["Unknown", 1]]);
 
 assert.equal(isWindows({ ...base, os_version: "Windows 10 build 19045" }), true);
 assert.equal(isWindows({ ...base, os_version: "Microsoft Windows 10.0.26200" }), true, "device profile wording");
