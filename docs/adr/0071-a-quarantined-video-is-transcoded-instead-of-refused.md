@@ -342,4 +342,6 @@ are not re-encoded. On develop since 2026-12-24 and on Staging since 2026-12-25 
 
 **Amendment 2026-12-26: the Media Worker converts videos up to 30 minutes.** The 360 s limit was made for a Vercel
 function and now applies to the cron sweep only (Thunder_Core ADR 0034, amended the same day). Before this, a longer
-video uploaded normally and then failed with `too_long_to_convert`.
+video uploaded normally and then failed with `too_long_to_convert`. The Upload Queue and Media Detail say that such a video
+is too long. The web works that out from the video's length, because Core does not send why a conversion failed; the
+30 minutes are therefore also in `playback-readiness.ts`.
