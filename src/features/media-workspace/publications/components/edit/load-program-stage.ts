@@ -1,4 +1,4 @@
-import { ApiError } from "@/lib/api/api-error";
+import { ApiError, isSignedOut } from "@/lib/api/api-error";
 import { fetchMediaAsset } from "@/lib/api/media-api";
 import { decodeMetadata, fetchPlaylist } from "@/features/media-workspace/playlists";
 import { loadCompositionPreview, type StagePreview } from "@/features/media-workspace/preview/composition-preview";
@@ -34,7 +34,11 @@ export async function loadProgramStage(content: StageSource): Promise<{ preview:
 
 /** One file as Core has it now; `null` when it was deleted for good, `undefined` when it could not be read. */
 const readFile = (id: string): Promise<MediaAsset | null | undefined> =>
-  fetchMediaAsset(id).catch((err) => (err instanceof ApiError && err.status === 404 ? null : undefined));
+  fetchMediaAsset(id).catch((err) => {
+    // Not about this file: no other read will work either.
+    if (isSignedOut(err)) throw err;
+    return err instanceof ApiError && err.status === 404 ? null : undefined;
+  });
 
 /**
  * What a Program would play and the state of each file; one that could not be read is left out of `files`.

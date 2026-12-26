@@ -19,6 +19,14 @@ assert.equal(playbackReadiness({ status: "processing", probe_verdict: verdict("u
 // --- failed is a refusal with the reason the verdict gives ---
 assert.equal(playbackReadiness({ status: "failed", probe_verdict: verdict("unsupported_profile") }), "unsupported_profile");
 assert.equal(playbackReadiness({ status: "failed", probe_verdict: verdict("unreadable") }), "unreadable");
+const refusedAt = (seconds: number | null) =>
+  playbackReadiness({ status: "failed", probe_verdict: verdict("unsupported_profile"), duration_seconds: seconds });
+assert.equal(refusedAt(1860), "too_long", "31 minutes");
+assert.equal(refusedAt(1800), "unsupported_profile", "exactly 30 minutes still converts, so length is not the reason");
+assert.equal(refusedAt(null), "unsupported_profile", "unknown length");
+assert.equal(playbackReadiness({ status: "failed", probe_verdict: verdict("unreadable"), duration_seconds: 1860 }), "unreadable");
+assert.equal(playbackReadiness({ status: "ready", probe_verdict: verdict("supported"), duration_seconds: 7200 }), "ready", "no conversion, no limit");
+assert.equal(isRefusal("too_long"), true, "Retry cannot make a video shorter");
 assert.equal(playbackReadiness({ status: "failed", probe_verdict: null }), "refused", "failed with no verdict still refuses");
 assert.equal(isRefusal("refused") && isRefusal("unreadable") && isRefusal("unsupported_profile"), true);
 assert.equal(isRefusal("ready") || isRefusal("converting") || isRefusal(null), false);
@@ -32,7 +40,7 @@ assert.equal(playbackReadiness({ status: "ready", probe_verdict: verdict("unread
 assert.equal(playbackReadiness({ status: "pending", probe_verdict: verdict("supported") }), null, "unknown status");
 
 // --- text: every code has both languages and none claims a conversion for a ready Asset ---
-for (const code of ["ready", "converting", "unsupported_profile", "unreadable", "refused"] as const) {
+for (const code of ["ready", "converting", "too_long", "unsupported_profile", "unreadable", "refused"] as const) {
   assert.ok(readinessMessage(code, "th").length > 0 && readinessMessage(code, "en").length > 0, code);
   assert.match(readinessMessage(code, "th"), /[ก-๙]/, `${code} th is Thai`);
   assert.doesNotMatch(readinessMessage(code, "en"), /[ก-๙]/, `${code} en is English`);

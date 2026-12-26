@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { isSignedOut } from "@/lib/api/api-error";
 import type { MediaAsset } from "@/types/domain";
 import { loadContentFiles } from "../components/edit/load-program-stage";
 import { contentBlock, findContentProblems, type ContentBlock, type ContentProblem } from "../content-problems";
@@ -44,7 +45,7 @@ export function useContentBlock(params: {
     let alive = true;
     loadContentFiles({ type, playlistId: playlistId ?? ownPlaylistId, compositionId, items: items ?? [] }, library)
       .then(({ zones, files }) => findContentProblems(zones, files))
-      .catch((): ContentProblem[] => [{ kind: "unread" }])
+      .catch((err): ContentProblem[] => [{ kind: isSignedOut(err) ? "signed-out" : "unread" }])
       .then((problems) => {
         if (alive) setChecked({ key, problems });
       });

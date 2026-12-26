@@ -14,6 +14,10 @@ export function formatBytes(bytes: number): string {
   return `${Math.round(bytes / 1024)} KB`;
 }
 
+/** What a screen downloads: the converted file when there is one, which can be far larger than the upload. */
+export const downloadBytes = (asset?: Pick<MediaAsset, "file" | "rendition">): number | undefined =>
+  asset?.rendition?.file_size_bytes ?? asset?.file?.file_size_bytes;
+
 export type PlaylistTotals = {
   fileCount: number;
   /** Suffixed with "+" when at least one item's asset was not found in the join. */
@@ -33,7 +37,7 @@ export function computePlaylistTotals(
   for (const item of items) {
     const asset = assetsById[item.media_asset_id];
     assetDurations[item.media_asset_id] = asset?.duration_seconds;
-    const size = asset?.file?.file_size_bytes;
+    const size = downloadBytes(asset);
     if (size == null) {
       isPartial = true;
       continue;

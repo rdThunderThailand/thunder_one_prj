@@ -65,4 +65,9 @@ assert.deepEqual(single?.fix, { kind: "step", step: 1, label: "Choose content" }
 assert.deepEqual(contentBlock([{ kind: "unread" }], playlist, english, onRetry)?.fix, { kind: "retry", onRetry, label: "Check again" });
 assert.equal(contentBlock(find([item("trash"), item("not-read")]), playlist, english, onRetry)?.fix?.kind, "link");
 
+// An expired sign-in says so and leads to the sign-in page; another try cannot help.
+const signedOut = contentBlock([{ kind: "signed-out" }], playlist, english, onRetry);
+assert.match(signedOut?.reason ?? "", /Sign in again/);
+assert.deepEqual(signedOut?.fix, { kind: "link", href: "/login", label: "Sign in again" });
+
 console.log("content-problems check passed");

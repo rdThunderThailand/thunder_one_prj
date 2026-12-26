@@ -1,3 +1,4 @@
+import { signedOutMessage } from "../../../lib/api/api-error.ts";
 import {
   deletedFileMessage,
   failedFilesMessage,
@@ -20,6 +21,7 @@ export type ContentFile = Pick<MediaAsset, "title" | "status" | "duration_second
 export type ContentProblem =
   | { kind: "nothing-playable" }
   | { kind: "unread" }
+  | { kind: "signed-out" }
   | { kind: "unknown-length" | "failed" | "processing" | "trashed" | "deleted"; names: (string | null)[] };
 
 /** Why Publish is locked, and what fixes it. */
@@ -75,13 +77,15 @@ export function contentBlock(problems: readonly ContentProblem[], ctx: PublishFi
   const isSingle = !ctx.playlistId && !ctx.compositionId;
   const reasons = problems.map((problem) => {
     if (problem.kind === "nothing-playable") return tr(...NOTHING_PLAYABLE);
+    if (problem.kind === "signed-out") return signedOutMessage(tr);
     if (problem.kind === "unread") return tr("ตรวจไฟล์ใน Program นี้ไม่สำเร็จ ระบบจะลองใหม่ให้เอง", "The files in this Program could not be checked. The check runs again on its own.");
     const names = problem.names.map((name) => name ?? tr("ไฟล์ที่ไม่พบ", "a missing file"));
     const message = isSingle && problem.kind === "unknown-length" ? singleUnknownLengthMessage : MESSAGES[problem.kind];
     return message(shortNames(names, "ไฟล์", tr), tr);
   });
   // Files picked on their own are changed where they were picked.
-  const cause = isSingle ? "no-content" : problems[0].kind === "nothing-playable" ? "nothing-playable" : "files";
+  const contentCause = isSingle ? "no-content" : problems[0].kind === "nothing-playable" ? "nothing-playable" : "files";
+  const cause = problems[0].kind === "signed-out" ? "signed-out" : contentCause;
   const fix: PublishFix | null =
     problems[0].kind === "unread" ? { kind: "retry", onRetry, label: tr("ตรวจอีกครั้ง", "Check again") } : publishCauseFix(cause, ctx, tr);
   return { reason: reasons.join(" · "), fix };

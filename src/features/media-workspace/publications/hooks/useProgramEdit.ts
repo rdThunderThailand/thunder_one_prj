@@ -153,6 +153,8 @@ export function useProgramEdit(id: string) {
           detail.revision,
         );
         let revision = saved.revision ?? detail.revision;
+        // Kept before the next write: if that one fails, the retry must not conflict with this save.
+        setDetail({ ...detail, revision });
         if (state.schedule && changed("schedule")) {
           revision = (await savePublicationSchedule(id, state.schedule)).revision;
         }
