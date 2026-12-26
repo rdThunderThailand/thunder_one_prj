@@ -23,18 +23,16 @@ import { useTransferFlow, type TransferFlow } from "./use-transfer-flow";
 const denied = (code?: string) => code === "PERMISSION_DENIED" || code === "UNAUTHENTICATED";
 export const TRANSFER_TITLE = { title: "Transfer Asset", subtitle: "Transfer this asset to a new custodian." };
 
-/** FE 03 Transfer flow: `/assignments/{id}/transfer` from the FE 01 row menu, `/assets/{id}/transfer` from the profile. */
-export function TransferFlowView({ context, assetId, from, firstData }: {
-  context: string; assetId: string; from?: string; firstData?: ActionFirstData;
+/** Transfer flow at `/assets/{id}/transfer`. */
+export function TransferFlowView({ context, assetId, firstData }: {
+  context: string; assetId: string; firstData?: ActionFirstData;
 }) {
   const flow = useTransferFlow(context, assetId, firstData);
-  const origin = assignOrigin(from, assetId);
-  const fromAssignments = from === "assignments";
-  const body = content(context, flow, fromAssignments);
+  const origin = assignOrigin(assetId);
+  const body = content(context, flow);
   return (
     <AssignFlowWorkspace>
       <AssignFlowCrumb
-        origin={origin}
         assetId={assetId}
         assetName={flow.asset?.name}
         title={TRANSFER_TITLE.title}
@@ -75,7 +73,7 @@ export function TransferFlowView({ context, assetId, from, firstData }: {
   );
 }
 
-function content(context: string, flow: TransferFlow, fromAssignments: boolean): { node: ReactNode; panel?: ReactNode; form: boolean } {
+function content(context: string, flow: TransferFlow): { node: ReactNode; panel?: ReactNode; form: boolean } {
   if (flow.saved) {
     return { node: <AssignResult before={flow.saved.before} after={flow.saved.after} title="Asset transferred" />, form: false };
   }
@@ -96,9 +94,9 @@ function content(context: string, flow: TransferFlow, fromAssignments: boolean):
   const block = assetTransferBlock(asset);
   if (block) {
     const text = transferBlockText(block);
-    const action = block === "no_custody" ? { href: actionHref(asset.id, "assign", fromAssignments), label: "Assign" }
-      : block === "condition_blocks_transfer" ? { href: actionHref(asset.id, "return", fromAssignments), label: "Return" }
-        : { href: profileHref(asset.id, fromAssignments), label: "View Asset" };
+    const action = block === "no_custody" ? { href: actionHref(asset.id, "assign"), label: "Assign" }
+      : block === "condition_blocks_transfer" ? { href: actionHref(asset.id, "return"), label: "Return" }
+        : { href: profileHref(asset.id), label: "View Asset" };
     const button = (
       <Button
         asChild
@@ -123,7 +121,7 @@ function content(context: string, flow: TransferFlow, fromAssignments: boolean):
       flow={flow}
       asset={asset}
       rules={options.data}
-      returnHref={`${actionHref(asset.id, "return", fromAssignments)}?${new URLSearchParams({ condition: flow.condition ?? "" })}`}
+      returnHref={`${actionHref(asset.id, "return")}?${new URLSearchParams({ condition: flow.condition ?? "" })}`}
     />
   );
   const custody = asset.custody;

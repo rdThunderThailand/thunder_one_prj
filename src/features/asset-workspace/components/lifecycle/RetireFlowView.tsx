@@ -85,14 +85,12 @@ function RetireFooter({ flow, href, onExport }: { flow: RetireFlow; href: string
   );
 }
 
-export function RetireFlowView({ context, assetId, from, firstData }: {
-  context: string; assetId: string; from?: string; firstData?: ActionFirstData;
+export function RetireFlowView({ context, assetId, firstData }: {
+  context: string; assetId: string; firstData?: ActionFirstData;
 }) {
   const flow = useRetireFlow(context, assetId, firstData);
   const exportFlow = useAssetExport(context, assetId);
-  const fromAssignments = from === "assignments";
-  const href = profileHref(assetId, fromAssignments);
-  const listHref = fromAssignments ? "/asset-workspace/assignments" : "/asset-workspace/assets";
+  const href = profileHref(assetId);
   const name = flow.asset ? `${flow.asset.name} (${flow.asset.assetTag})` : "Asset Profile";
   const loaded = Boolean(flow.asset && flow.options.result?.ok);
   const waiting = !flow.saved && (!flow.detail.result || !flow.options.result);
@@ -114,7 +112,7 @@ export function RetireFlowView({ context, assetId, from, firstData }: {
   return (
     <AssignFlowWorkspace>
       <nav aria-label="Breadcrumb" inert={saving || undefined} className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <Link className="hover:underline" href={listHref}>{fromAssignments ? "Assignments" : "Assets"}</Link>
+        <Link className="hover:underline" href="/asset-workspace/assets">Assets</Link>
         <ChevronRightIcon aria-hidden="true" className="size-3 shrink-0" />
         <Link className="min-w-0 wrap-anywhere hover:underline" href={href}>{name}</Link>
         <ChevronRightIcon aria-hidden="true" className="size-3 shrink-0" />
@@ -141,7 +139,7 @@ export function RetireFlowView({ context, assetId, from, firstData }: {
                   {flow.needsReload && <Button type="button" variant="outline" size="sm" onClick={flow.reload}>Reload</Button>}
                 </div>
               )}
-              <RetireContent flow={flow} href={href} fromAssignments={fromAssignments} />
+              <RetireContent flow={flow} href={href} />
             </div>
           )}
           panel={summary ? <RetireSummary asset={summary} flow={flow} href={href} onExport={exportAsset} />
@@ -154,7 +152,7 @@ export function RetireFlowView({ context, assetId, from, firstData }: {
   );
 }
 
-function RetireContent({ flow, href, fromAssignments }: { flow: RetireFlow; href: string; fromAssignments: boolean }) {
+function RetireContent({ flow, href }: { flow: RetireFlow; href: string }) {
   if (flow.saved) return <RetireResult saved={flow.saved} photo={flow.photo} />;
   const { detail, options, asset, eligibility } = flow;
   if (!detail.result || !options.result) {
@@ -183,5 +181,5 @@ function RetireContent({ flow, href, fromAssignments }: { flow: RetireFlow; href
       />
     );
   }
-  return flow.step === 1 ? <RetireReview asset={asset} flow={flow} /> : <RetireDetails asset={asset} flow={flow} fromAssignments={fromAssignments} />;
+  return flow.step === 1 ? <RetireReview asset={asset} flow={flow} /> : <RetireDetails asset={asset} flow={flow} />;
 }
