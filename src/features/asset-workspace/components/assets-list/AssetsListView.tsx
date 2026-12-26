@@ -131,7 +131,14 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
           {summary.error && (
             <AssetsSectionError title={TH.totalsFailed} message={thError(summary.error.status)} pending={summary.pending} retry={summary.retry} text={TH_RETRY} />
           )}
-          {summary.data ? <AssetsSummary result={{ ok: true, data: summary.data }} status={url.get("status")} onStatus={(status) => url.set({ status })} /> : summary.pending ? <AssetsSummaryLoading /> : null}
+          {summary.data ? (
+            <AssetsSummary
+              result={{ ok: true, data: summary.data }}
+              warranty={seeds?.warranty}
+              status={url.get("status")}
+              onStatus={(status) => url.set({ status })}
+            />
+          ) : summary.pending ? <AssetsSummaryLoading /> : null}
         </div>
       </div>
       <AssetsFilters

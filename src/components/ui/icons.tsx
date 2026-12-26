@@ -74,6 +74,7 @@ import {
   PrinterOutlined,
   ProfileOutlined,
   ProjectOutlined,
+  QrcodeOutlined,
   ReadOutlined,
   RedoOutlined,
   RestOutlined,
@@ -279,6 +280,7 @@ export const CategoryIcon = icon(TagsOutlined);
 export const WarrantyIcon = icon(SafetyCertificateOutlined);
 export const MyAssetsIcon = icon(ContainerOutlined);
 export const ScanIcon = icon(ScanOutlined);
+export const QrCodeIcon = icon(QrcodeOutlined);
 export const BulkImportIcon = icon(ImportOutlined);
 export const PrintIcon = icon(PrinterOutlined);
 

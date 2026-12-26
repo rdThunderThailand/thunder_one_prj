@@ -28,7 +28,7 @@ const statusChip = (status: keyof typeof TILE_ICON) => `${TONE_SOFT[STATUS_TONE[
 // Maintenance or Retired is not good news, so it stays grey.
 const RISE_COLOR: Partial<Record<keyof typeof TILE_ICON, string>> = { Available: "text-t1-green-700", Assigned: "text-primary" };
 
-function Delta({ delta, rise }: { delta: number | null; rise?: string }) {
+export function Delta({ delta, rise }: { delta: number | null; rise?: string }) {
   const text = deltaText(delta);
   return text ? <p className={delta! < 0 ? "text-t1-red-700" : delta! > 0 ? rise : undefined}>{text}</p> : null;
 }
