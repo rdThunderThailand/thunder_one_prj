@@ -1,11 +1,32 @@
 // The Assets page's first data, read from Core on the server. Server-only.
 // The reads are not awaited: the page is sent first and each section streams in when it is ready.
 // Every failure is `null`: the browser then loads that section and shows its own message.
+import { categoryFolders, custodianFolders, locationFolders, type FolderSeeds } from "../domain/asset-folders";
+import { getAssetSummaryReport, getCustodyReport, getLocationReport, type ReportResult } from "./asset-reports-api";
 import { assetServerReader } from "./asset-server-read";
 import { getWorkspacePreferences } from "./asset-settings-api";
 import { assetListQueryString, type AssetListDefaults, type AssetSearchParams } from "./assets-list-query";
 import { firstAssetListQuery, FILTERS_KEY, SUMMARY_KEY, type AssetsListSeeds } from "./assets-list-seed";
 import { assetFiltersSchema, assetListSchema, assetSummarySchema } from "./assets-list-types";
+
+const COUNTS_TIMEOUT_MS = 8000;
+
+/** The report reads have no time limit of their own, and an open one would keep the page loading. */
+function countsRead<T>(report: Promise<ReportResult<T>>): Promise<T | null> {
+  const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), COUNTS_TIMEOUT_MS));
+  return Promise.race([report.then((result) => result === "unavailable" ? null : result), late]);
+}
+
+function startFolderCounts(token: string, tenantId: string): FolderSeeds {
+  const summary = countsRead(getAssetSummaryReport(token, tenantId, {}));
+  const locations = countsRead(getLocationReport(token, tenantId, {}));
+  const custody = countsRead(getCustodyReport(token, tenantId, {}));
+  return {
+    categories: summary.then((total) => total && categoryFolders(total)).catch(() => null),
+    locations: Promise.all([summary, locations]).then(([total, rows]) => total && rows && locationFolders(total, rows)).catch(() => null),
+    custodians: Promise.all([summary, custody]).then(([total, rows]) => total && rows && custodianFolders(total, rows)).catch(() => null),
+  };
+}
 
 export interface AssetsFirstData { listDefaults?: AssetListDefaults; seeds: AssetsListSeeds }
 
@@ -20,5 +41,5 @@ export async function startAssetsFirstData(token: string, tenantId: string, para
   const query = firstAssetListQuery(params, listDefaults);
   const key = query ? assetListQueryString(query) : null;
   const list = key === null ? null : { key, at, data: read(`/list?${key}`, assetListSchema) };
-  return { listDefaults, seeds: { list, summary, filters } };
+  return { listDefaults, seeds: { list, summary, filters, folders: startFolderCounts(token, tenantId) } };
 }

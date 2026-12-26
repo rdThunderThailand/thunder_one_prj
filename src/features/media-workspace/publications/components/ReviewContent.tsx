@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/Badge";
 import { formatBytes, formatResolution } from "@/features/media-workspace/assets/components/AssetCard";
+import { downloadBytes } from "@/features/media-workspace/playlists/totals";
 import { useAppLocale } from "@/lib/use-app-locale";
 import { DEFAULT_IMAGE_DURATION_SECONDS } from "../draft-mapping";
 import type { DraftSummary } from "../hooks/useDraftSummary";
@@ -68,7 +69,7 @@ function contentFacts({ type, stage, zones, playlist, picture, firstAsset }: Dra
   const uploader = picture?.kind === "asset" ? picture.asset?.created_by?.display_name : null;
   if (type === "web") return [[tr("ความยาว", "Length"), tr("จนจบตาราง", "Until the schedule ends")], [tr("ผู้เพิ่ม", "Added by"), uploader]];
   const seconds = type === "image" ? assetItems[0]?.duration_seconds ?? DEFAULT_IMAGE_DURATION_SECONDS : firstAsset?.duration_seconds;
-  const bytes = firstAsset?.file?.file_size_bytes;
+  const bytes = downloadBytes(firstAsset ?? undefined);
   return [
     [tr("ความละเอียด", "Resolution"), firstAsset?.width && firstAsset.height && formatResolution(firstAsset)],
     [tr("ความยาว", "Length"), seconds && lengthText(seconds)],

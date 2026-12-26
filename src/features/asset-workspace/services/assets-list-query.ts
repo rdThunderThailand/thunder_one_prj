@@ -47,16 +47,58 @@ export function readAssetListSearch(search: string) {
   return readAssetListQuery(input);
 }
 
+export type AssetView = "cards" | "list";
+
+/** `view` stays in the page's URL; the query schema never sends it to Core. */
+export function assetView(search: string): AssetView {
+  return new URLSearchParams(search).get("view") === "list" ? "list" : "cards";
+}
+
+// The server cannot know the screen, so the first page always reads what the largest one shows.
+const CARDS_LARGE = 12;
+const CARDS_SMALL = 6;
+const LIST_LARGE = 15;
+const LIST_SMALL = 10;
+
+const isCardPageSize = (size: number) => size === CARDS_LARGE || size === CARDS_SMALL;
+
+type Page = { page: number; pageSize: number };
+
+/** The size the URL names for the list. The cards on page 1 follow the screen whatever it names. */
+function pickedSize(search: string) {
+  const params = new URLSearchParams(search);
+  const size = params.get("pageSize") ?? params.get("page_size");
+  return assetView(search) === "list" && size !== null ? Number(size) : undefined;
+}
+
+/** A first page whose size nobody picked: smaller screens show fewer of its rows. */
+export function followsScreen({ page, pageSize }: Page, search: string) {
+  return page === 1 && (pageSize === CARDS_LARGE || pageSize === LIST_LARGE) && pickedSize(search) !== pageSize;
+}
+
+/** That page on a smaller screen: 6 of the 12 cards or 10 of the 15 rows that were read, paged by 6 or 10. */
+export function fitSmallScreen<T extends Page & { rows: unknown[]; total: number; totalPages: number }>(data: T, search: string): T {
+  if (!followsScreen(data, search)) return data;
+  const pageSize = data.pageSize === CARDS_LARGE ? CARDS_SMALL : LIST_SMALL;
+  return { ...data, rows: data.rows.slice(0, pageSize), pageSize, totalPages: Math.ceil(data.total / pageSize) };
+}
+
 /** The org's Workspace Preferences that start a list (page size, sort). The URL wins: they apply only when it names none. */
 export type AssetListDefaults = Pick<AssetListQuery, "pageSize" | "sort">;
 
+/** Page 1 of the cards follows the screen, whatever size the URL names. Later pages keep theirs, so a link shows the same cards. */
+const cardRows = (query: AssetListQuery) => query.page > 1 && isCardPageSize(query.pageSize) ? query.pageSize : CARDS_LARGE;
+
 export function withListDefaults(query: AssetListQuery, search: string, defaults?: AssetListDefaults): AssetListQuery {
-  if (!defaults) return query;
   const params = new URLSearchParams(search);
+  // Core answers 25 when the org never chose a size, so only a larger one is known to be a choice.
+  // A later page without a size is an older link, from when the list had 10 rows at every width.
+  const listRows = defaults && defaults.pageSize > 25 ? defaults.pageSize : query.page > 1 ? LIST_SMALL : LIST_LARGE;
+  const listSize = params.has("pageSize") || params.has("page_size") ? query.pageSize : listRows;
   return {
     ...query,
-    pageSize: params.has("pageSize") || params.has("page_size") ? query.pageSize : defaults.pageSize,
-    sort: params.has("sort") ? query.sort : defaults.sort,
+    pageSize: assetView(search) === "list" ? listSize : cardRows(query),
+    sort: params.has("sort") || !defaults ? query.sort : defaults.sort,
   };
 }
 

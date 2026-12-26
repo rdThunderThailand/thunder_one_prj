@@ -1,7 +1,11 @@
 import { Button } from "@/components/ui/lovable/button";
 import { RefreshIcon } from "@/components/ui/icons";
 
-export function AssetsSectionError({ title, message, pending, retry }: { title: string; message: string; pending: boolean; retry: () => void }) {
+const EN = { retry: "Retry", retrying: "Retrying…" };
+
+export function AssetsSectionError({ title, message, pending, retry, text = EN }: {
+  title: string; message: string; pending: boolean; retry: () => void; text?: typeof EN;
+}) {
   return (
     <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-error-muted p-3 text-xs text-foreground">
       <div className="min-w-0 flex-1">
@@ -10,7 +14,7 @@ export function AssetsSectionError({ title, message, pending, retry }: { title: 
       </div>
       <Button variant="outline" size="sm" disabled={pending} onClick={retry}>
         <RefreshIcon className="size-3" />
-        {pending ? "Retrying…" : "Retry"}
+        {pending ? text.retrying : text.retry}
       </Button>
     </div>
   );

@@ -1,22 +1,27 @@
-import { Card } from "@/components/ui/Card";
-import { useRef, useEffect } from "react";
-import Link from "next/link";
-import { Button } from "@/components/ui/lovable/button";
-import { PlusIcon } from "@/components/ui/icons";
+import { useRef, useEffect, type ReactNode, type UIEvent, type WheelEvent } from "react";
 import type { AssetsListResource } from "../../hooks/use-assets-list-data";
 import type { AssetsListUrlState } from "../../hooks/use-assets-list-url";
-import type { AssetListQuery } from "../../services/assets-list-query";
-import { AccessDeniedState, EmptyState } from "../states/states";
-import { AssetsTable } from "./AssetsTable";
-import { AssetsCompactList } from "./AssetsCompactList";
-import { AssetsPagination } from "./AssetsPagination";
-import { AssetsSelectionToolbar, AssetsSortControl } from "./AssetsListToolbar";
-import { AssetsPaginationLoading, AssetsRowsLoading } from "./AssetsListPageLoading";
-import { AssetsSectionError } from "./AssetsSectionError";
 import type { AssetsSelection } from "../../hooks/use-assets-selection";
+import { ASSET_PAGE_SIZES, followsScreen, type AssetView } from "../../services/assets-list-query";
+import { AssetsCardGrid, AssetsCardGridLoading } from "./AssetsCardGrid";
+import { AssetsFolderTable, AssetsFolderTableLoading } from "./AssetsFolderTable";
+import { AssetsNoRows } from "./AssetsListStates";
+import { AssetsPagination } from "./AssetsPagination";
+import { AssetsSelectionToolbar } from "./AssetsListToolbar";
+import { AssetsPaginationLoading } from "./AssetsListPageLoading";
+import { AssetsSectionError } from "./AssetsSectionError";
+import { TH, TH_PAGINATION, TH_RETRY, thError } from "./assets-th";
 
-export function AssetsListContent({ resource, query, requestedKey, url, filtered, onExportSelected, exportPending, selection, onLabels, onRowsScroll }: {
-  resource: AssetsListResource; query: AssetListQuery; requestedKey: string; url: AssetsListUrlState; filtered: boolean;
+const LIST_SIZES = [15, ...ASSET_PAGE_SIZES];
+const FILL = "min-[60rem]:group-data-[bounded=true]/assets-workspace:min-h-0 min-[60rem]:group-data-[bounded=true]/assets-workspace:flex-1";
+// The table scrolls sideways in its own box when the screen is narrower than its columns (PO rule).
+const BOX = "overflow-x-auto border border-border bg-card shadow-panel transition-[box-shadow,border-color] duration-200 hover:border-foreground/20 hover:shadow-float focus-within:border-foreground/20 focus-within:shadow-float";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+export function AssetsListContent({ view, panel, heading, resource, requestedKey, url, filtered, onExportSelected, exportPending, selection, onLabels, onRowsScroll }: {
+  view: AssetView;
+  panel: ReactNode; heading: ReactNode;
+  resource: AssetsListResource; requestedKey: string; url: AssetsListUrlState; filtered: boolean;
   onExportSelected: (ids: string[], trigger: HTMLButtonElement | null) => void;
   exportPending: boolean;
   selection: AssetsSelection;
@@ -25,96 +30,75 @@ export function AssetsListContent({ resource, query, requestedKey, url, filtered
 }) {
   const { data, pending, error, retry, dataKey } = resource;
   const scroll = useRef<HTMLDivElement>(null);
-  const { selected } = selection;
   const frozen = pending || Boolean(error);
-  const pagination = data ? { data, pending: frozen,
-    onPage: (page: number) => url.set({ page: String(page) }),
+  const selected = frozen ? new Set<string>() : selection.selected;
+  const cards = view === "cards";
+
+  /** Later pages carry the size on screen, so none is skipped and reload and shared links show the same assets. */
+  function openPage(page: number) {
+    if (page > 1) url.set({ page: String(page), ...(data && { pageSize: String(data.pageSize) }) });
+    // The list keeps its size on page 1: it may be one the user picked.
+    else url.set({ page: undefined, ...(cards && { pageSize: undefined }) });
+  }
+  const pagination = data ? { data, pending: frozen, text: TH_PAGINATION, onPage: openPage,
     onPageSize: (size: number) => url.set({ pageSize: String(size) }) } : null;
   useEffect(() => { if (!pending && !error) scroll.current?.scrollTo({ top: 0 }); }, [dataKey, pending, error]);
 
-  return (
-    <Card role="region"
-      data-assets-table aria-label="Assets list" aria-busy={pending}
-      className="@container/assets-results flex min-w-0 flex-col overflow-hidden focus-within:border-foreground/20 focus-within:shadow-float motion-reduce:transition-none min-[60rem]:group-data-[bounded=true]/assets-workspace:min-h-0 min-[60rem]:group-data-[bounded=true]/assets-workspace:flex-1"
-    >
-      <div data-assets-controls className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2">
-        <div className="min-w-0 flex-1 basis-48">
-          <AssetsSelectionToolbar
-            count={frozen ? 0 : selected.size}
-            single={selected.size === 1 ? data?.rows.find((row) => selected.has(row.id)) ?? null : null}
-            clear={selection.clear}
-            onLabels={onLabels}
-            onExport={(trigger) => onExportSelected([...selected], trigger)}
-            exportDisabled={frozen || exportPending || dataKey !== requestedKey}
-          />
-        </div>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 @min-4xl/assets-results:justify-end">
-          <AssetsSortControl value={query.sort} pending={pending} onChange={(sort) => url.set({ sort })} />
-          {pagination ? <AssetsPagination {...pagination} compact /> : pending && <AssetsPaginationLoading compact />}
-        </div>
-      </div>
-      {pending && !data && <p role="status" className="sr-only">Loading assets…</p>}
+  const toolbar = (
+    <AssetsSelectionToolbar
+      count={selected.size}
+      single={selected.size === 1 ? data?.rows.find((row) => selected.has(row.id)) ?? null : null}
+      clear={selection.clear}
+      onLabels={onLabels}
+      onExport={(trigger) => onExportSelected([...selected], trigger)}
+      exportDisabled={frozen || exportPending || dataKey !== requestedKey}
+    />
+  );
+  const notices = (
+    <>
+      {pending && !data && <p role="status" className="sr-only">{TH.loading}</p>}
       {((pending && data) || error) && (
-        <div data-assets-controls className="shrink-0 space-y-2 border-t border-border px-3 py-2">
-          {pending && data && <p role="status" className="text-xs text-muted-foreground">Updating assets — showing previous results until the new request finishes.</p>}
-          {error && <AssetsSectionError title={data ? "Couldn’t update assets — showing previous results" : "Couldn’t load assets"} message={error.message} pending={pending} retry={retry} />}
+        <div data-assets-controls className="shrink-0 space-y-2 pb-3">
+          {pending && data && <p role="status" className="sr-only">{TH.updating}</p>}
+          {error && <AssetsSectionError title={data ? TH.updateFailed : TH.loadFailed} message={thError(error.status)} pending={pending} retry={retry} text={TH_RETRY} />}
         </div>
       )}
-      <div
-        ref={scroll} data-assets-scroll tabIndex={0} aria-label="Assets results"
-        onScroll={(event) => onRowsScroll?.(event.currentTarget)}
-        onWheel={(event) => { if (event.deltaY < 0) onRowsScroll?.(event.currentTarget, true); }}
-        className="relative min-w-0 overscroll-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[60rem]:group-data-[bounded=true]/assets-workspace:min-h-0 min-[60rem]:group-data-[bounded=true]/assets-workspace:flex-1 min-[60rem]:group-data-[bounded=true]/assets-workspace:overflow-y-auto"
-      >
-        {!data ? pending ? <AssetsRowsLoading /> : error?.status === 403 ? (
-          <AccessDeniedState body={error.message} />
-        ) : error?.status === 401 ? (
-          <EmptyState title="Sign in to view assets" body={error.message} action={
-            <Button asChild variant="outline" size="sm">
-              <Link href="/login">Sign in</Link>
-            </Button>
-          } />
-        ) : (
-          <p className="p-6 text-xs text-muted-foreground">Asset results are unavailable. Retry the request above.</p>
-        ) : data.rows.length === 0 ? (
-          <div className="p-6">
-            <EmptyState title={data.total > 0 ? "No assets on this page" : "No assets found"}
-              body={data.total > 0 ? "The results may have changed. Return to the first page." : filtered ? "There are no assets in this view. Adjust your filters or check your authorized scope." : "This organization has no assets in your authorized scope yet."}
-              action={data.total > 0 ? <Button size="sm" variant="outline" disabled={frozen} onClick={() => url.set({ page: "1" })}>Go to first page</Button> : filtered ? undefined : (
-                <Button asChild size="sm" variant="primary">
-                  <Link href="/asset-workspace/assets/register">
-                    <PlusIcon className="size-4" />
-                    Register Asset
-                  </Link>
-                </Button>
-              )} />
+    </>
+  );
+  const rowProps = { rows: data?.rows ?? [], selected, pending: frozen, onSelect: selection.select, onSelectAll: selection.selectAll };
+  const firstPage = Boolean(data && followsScreen(data, url.search));
+  let results: ReactNode;
+  if (!data && pending) results = cards ? <AssetsCardGridLoading /> : <AssetsFolderTableLoading />;
+  else if (!data?.rows.length) results = <AssetsNoRows resource={resource} filtered={filtered} onFirstPage={() => openPage(1)} />;
+  else if (cards) results = <AssetsCardGrid {...rowProps} firstPage={firstPage} />;
+  else results = <AssetsFolderTable {...rowProps} firstPage={firstPage} />;
+  const scroller = {
+    ref: scroll, "data-assets-scroll": true, tabIndex: 0, "aria-label": TH.results,
+    onScroll: (event: UIEvent<HTMLDivElement>) => onRowsScroll?.(event.currentTarget),
+    onWheel: (event: WheelEvent<HTMLDivElement>) => { if (event.deltaY < 0) onRowsScroll?.(event.currentTarget, true); },
+  };
+
+  return (
+    <>
+      {selected.size > 0 && <div className="rounded-md border border-border bg-card py-0.75 pr-2.5 pl-3">{toolbar}</div>}
+      <div data-assets-table className={`flex min-w-0 lg:gap-4 ${FILL}`}>
+        {panel}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {heading}
+          <div role="region" aria-label={TH.results} aria-busy={pending} className="@container/assets-results flex min-h-0 min-w-0 flex-1 flex-col">
+            {notices}
+            <div
+              {...scroller}
+              className={`relative min-w-0 rounded-lg min-[60rem]:group-data-[bounded=true]/assets-workspace:min-h-0 min-[60rem]:group-data-[bounded=true]/assets-workspace:overflow-y-auto min-[60rem]:group-data-[bounded=true]/assets-workspace:overscroll-contain ${FOCUS} ${cards && data?.rows.length !== 0 ? "-mx-2 -mt-2 -mb-3 px-2 pt-2 pb-4" : BOX}`}
+            >
+              {results}
+            </div>
+            <div data-assets-controls className="mt-auto shrink-0 pt-3">
+              {pagination ? <AssetsPagination {...pagination} wide sizes={cards ? [] : LIST_SIZES} /> : <AssetsPaginationLoading />}
+            </div>
           </div>
-        ) : (
-          <>
-            <div className="hidden @min-5xl/assets-results:block">
-              <AssetsTable
-                rows={data.rows}
-                selected={frozen ? new Set() : selected}
-                pending={frozen}
-                onSelectAll={selection.selectAll}
-                onSelect={selection.select}
-              />
-            </div>
-            <div className="@min-5xl/assets-results:hidden">
-              <AssetsCompactList
-                rows={data.rows}
-                selected={frozen ? new Set() : selected}
-                pending={frozen}
-                onSelectAll={selection.selectAll}
-                onSelect={selection.select}
-              />
-            </div>
-          </>
-        )}
+        </div>
       </div>
-      <div data-assets-controls className="shrink-0 border-t border-border px-3 py-2">
-        {pagination ? <AssetsPagination {...pagination} /> : <AssetsPaginationLoading />}
-      </div>
-    </Card>
+    </>
   );
 }

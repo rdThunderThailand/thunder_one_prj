@@ -3,20 +3,33 @@ import type { ProbeVerdict } from "@/types/domain";
 
 /** CONTEXT.md "Playback Readiness": whether a registered video can be published now, apart from
  *  whether its upload finished. A code, not a sentence, so a language switch re-renders old rows. */
-export type PlaybackReadiness = "ready" | "converting" | "unsupported_profile" | "unreadable" | "refused";
+export type PlaybackReadiness = "ready" | "converting" | "too_long" | "unsupported_profile" | "unreadable" | "refused";
 
-type ReadinessInput = { kind?: string | null; status?: string | null; probe_verdict?: ProbeVerdict | null };
+type ReadinessInput = {
+  kind?: string | null;
+  status?: string | null;
+  probe_verdict?: ProbeVerdict | null;
+  duration_seconds?: number | null;
+};
+
+// shortcut: copies Core's limit (services/media-worker, `maxSeconds`), because Core does not send why a
+// conversion failed. Read the reason from Core instead when the limit changes or differs per customer.
+const MAX_CONVERT_SECONDS = 30 * 60;
+
+/** Why a file that needs a conversion was refused. A longer video never converts, whatever else is wrong. */
+export const conversionRefusal = (durationSeconds: number | null | undefined) =>
+  (durationSeconds ?? 0) > MAX_CONVERT_SECONDS ? "too_long" : "unsupported_profile";
 
 /** `status` decides first (ADR 0071): a re-register of a converted Asset returns `ready` with the
  *  source's `unsupported_profile` verdict, and that Asset is ready. `null` means show nothing: an
  *  image, a video registered before verdicts existed, or an Asset in a state this does not describe.
  *  The text never says a conversion is running for a `ready` Asset, because its job may be absent,
  *  finished or failed. */
-export function playbackReadiness({ kind, status, probe_verdict: verdict }: ReadinessInput): PlaybackReadiness | null {
+export function playbackReadiness({ kind, status, probe_verdict: verdict, duration_seconds: seconds }: ReadinessInput): PlaybackReadiness | null {
   if (kind && kind !== "video") return null;
   if (status === "processing") return "converting";
   if (status === "failed") {
-    if (verdict?.code === "unsupported_profile") return "unsupported_profile";
+    if (verdict?.code === "unsupported_profile") return conversionRefusal(seconds);
     if (verdict?.code === "unreadable") return "unreadable";
     return "refused";
   }
@@ -26,7 +39,7 @@ export function playbackReadiness({ kind, status, probe_verdict: verdict }: Read
 
 /** `refused` readiness is a failed upload (Core turned the file away), so `Retry` cannot help. */
 export const isRefusal = (readiness: PlaybackReadiness | null | undefined) =>
-  readiness === "unsupported_profile" || readiness === "unreadable" || readiness === "refused";
+  readiness === "too_long" || readiness === "unsupported_profile" || readiness === "unreadable" || readiness === "refused";
 
 const MESSAGES: Record<PlaybackReadiness, Record<AppLocale, string>> = {
   ready: {
@@ -36,6 +49,10 @@ const MESSAGES: Record<PlaybackReadiness, Record<AppLocale, string>> = {
   converting: {
     th: "กำลังแปลงไฟล์ เผยแพร่ได้เมื่อแปลงเสร็จ",
     en: "Converting. You can publish when it finishes.",
+  },
+  too_long: {
+    th: "วิดีโอยาวเกิน 30 นาที ระบบแปลงไฟล์ให้ไม่ได้ กรุณาตัดให้สั้นลง หรือ export เป็น MP4 (H.264 Baseline) แล้วอัปโหลดใหม่",
+    en: "This video is over 30 minutes, too long to convert. Shorten it or export it as MP4 (H.264 Baseline), then upload again.",
   },
   unsupported_profile: {
     th: "ใช้ไฟล์นี้กับจอไม่ได้ กรุณา export เป็น MP4 (H.264 Baseline) แล้วอัปโหลดใหม่",
