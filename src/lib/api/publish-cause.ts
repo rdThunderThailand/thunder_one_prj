@@ -18,7 +18,8 @@ export type PublishCause =
   | "channels-no-web"
   | "channels-deleted"
   | "no-screens"
-  | "files";
+  | "files"
+  | "signed-out";
 
 export interface PublishCauseResult {
   cause: PublishCause;

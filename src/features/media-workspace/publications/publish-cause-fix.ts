@@ -59,6 +59,8 @@ export function publishCauseFix(cause: PublishCause, ctx: PublishFixContext, tr:
     case "channels-no-web":
     case "no-screens":
       return { kind: "link", href: CHANNELS_HREF, label: tr("เปิดหน้า Channels", "Open Channels") };
+    case "signed-out":
+      return { kind: "link", href: "/login", label: tr("ล็อกอินใหม่", "Sign in again") };
   }
 }
 

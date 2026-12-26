@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/lovable/label";
 import { renamePlayerRelease } from "./actions";
+import { thaiError } from "./device-detail";
 
 type Props = {
   release: { id: string; display_name: string; version: string };
@@ -27,7 +28,7 @@ export function ReleaseRenameDialog({ release, isOpen, onOpenChange }: Props) {
     const result = await renamePlayerRelease(release.id, String(new FormData(event.currentTarget).get("name") ?? ""));
     setIsSaving(false);
     if ("error" in result) {
-      setError(result.error);
+      setError(thaiError(result.error));
       return;
     }
     onOpenChange(false);
@@ -38,11 +39,11 @@ export function ReleaseRenameDialog({ release, isOpen, onOpenChange }: Props) {
     <Dialog open={isOpen} onOpenChange={(next) => { if (!isSaving) { setError(""); onOpenChange(next); } }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Rename {release.display_name} {release.version}</DialogTitle>
-          <DialogDescription>Only the name changes. Version and files stay as uploaded.</DialogDescription>
+          <DialogTitle>เปลี่ยนชื่อเวอร์ชัน {release.version}</DialogTitle>
+          <DialogDescription>เปลี่ยนเฉพาะชื่อ เลขเวอร์ชันและไฟล์ยังเหมือนเดิม</DialogDescription>
         </DialogHeader>
         <form onSubmit={rename} className="grid justify-items-start gap-3">
-          <Label htmlFor={`rename-${release.id}`}>Release name</Label>
+          <Label htmlFor={`rename-${release.id}`}>ชื่อ</Label>
           <Input
             id={`rename-${release.id}`}
             name="name"
@@ -51,7 +52,7 @@ export function ReleaseRenameDialog({ release, isOpen, onOpenChange }: Props) {
             required
             disabled={isSaving}
           />
-          <Button type="submit" disabled={isSaving}>{isSaving ? "Saving…" : "Save"}</Button>
+          <Button type="submit" disabled={isSaving}>{isSaving ? "กำลังบันทึก…" : "บันทึก"}</Button>
         </form>
         {error && <p role="alert" className="text-sm text-error">{error}</p>}
       </DialogContent>

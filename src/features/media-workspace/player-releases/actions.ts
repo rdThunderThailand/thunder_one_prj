@@ -28,7 +28,7 @@ type PilotMember = {
   added_at: string;
   device: Device | null;
   last_check: { app_version: string; checked_at: string } | null;
-  latest_report: { state: string; running_version: string | null; error_code: string | null; received_at: string } | null;
+  latest_report: { release_id: string | null; state: string; running_version: string | null; error_stage: string | null; error_code: string | null; received_at: string } | null;
 };
 type Target = { release_id: string | null; paused: boolean; policy_revision: number; updated_at: string } | null;
 
