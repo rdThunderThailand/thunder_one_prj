@@ -31,8 +31,8 @@ export const missingLists = (lists: FleetLists) =>
 export function toFleet({ devices, releases, target, members, rollout }: FleetLists, loadedAt: number) {
   if ("error" in devices || "error" in releases || "error" in target || "error" in members || "error" in rollout) return null;
   const newestFirst = releases.data.toSorted((a, b) => compareVersions(b.version, a.version));
-  const approved = newestFirst.flatMap<ApprovedRelease>(({ admitted, version, display_name }) =>
-    (admitted?.status === "ready" ? [{ id: admitted.id, version, name: display_name }] : []));
+  const approved = newestFirst.flatMap<ApprovedRelease>(({ admitted, version, display_name, description }) =>
+    (admitted?.status === "ready" ? [{ id: admitted.id, version, name: display_name, description }] : []));
   return {
     devices: devices.data,
     approved,

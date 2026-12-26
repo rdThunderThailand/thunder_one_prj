@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { useLeaveGuard } from "../editor-lifecycle/useLeaveGuard";
@@ -20,8 +20,10 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 /** ADR 0145: one page for updating Players. The tab lives in the URL; every tab reads the same loaded lists. */
-export function UpdatePage({ lists, loadedAt, servedTenantIds }: {
+export function UpdatePage({ lists, isRolloutOpen, loadedAt, servedTenantIds }: {
   lists: FleetLists;
+  /** False while Core has the rollout for the remaining devices shut. */
+  isRolloutOpen: boolean;
   loadedAt: number;
   /** Tenants Thunder One serves (session's available tenants). Canvas output can be changed only there. */
   servedTenantIds: string[];
@@ -37,7 +39,9 @@ export function UpdatePage({ lists, loadedAt, servedTenantIds }: {
   const [openId, setOpenId] = useState<string | null>(null);
   const [edit, setEdit] = useState<EditState>("clean");
   /** Where to go once the unsaved changes are thrown away: another device (`to` null closes the panel) or another page. */
-  const [leaving, setLeaving] = useState<{ to: string | null; href?: string } | null>(null);
+  const [leaving, setLeaving] = useState<{ to: string | null; from?: Element | null; href?: string } | null>(null);
+  /** The device name that opened the panel, which gets the focus back when it closes. */
+  const openedFrom = useRef<Element | null>(null);
   const opened = fleet?.devices.find((device) => device.id === openId);
   // The panel leaves the sidebar clickable. Reload and closing the browser tab use the browser's own prompt.
   useLeaveGuard(!!opened && edit === "dirty", (href) => setLeaving({ to: null, href }));
@@ -49,8 +53,14 @@ export function UpdatePage({ lists, loadedAt, servedTenantIds }: {
 
   function open(id: string | null) {
     if (id === openId || (opened && edit === "saving")) return;
-    if (opened && edit === "dirty") setLeaving({ to: id });
-    else setOpenId(id);
+    const from = document.activeElement;
+    if (opened && edit === "dirty") setLeaving({ to: id, from });
+    else show(id, from);
+  }
+
+  function show(id: string | null, from: Element | null = null) {
+    if (id) openedFrom.current = from;
+    setOpenId(id);
   }
 
   const failed = !fleet && <LoadFailed names={missingLists(lists)} />;
@@ -97,11 +107,11 @@ export function UpdatePage({ lists, loadedAt, servedTenantIds }: {
 
         <TabsContent value="auto" forceMount className="data-[state=inactive]:hidden">
           {fleet ? (
-            <AutoTab fleet={fleet} preselected={groupPick} onOpen={open} />
+            <AutoTab fleet={fleet} isRolloutOpen={isRolloutOpen} preselected={groupPick} onOpen={open} />
           ) : (
             <div className="grid gap-4">
               {failed}
-              <PauseOnly lists={lists} />
+              <PauseOnly lists={lists} isRolloutOpen={isRolloutOpen} />
             </div>
           )}
         </TabsContent>
@@ -112,6 +122,7 @@ export function UpdatePage({ lists, loadedAt, servedTenantIds }: {
           device={opened}
           fleet={fleet}
           canSetCanvas={servedTenantIds.includes(opened.tenant_id)}
+          openedFrom={openedFrom}
           onEditChange={setEdit}
           onClose={() => open(null)}
         />
@@ -121,7 +132,7 @@ export function UpdatePage({ lists, loadedAt, servedTenantIds }: {
           deviceName={opened?.name ?? ""}
           onStay={() => setLeaving(null)}
           onDiscard={() => {
-            setOpenId(leaving.to);
+            show(leaving.to, leaving.from);
             setLeaving(null);
             if (leaving.href) router.push(leaving.href);
           }}

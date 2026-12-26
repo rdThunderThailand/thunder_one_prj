@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertDialog,
@@ -27,8 +27,9 @@ import { thaiError, type SupportLine } from "./device-detail";
 import { formatThaiTime } from "./device-state";
 import type { Release } from "./fleet";
 import { ReleaseDetails } from "./release-details";
+import { ReleaseEditDialog, type EditableField } from "./release-edit-dialog";
 import { releaseStatus, STATUS_LABELS } from "./release-filter";
-import { ReleaseRenameDialog } from "./release-rename-dialog";
+import { ReleaseNote } from "./release-note";
 import { SupportMark } from "./support-mark";
 
 type Result = { data: unknown } | { error: string };
@@ -58,7 +59,8 @@ export function ReleaseRow({ release, facts, group, onUpdateDevices, onSetForGro
   const [busy, setBusy] = useState<"" | "approve" | "confirm">("");
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState<keyof typeof CONFIRM | null>(null);
-  const [isRenaming, setIsRenaming] = useState(false);
+  const [editing, setEditing] = useState<EditableField | null>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [isShowingFiles, setIsShowingFiles] = useState(false);
   const status = releaseStatus(release);
   const admittedId = release.admitted?.id;
@@ -91,6 +93,7 @@ export function ReleaseRow({ release, facts, group, onUpdateDevices, onSetForGro
         <ReleaseDetails release={release} badges={badges} isOpen={isShowingFiles} onOpenChange={setIsShowingFiles} />
         <span className="block text-xs text-muted-foreground">{release.display_name}</span>
         <span className="block text-xs text-muted-foreground">{formatThaiTime(release.created_at)}</span>
+        <ReleaseNote text={release.description} className="mt-1 line-clamp-3 w-72" />
       </td>
       <td className="p-3">
         {facts && facts.support.length > 0 ? (
@@ -121,7 +124,7 @@ export function ReleaseRow({ release, facts, group, onUpdateDevices, onSetForGro
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" aria-label={`เมนูของเวอร์ชัน ${release.version}`} disabled={busy !== ""}>
+              <Button ref={menuButton} variant="outline" size="icon" aria-label={`เมนูของเวอร์ชัน ${release.version}`} disabled={busy !== ""}>
                 <MoreIcon />
               </Button>
             </DropdownMenuTrigger>
@@ -130,7 +133,8 @@ export function ReleaseRow({ release, facts, group, onUpdateDevices, onSetForGro
                 <DropdownMenuItem onSelect={() => onSetForGroup(admittedId)}>ตั้งให้กลุ่มอัปเดต</DropdownMenuItem>
               )}
               <DropdownMenuItem onSelect={() => setIsShowingFiles(true)}>ดูและดาวน์โหลดไฟล์</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setIsRenaming(true)}>เปลี่ยนชื่อ</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setEditing("name")}>เปลี่ยนชื่อ</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setEditing("description")}>แก้รายละเอียด</DropdownMenuItem>
               {status !== "withdrawn" && (
                 <>
                   <DropdownMenuSeparator />
@@ -142,7 +146,7 @@ export function ReleaseRow({ release, facts, group, onUpdateDevices, onSetForGro
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <ReleaseRenameDialog release={release} isOpen={isRenaming} onOpenChange={setIsRenaming} />
+        {editing && <ReleaseEditDialog release={release} field={editing} openedFrom={menuButton} onClose={() => setEditing(null)} />}
         <AlertDialog open={confirming !== null} onOpenChange={(next) => { if (busy === "" && !next) setConfirming(null); }}>
           {confirming && (
             <AlertDialogContent>
