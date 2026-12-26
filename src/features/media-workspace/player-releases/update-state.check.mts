@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { runningVersion, versionLock } from "./device-detail.ts";
 import type { FleetDevice } from "./device-state.ts";
-import { blockReason, bySentOrder, deviceState, fleetTargets, kindOf, type FleetTargets, type Sent } from "./update-state.ts";
+import { blockReason, bySentOrder, countReach, deviceState, fleetTargets, kindOf, type FleetTargets, type Sent } from "./update-state.ts";
 
 const NOW = Date.parse("2026-12-25T12:00:00Z");
 const RECENT = "2026-12-25T02:00:00Z";
@@ -95,4 +95,9 @@ assert.deepEqual([kindOf(base), kindOf({ ...base, last_check: null, os_version: 
   ["windows", "windows_old", "android", null]);
 const order = [sent({ ...own("1.2.0", { report: report("healthy") }) }), sent(own("1.2.0")), sent(own("1.2.0", { report: report("rolled_back") }))].sort(bySentOrder);
 assert.deepEqual(order.map((item) => item.update.tone), ["error", "primary", "success"]);
+
+// What saving a version for many devices really reaches.
+const mixed = [base, { ...base, app_version: "1.2.0" }, { ...base, registry_status: "unregistered" }, { ...base, last_check: null, os_version: "Android 9" }];
+assert.equal(countReach(mixed, "1.2.0"), 1, "not the one on it already, nor those that cannot update");
+assert.equal(countReach(mixed, "1.0.0"), 0);
 console.log("update-state ok");

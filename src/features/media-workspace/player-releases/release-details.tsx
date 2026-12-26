@@ -67,7 +67,7 @@ export function ReleaseDetails({ release, badges, isOpen, onOpenChange }: Props)
             </>
           )}
         </dl>
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <div className="relative overflow-x-auto rounded-lg border border-border">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-border text-xs text-muted-foreground">
               <tr>

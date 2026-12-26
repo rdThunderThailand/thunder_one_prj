@@ -22,16 +22,19 @@ import type { ApprovedRelease } from "./fleet";
 type Result = { data: unknown } | { error: string };
 
 /** The version of the update group or of the remaining devices, and pausing it. Saving reaches devices nobody ticked, so it asks first. */
-export function TargetForm({ name, current, approved, preselected, effect, onSave, onPause }: {
+export function TargetForm({ name, current, picker, onPause }: {
   /** Who gets the version, as the confirm dialog says it. */
   name: string;
   current: { release_id: string | null; paused: boolean; policy_revision: number; updated_at: string } | null;
-  approved: ApprovedRelease[];
-  /** Chosen on the versions tab and not saved yet (ADR 0028 §11 amendment 3 item 4). */
-  preselected?: string | null;
-  /** What saving a version does, with the number of devices. */
-  effect: string;
-  onSave: (releaseId: string | null) => Promise<Result>;
+  /** Choosing a version. Absent when a list did not load: then only pausing is offered. */
+  picker?: {
+    approved: ApprovedRelease[];
+    /** Chosen on the versions tab and not saved yet (ADR 0028 §11 amendment 3 item 4). */
+    preselected?: string | null;
+    /** What saving this version does, with the number of devices. */
+    effect: (version: string) => string;
+    onSave: (releaseId: string | null) => Promise<Result>;
+  };
   onPause: (isPaused: boolean) => Promise<Result>;
 }) {
   const router = useRouter();
@@ -41,10 +44,10 @@ export function TargetForm({ name, current, approved, preselected, effect, onSav
   const [error, setError] = useState("");
   const [isAsking, setIsAsking] = useState(false);
   // Undefined means untouched; an empty string is "no version".
-  const [draft, setDraft] = useState(approved.some(({ id }) => id === preselected) ? preselected ?? undefined : undefined);
+  const [draft, setDraft] = useState(() => picker?.approved.find(({ id }) => id === picker.preselected)?.id);
   const saved = current?.release_id ?? "";
   const value = draft ?? saved;
-  const version = approved.find(({ id }) => id === value)?.version;
+  const version = picker?.approved.find(({ id }) => id === value)?.version;
 
   async function run(action: () => Promise<Result>, isSave: boolean) {
     setIsSending(true);
@@ -65,19 +68,23 @@ export function TargetForm({ name, current, approved, preselected, effect, onSav
 
   return (
     <div className="grid justify-items-start gap-3">
-      <Label htmlFor={`target-${name}`}>เวอร์ชันของ{name}</Label>
+      {picker && <Label htmlFor={`target-${name}`}>เวอร์ชันของ{name}</Label>}
       <div className="flex w-full flex-wrap items-center gap-3">
-        <select
-          id={`target-${name}`}
-          value={value}
-          disabled={isBusy}
-          onChange={(event) => setDraft(event.target.value)}
-          className="h-10 w-full max-w-md rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="">ไม่มีเวอร์ชัน</option>
-          {approved.map((release) => <option key={release.id} value={release.id}>{release.version} · {release.name}</option>)}
-        </select>
-        <Button disabled={isBusy || value === saved} onClick={() => setIsAsking(true)}>บันทึกเวอร์ชัน</Button>
+        {picker && (
+          <>
+            <select
+              id={`target-${name}`}
+              value={value}
+              disabled={isBusy}
+              onChange={(event) => setDraft(event.target.value)}
+              className="h-10 w-full max-w-md rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="">ไม่มีเวอร์ชัน</option>
+              {picker.approved.map((release) => <option key={release.id} value={release.id}>{release.version} · {release.name}</option>)}
+            </select>
+            <Button disabled={isBusy || value === saved} onClick={() => setIsAsking(true)}>บันทึกเวอร์ชัน</Button>
+          </>
+        )}
         {current && (
           <Button variant="outline" disabled={isBusy} onClick={() => void run(() => onPause(!current.paused), false)}>
             {current.paused ? "อัปเดตต่อ" : "พักการอัปเดต"}
@@ -94,7 +101,7 @@ export function TargetForm({ name, current, approved, preselected, effect, onSav
           <AlertDialogHeader>
             <AlertDialogTitle>{version ? `ตั้งเวอร์ชันของ${name}เป็น ${version}?` : `ให้${name}ไม่มีเวอร์ชัน?`}</AlertDialogTitle>
             <AlertDialogDescription>
-              {version ? effect : "เครื่องจะไม่ได้รับเวอร์ชันใหม่จากส่วนนี้ เครื่องที่ติดตั้งไปแล้วยังใช้ต่อได้"}
+              {version && picker ? picker.effect(version) : "เครื่องจะไม่ได้รับเวอร์ชันใหม่จากส่วนนี้ เครื่องที่ติดตั้งไปแล้วยังใช้ต่อได้"}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -103,7 +110,7 @@ export function TargetForm({ name, current, approved, preselected, effect, onSav
               disabled={isSending}
               onClick={(event) => {
                 event.preventDefault();
-                void run(() => onSave(value || null), true);
+                if (picker) void run(() => picker.onSave(value || null), true);
               }}
             >
               {isSending ? "กำลังบันทึก…" : "บันทึกเวอร์ชัน"}

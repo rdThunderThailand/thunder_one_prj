@@ -5,7 +5,7 @@ import { BLOCK_REASONS, type BlockReason } from "./update-state";
 /** Why devices cannot update from here, how many, and what has to happen first. */
 export function BlockedReasons({ rows, onSee }: { rows: FleetRow[]; onSee: (reason: BlockReason) => void }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
+    <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
       <table className="w-full min-w-2xl text-left text-sm">
         <thead className="border-b border-border text-xs text-muted-foreground">
           <tr>

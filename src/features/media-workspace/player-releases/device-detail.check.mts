@@ -51,6 +51,8 @@ assert.deepEqual(versionSupport([on({ multi_zone_v1: true, web_v1: true }), on({
 assert.equal(thaiError("Choose a version newer than 1.1.0."), "เลือกเวอร์ชันที่สูงกว่าเวอร์ชันที่เครื่องใช้อยู่");
 assert.equal(thaiError(NO_TOKEN), NO_TOKEN);
 assert.equal(thaiError("anything"), "ทำรายการไม่สำเร็จ ลองอีกครั้ง");
+assert.match(thaiError("Invalid input: uploaded file size does not match"), /ลบเวอร์ชันนี้แล้วอัปโหลดใหม่/, "trying again cannot help");
+assert.match(thaiError("Invalid input: windows-x64/1.2.0/a.nupkg already exists with different content"), /ต้องออกเลขเวอร์ชันใหม่/);
 assert.equal(thaiError("The production ring is not open."), "ส่วนนี้ยังไม่เปิดใช้ในระบบจริง");
 assert.match(thaiError("The feed is for another version."), /ไฟล์ไม่ผ่านการตรวจ.*The feed is for another version/, "the exact reason stays readable");
 assert.equal(thaiError("เลือกไฟล์ใหม่"), "เลือกไฟล์ใหม่", "Thai text passes through");

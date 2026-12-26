@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
-import { AutoTab } from "./auto-tab";
+import { useLeaveGuard } from "../editor-lifecycle/useLeaveGuard";
+import { AutoTab, PauseOnly } from "./auto-tab";
 import { DevicePanel, type EditState } from "./device-panel";
 import { DevicesTab } from "./devices-tab";
 import { DiscardDialog } from "./discard-dialog";
@@ -26,16 +27,20 @@ export function UpdatePage({ lists, loadedAt, servedTenantIds }: {
   servedTenantIds: string[];
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const params = useSearchParams();
   const tab = TABS.find(({ id }) => id === params.get("tab"))?.id ?? "devices";
   const fleet = useMemo(() => toFleet(lists, loadedAt), [lists, loadedAt]);
   // A jump from the versions tab starts the devices tab over: its button counts the whole fleet, so no old filter or tick may stay.
   const [jump, setJump] = useState<{ count: number; releaseId?: string }>({ count: 0 });
+  const [groupPick, setGroupPick] = useState({ count: 0, releaseId: params.get("release") });
   const [openId, setOpenId] = useState<string | null>(null);
   const [edit, setEdit] = useState<EditState>("clean");
-  /** Where to go once the unsaved changes are thrown away; `to` null closes the panel. */
-  const [leaving, setLeaving] = useState<{ to: string | null } | null>(null);
+  /** Where to go once the unsaved changes are thrown away: another device (`to` null closes the panel) or another page. */
+  const [leaving, setLeaving] = useState<{ to: string | null; href?: string } | null>(null);
   const opened = fleet?.devices.find((device) => device.id === openId);
+  // The panel leaves the sidebar clickable. Reload and closing the browser tab use the browser's own prompt.
+  useLeaveGuard(!!opened && edit === "dirty", (href) => setLeaving({ to: null, href }));
 
   function go(next: Tab, release?: string) {
     const query = new URLSearchParams({ ...(next !== "devices" && { tab: next }), ...(release && { release }) }).toString();
@@ -60,7 +65,7 @@ export function UpdatePage({ lists, loadedAt, servedTenantIds }: {
           ))}
         </TabsList>
 
-        {/* Stays mounted, so ticks and filters survive a look at another tab. */}
+        {/* All three stay mounted: ticks and filters survive a look at another tab, and so does the answer of a request still running. */}
         <TabsContent value="devices" forceMount className="data-[state=inactive]:hidden">
           {fleet ? (
             <DevicesTab
@@ -74,7 +79,7 @@ export function UpdatePage({ lists, loadedAt, servedTenantIds }: {
           ) : failed}
         </TabsContent>
 
-        <TabsContent value="versions">
+        <TabsContent value="versions" forceMount className="data-[state=inactive]:hidden">
           <VersionsTab
             releases={lists.releases}
             fleet={fleet}
@@ -83,12 +88,22 @@ export function UpdatePage({ lists, loadedAt, servedTenantIds }: {
               setJump(({ count }) => ({ count: count + 1, releaseId }));
               go("devices");
             }}
-            onSetForGroup={(releaseId) => go("auto", releaseId)}
+            onSetForGroup={(releaseId) => {
+              setGroupPick(({ count }) => ({ count: count + 1, releaseId }));
+              go("auto", releaseId);
+            }}
           />
         </TabsContent>
 
-        <TabsContent value="auto">
-          {fleet ? <AutoTab fleet={fleet} preselected={params.get("release")} onOpen={open} /> : failed}
+        <TabsContent value="auto" forceMount className="data-[state=inactive]:hidden">
+          {fleet ? (
+            <AutoTab fleet={fleet} preselected={groupPick} onOpen={open} />
+          ) : (
+            <div className="grid gap-4">
+              {failed}
+              <PauseOnly lists={lists} />
+            </div>
+          )}
         </TabsContent>
       </Tabs>
 
@@ -108,6 +123,7 @@ export function UpdatePage({ lists, loadedAt, servedTenantIds }: {
           onDiscard={() => {
             setOpenId(leaving.to);
             setLeaving(null);
+            if (leaving.href) router.push(leaving.href);
           }}
         />
       )}

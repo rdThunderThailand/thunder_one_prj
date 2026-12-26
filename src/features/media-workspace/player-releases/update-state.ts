@@ -30,6 +30,10 @@ export function blockReason(device: FleetDevice): BlockReason | null {
   return versionLock(device) ? "no_check" : null;
 }
 
+/** How many of these devices would download `version` if it became theirs. The others run it already or cannot update by themselves. */
+export const countReach = (devices: FleetDevice[], version: string) =>
+  devices.filter((device) => !blockReason(device) && compareVersions(runningVersion(device) ?? "0", version) < 0).length;
+
 export type DeviceKind = "windows" | "windows_old" | "android";
 
 /** The kind of installer a device needs, or null when it never said. */

@@ -50,7 +50,7 @@ export function updateOf(device: FleetDevice, group: GroupOffer | null = null): 
   const report = target ? target.report : device.target_report;
   const base = {
     total,
-    title: own ? `เปลี่ยนเวอร์ชันเป็น ${own.version}` : group ? `อัปเดตตามกลุ่มเป็น ${group.version}` : "อัปเดตตามกลุ่ม",
+    title: own ? `เปลี่ยนเวอร์ชันเป็น ${own.version}` : group ? `อัปเดตตามกลุ่มเป็น ${group.version}` : "อัปเดตพร้อมเครื่องที่เหลือ",
     reportedAt: report?.received_at ?? null,
     canRetry: false,
   };
@@ -154,6 +154,7 @@ const REASONS: [RegExp, string][] = [
   [/production ring is not open/, "ส่วนนี้ยังไม่เปิดใช้ในระบบจริง"],
   [/in_flight_cap must be/, "จำนวนที่อัปเดตพร้อมกันต้องเป็น 1-10000 และจำนวนที่ล้มเหลวต้องเป็น 1-100"],
   [/must be ready and on the same track/, "เวอร์ชันนี้ยังไม่อนุมัติหรือถูกถอนแล้ว รีเฟรชหน้าอีกครั้ง"],
+  [/already exists with different content/, "เลขเวอร์ชันนี้เคยอนุมัติด้วยไฟล์อื่นไปแล้ว ต้องออกเลขเวอร์ชันใหม่"],
   [/already admitted with different files/, "เวอร์ชันนี้อนุมัติไปแล้วด้วยไฟล์คนละชุด รีเฟรชหน้าอีกครั้ง"],
   [/already registered/, "มีเวอร์ชันนี้ในระบบแล้ว"],
   [/cannot be deleted/, "ลบไม่ได้ เพราะอนุมัติแล้วหรือไฟล์เปิดสาธารณะไปแล้ว รีเฟรชหน้าอีกครั้ง"],
@@ -161,7 +162,7 @@ const REASONS: [RegExp, string][] = [
 ];
 
 // What Core finds wrong with the uploaded files when a version is approved. Its own words help whoever built them.
-const BAD_FILES = /\bfeed\b|two files from vpk|needs exactly/i;
+const BAD_FILES = /\bfeed\b|two files from vpk|needs exactly|file size does not match/i;
 
 /** The shared actions answer in English; this page is Thai. */
 export function thaiError(error: string): string {

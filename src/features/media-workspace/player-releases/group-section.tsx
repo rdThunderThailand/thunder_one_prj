@@ -22,12 +22,13 @@ import { formatThaiTime, noCheckReason } from "./device-state";
 import type { Fleet } from "./fleet";
 import { StageBar } from "./rollout-bars";
 import { TargetForm } from "./target-form";
-import { groupOfferOf } from "./update-state";
+import { countReach, groupOfferOf } from "./update-state";
 
 /** ADR 0028 §11: the update group (Update Ring `pilot`): its version, pausing it, and adding or removing devices without sending. */
 export function GroupSection({ fleet, preselected, onOpen }: {
   fleet: Fleet;
-  preselected: string | null;
+  /** A version sent here from the versions tab; `count` rises each time, so sending the same one again starts the choice over. */
+  preselected: { count: number; releaseId: string | null };
   onOpen: (deviceId: string) => void;
 }) {
   const router = useRouter();
@@ -42,6 +43,7 @@ export function GroupSection({ fleet, preselected, onOpen }: {
   const removing = memberIds.filter((id) => picked.has(id));
   const isAllPicked = memberIds.length > 0 && removing.length === memberIds.length;
   const own = memberIds.filter((id) => byId.get(id)?.device_target).length;
+  const following = fleet.devices.filter((device) => device.ring === "pilot" && !device.device_target);
   const nameOf = (id: string) => byId.get(id)?.name ?? members.find(({ device }) => device?.id === id)?.device?.name ?? id;
 
   // ADR 0028 amendment 5 item 7: one audited call per device; a failure leaves the others removed.
@@ -69,13 +71,15 @@ export function GroupSection({ fleet, preselected, onOpen }: {
   return (
     <>
       <TargetForm
-        key={preselected}
+        key={preselected.count}
         name="กลุ่มอัปเดต"
         current={fleet.target}
-        approved={fleet.approved}
-        preselected={preselected}
-        effect={`มีผลกับทั้งกลุ่ม ${memberIds.length} เครื่อง เครื่องที่ใช้เวอร์ชันต่ำกว่านี้จะดาวน์โหลดและติดตั้งเองในช่วงเวลาติดตั้ง${own > 0 ? ` ยกเว้น ${own} เครื่องที่ตั้งเวอร์ชันเองไว้` : ""}`}
-        onSave={setPilotTarget}
+        picker={{
+          approved: fleet.approved,
+          preselected: preselected.releaseId,
+          effect: (version) => `${countReach(following, version)} จาก ${memberIds.length} เครื่องในกลุ่มจะดาวน์โหลดและติดตั้งเองในช่วงเวลาติดตั้ง ที่เหลือใช้เวอร์ชันนี้ขึ้นไปแล้ว อัปเดตเองไม่ได้ หรือตั้งเวอร์ชันเองไว้`,
+          onSave: setPilotTarget,
+        }}
         onPause={pausePilotTarget}
       />
 

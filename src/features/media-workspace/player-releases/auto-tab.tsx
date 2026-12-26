@@ -1,18 +1,20 @@
 import type { ReactNode } from "react";
+import { pausePilotTarget, pauseProductionTarget } from "./actions";
 import { DeviceName } from "./device-name";
-import type { Fleet } from "./fleet";
+import type { Fleet, FleetLists } from "./fleet";
 import { GroupSection } from "./group-section";
 import { RolloutSection } from "./rollout-section";
+import { TargetForm } from "./target-form";
 
 /** ADR 0145 decision 3: the three places a device can take its version from, in the order that applies. */
 export function AutoTab({ fleet, preselected, onOpen }: {
   fleet: Fleet;
-  preselected: string | null;
+  preselected: { count: number; releaseId: string | null };
   onOpen: (deviceId: string) => void;
 }) {
   const own = fleet.devices.filter((device) => device.device_target);
   const inGroup = fleet.devices.filter((device) => !device.device_target && device.ring === "pilot").length;
-  const rest = fleet.devices.length - own.length - inGroup;
+  const rest = fleet.devices.filter((device) => !device.device_target && device.ring !== "pilot");
   return (
     <div className="grid gap-4">
       <p className="max-w-3xl text-sm text-muted-foreground">
@@ -47,11 +49,25 @@ export function AutoTab({ fleet, preselected, onOpen }: {
         <GroupSection fleet={fleet} preselected={preselected} onOpen={onOpen} />
       </Layer>
 
-      <Layer step={3} title="เครื่องที่เหลือ" count={rest}>
-        <RolloutSection fleet={fleet} count={rest} onOpen={onOpen} />
+      <Layer step={3} title="เครื่องที่เหลือ" count={rest.length}>
+        <RolloutSection fleet={fleet} rest={rest} onOpen={onOpen} />
       </Layer>
     </div>
   );
+}
+
+/** Without every list nothing can be counted or chosen, but a bad update must still be stoppable. */
+export function PauseOnly({ lists: { target, rollout } }: { lists: FleetLists }) {
+  const layers = [
+    { name: "กลุ่มอัปเดต", list: target, onPause: pausePilotTarget },
+    { name: "เครื่องที่เหลือ", list: rollout, onPause: pauseProductionTarget },
+  ];
+  return layers.map(({ name, list, onPause }) => "data" in list && list.data && (
+    <section key={name} aria-label={name} className="grid gap-4 rounded-xl border border-border bg-card p-4 sm:p-6">
+      <h2 className="text-lg font-semibold">{name}</h2>
+      <TargetForm name={name} current={list.data} onPause={onPause} />
+    </section>
+  ));
 }
 
 function Layer({ step, title, count, children }: { step: number; title: string; count: number; children: ReactNode }) {

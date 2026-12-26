@@ -57,7 +57,7 @@ export function VersionsTab({ releases, fleet, missing, onUpdateDevices, onSetFo
         </div>
       </div>
       {!fleet && <LoadFailed names={missing} />}
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+      <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full min-w-3xl text-left text-sm">
           <thead className="border-b border-border text-xs text-muted-foreground">
             <tr>

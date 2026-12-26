@@ -7,21 +7,23 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/lovable/label";
 import { pauseProductionTarget, setProductionLimits, setProductionTarget } from "./actions";
 import { thaiError } from "./device-detail";
+import type { FleetDevice } from "./device-state";
 import type { Fleet } from "./fleet";
 import { StackedBar } from "./rollout-bars";
 import { countStatuses, STATUS_LABEL, type DeviceStatus } from "./rollout-device-status";
 import { RolloutDevicesTable, type StatusFilter } from "./rollout-devices-table";
 import { failureBudget, freeSlots, pauseReasonText } from "./rollout-summary";
 import { TargetForm } from "./target-form";
+import { countReach } from "./update-state";
 
 const DEFAULT_CAP = 20;
 const DEFAULT_FAILURE_LIMIT = 3;
 
 /** ADR 0029 §4: the rollout (Update Ring `production`) for every other device: version, pause, limits, live counts and who needs a look. */
-export function RolloutSection({ fleet: { devices, approved, rollout }, count, onOpen }: {
+export function RolloutSection({ fleet: { devices, approved, rollout }, rest, onOpen }: {
   fleet: Fleet;
   /** Devices that neither have their own version nor are in the update group. */
-  count: number;
+  rest: FleetDevice[];
   onOpen: (deviceId: string) => void;
 }) {
   const router = useRouter();
@@ -55,9 +57,11 @@ export function RolloutSection({ fleet: { devices, approved, rollout }, count, o
       <TargetForm
         name="เครื่องที่เหลือ"
         current={rollout}
-        approved={approved}
-        effect={`มีผลกับเครื่องที่เหลือทั้ง ${count} เครื่อง เครื่องที่ใช้เวอร์ชันต่ำกว่านี้จะทยอยอัปเดตครั้งละไม่เกิน ${cap} เครื่อง และระบบจะพักเองเมื่ออัปเดตไม่สำเร็จครบ ${failureLimit} เครื่อง`}
-        onSave={setProductionTarget}
+        picker={{
+          approved,
+          effect: (version) => `${countReach(rest, version)} จาก ${rest.length} เครื่องที่เหลือจะทยอยอัปเดต ครั้งละไม่เกิน ${cap} เครื่อง และระบบจะพักเองเมื่ออัปเดตไม่สำเร็จครบ ${failureLimit} เครื่อง ที่เหลือใช้เวอร์ชันนี้ขึ้นไปแล้วหรืออัปเดตเองไม่ได้`,
+          onSave: setProductionTarget,
+        }}
         onPause={pauseProductionTarget}
       />
 

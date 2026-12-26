@@ -28,7 +28,7 @@ export function DeviceTable({ rows, chosenVersion, picked, isDisabled, onToggle,
 
   return (
     <div className="grid gap-3">
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+      <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full min-w-2xl text-left text-sm">
           <thead className="border-b border-border text-xs text-muted-foreground">
             <tr>

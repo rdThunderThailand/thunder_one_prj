@@ -45,7 +45,7 @@ export function DevicesTab({ fleet, initialReleaseId, onOpen, onSeeGroup, onSeeV
 }) {
   const { devices, approved: releases, waitingVersions, targets, loadedAt } = fleet;
   const router = useRouter();
-  const [chosenId, setChosenId] = useState(initialReleaseId);
+  const [chosenId, setChosenId] = useState(initialReleaseId ?? releases.at(0)?.id);
   const [bucket, setBucket] = useState<Bucket>("ready");
   const [reason, setReason] = useState<BlockReason | null>(null);
   const [text, setText] = useState("");
@@ -60,6 +60,12 @@ export function DevicesTab({ fleet, initialReleaseId, onOpen, onSeeGroup, onSeeV
 
   // Undefined only when no version is approved, which shows its own message below.
   const chosen = releases.find((release) => release.id === chosenId) ?? releases.at(0);
+  // The chosen version is gone (withdrawn). Ticks were made for it, so they must not carry over to the version that replaces it.
+  if (chosen?.id !== chosenId) {
+    setChosenId(chosen?.id);
+    setPicked(new Set());
+    setAsking(null);
+  }
   const chosenVersion = chosen?.version ?? "";
   const rows = useMemo<FleetRow[]>(
     () => devices.map((device) => ({ device, state: deviceState(device, chosenVersion, targets, loadedAt) })).sort(byName),
