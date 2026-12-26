@@ -14,9 +14,10 @@ export function AssetsHistoryLoading() {
       <AssetsHistoryHeading />
       <p role="status" className="sr-only">{TH_HISTORY.loading}</p>
       <div aria-hidden="true" className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3 motion-reduce:[&_*]:animate-none">
-        <Skeleton className="h-9 w-70 rounded-md max-sm:w-full" />
+        <Skeleton className="h-9 rounded-md max-sm:w-full sm:max-w-70 sm:grow sm:basis-47" />
         <Skeleton className={`h-9 w-37 rounded-md ${PHONE}`} />
-        <Skeleton className={`h-9 w-48 rounded-md ${PHONE}`} />
+        <Skeleton className={`h-9 rounded-md sm:max-w-48 sm:grow sm:basis-42 ${PHONE}`} />
+        <Skeleton className={`h-9 rounded-md sm:max-w-56 sm:grow sm:basis-44 ${PHONE}`} />
       </div>
       <AssetsHistoryResults
         busy

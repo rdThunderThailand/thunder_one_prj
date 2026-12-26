@@ -15,7 +15,7 @@ export const TH = {
   folderTabs: {
     categories: "หมวดหมู่",
     locations: "สถานที่",
-    custodians: "ผู้ดูแล",
+    custodians: "ผู้ถือครอง",
   } satisfies Record<FolderTab, string>,
   allAssets: "ทรัพย์สินทั้งหมด",
   allAssigned: "ถูกมอบหมายทั้งหมด",
@@ -24,7 +24,7 @@ export const TH = {
   noFolders: {
     categories: "ยังไม่มีหมวดหมู่ที่มีทรัพย์สิน",
     locations: "ยังไม่มีสถานที่ที่มีทรัพย์สิน",
-    custodians: "ยังไม่มีผู้ดูแลที่ถือทรัพย์สิน",
+    custodians: "ยังไม่มีผู้ถือครองทรัพย์สิน",
   } satisfies Record<FolderTab, string>,
   foldersLoading: "กำลังโหลดโฟลเดอร์…",
   foldersFailed: "โหลดจำนวนในโฟลเดอร์ไม่สำเร็จ",

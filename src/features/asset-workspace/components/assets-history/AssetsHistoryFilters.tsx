@@ -2,16 +2,22 @@ import { useEffect, useEffectEvent, useState, type FocusEventHandler } from "rea
 import { Button } from "@/components/ui/lovable/button";
 import { Input } from "@/components/ui/lovable/input";
 import { RefreshIcon, SearchIcon } from "@/components/ui/icons";
-import { HISTORY_FILTER_KEYS } from "../../domain/assignment-history";
+import { CUSTODIAN_HISTORY_KEYS } from "../../domain/assignment-history";
 import { AssetsFilterSelect } from "../assets-list/AssetsFilterSelect";
 import type { ListUrlState } from "../list-page/useListUrlState";
 import { AssetsHistoryDateRange } from "./AssetsHistoryDateRange";
-import { TH_EVENT, TH_HISTORY } from "./history-th";
+import { TH_EVENT, TH_HISTORY, type thCustodianFilter } from "./history-th";
 
-// Two filters share a row on a phone.
+// Two filters share a row on a phone. From 640px a filter starts at its smallest width and grows, so the bar wraps late.
 const PHONE = "max-sm:w-auto max-sm:flex-[1_0_8rem]";
 
-export function AssetsHistoryFilters({ url, onFocus }: { url: ListUrlState; onFocus: FocusEventHandler<HTMLElement> }) {
+export function AssetsHistoryFilters({ url, custodian, custodianReady, onFocus }: {
+  url: ListUrlState;
+  custodian: ReturnType<typeof thCustodianFilter>;
+  /** The names have loaded; without them there is nothing to choose from. */
+  custodianReady: boolean;
+  onFocus: FocusEventHandler<HTMLElement>;
+}) {
   const current = url.get("q") ?? "";
   const [input, setInput] = useState({ source: current, draft: current, submitted: undefined as string | undefined });
   // Keep newer typing when our search completes; restore the URL value on Back/Forward.
@@ -43,7 +49,7 @@ export function AssetsHistoryFilters({ url, onFocus }: { url: ListUrlState; onFo
     >
       <form
         role="search"
-        className="relative w-70 max-sm:w-full"
+        className="relative max-sm:w-full sm:min-w-0 sm:max-w-70 sm:grow sm:basis-47"
         onSubmit={(event) => {
           event.preventDefault();
           applySearch();
@@ -73,15 +79,26 @@ export function AssetsHistoryFilters({ url, onFocus }: { url: ListUrlState; onFo
         options={Object.entries(TH_EVENT).map(([value, label]) => ({ value, label }))}
         pending={url.isPending}
         onChange={(value) => url.set({ event_type: value })}
-        bar={`w-48 ${PHONE}`}
+        bar={`sm:min-w-0 sm:max-w-48 sm:grow sm:basis-42 ${PHONE}`}
       />
-      {HISTORY_FILTER_KEYS.some((key) => url.get(key)) && (
+      <AssetsFilterSelect
+        {...custodian}
+        label={TH_HISTORY.custodian}
+        allLabel={`${TH_HISTORY.custodian}: ${TH_HISTORY.all}`}
+        pending={url.isPending || !custodianReady}
+        onChange={(value) => {
+          const [type, id] = value?.split(":") ?? [];
+          url.set({ custody_type: type, custody_id: id });
+        }}
+        bar={`sm:min-w-0 sm:max-w-56 sm:grow sm:basis-44 ${PHONE}`}
+      />
+      {CUSTODIAN_HISTORY_KEYS.some((key) => url.get(key)) && (
         <Button
           variant="ghost"
           size="sm"
           className="text-primary"
           disabled={url.isPending}
-          onClick={() => url.set(Object.fromEntries(HISTORY_FILTER_KEYS.map((key) => [key, undefined])))}
+          onClick={() => url.set(Object.fromEntries(CUSTODIAN_HISTORY_KEYS.map((key) => [key, undefined])))}
         >
           <RefreshIcon aria-hidden="true" className="size-4" />
           {TH_HISTORY.clear}

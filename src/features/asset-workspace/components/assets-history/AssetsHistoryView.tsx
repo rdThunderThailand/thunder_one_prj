@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/lovable/button";
 import { assignmentHistoryQueryString, type AssignmentHistoryQuery } from "../../domain/assignment-history";
 import type { AssignmentRead } from "../../services/asset-assignments-api";
 import type { AssignmentHistoryPage } from "../../services/asset-assignments-contract";
+import type { AssetFilterOptions } from "../../services/assets-list-types";
 import { AssetsListFrame } from "../assets-list/AssetsListFrame";
 import { AssetsPagination } from "../assets-list/AssetsPagination";
-import { TH, TH_PAGINATION, thError } from "../assets-list/assets-th";
+import { AssetsSectionError } from "../assets-list/AssetsSectionError";
+import { TH, TH_PAGINATION, TH_RETRY, thError } from "../assets-list/assets-th";
 import { useListUrlState } from "../list-page/useListUrlState";
 import { ErrorState } from "../states/ErrorState";
 import { AccessDeniedState, EmptyState } from "../states/states";
@@ -17,14 +19,16 @@ import { AssetsHistoryFilters } from "./AssetsHistoryFilters";
 import { AssetsHistoryHeading } from "./AssetsHistoryHeading";
 import { AssetsHistoryResults } from "./AssetsHistoryResults";
 import { AssetsHistoryTable } from "./AssetsHistoryTable";
-import { historyErrorStatus, TH_HISTORY } from "./history-th";
+import { historyErrorStatus, TH_HISTORY, thCustodianFilter } from "./history-th";
 import { useKeptFocus } from "./use-kept-focus";
 
 const PAGE_SIZES = [10, 25, 50, 100];
 const PAGINATION = { ...TH_PAGINATION, nav: TH_HISTORY.pagination };
 
-export function AssetsHistoryView({ result, query, filtered, readAt }: {
+export function AssetsHistoryView({ result, options, query, filtered, readAt }: {
   result: AssignmentRead<AssignmentHistoryPage>;
+  /** The names for the custodian filter. */
+  options: AssignmentRead<AssetFilterOptions>;
   query: AssignmentHistoryQuery;
   filtered: boolean;
   readAt: string;
@@ -63,6 +67,7 @@ export function AssetsHistoryView({ result, query, filtered, readAt }: {
       <Link href={pathname}>{TH_HISTORY.clear}</Link>
     </Button>
   );
+  const retry = () => startRetry(() => router.refresh());
   let content: ReactNode;
   if (page?.data.length) {
     content = <AssetsHistoryTable rows={page.data} pending={busy} />;
@@ -74,7 +79,7 @@ export function AssetsHistoryView({ result, query, filtered, readAt }: {
         title={TH_HISTORY.failedTitle}
         body={thError(status)}
         retryLabel={retrying ? TH.retrying : TH.retry}
-        onRetry={() => startRetry(() => router.refresh())}
+        onRetry={retry}
       />
     );
   } else if (page.total > 0) {
@@ -98,7 +103,26 @@ export function AssetsHistoryView({ result, query, filtered, readAt }: {
   return (
     <AssetsListFrame updatedAt={page ? readAt : undefined}>
       <AssetsHistoryHeading />
-      <AssetsHistoryFilters url={url} onFocus={keepFocus} />
+      <AssetsHistoryFilters
+        url={url}
+        custodian={thCustodianFilter(
+          url.get("custody_type"),
+          url.get("custody_id"),
+          options.ok ? options.data.custodyTargets : [],
+          page?.data ?? [],
+        )}
+        custodianReady={options.ok}
+        onFocus={keepFocus}
+      />
+      {!options.ok && (
+        <AssetsSectionError
+          title={TH.filtersFailed}
+          message={thError(historyErrorStatus(options.code))}
+          pending={busy}
+          retry={retry}
+          text={TH_RETRY}
+        />
+      )}
       <p role="status" className="sr-only">{busy ? TH_HISTORY.updating : ""}</p>
       <AssetsHistoryResults
         busy={busy}
