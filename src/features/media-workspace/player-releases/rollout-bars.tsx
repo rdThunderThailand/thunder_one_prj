@@ -1,4 +1,4 @@
-import type { DeviceProgress } from "./rollout-device-status";
+import type { DeviceProgress } from "./device-detail";
 
 const TONE = { primary: "bg-primary", success: "bg-success", warning: "bg-warning", error: "bg-error", neutral: "bg-muted-foreground" } as const;
 

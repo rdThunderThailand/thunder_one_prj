@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { compareVersions, type ReleaseOption } from "./device-detail";
 import { StackedBar } from "./rollout-bars";
 import { kindOf, type DeviceKind } from "./update-state";
-import type { FleetRow } from "./all-devices-panel";
+import type { FleetRow } from "./devices-tab";
 
 const KINDS: { id: DeviceKind; label: string }[] = [
   { id: "windows", label: "Windows 10 รุ่น 1809 ขึ้นไป" },

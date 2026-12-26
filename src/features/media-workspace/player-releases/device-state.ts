@@ -34,8 +34,6 @@ export type FleetDevice = {
   } | null;
 };
 
-export type ResolvedVersion = { version: string; source: "update report" | "update check" | "device record" };
-
 const RETIRED = new Set(["DECOMMISSIONED", "RETIRED", "DISPOSED"]);
 export const isRetired = (device: FleetDevice) => !!device.lifecycle_status && RETIRED.has(device.lifecycle_status.toUpperCase());
 
@@ -43,19 +41,12 @@ export const isRetired = (device: FleetDevice) => !!device.lifecycle_status && R
 export const hasConnected = (device: FleetDevice) =>
   ["active", "registered"].includes(device.registry_status) || !!device.last_heartbeat_at || !!device.last_check;
 
+// shortcut: fixed Asia/Bangkok so server and client render the same text; use the viewer's zone if users span zones.
 const THAI_TIME = new Intl.DateTimeFormat("th-TH-u-ca-gregory", { dateStyle: "medium", timeStyle: "short", hourCycle: "h23", timeZone: "Asia/Bangkok" });
 export const formatThaiTime = (value: string | null | undefined) => (value ? THAI_TIME.format(new Date(value)) : "ไม่เคย");
 
 const REGISTRY: Record<string, string> = { registered: "ลงทะเบียนแล้ว", active: "ใช้งานอยู่", pending: "รอเปิดใช้งาน", unregistered: "ยกเลิกแล้ว" };
 export const registryLabel = (status: string) => REGISTRY[status] ?? status;
-
-/** The last update-check first: a hand install does not refresh the update report (ADR 0028 amendment 5 item 6). */
-export function resolveVersion(device: FleetDevice): ResolvedVersion | null {
-  if (device.last_check) return { version: device.last_check.app_version, source: "update check" };
-  if (device.reported_version) return { version: device.reported_version, source: "update report" };
-  if (device.app_version) return { version: device.app_version, source: "device record" };
-  return null;
-}
 
 /** ADR 0028 amendment 5 item 6: the update-check's version, else the device record's. Never the update report, which a hand install does not refresh. */
 export const currentVersion = (device: FleetDevice) => device.last_check?.app_version ?? device.app_version;
@@ -70,7 +61,7 @@ const MIN_WINDOWS_BUILD = 17763;
 /** Why a device that never sent an update-check cannot send one, or null. Display only: it does not block adding the device. */
 export function noCheckReason(device: Pick<FleetDevice, "last_check" | "os_version">): string | null {
   const build = device.last_check ? null : /windows.*\b10\.0\.(\d+)/i.exec(device.os_version ?? "")?.[1];
-  return build && Number(build) < MIN_WINDOWS_BUILD ? `Windows build ${build} is too old (needs ${MIN_WINDOWS_BUILD} or newer)` : null;
+  return build && Number(build) < MIN_WINDOWS_BUILD ? `Windows build ${build} เก่าเกินไป ต้องเป็น ${MIN_WINDOWS_BUILD} ขึ้นไป` : null;
 }
 
 export type CheckStatus = "pass" | "fail" | "unknown";
@@ -99,7 +90,7 @@ export function pilotChecks(device: FleetDevice): PilotCheck[] {
       label: "ยังไม่อยู่ในกลุ่มอัปเดต",
       status: status(!!device.ring),
       reason: "อยู่ในกลุ่มอัปเดตแล้ว",
-      note: device.ring ? `อยู่ในกลุ่ม ${device.ring} ถ้าจะเพิ่มใหม่ ให้เอาออกในหน้า Pilot ก่อน` : "ไม่อยู่ในกลุ่มใด",
+      note: device.ring ? `อยู่ในกลุ่ม ${device.ring} ถ้าจะเพิ่มใหม่ ให้เอาออกในแท็บอัปเดตอัตโนมัติก่อน` : "ไม่อยู่ในกลุ่มใด",
     },
     {
       // ADR 0028 amendment 7: the Player picker's rule. Core writes pending, then active; registered is legacy seed data.
@@ -160,7 +151,3 @@ export function pilotBlocker(device: FleetDevice): PilotBlocker | null {
   const failed = pilotChecks(device).find((item) => item.status === "fail");
   return failed ? { reason: failed.reason, detail: failed.note } : null;
 }
-
-// ponytail: fixed Asia/Bangkok so server and client render the same text; use the viewer's zone if users span zones.
-const TIME = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", hourCycle: "h23", timeZone: "Asia/Bangkok" });
-export const formatTime = (value: string | null | undefined) => (value ? TIME.format(new Date(value)) : "Never");

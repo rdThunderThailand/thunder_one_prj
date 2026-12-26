@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import {
   AlertDialog,
@@ -12,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/lovable/alert-dialog";
+import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/lovable/checkbox";
 import { compareVersions, runningVersion, type ReleaseOption } from "./device-detail";
 import type { FleetDevice } from "./device-state";
@@ -25,7 +25,7 @@ const TIMELINE = [
 ];
 
 /** Says what a send does before it happens (ADR 0145 decisions 3 and 4). Mounted only while it is open. */
-export function SendDialog({ devices, release, targets, progress, onSend, onClose }: {
+export function SendDialog({ devices, release, targets, progress, onSend, onSeeGroup, onClose }: {
   /** The devices to send to, before narrowing to one Tenant. */
   devices: FleetDevice[];
   release: ReleaseOption;
@@ -33,6 +33,7 @@ export function SendDialog({ devices, release, targets, progress, onSend, onClos
   /** How many are done, or null when nothing is being sent. */
   progress: number | null;
   onSend: (devices: FleetDevice[], isJoining: boolean) => void;
+  onSeeGroup: () => void;
   onClose: () => void;
 }) {
   const [tenantId, setTenantId] = useState("");
@@ -110,7 +111,7 @@ export function SendDialog({ devices, release, targets, progress, onSend, onClos
           {leaving > 0 && (
             <p className="rounded-lg bg-muted p-3">
               {leaving} เครื่องจะเลิกตามกลุ่มอัปเดต และใช้เวอร์ชันที่ส่งครั้งนี้แทน ถ้าต้องการเปลี่ยนทั้งกลุ่ม ไปที่{" "}
-              <Link href="/media-workspace/player-releases/pilot" className="text-primary underline underline-offset-2">กลุ่มอัปเดต</Link>
+              <Button variant="link" className="h-auto p-0 underline" disabled={isSending} onClick={onSeeGroup}>แท็บอัปเดตอัตโนมัติ</Button>
             </p>
           )}
         </div>

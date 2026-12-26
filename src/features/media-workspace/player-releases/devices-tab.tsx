@@ -3,17 +3,19 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { MonitorIcon } from "@/components/ui/icons";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { addPilotMember, setDeviceTarget } from "./actions";
 import { BlockedReasons } from "./blocked-reasons";
-import { compareVersions, runningVersion, thaiError, type ReleaseOption } from "./device-detail";
-import { DeviceDetailDialog } from "./device-detail-dialog";
+import { compareVersions, runningVersion, thaiError } from "./device-detail";
 import type { FleetDevice } from "./device-state";
 import { DeviceTable } from "./device-table";
+import type { Fleet } from "./fleet";
 import { SendDialog } from "./send-dialog";
 import { sendSteps } from "./send-plan";
 import { UpdateHeadline } from "./update-headline";
-import { BLOCK_REASONS, bySentOrder, deviceState, type BlockReason, type Bucket, type DeviceState, type FleetTargets } from "./update-state";
+import { BLOCK_REASONS, bySentOrder, deviceState, type BlockReason, type Bucket, type DeviceState } from "./update-state";
 
 export type FleetRow = { device: FleetDevice; state: DeviceState };
 
@@ -33,19 +35,17 @@ const byName = (a: FleetRow, b: FleetRow) =>
   (a.device.tenant_name ?? "").localeCompare(b.device.tenant_name ?? "", "th") || a.device.name.localeCompare(b.device.name, "th", { numeric: true });
 
 /** ADR 0145: which devices can get a version now, one button to send it, and why the others cannot. */
-export function AllDevicesPanel({ devices, releases, waitingVersions, targets, loadedAt, servedTenantIds }: {
-  devices: FleetDevice[];
-  /** Approved releases, newest first. Never empty. */
-  releases: ReleaseOption[];
-  waitingVersions: string[];
-  targets: FleetTargets;
-  /** When the server read all of this: "confirmed in the last 48 hours" counts from here. */
-  loadedAt: number;
-  /** Tenants Thunder One serves (session's available tenants). Canvas output can be changed only there. */
-  servedTenantIds: string[];
+export function DevicesTab({ fleet, initialReleaseId, onOpen, onSeeGroup, onSeeVersions }: {
+  fleet: Fleet;
+  /** The version to start from; the newest approved one when absent. */
+  initialReleaseId?: string;
+  onOpen: (deviceId: string) => void;
+  onSeeGroup: () => void;
+  onSeeVersions: () => void;
 }) {
+  const { devices, approved: releases, waitingVersions, targets, loadedAt } = fleet;
   const router = useRouter();
-  const [chosenId, setChosenId] = useState(releases[0].id);
+  const [chosenId, setChosenId] = useState(initialReleaseId ?? releases.at(0)?.id);
   const [bucket, setBucket] = useState<Bucket>("ready");
   const [reason, setReason] = useState<BlockReason | null>(null);
   const [text, setText] = useState("");
@@ -57,12 +57,19 @@ export function AllDevicesPanel({ devices, releases, waitingVersions, targets, l
   const [progress, setProgress] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
   const [failures, setFailures] = useState<string[]>([]);
-  const [openId, setOpenId] = useState<string | null>(null);
 
-  const chosen = releases.find((release) => release.id === chosenId) ?? releases[0];
+  // Undefined only when no version is approved, which shows its own message below.
+  const chosen = releases.find((release) => release.id === chosenId) ?? releases.at(0);
+  // The chosen version is gone (withdrawn). Ticks were made for it, so they must not carry over to the version that replaces it.
+  if (chosen?.id !== chosenId) {
+    setChosenId(chosen?.id);
+    setPicked(new Set());
+    setAsking(null);
+  }
+  const chosenVersion = chosen?.version ?? "";
   const rows = useMemo<FleetRow[]>(
-    () => devices.map((device) => ({ device, state: deviceState(device, chosen.version, targets, loadedAt) })).sort(byName),
-    [devices, chosen.version, targets, loadedAt],
+    () => devices.map((device) => ({ device, state: deviceState(device, chosenVersion, targets, loadedAt) })).sort(byName),
+    [devices, chosenVersion, targets, loadedAt],
   );
   const tenants = useMemo(() => [...new Map(rows.map(({ device }) => [device.tenant_id, device.tenant_name ?? "ไม่มีชื่อ Tenant"]))], [rows]);
   const versions = useMemo(() => [...Map.groupBy(devices, (device) => runningVersion(device) ?? UNKNOWN)]
@@ -83,7 +90,6 @@ export function AllDevicesPanel({ devices, releases, waitingVersions, targets, l
     .filter(({ state }) => !reason || state.bucket !== "blocked" || state.reason === reason)
     .sort((a, b) => (a.state.bucket === "sent" && b.state.bucket === "sent" ? bySentOrder(a.state.sent, b.state.sent) : 0));
   const pickedDevices = rows.filter(({ device, state }) => state.bucket === "ready" && picked.has(device.id)).map(({ device }) => device);
-  const opened = devices.find((device) => device.id === openId);
   const isBusy = progress !== null;
 
   const toggle = (ids: string[], isOn: boolean) => setPicked((current) => {
@@ -131,6 +137,17 @@ export function AllDevicesPanel({ devices, releases, waitingVersions, targets, l
       show("sent");
     }
     router.refresh();
+  }
+
+  if (!chosen) {
+    return (
+      <EmptyState
+        icon={MonitorIcon}
+        title="ยังไม่มีเวอร์ชันที่อนุมัติแล้ว"
+        detail="อนุมัติเวอร์ชันในแท็บเวอร์ชันก่อน แล้วค่อยส่งให้เครื่อง"
+        action={<Button variant="outline" onClick={onSeeVersions}>ไปที่แท็บเวอร์ชัน</Button>}
+      />
+    );
   }
 
   const isFiltered = !!(needle || tenant || version);
@@ -213,7 +230,7 @@ export function AllDevicesPanel({ devices, releases, waitingVersions, targets, l
             picked={picked}
             isDisabled={isBusy}
             onToggle={toggle}
-            onOpen={setOpenId}
+            onOpen={onOpen}
             onRetry={({ device, state }) => {
               if (state.bucket === "sent" && state.sent.releaseId) void send([device], state.sent.releaseId, false);
             }}
@@ -238,18 +255,11 @@ export function AllDevicesPanel({ devices, releases, waitingVersions, targets, l
           targets={targets}
           progress={progress}
           onSend={(list, isJoining) => void send(list, chosen.id, isJoining)}
+          onSeeGroup={() => {
+            setAsking(null);
+            onSeeGroup();
+          }}
           onClose={() => setAsking(null)}
-        />
-      )}
-
-      {opened && (
-        <DeviceDetailDialog
-          key={opened.id}
-          device={opened}
-          devices={devices}
-          releases={releases}
-          canSetCanvas={servedTenantIds.includes(opened.tenant_id)}
-          onClose={() => setOpenId(null)}
         />
       )}
     </div>

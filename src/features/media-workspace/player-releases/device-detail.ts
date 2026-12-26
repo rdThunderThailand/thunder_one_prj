@@ -1,7 +1,6 @@
 import type { FleetDevice } from "./device-state.ts";
-import { STAGES, type DeviceProgress } from "./rollout-device-status.ts";
 
-// ADR 0142: what the All devices page says about one device's own version, its update and what each version supports. Thai first.
+// ADR 0142: what the page says about one device's version, its update and what each version supports. Thai first.
 
 export type ReleaseOption = { id: string; version: string };
 
@@ -26,6 +25,9 @@ export function runningVersion(device: FleetDevice): string | null {
 /** What the update group offers one of its members. `report` belongs to this offer, never to an older one. */
 export type GroupOffer = { version: string; isPaused: boolean; report: NonNullable<FleetDevice["device_target"]>["report"] };
 
+const STAGES = ["checking", "downloading", "verified", "waiting_window", "installing", "started"] as const;
+
+export type DeviceProgress = { step: number; total: number; tone: "primary" | "success" | "warning" | "error" | "neutral"; label: string };
 export type DeviceUpdate = DeviceProgress & { title: string; detail: string; reportedAt: string | null; canRetry: boolean };
 
 const WAITING = ["รอรอบเช็คอัปเดต", "เครื่องจะรับเวอร์ชันใหม่เมื่อเช็คอัปเดตครั้งถัดไป"];
@@ -48,7 +50,7 @@ export function updateOf(device: FleetDevice, group: GroupOffer | null = null): 
   const report = target ? target.report : device.target_report;
   const base = {
     total,
-    title: own ? `เปลี่ยนเวอร์ชันเป็น ${own.version}` : group ? `อัปเดตตามกลุ่มเป็น ${group.version}` : "อัปเดตตามกลุ่ม",
+    title: own ? `เปลี่ยนเวอร์ชันเป็น ${own.version}` : group ? `อัปเดตตามกลุ่มเป็น ${group.version}` : "อัปเดตพร้อมเครื่องที่เหลือ",
     reportedAt: report?.received_at ?? null,
     canRetry: false,
   };
@@ -90,11 +92,12 @@ export type VersionChoice = ReleaseOption & { canPick: boolean; tag: string };
 
 /** Admitted releases, newest first. Only a newer version can be set: today's Player refuses a lower one (ADR 0142). */
 export function versionChoices(device: FleetDevice, releases: ReleaseOption[]): VersionChoice[] {
-  const current = device.last_check?.app_version;
+  const current = runningVersion(device);
   return [...releases].sort((a, b) => compareVersions(b.version, a.version)).map((release) => {
     const diff = current ? compareVersions(release.version, current) : NaN;
     const tag = diff > 0 ? "อัปเกรด" : diff === 0 ? "ใช้อยู่" : diff < 0 ? "ยังดาวน์เกรดไม่ได้" : "";
-    return { ...release, canPick: diff > 0, tag };
+    // Core takes a version only for a device that has sent an update check.
+    return { ...release, canPick: diff > 0 && !!device.last_check, tag };
   });
 }
 
@@ -107,7 +110,8 @@ export function versionLock(device: FleetDevice): string | null {
   return null;
 }
 
-export type SupportLine = { key: string; label: string; state: "yes" | "no" | "some" };
+/** `note` says how many of the reporting devices can, when they disagree. */
+export type SupportLine = { key: string; label: string; state: "yes" | "no" | "some"; note: string | null };
 
 const FEATURES = [
   // An absent key here blocks nothing, so it counts as "did not say" (same rule as Channel detail).
@@ -126,9 +130,9 @@ export function versionSupport(devices: FleetDevice[], version: string): Support
     const said = isAbsentNo ? reported : reported.filter((capabilities) => typeof capabilities[key] === "boolean");
     if (said.length === 0) return [];
     const yes = said.filter((capabilities) => capabilities[key] === true).length;
-    if (yes === said.length) return [{ key, label, state: "yes" }];
-    if (yes === 0) return [{ key, label, state: "no" }];
-    return [{ key, label: `${label} · รองรับ ${yes} จาก ${said.length} เครื่อง`, state: "some" }];
+    if (yes === said.length) return [{ key, label, state: "yes", note: null }];
+    if (yes === 0) return [{ key, label, state: "no", note: null }];
+    return [{ key, label, state: "some", note: `รองรับ ${yes} จาก ${said.length} เครื่อง` }];
   });
 }
 
@@ -143,14 +147,42 @@ const REASONS: [RegExp, string][] = [
   [/release was revoked/, "เวอร์ชันนี้ถูกถอนแล้ว"],
   [/unregistered from its tenant/, "เครื่องนี้ถูกยกเลิกการลงทะเบียนแล้ว จึงออก Token ใหม่ไม่ได้"],
   [/does not serve/, "Thunder One ไม่ได้ดูแล Tenant ของเครื่องนี้ จึงตั้งตำแหน่ง Canvas ไม่ได้"],
-  [/no longer exists/, "ไม่พบเครื่องนี้แล้ว รีเฟรชหน้าอีกครั้ง"],
+  [/no longer exists/, "ไม่พบรายการนี้แล้ว รีเฟรชหน้าอีกครั้ง"],
   [/administrator access/, "ต้องเป็นผู้ดูแลระบบระดับ platform"],
-  [/Could not connect/, "เชื่อมต่อระบบไม่ได้ ลองอีกครั้ง"],
+  [/Could not connect|Failed to fetch|Load failed/, "เชื่อมต่อระบบไม่ได้ ลองอีกครั้ง"],
+  // Core opens the rollout per environment (PLAYER_UPDATE_PRODUCTION_RING) and says so only when asked to change it.
+  [/production ring is not open/, "ส่วนนี้ยังไม่เปิดใช้ในระบบจริง"],
+  [/in_flight_cap must be/, "จำนวนที่อัปเดตพร้อมกันต้องเป็น 1-10000 และจำนวนที่ล้มเหลวต้องเป็น 1-100"],
+  [/must be ready and on the same track/, "เวอร์ชันนี้ยังไม่อนุมัติหรือถูกถอนแล้ว รีเฟรชหน้าอีกครั้ง"],
+  [/already exists with different content/, "เลขเวอร์ชันนี้เคยอนุมัติด้วยไฟล์อื่นไปแล้ว ต้องออกเลขเวอร์ชันใหม่"],
+  [/already admitted with different files/, "เวอร์ชันนี้อนุมัติไปแล้วด้วยไฟล์คนละชุด รีเฟรชหน้าอีกครั้ง"],
+  [/already registered/, "มีเวอร์ชันนี้ในระบบแล้ว"],
+  [/cannot be deleted/, "ลบไม่ได้ เพราะอนุมัติแล้วหรือไฟล์เปิดสาธารณะไปแล้ว รีเฟรชหน้าอีกครั้ง"],
+  [/Check the release details/, "ตรวจชื่อ เลขเวอร์ชัน และไฟล์ แล้วลองอีกครั้ง"],
 ];
 
+// What Core finds wrong with the uploaded files when a version is approved. Its own words help whoever built them.
+const BAD_FILES = /\bfeed\b|two files from vpk|needs exactly|file size does not match/i;
+
 /** The shared actions answer in English; this page is Thai. */
-export const thaiError = (error: string) =>
-  error === NO_TOKEN ? error : REASONS.find(([pattern]) => pattern.test(error))?.[1] ?? "ทำรายการไม่สำเร็จ ลองอีกครั้ง";
+export function thaiError(error: string): string {
+  if (/[ก-๙]/.test(error)) return error;
+  if (BAD_FILES.test(error)) return `ไฟล์ไม่ผ่านการตรวจ ลบเวอร์ชันนี้แล้วอัปโหลดใหม่ (${error})`;
+  return REASONS.find(([pattern]) => pattern.test(error))?.[1] ?? "ทำรายการไม่สำเร็จ ลองอีกครั้ง";
+}
+
+const REPORT_LABEL: Record<string, string> = {
+  healthy: "ติดตั้งเสร็จ ทำงานปกติ",
+  failed: "ล้มเหลว",
+  rolled_back: "กลับไปใช้เวอร์ชันเดิม",
+  unsupported: "เครื่องไม่รองรับ",
+  revoked: "เวอร์ชันถูกถอน",
+  awaiting_user_action: "รอคนกดยืนยันที่หน้าจอ",
+  ...Object.fromEntries(Object.entries(STAGE_TEXT).map(([state, [label]]) => [state, label])),
+};
+
+/** One update report's state in words; a state this page does not know shows as it came. */
+export const reportLabel = (state: string) => REPORT_LABEL[state] ?? state;
 
 export const HEALTH = {
   online: { variant: "success", label: "ออนไลน์" },

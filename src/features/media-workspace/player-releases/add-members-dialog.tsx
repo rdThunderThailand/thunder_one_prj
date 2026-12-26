@@ -13,8 +13,7 @@ import { pilotBlocker, type FleetDevice } from "./device-state";
 
 /** ADR 0028 §11 item 4: adds any device that passes the guards to the update group, also one that has nothing to install yet. */
 export function AddMembersDialog({ devices, offerLabel }: {
-  /** Every Media Device, or null when the list could not be loaded. */
-  devices: FleetDevice[] | null;
+  devices: FleetDevice[];
   /** The version the group installs right now, or null when none is set. */
   offerLabel: string | null;
 }) {
@@ -26,7 +25,7 @@ export function AddMembersDialog({ devices, offerLabel }: {
   const [failures, setFailures] = useState<string[]>([]);
 
   const needle = text.trim().toLowerCase();
-  const outside = (devices ?? []).filter((device) => !device.ring);
+  const outside = devices.filter((device) => !device.ring);
   const shown = outside.filter((device) => !needle || [device.name, device.tenant_name].some((value) => value?.toLowerCase().includes(needle)));
 
   // One audited call per device; each stands alone, so a failure leaves the others in place.
@@ -51,7 +50,7 @@ export function AddMembersDialog({ devices, offerLabel }: {
   return (
     <Dialog open={isOpen} onOpenChange={(next) => { if (!isBusy) setIsOpen(next); }}>
       <DialogTrigger asChild>
-        <Button variant="outline">Add devices</Button>
+        <Button variant="outline">เพิ่มเครื่อง</Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] grid-rows-[auto_auto_minmax(0,1fr)_auto] sm:max-w-2xl">
         <DialogHeader>
@@ -64,8 +63,7 @@ export function AddMembersDialog({ devices, offerLabel }: {
         </DialogHeader>
         <SearchInput label="ค้นหาเครื่อง" placeholder="ค้นหาเครื่องหรือ Tenant" value={text} onChange={(event) => setText(event.target.value)} />
         <ul className="grid content-start overflow-y-auto rounded-lg border border-border">
-          {!devices && <li role="alert" className="p-4 text-sm text-error">โหลดรายการเครื่องไม่สำเร็จ รีเฟรชหน้าอีกครั้ง</li>}
-          {devices && shown.length === 0 && <li className="p-4 text-sm text-muted-foreground">ไม่พบเครื่อง</li>}
+          {shown.length === 0 && <li className="p-4 text-sm text-muted-foreground">ไม่พบเครื่อง</li>}
           {shown.map((device) => {
             const blocker = pilotBlocker(device);
             const inputId = `add-${device.id}`;
