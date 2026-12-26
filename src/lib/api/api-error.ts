@@ -29,6 +29,13 @@ export class ApiError extends Error {
   }
 }
 
+/** The session is over: nothing works, a retry included, until the person signs in again. */
+export const isSignedOut = (err: unknown): boolean => err instanceof ApiError && err.status === 401;
+
+/** Another tab, because this one holds what the person has typed. */
+export const signedOutMessage = (tr: Tr) =>
+  tr("ล็อกอินหมดอายุแล้ว กรุณาล็อกอินใหม่ในอีกแท็บ แล้วกลับมาทำต่อที่หน้านี้", "Your sign-in has expired. Sign in again in another tab, then continue here.");
+
 /** Text written by the frontend for the user; `classifyApiError` shows it as-is. */
 export class UserFacingError extends Error {
   /** Set when the text was given in both languages. */
@@ -110,6 +117,8 @@ function describe(err: unknown, fallback: string | Words, tr: Tr, log: (err: unk
 }
 
 function classifyMessage(err: unknown, message: string, fallback: string, tr: Tr, log: (err: unknown) => void): ClassifiedError {
+  if (isSignedOut(err)) return { kind: "rejected", message: signedOutMessage(tr), cause: "signed-out" };
+
   // ADR 0126: one table for what Core refuses, ahead of the generic `Invalid input:` and status branches.
   const refusal = classifyCoreRefusal(message, tr);
   if (refusal) return refusal;

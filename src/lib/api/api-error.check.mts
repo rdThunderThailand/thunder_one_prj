@@ -90,6 +90,12 @@ assert.equal(classifyApiError(new ApiError("HTTP Error 403", 403), FALLBACK).kin
 assert.equal(classifyApiError(new ApiError("HTTP Error 400", 400), FALLBACK).kind, "rejected");
 assert.equal(classifyApiError(new ApiError("HTTP Error 404", 404), FALLBACK).kind, "not-found");
 
+// 401 names the way out whatever Core wrote, and is not offered another try.
+const signedOut = classifyApiError(new ApiError("Unauthorized: missing or invalid user token", 401), FALLBACK);
+assert.equal(signedOut.kind, "rejected");
+assert.equal(signedOut.cause, "signed-out");
+assert.ok(signedOut.message.includes("ล็อกอินใหม่"));
+
 // A conflict message carried on a 404 still classifies as "conflict" — message-based branches keep priority over status.
 assert.equal(classifyApiError(new ApiError("Already modified: draft was changed elsewhere", 404), FALLBACK).kind, "conflict");
 
