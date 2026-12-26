@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/lovable/checkbox";
 import { compareVersions, runningVersion, type ReleaseOption } from "./device-detail";
 import type { FleetDevice } from "./device-state";
-import { canJoinGroup, leavingGroup, WARN_ABOVE } from "./send-plan";
+import { canJoinGroup, leavingGroup, tenantCounts, WARN_ABOVE } from "./send-plan";
 import type { FleetTargets } from "./update-state";
 
 const TIMELINE = [
@@ -38,7 +38,7 @@ export function SendDialog({ devices, release, targets, progress, onSend, onSeeG
 }) {
   const [tenantId, setTenantId] = useState("");
   const [isKept, setIsKept] = useState(true);
-  const tenants = [...Map.groupBy(devices, (device) => device.tenant_id)].map(([id, list]) => ({ id, name: list[0].tenant_name ?? "ไม่มีชื่อ Tenant", count: list.length }));
+  const tenants = tenantCounts(devices);
   const list = tenantId ? devices.filter((device) => device.tenant_id === tenantId) : devices;
   const shownTenants = tenants.filter((tenant) => !tenantId || tenant.id === tenantId);
   const from = [...new Set(list.map((device) => runningVersion(device) ?? "ไม่ทราบ"))].sort(compareVersions);

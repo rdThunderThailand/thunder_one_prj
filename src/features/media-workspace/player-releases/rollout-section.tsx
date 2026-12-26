@@ -16,8 +16,9 @@ import { failureBudget, freeSlots, pauseReasonText } from "./rollout-summary";
 import { TargetForm } from "./target-form";
 import { countReach } from "./update-state";
 
-const DEFAULT_CAP = 20;
-const DEFAULT_FAILURE_LIMIT = 3;
+// What Core uses until the first save (ADR 0029 §3 in Thunder_Core).
+const DEFAULT_CAP = 10;
+const DEFAULT_FAILURE_LIMIT = 2;
 
 /** ADR 0029 §4: the rollout (Update Ring `production`) for every other device: version, pause, limits, live counts and who needs a look. */
 export function RolloutSection({ fleet: { devices, approved, rollout }, rest, onOpen }: {
