@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -31,13 +31,23 @@ type Props = {
   onClose: () => void;
 };
 
+type PanelProps = Props & {
+  /** What opened the panel. */
+  openedFrom: RefObject<Element | null>;
+};
+
 /** ADR 0145 decision 5: a panel beside the list, not over it, so another device opens with one click. */
-export function DevicePanel(props: Props) {
+export function DevicePanel({ openedFrom, ...props }: PanelProps) {
   return (
     <Sheet open modal={false} onOpenChange={(next) => { if (!next) props.onClose(); }}>
       <SheetContent
         side="right"
         onInteractOutside={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          // The list stays usable beside the panel, so focus that has already moved there stays put.
+          if (document.activeElement === document.body && openedFrom.current instanceof HTMLElement) openedFrom.current.focus({ preventScroll: true });
+        }}
         className="flex w-full flex-col gap-0 p-0 sm:max-w-xl"
       >
         <PanelBody key={props.device.id} {...props} />

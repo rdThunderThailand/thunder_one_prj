@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { assetListQueryString, readAssetListSearch, withListDefaults } from "./assets-list-query.ts";
+import { kpiFromCounts } from "../domain/overview.ts";
+import { assetSummarySchema } from "./assets-list-types.ts";
 import { firstAssetListQuery, isFreshSeed, markSeedShown } from "./assets-list-seed.ts";
 
 const defaults = { pageSize: 50, sort: "status_since" } as const;
@@ -42,5 +44,22 @@ assert.equal(isFreshSeed(null, "page=1"), false);
 markSeedShown(seed);
 assert.equal(isFreshSeed(seed, "page=1"), false);
 assert.equal(isFreshSeed({ ...seed }, "page=1"), true);
+
+// The tiles: Disposed and unknown statuses are not in the total; a bad last month only hides the change line.
+const byStatus = (counts: number[]) => ["Available", "Assigned", "In Maintenance", "Retired", "Disposed"].map((status, i) => ({ status, count: counts[i] }));
+const now = { byStatus: byStatus([120, 162, 2, 2, 5]), unmapped: 3 };
+const tilesOf = (lastMonth: unknown) => {
+  const { counts, lastMonth: last } = assetSummarySchema.parse({ ...now, lastMonth });
+  return kpiFromCounts(counts, last);
+};
+const lastMonth = { month: "2026-11", byStatus: byStatus([119, 163, 1, 2, 9]) };
+assert.equal(tilesOf(lastMonth).total, 286);
+assert.equal(tilesOf(lastMonth).totalDelta, 1);
+assert.deepEqual(tilesOf(lastMonth).tiles.map((tile) => tile.delta), [1, -1, 1, 0]);
+for (const bad of [undefined, null, "x", {}, { byStatus: [] }, { byStatus: [{ status: "Available", count: 1 }] }, { byStatus: byStatus([-1, 0, 0, 0, 0]) }]) {
+  assert.equal(tilesOf(bad).total, 286);
+  assert.equal(tilesOf(bad).totalDelta, null);
+}
+assert.equal(assetSummarySchema.safeParse({ ...now, byStatus: [] }).success, false);
 
 console.log("Asset list first data checks passed.");

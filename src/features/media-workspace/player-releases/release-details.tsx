@@ -8,6 +8,7 @@ import { downloadPlayerRelease } from "./actions";
 import { thaiError } from "./device-detail";
 import { formatThaiTime } from "./device-state";
 import type { Release } from "./fleet";
+import { ReleaseNote } from "./release-note";
 
 type Props = {
   release: Release;
@@ -57,6 +58,7 @@ export function ReleaseDetails({ release, badges, isOpen, onOpenChange }: Props)
           <DialogDescription>ชุดติดตั้ง Windows x64</DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-2">{badges}</div>
+        <ReleaseNote text={release.description} />
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           <dt className="text-muted-foreground">อัปโหลดเมื่อ</dt>
           <dd>{formatThaiTime(release.created_at)}</dd>

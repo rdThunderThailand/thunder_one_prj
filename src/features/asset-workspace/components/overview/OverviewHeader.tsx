@@ -10,7 +10,7 @@ const BASE = "/asset-workspace";
 
 export const QUICK_ACTIONS = [
   { label: TH_ACTIONS.register, href: `${BASE}/assets/register`, Icon: Plus },
-  { label: TH_ACTIONS.assign, href: `${BASE}/assignments/assign`, Icon: UserCheck },
+  { label: TH_ACTIONS.assign, href: `${BASE}/assets/assign`, Icon: UserCheck },
   { label: TH_ACTIONS.inventory, href: `${BASE}/inventory/new`, Icon: Package },
   { label: TH_ACTIONS.warranty, href: `${BASE}/lifecycle-warranty/warranty/new`, Icon: ShieldCheck },
   { label: TH_ACTIONS.import, href: `${BASE}/assets/import`, Icon: Upload },

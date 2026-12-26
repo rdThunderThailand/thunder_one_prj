@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { runningVersion, versionChoices, versionLock, versionSupport, type DeviceUpdate, type ReleaseOption, type VersionChoice } from "./device-detail";
 import { formatThaiTime, type FleetDevice } from "./device-state";
+import { ReleaseNote } from "./release-note";
 import { StageBar } from "./rollout-bars";
 import { SupportMark } from "./support-mark";
 
@@ -46,21 +47,24 @@ export function DeviceVersionSection({ device, devices, releases, selected, isDi
   }
 
   const row = (choice: VersionChoice) => (
-    <div key={choice.id} className="flex min-h-11 items-center gap-3 rounded-lg border border-border px-3 text-sm">
-      <label className="flex flex-1 items-center gap-3">
-        <input
-          type="radio"
-          name="device-version"
-          checked={selected === choice.id}
-          disabled={isDisabled || !isSupported || lock !== null || (!choice.canPick && choice.id !== saved)}
-          onChange={() => select(choice.id)}
-        />
-        <span className="font-medium">{choice.version}</span>
-        {choice.tag && <span className="text-xs text-muted-foreground">{choice.tag}</span>}
-      </label>
-      <Button variant="ghost" size="sm" aria-pressed={compared?.id === choice.id} onClick={() => setViewed(choice.id)}>
-        {compared?.id === choice.id ? "กำลังเทียบ" : "เทียบ"}
-      </Button>
+    <div key={choice.id} className="rounded-lg border border-border px-3 text-sm">
+      <div className="flex min-h-11 items-center gap-3">
+        <label className="flex flex-1 items-center gap-3">
+          <input
+            type="radio"
+            name="device-version"
+            checked={selected === choice.id}
+            disabled={isDisabled || !isSupported || lock !== null || (!choice.canPick && choice.id !== saved)}
+            onChange={() => select(choice.id)}
+          />
+          <span className="font-medium">{choice.version}</span>
+          {choice.tag && <span className="text-xs text-muted-foreground">{choice.tag}</span>}
+        </label>
+        <Button variant="ghost" size="sm" aria-pressed={compared?.id === choice.id} onClick={() => setViewed(choice.id)}>
+          {compared?.id === choice.id ? "กำลังเทียบ" : "เทียบ"}
+        </Button>
+      </div>
+      {compared?.id === choice.id && <ReleaseNote text={choice.description} className="pb-3" />}
     </div>
   );
 

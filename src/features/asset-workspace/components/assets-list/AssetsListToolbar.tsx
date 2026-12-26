@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/lovable/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/lovable/select";
 import type { AssetListQuery } from "../../services/assets-list-query";
 import {
-  ChevronDownIcon, ClockIcon, PlusIcon, ScanIcon,
+  ChevronDownIcon, ClockIcon, PlusIcon, QrCodeIcon,
 } from "@/components/ui/icons";
 import type { AssetListRow } from "../../services/assets-list-types";
 import { AssetsMoreActionsMenu, AssetsSelectedExportMenu } from "./AssetsExportMenus";
@@ -27,7 +27,7 @@ export function AssetsPageActions({ context, onScan, scanTriggerRef, onExport, e
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button ref={scanTriggerRef} variant="outline" size="sm" className="max-sm:h-10" onClick={onScan}>
-        <ScanIcon aria-hidden="true" className="size-4" />
+        <QrCodeIcon aria-hidden="true" className="size-4" />
         {TH.scan}
       </Button>
       <RegisterAssetSplitButton />

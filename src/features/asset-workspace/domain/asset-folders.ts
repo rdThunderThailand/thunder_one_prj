@@ -36,6 +36,16 @@ export function openFolderId(tab: FolderTab, get: ReadUrl): string | null {
   return get("status") === "Assigned" && !hasFolderFilter(get) ? ALL_ASSIGNED : null;
 }
 
+/**
+ * URL changes that show another tab. The Custodians tab starts on "All assigned", unless a folder or a status is already chosen;
+ * leaving it removes that status again, so "All Assets" of the other tabs is true. Otherwise only the tab changes.
+ */
+export function tabUpdates(tab: FolderTab, get: ReadUrl): Record<string, string | undefined> {
+  if (tab === "custodians" && !hasFolderFilter(get) && !get("status")) return folderUpdates(tab, { id: ALL_ASSIGNED }, get);
+  if (openFolderTab(get) === "custodians" && openFolderId("custodians", get) === ALL_ASSIGNED) return { tab, status: undefined };
+  return { tab, page: get("page") };
+}
+
 /** URL changes that open a folder; `null` goes back to all assets. One folder at a time: the folders of the other tabs close. */
 export function folderUpdates(tab: FolderTab, folder: Pick<Folder, "id" | "type"> | null, get: ReadUrl): Record<string, string | undefined> {
   const closed = {
@@ -46,6 +56,8 @@ export function folderUpdates(tab: FolderTab, folder: Pick<Folder, "id" | "type"
   if (folder?.id === ALL_ASSIGNED) return { ...closed, status: "Assigned" };
   return {
     ...closed,
+    // This tab has no "All Assets" row, so going back shows the tab that has one.
+    tab: folder ? tab : "categories",
     custody_type: folder?.type,
     custody_id: folder?.id,
     // "All assigned" is a status filter. A custodian can also hold assets in maintenance, so it must not stay on.

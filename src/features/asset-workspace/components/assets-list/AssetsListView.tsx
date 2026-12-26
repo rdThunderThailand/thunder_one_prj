@@ -73,6 +73,9 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
   const folderOptions = { categories: filters.data?.categories, locations: filters.data?.locations, custodians: filters.data?.custodyTargets }[tab];
   const folderName = folderId === ALL_ASSIGNED ? TH.allAssigned
     : folderOptions?.find((option) => option.id === folderId)?.name ?? (tab === "categories" ? selectedCategory?.name : null) ?? TH.selectedFolder;
+  const historyHref = tab === "custodians" && query.custody_type && query.custody_id
+    ? `/asset-workspace/assets/assignment-history?${new URLSearchParams({ custody_type: query.custody_type, custody_id: query.custody_id })}`
+    : undefined;
   const listSearch = new URLSearchParams(parsed.success ? assetListQueryString(query, { omitDefaultSort: true }) : "");
   // Coming back must not turn the size of this screen into a picked one.
   if (followsScreen(query, url.search)) listSearch.delete("pageSize");
@@ -131,7 +134,14 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
           {summary.error && (
             <AssetsSectionError title={TH.totalsFailed} message={thError(summary.error.status)} pending={summary.pending} retry={summary.retry} text={TH_RETRY} />
           )}
-          {summary.data ? <AssetsSummary result={{ ok: true, data: summary.data }} status={url.get("status")} onStatus={(status) => url.set({ status })} /> : summary.pending ? <AssetsSummaryLoading /> : null}
+          {summary.data ? (
+            <AssetsSummary
+              result={{ ok: true, data: summary.data }}
+              warranty={seeds?.warranty}
+              status={url.get("status")}
+              onStatus={(status) => url.set({ status })}
+            />
+          ) : summary.pending ? <AssetsSummaryLoading /> : null}
         </div>
       </div>
       <AssetsFilters
@@ -165,6 +175,7 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
           <AssetsFolderHeading
             name={tab === "categories" && query.include_child_categories === "true" ? TH_FILTERS.withChildren(folderName) : folderName}
             total={exportReady ? list.data?.total ?? null : null}
+            historyHref={historyHref}
             onBack={() => url.set(folderUpdates(tab, null, url.get))}
           />
         )}

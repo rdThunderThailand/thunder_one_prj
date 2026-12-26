@@ -21,8 +21,10 @@ const DEFAULT_CAP = 10;
 const DEFAULT_FAILURE_LIMIT = 2;
 
 /** ADR 0029 §4: the rollout (Update Ring `production`) for every other device: version, pause, limits, live counts and who needs a look. */
-export function RolloutSection({ fleet: { devices, approved, rollout }, rest, onOpen }: {
+export function RolloutSection({ fleet: { devices, approved, rollout }, isOpen, rest, onOpen }: {
   fleet: Fleet;
+  /** False while Core has the rollout shut (Thunder_Core ADR 0043 decision 7). */
+  isOpen: boolean;
   /** Devices that neither have their own version nor are in the update group. */
   rest: FleetDevice[];
   onOpen: (deviceId: string) => void;
@@ -54,29 +56,37 @@ export function RolloutSection({ fleet: { devices, approved, rollout }, rest, on
 
   return (
     <>
-      {autoPause && <p role="status" className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm">{autoPause} ดูเครื่องที่มีปัญหาด้านล่างก่อน แล้วค่อยกดอัปเดตต่อ</p>}
-      <TargetForm
-        name="เครื่องที่เหลือ"
-        current={rollout}
-        picker={{
-          approved,
-          effect: (version) => `${countReach(rest, version)} จาก ${rest.length} เครื่องที่เหลือจะทยอยอัปเดต ครั้งละไม่เกิน ${cap} เครื่อง และระบบจะพักเองเมื่ออัปเดตไม่สำเร็จครบ ${failureLimit} เครื่อง ที่เหลือใช้เวอร์ชันนี้ขึ้นไปแล้วหรืออัปเดตเองไม่ได้`,
-          onSave: setProductionTarget,
-        }}
-        onPause={pauseProductionTarget}
-      />
+      {!isOpen && (
+        <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm">
+          ส่วนนี้ยังไม่เปิดใช้ เครื่องในส่วนนี้จึงยังไม่อัปเดตเอง เลือกเครื่องแล้วส่งเวอร์ชันเองได้ที่แท็บเครื่อง
+        </p>
+      )}
+      {isOpen && autoPause && <p role="status" className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm">{autoPause} ดูเครื่องที่มีปัญหาด้านล่างก่อน แล้วค่อยกดอัปเดตต่อ</p>}
+      {/* Core refuses every change while the rollout is shut. */}
+      <fieldset disabled={!isOpen} className="contents">
+        <TargetForm
+          name="เครื่องที่เหลือ"
+          current={rollout}
+          picker={{
+            approved,
+            effect: (version) => `${countReach(rest, version)} จาก ${rest.length} เครื่องที่เหลือจะทยอยอัปเดต ครั้งละไม่เกิน ${cap} เครื่อง และระบบจะพักเองเมื่ออัปเดตไม่สำเร็จครบ ${failureLimit} เครื่อง ที่เหลือใช้เวอร์ชันนี้ขึ้นไปแล้วหรืออัปเดตเองไม่ได้`,
+            onSave: setProductionTarget,
+          }}
+          onPause={pauseProductionTarget}
+        />
 
-      <form key={`${cap}-${failureLimit}`} onSubmit={(event) => void saveLimits(event)} className="flex flex-wrap items-end gap-3">
-        <div className="grid gap-2">
-          <Label htmlFor="rollout-cap">อัปเดตพร้อมกันไม่เกิน (เครื่อง)</Label>
-          <Input id="rollout-cap" name="cap" type="number" min={1} max={10000} defaultValue={cap} disabled={isSending || isRefreshing} className="w-44" />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="rollout-limit">พักเองเมื่อไม่สำเร็จครบ (เครื่อง)</Label>
-          <Input id="rollout-limit" name="limit" type="number" min={1} max={100} defaultValue={failureLimit} disabled={isSending || isRefreshing} className="w-44" />
-        </div>
-        <Button type="submit" variant="outline" disabled={isSending || isRefreshing}>บันทึกจำนวน</Button>
-      </form>
+        <form key={`${cap}-${failureLimit}`} onSubmit={(event) => void saveLimits(event)} className="flex flex-wrap items-end gap-3">
+          <div className="grid gap-2">
+            <Label htmlFor="rollout-cap">อัปเดตพร้อมกันไม่เกิน (เครื่อง)</Label>
+            <Input id="rollout-cap" name="cap" type="number" min={1} max={10000} defaultValue={cap} disabled={isSending || isRefreshing} className="w-44" />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="rollout-limit">พักเองเมื่อไม่สำเร็จครบ (เครื่อง)</Label>
+            <Input id="rollout-limit" name="limit" type="number" min={1} max={100} defaultValue={failureLimit} disabled={isSending || isRefreshing} className="w-44" />
+          </div>
+          <Button type="submit" variant="outline" disabled={isSending || isRefreshing}>บันทึกจำนวน</Button>
+        </form>
+      </fieldset>
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
 
       {target.version && (

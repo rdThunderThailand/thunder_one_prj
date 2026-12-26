@@ -7,8 +7,9 @@ import { RolloutSection } from "./rollout-section";
 import { TargetForm } from "./target-form";
 
 /** ADR 0145 decision 3: the three places a device can take its version from, in the order that applies. */
-export function AutoTab({ fleet, preselected, onOpen }: {
+export function AutoTab({ fleet, isRolloutOpen, preselected, onOpen }: {
   fleet: Fleet;
+  isRolloutOpen: boolean;
   preselected: { count: number; releaseId: string | null };
   onOpen: (deviceId: string) => void;
 }) {
@@ -50,17 +51,18 @@ export function AutoTab({ fleet, preselected, onOpen }: {
       </Layer>
 
       <Layer step={3} title="เครื่องที่เหลือ" count={rest.length}>
-        <RolloutSection fleet={fleet} rest={rest} onOpen={onOpen} />
+        <RolloutSection fleet={fleet} isOpen={isRolloutOpen} rest={rest} onOpen={onOpen} />
       </Layer>
     </div>
   );
 }
 
 /** Without every list nothing can be counted or chosen, but a bad update must still be stoppable. */
-export function PauseOnly({ lists: { target, rollout } }: { lists: FleetLists }) {
+export function PauseOnly({ lists: { target, rollout }, isRolloutOpen }: { lists: FleetLists; isRolloutOpen: boolean }) {
   const layers = [
     { name: "กลุ่มอัปเดต", list: target, onPause: pausePilotTarget },
-    { name: "เครื่องที่เหลือ", list: rollout, onPause: pauseProductionTarget },
+    // Nothing is sent while the rollout is shut, so there is nothing to stop.
+    ...(isRolloutOpen ? [{ name: "เครื่องที่เหลือ", list: rollout, onPause: pauseProductionTarget }] : []),
   ];
   return layers.map(({ name, list, onPause }) => "data" in list && list.data && (
     <section key={name} aria-label={name} className="grid gap-4 rounded-xl border border-border bg-card p-4 sm:p-6">

@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/lovable/label";
 import { thaiError } from "./device-detail";
 import { formatThaiTime } from "./device-state";
 import type { ApprovedRelease } from "./fleet";
+import { ReleaseNote } from "./release-note";
 
 type Result = { data: unknown } | { error: string };
 
@@ -47,7 +48,8 @@ export function TargetForm({ name, current, picker, onPause }: {
   const [draft, setDraft] = useState(() => picker?.approved.find(({ id }) => id === picker.preselected)?.id);
   const saved = current?.release_id ?? "";
   const value = draft ?? saved;
-  const version = picker?.approved.find(({ id }) => id === value)?.version;
+  const chosen = picker?.approved.find(({ id }) => id === value);
+  const version = chosen?.version;
 
   async function run(action: () => Promise<Result>, isSave: boolean) {
     setIsSending(true);
@@ -77,7 +79,7 @@ export function TargetForm({ name, current, picker, onPause }: {
               value={value}
               disabled={isBusy}
               onChange={(event) => setDraft(event.target.value)}
-              className="h-10 w-full max-w-md rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-10 w-full max-w-md rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
               <option value="">ไม่มีเวอร์ชัน</option>
               {picker.approved.map((release) => <option key={release.id} value={release.id}>{release.version} · {release.name}</option>)}
@@ -92,6 +94,7 @@ export function TargetForm({ name, current, picker, onPause }: {
         )}
         {current?.paused && <Badge variant="warning">พักอยู่</Badge>}
       </div>
+      <ReleaseNote text={chosen?.description} />
       {value !== saved && <p role="status" className="text-sm text-muted-foreground">ยังไม่บันทึก กดบันทึกเวอร์ชันเพื่อเริ่มใช้</p>}
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
       {current && <p className="text-xs text-muted-foreground">แก้ครั้งที่ {current.policy_revision} เมื่อ {formatThaiTime(current.updated_at)}</p>}

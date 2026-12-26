@@ -84,15 +84,12 @@ function ChangeStatusFooter({ flow, href }: { flow: ChangeStatusFlow; href: stri
   );
 }
 
-export function ChangeStatusFlowView({ context, assetId, from, actor, firstData }: {
-  context: string; assetId: string; from?: string; actor: string; firstData?: ActionFirstData;
+export function ChangeStatusFlowView({ context, assetId, actor, firstData }: {
+  context: string; assetId: string; actor: string; firstData?: ActionFirstData;
 }) {
   const flow = useChangeStatusFlow(context, assetId, firstData);
-  const fromAssignments = from === "assignments";
-  const href = profileHref(assetId, fromAssignments);
+  const href = profileHref(assetId);
   const origin = { href, label: "Asset Profile" };
-  const listHref = fromAssignments ? "/asset-workspace/assignments" : "/asset-workspace/assets";
-  const listLabel = fromAssignments ? "Assignments" : "Assets";
   const name = flow.asset ? `${flow.asset.name} (${flow.asset.assetTag})` : "Asset Profile";
   const loaded = Boolean(flow.asset && flow.options.result?.ok);
   const waiting = !flow.saved && (!flow.detail.result || !flow.options.result);
@@ -113,7 +110,7 @@ export function ChangeStatusFlowView({ context, assetId, from, actor, firstData 
   return (
     <AssignFlowWorkspace>
       <nav aria-label="Breadcrumb" inert={saving || undefined} className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <Link className="hover:underline" href={listHref}>{listLabel}</Link>
+        <Link className="hover:underline" href="/asset-workspace/assets">Assets</Link>
         <ChevronRightIcon aria-hidden="true" className="size-3 shrink-0" />
         <Link className="min-w-0 wrap-anywhere hover:underline" href={href}>{name}</Link>
         <ChevronRightIcon aria-hidden="true" className="size-3 shrink-0" />
