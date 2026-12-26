@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -25,18 +24,19 @@ import {
   removePilotMember,
   setPilotTarget,
 } from "./actions";
-import { formatTime } from "./device-state";
+import { AddMembersDialog } from "./add-members-dialog";
+import { formatTime, noCheckReason, type FleetDevice } from "./device-state";
 
 type Loaded<T extends (...args: never[]) => Promise<unknown>> = Awaited<ReturnType<T>>;
 type Choice = { id: string | null; label: string };
 
 /** ADR 0028 §11: the update group (Update Ring `pilot`), its version, pause updates and its devices. */
-export function PilotPanel({ members, target, releases, noCheckReasons, preselected }: {
+export function PilotPanel({ members, target, releases, devices, preselected }: {
   members: Loaded<typeof listPilotMembers>;
   target: Loaded<typeof getPilotTarget>;
   releases: Loaded<typeof listPlayerReleases>;
-  /** Per device id: why it has never sent an update-check, when the cause is known. */
-  noCheckReasons: Record<string, string | null>;
+  /** Every Media Device, or null when the list could not be loaded: the page then only loses what comes from it. */
+  devices: FleetDevice[] | null;
   /** ADR 0028 §11 amendment 3 item 4: "Send to update group" on Player releases opens this page with the release chosen. */
   preselected?: string;
 }) {
@@ -151,13 +151,11 @@ export function PilotPanel({ members, target, releases, noCheckReasons, preselec
             <Button variant="outline" disabled={isBusy || picked.size === 0} onClick={() => setIsRemoving(true)}>
               {`Remove ${picked.size || ""} from group`}
             </Button>
-            <Link href="/media-workspace/player-releases/all-devices" className="inline-flex h-9 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              Add devices
-            </Link>
+            <AddMembersDialog devices={devices} offerLabel={approved.find((release) => release.id === current?.release_id)?.label ?? null} />
           </div>
         </div>
         {"data" in members && members.data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No devices yet. Add them from All devices.</p>
+          <p className="text-sm text-muted-foreground">No devices yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -183,7 +181,9 @@ export function PilotPanel({ members, target, releases, noCheckReasons, preselec
                     ? { text: member.latest_report.running_version, source: "update report" }
                     : member.last_check ? { text: member.last_check.app_version, source: "update check" }
                     : member.device?.app_version ? { text: member.device.app_version, source: "device record" } : null;
-                  const blocked = !member.last_check && member.device ? noCheckReasons[member.device.id] : null;
+                  // Core's member rows carry no OS, so the reason comes from the device list.
+                  const listed = member.last_check ? undefined : devices?.find((device) => device.id === member.device?.id);
+                  const blocked = listed ? noCheckReason(listed) : null;
                   return (
                     <tr key={member.device?.id ?? member.added_at} className="border-b border-border last:border-0">
                       <td className="p-3">

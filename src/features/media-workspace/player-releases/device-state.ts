@@ -37,6 +37,11 @@ export type FleetDevice = {
 export type ResolvedVersion = { version: string; source: "update report" | "update check" | "device record" };
 
 const RETIRED = new Set(["DECOMMISSIONED", "RETIRED", "DISPOSED"]);
+export const isRetired = (device: FleetDevice) => !!device.lifecycle_status && RETIRED.has(device.lifecycle_status.toUpperCase());
+
+/** Core has seen this device at least once. */
+export const hasConnected = (device: FleetDevice) =>
+  ["active", "registered"].includes(device.registry_status) || !!device.last_heartbeat_at || !!device.last_check;
 
 const THAI_TIME = new Intl.DateTimeFormat("th-TH-u-ca-gregory", { dateStyle: "medium", timeStyle: "short", hourCycle: "h23", timeZone: "Asia/Bangkok" });
 export const formatThaiTime = (value: string | null | undefined) => (value ? THAI_TIME.format(new Date(value)) : "ไม่เคย");
@@ -76,8 +81,8 @@ export type PilotCheck = { label: string; status: CheckStatus; reason: string; n
 /** A short reason for the row and a sentence that says what the device reported and what to do. */
 export type PilotBlocker = { reason: string; detail: string };
 
-const PASS_MODE = "windows_managed";
-const PASS_TRACK = "windows-x64";
+export const PASS_MODE = "windows_managed";
+export const PASS_TRACK = "windows-x64";
 
 /**
  * Every guard in the order they apply, each passing, failing or unknown (no update-check to judge by). A One guard
@@ -87,8 +92,7 @@ const PASS_TRACK = "windows-x64";
 export function pilotChecks(device: FleetDevice): PilotCheck[] {
   const check = device.last_check;
   const checkedAt = check ? formatThaiTime(check.checked_at) : "";
-  const isConnected = ["active", "registered"].includes(device.registry_status) || !!device.last_heartbeat_at || !!check;
-  const isRetired = !!device.lifecycle_status && RETIRED.has(device.lifecycle_status.toUpperCase());
+  const isConnected = hasConnected(device);
   const status = (isFail: boolean, isKnown = true): CheckStatus => (isFail ? "fail" : isKnown ? "pass" : "unknown");
   return [
     {
@@ -116,9 +120,9 @@ export function pilotChecks(device: FleetDevice): PilotCheck[] {
     },
     {
       label: "ยังใช้งานอยู่",
-      status: status(isRetired),
+      status: status(isRetired(device)),
       reason: "เลิกใช้งานแล้ว",
-      note: isRetired ? `สถานะเครื่อง: ${device.lifecycle_status} เพิ่มได้เฉพาะเครื่องที่ยังใช้งานอยู่` : `สถานะเครื่อง: ${device.lifecycle_status ?? "ไม่ได้ตั้งไว้"}`,
+      note: isRetired(device) ? `สถานะเครื่อง: ${device.lifecycle_status} เพิ่มได้เฉพาะเครื่องที่ยังใช้งานอยู่` : `สถานะเครื่อง: ${device.lifecycle_status ?? "ไม่ได้ตั้งไว้"}`,
     },
     {
       label: `อัปเดตผ่าน track ${PASS_TRACK}`,
@@ -155,16 +159,6 @@ export function pilotChecks(device: FleetDevice): PilotCheck[] {
 export function pilotBlocker(device: FleetDevice): PilotBlocker | null {
   const failed = pilotChecks(device).find((item) => item.status === "fail");
   return failed ? { reason: failed.reason, detail: failed.note } : null;
-}
-
-/** Counts the version strings exactly as reported, so `1.0` and `1.0.0.0` count apart. Largest group first. */
-export function countVersions(devices: FleetDevice[]): [string, number][] {
-  const counts = new Map<string, number>();
-  for (const device of devices) {
-    const key = resolveVersion(device)?.version ?? "Unknown";
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
 // ponytail: fixed Asia/Bangkok so server and client render the same text; use the viewer's zone if users span zones.

@@ -15,6 +15,17 @@ export function compareVersions(a: string, b: string): number {
   return 0;
 }
 
+/** The higher of the last update check and the device record: a heartbeat can be days ahead of the check (ADR 0145). */
+export function runningVersion(device: FleetDevice): string | null {
+  const checked = device.last_check?.app_version ?? null;
+  const recorded = device.app_version;
+  if (!checked || !recorded) return checked ?? recorded;
+  return compareVersions(recorded, checked) > 0 ? recorded : checked;
+}
+
+/** What the update group offers one of its members. `report` belongs to this offer, never to an older one. */
+export type GroupOffer = { version: string; isPaused: boolean; report: NonNullable<FleetDevice["device_target"]>["report"] };
+
 export type DeviceUpdate = DeviceProgress & { title: string; detail: string; reportedAt: string | null; canRetry: boolean };
 
 const WAITING = ["รอรอบเช็คอัปเดต", "เครื่องจะรับเวอร์ชันใหม่เมื่อเช็คอัปเดตครั้งถัดไป"];
@@ -27,33 +38,34 @@ const STAGE_TEXT: Record<(typeof STAGES)[number], [string, string]> = {
   started: ["กำลังเปิดใหม่", "รอ Player ยืนยันว่าทำงานปกติ"],
 };
 
-/** The update this device is in: the version set on it alone, else its place in the rollout. Null when there is none. */
-export function updateOf(device: FleetDevice): DeviceUpdate | null {
+/** The update this device is in: the version set on it alone, else its group's offer, else its place in the rollout. Null when there is none. */
+export function updateOf(device: FleetDevice, group: GroupOffer | null = null): DeviceUpdate | null {
   const own = device.device_target;
-  const outcome = device.ring ? null : device.production_outcome;
-  if (!own && !outcome) return null;
+  const target = own ?? group;
+  const outcome = target || device.ring ? null : device.production_outcome;
+  if (!target && !outcome) return null;
   const total = STAGES.length;
-  const report = own ? own.report : device.target_report;
+  const report = target ? target.report : device.target_report;
   const base = {
     total,
-    title: own ? `เปลี่ยนเวอร์ชันเป็น ${own.version}` : "อัปเดตตามกลุ่ม",
+    title: own ? `เปลี่ยนเวอร์ชันเป็น ${own.version}` : group ? `อัปเดตตามกลุ่มเป็น ${group.version}` : "อัปเดตตามกลุ่ม",
     reportedAt: report?.received_at ?? null,
     canRetry: false,
   };
-  const running = device.last_check?.app_version;
-  const isDone = own ? report?.state === "healthy" || (!!running && compareVersions(running, own.version) >= 0) : outcome === "healthy";
+  const running = runningVersion(device);
+  const isDone = target ? report?.state === "healthy" || (!!running && compareVersions(running, target.version) >= 0) : outcome === "healthy";
   if (isDone) return { ...base, step: total, tone: "success", label: "อัปเดตแล้ว", detail: "เครื่องยืนยันว่าใช้เวอร์ชันนี้แล้ว" };
   if (own?.release_status === "revoked" || report?.state === "revoked") {
     return { ...base, step: 0, tone: "error", label: "เวอร์ชันนี้ถูกถอนแล้ว", detail: "เลือกเวอร์ชันอื่น หรือกลับไปใช้ตามกลุ่มอัปเดต" };
   }
   // The Player retries a download by itself, so a download failure is still a download.
   const isDownloadRetry = report?.state === "failed" && report.error_stage === "download";
-  const isFailed = own ? report?.state === "rolled_back" || (report?.state === "failed" && !isDownloadRetry) : outcome === "failed";
-  if (isFailed) return { ...base, step: total, tone: "error", label: "ล้มเหลว", detail: "ติดตั้งไม่สำเร็จ เครื่องยังใช้เวอร์ชันเดิม", canRetry: !!own };
+  const isFailed = target ? report?.state === "rolled_back" || (report?.state === "failed" && !isDownloadRetry) : outcome === "failed";
+  if (isFailed) return { ...base, step: total, tone: "error", label: "ล้มเหลว", detail: "ติดตั้งไม่สำเร็จ เครื่องยังใช้เวอร์ชันเดิม", canRetry: !!target };
   if (outcome === "unsupported" || report?.state === "unsupported") {
     return { ...base, step: total, tone: "neutral", label: "เครื่องไม่รองรับ", detail: "เครื่องนี้ติดตั้งเวอร์ชันนี้ไม่ได้" };
   }
-  if (!own && outcome === "timed_out") {
+  if (outcome === "timed_out") {
     return { ...base, step: total, tone: "warning", label: "ไม่มีรายงานในเวลาที่กำหนด", detail: "ตรวจว่าเครื่องเปิดอยู่และต่ออินเทอร์เน็ต" };
   }
   if (report?.state === "awaiting_user_action") {
@@ -61,6 +73,9 @@ export function updateOf(device: FleetDevice): DeviceUpdate | null {
   }
   const stage = STAGES.findIndex((name) => name === (isDownloadRetry ? "downloading" : report?.state));
   const step = stage + 1;
+  if (!own && group?.isPaused && stage < 0) {
+    return { ...base, step, tone: "neutral", label: "กลุ่มอัปเดตพักอยู่", detail: "เครื่องจะได้รับเวอร์ชันนี้เมื่อกลุ่มอัปเดตทำต่อ" };
+  }
   if (device.health === "offline") {
     return { ...base, step, tone: "neutral", label: "เครื่องออฟไลน์", detail: "จะทำต่อเมื่อเครื่องกลับมาออนไลน์" };
   }

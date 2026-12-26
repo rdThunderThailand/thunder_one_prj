@@ -2,219 +2,253 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/lovable/alert-dialog";
 import { Button } from "@/components/ui/Button";
-import { Checkbox } from "@/components/ui/lovable/checkbox";
-import { Input } from "@/components/ui/Input";
-import { addPilotMember, listAllDevices } from "./actions";
-import { thaiError, type ReleaseOption } from "./device-detail";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { addPilotMember, setDeviceTarget } from "./actions";
+import { BlockedReasons } from "./blocked-reasons";
+import { compareVersions, runningVersion, thaiError, type ReleaseOption } from "./device-detail";
 import { DeviceDetailDialog } from "./device-detail-dialog";
-import { DeviceRow } from "./device-row";
-import { countVersions, isWindows, pilotBlocker, resolveVersion } from "./device-state";
+import type { FleetDevice } from "./device-state";
+import { DeviceTable } from "./device-table";
+import { SendDialog } from "./send-dialog";
+import { sendSteps } from "./send-plan";
+import { UpdateHeadline } from "./update-headline";
+import { BLOCK_REASONS, bySentOrder, deviceState, type BlockReason, type Bucket, type DeviceState, type FleetTargets } from "./update-state";
 
-const SELECT = "h-9 rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-const versionName = (name: string) => (name === "Unknown" ? "ไม่ทราบ" : name);
+export type FleetRow = { device: FleetDevice; state: DeviceState };
 
-/** ADR 0028 §11 items 3 and 4: every Media Device, its version, its details and a way to add devices to the update group. */
-export function AllDevicesPanel({ devices, offerLabel, servedTenantIds, releases }: {
-  devices: Awaited<ReturnType<typeof listAllDevices>>;
-  /** The version the update group is offered right now, or null when none is set. */
-  offerLabel: string | null;
+const SELECT = "h-9 max-w-56 rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const UNKNOWN = "ไม่ทราบ";
+const EMPTY: Record<Bucket, string> = {
+  ready: "ไม่มีเครื่องที่รออัปเดตเป็นเวอร์ชันนี้",
+  sent: "ยังไม่มีเครื่องที่เพิ่งส่งไป",
+  current: "ยังไม่มีเครื่องที่ใช้เวอร์ชันนี้",
+  blocked: "ทุกเครื่องอัปเดตจากหน้านี้ได้",
+};
+
+// Stable, so it runs once when the message appears and not on every render.
+const reveal = (node: HTMLElement | null) => node?.scrollIntoView({ block: "center" });
+
+const byName = (a: FleetRow, b: FleetRow) =>
+  (a.device.tenant_name ?? "").localeCompare(b.device.tenant_name ?? "", "th") || a.device.name.localeCompare(b.device.name, "th", { numeric: true });
+
+/** ADR 0145: which devices can get a version now, one button to send it, and why the others cannot. */
+export function AllDevicesPanel({ devices, releases, waitingVersions, targets, loadedAt, servedTenantIds }: {
+  devices: FleetDevice[];
+  /** Approved releases, newest first. Never empty. */
+  releases: ReleaseOption[];
+  waitingVersions: string[];
+  targets: FleetTargets;
+  /** When the server read all of this: "confirmed in the last 48 hours" counts from here. */
+  loadedAt: number;
   /** Tenants Thunder One serves (session's available tenants). Canvas output can be changed only there. */
   servedTenantIds: string[];
-  /** Admitted releases a device can be set to, or null when they could not be loaded. */
-  releases: ReleaseOption[] | null;
 }) {
   const router = useRouter();
+  const [chosenId, setChosenId] = useState(releases[0].id);
+  const [bucket, setBucket] = useState<Bucket>("ready");
+  const [reason, setReason] = useState<BlockReason | null>(null);
   const [text, setText] = useState("");
   const [tenant, setTenant] = useState("");
   const [version, setVersion] = useState("");
-  const [isWindowsOnly, setIsWindowsOnly] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [isBusy, setIsBusy] = useState(false);
+  /** The devices the confirm dialog is about, or null when it is closed. */
+  const [asking, setAsking] = useState<FleetDevice[] | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [notice, setNotice] = useState("");
   const [failures, setFailures] = useState<string[]>([]);
-  const [added, setAdded] = useState(0);
-  const [isConfirming, setIsConfirming] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const served = useMemo(() => new Set(servedTenantIds), [servedTenantIds]);
-  const all = useMemo(() => ("data" in devices ? devices.data : []), [devices]);
-  const opened = all.find((device) => device.id === openId);
-  const counts = useMemo(() => countVersions(all), [all]);
-  const tenants = useMemo(() => [...new Map(all.map((device) => [device.tenant_id, device.tenant_name ?? "ไม่มีชื่อ Tenant"]))].sort((a, b) => a[1].localeCompare(b[1])), [all]);
+  const chosen = releases.find((release) => release.id === chosenId) ?? releases[0];
+  const rows = useMemo<FleetRow[]>(
+    () => devices.map((device) => ({ device, state: deviceState(device, chosen.version, targets, loadedAt) })).sort(byName),
+    [devices, chosen.version, targets, loadedAt],
+  );
+  const tenants = useMemo(() => [...new Map(rows.map(({ device }) => [device.tenant_id, device.tenant_name ?? "ไม่มีชื่อ Tenant"]))], [rows]);
+  const versions = useMemo(() => [...Map.groupBy(devices, (device) => runningVersion(device) ?? UNKNOWN)]
+    .map(([name, list]) => ({ name, count: list.length }))
+    .sort((a, b) => compareVersions(b.name, a.name) || b.count - a.count), [devices]);
 
-  const shown = useMemo(() => {
-    const needle = text.trim().toLowerCase();
-    return all.filter((device) =>
-      (!needle || [device.name, device.tenant_name, device.active_channel?.name].some((value) => value?.toLowerCase().includes(needle))) &&
-      (!tenant || device.tenant_id === tenant) &&
-      (!version || (resolveVersion(device)?.version ?? "Unknown") === version) &&
-      (!isWindowsOnly || isWindows(device)));
-  }, [all, text, tenant, version, isWindowsOnly]);
+  const needle = text.trim().toLowerCase();
+  const found = rows.filter(({ device }) =>
+    (!needle || [device.name, device.tenant_name, device.active_channel?.name].some((value) => value?.toLowerCase().includes(needle))) &&
+    (!tenant || device.tenant_id === tenant) &&
+    (!version || (runningVersion(device) ?? UNKNOWN) === version));
+  const inBucket = (id: Bucket) => found.filter(({ state }) => state.bucket === id);
+  const ready = inBucket("ready");
+  const sentCount = inBucket("sent").length;
+  // The sent tab hides when it is empty, so a refresh that empties it goes back to the first tab.
+  const active = bucket === "sent" && sentCount === 0 ? "ready" : bucket;
+  const shown = inBucket(active)
+    .filter(({ state }) => !reason || state.bucket !== "blocked" || state.reason === reason)
+    .sort((a, b) => (a.state.bucket === "sent" && b.state.bucket === "sent" ? bySentOrder(a.state.sent, b.state.sent) : 0));
+  const pickedDevices = rows.filter(({ device, state }) => state.bucket === "ready" && picked.has(device.id)).map(({ device }) => device);
+  const opened = devices.find((device) => device.id === openId);
+  const isBusy = progress !== null;
 
-  if ("error" in devices) {
-    return (
-      <section className="grid justify-items-start gap-3 rounded-xl border border-border bg-card p-6">
-        <p role="alert">{thaiError(devices.error)}</p>
-        <Button variant="outline" onClick={() => router.refresh()}>ลองอีกครั้ง</Button>
-      </section>
-    );
+  const toggle = (ids: string[], isOn: boolean) => setPicked((current) => {
+    const next = new Set(current);
+    for (const id of ids) {
+      if (isOn) next.add(id);
+      else next.delete(id);
+    }
+    return next;
+  });
+
+  function show(next: Bucket) {
+    setBucket(next);
+    setReason(null);
   }
 
-  const toggle = (id: string, isOn: boolean) => setPicked((current) => {
-    const next = new Set(current);
-    if (isOn) next.add(id);
-    else next.delete(id);
-    return next;
-  });
-
-  // ADR 0028 amendment 5 item 7: Select all covers the rows the filters show and skips rows that cannot be added.
-  const selectable = shown.filter((device) => pilotBlocker(device) === null);
-  const isAllPicked = selectable.length > 0 && selectable.every((device) => picked.has(device.id));
-  const pickedDevices = all.filter((device) => picked.has(device.id));
-  const pickedTenants = [...new Set(pickedDevices.map((device) => device.tenant_name ?? "ไม่มีชื่อ Tenant"))].sort();
-  const toggleAll = (isOn: boolean) => setPicked((current) => {
-    const next = new Set(current);
-    for (const device of selectable) {
-      if (isOn) next.add(device.id);
-      else next.delete(device.id);
-    }
-    return next;
-  });
-
-  // One audited call per device; each stands alone, so a failure leaves the others in place.
-  async function addPicked() {
-    setIsBusy(true);
+  // One audited call at a time and each device stands alone, so a failure leaves the others sent.
+  async function send(list: FleetDevice[], releaseId: string, isJoining: boolean) {
     setFailures([]);
-    const ids = [...picked];
+    setNotice("");
     const problems: string[] = [];
-    const done = new Set<string>();
-    for (const id of ids) {
-      const result = await addPilotMember(id);
-      const name = all.find((device) => device.id === id)?.name ?? id;
-      if ("error" in result) problems.push(`${name}: ${thaiError(result.error)}`);
-      else done.add(id);
+    const failed = new Set<string>();
+    for (const [index, device] of list.entries()) {
+      setProgress(index);
+      let error: string | null = null;
+      for (const step of sendSteps(device, isJoining)) {
+        const result = step === "join" ? await addPilotMember(device.id) : await setDeviceTarget(device.id, step === "set" ? releaseId : null);
+        if ("error" in result) {
+          error = result.error;
+          break;
+        }
+      }
+      if (error) {
+        problems.push(`${device.name}: ${thaiError(error)}`);
+        failed.add(device.id);
+      }
     }
-    setIsBusy(false);
+    setProgress(null);
+    setAsking(null);
     setFailures(problems);
-    setAdded(done.size);
-    setPicked(new Set(ids.filter((id) => !done.has(id))));
+    // Only what failed stays ticked. Ticks left out of this send must not be one press away from a send nobody checked.
+    setPicked(failed);
+    if (failed.size < list.length) {
+      setNotice(`ส่งให้ ${list.length - failed.size} เครื่องแล้ว เครื่องที่ออนไลน์จะเริ่มดาวน์โหลดภายใน 1 ชั่วโมง`);
+      show("sent");
+    }
     router.refresh();
   }
 
+  const isFiltered = !!(needle || tenant || version);
+  const TABS: { id: Bucket; label: string; count: number }[] = [
+    { id: "ready", label: "พร้อมอัปเดต", count: ready.length },
+    ...(sentCount > 0 ? [{ id: "sent" as const, label: "เพิ่งส่งไป", count: sentCount }] : []),
+    { id: "current", label: `ใช้ ${chosen.version} ขึ้นไปแล้ว`, count: inBucket("current").length },
+    { id: "blocked", label: "ยังอัปเดตไม่ได้", count: inBucket("blocked").length },
+  ];
+
   return (
     <div className="grid gap-4">
-      <section className="flex flex-wrap items-center gap-2" aria-label="จำนวนเครื่องต่อเวอร์ชัน">
-        {counts.map(([name, count]) => (
-          <button
-            key={name}
-            type="button"
-            onClick={() => setVersion(version === name ? "" : name)}
-            className={`rounded-lg border px-3 py-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${version === name ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"}`}
-          >
-            {versionName(name)} · {count}
-          </button>
-        ))}
-      </section>
+      <UpdateHeadline
+        rows={rows}
+        releases={releases}
+        waitingVersions={waitingVersions}
+        chosen={chosen}
+        isDisabled={isBusy}
+        onChoose={(id) => { setChosenId(id); setPicked(new Set()); show("ready"); setNotice(""); }}
+        action={pickedDevices.length === 0 && ready.length > 0 && (
+          <Button size="lg" disabled={isBusy} onClick={() => setAsking(ready.map(({ device }) => device))}>
+            {isFiltered ? `อัปเดต ${ready.length} เครื่องที่กรองไว้` : ready.length > 1 ? `อัปเดตทั้ง ${ready.length} เครื่อง` : "อัปเดต 1 เครื่อง"}
+          </Button>
+        )}
+      />
 
-      <section className="flex flex-wrap items-center gap-3">
-        <Input aria-label="ค้นหา Device" placeholder="ค้นหา Device, Tenant หรือ Channel" value={text} onChange={(event) => setText(event.target.value)} className="max-w-xs" />
-        <select aria-label="Tenant" value={tenant} onChange={(event) => setTenant(event.target.value)} className={SELECT}>
-          <option value="">ทุก Tenant</option>
-          {tenants.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-        </select>
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={isWindowsOnly} onCheckedChange={(next) => setIsWindowsOnly(next === true)} />
-          เฉพาะ Windows
-        </label>
-        <span className="ml-auto text-sm text-muted-foreground">{shown.length} จาก {all.length} เครื่อง</span>
-        <Button disabled={isBusy || picked.size === 0} onClick={() => setIsConfirming(true)}>
-          {isBusy ? "กำลังเพิ่ม…" : picked.size > 0 ? `เพิ่ม ${picked.size} เครื่องเข้ากลุ่มอัปเดต` : "เพิ่มเข้ากลุ่มอัปเดต"}
-        </Button>
-      </section>
-
-      {added > 0 && failures.length === 0 && <p role="status" className="text-sm text-success">เพิ่ม {added} เครื่องเข้ากลุ่มอัปเดตแล้ว</p>}
+      {notice && <p role="status" className="text-sm text-success">{notice}</p>}
       {failures.length > 0 && (
-        <div role="alert" className="grid gap-1 text-sm text-error">
-          <p>เพิ่มแล้ว {added} เครื่อง ไม่สำเร็จ {failures.length} เครื่อง:</p>
+        <div role="alert" ref={reveal} className="grid gap-1 text-sm text-error">
+          <p>ส่งไม่สำเร็จ {failures.length} เครื่อง:</p>
           <ul>{failures.map((failure) => <li key={failure}>{failure}</li>)}</ul>
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-border text-xs text-muted-foreground">
-            <tr>
-              <th className="w-10 p-3">
-                <Checkbox
-                  aria-label="เลือกทุกเครื่องที่แสดง"
-                  checked={isAllPicked}
-                  disabled={isBusy || selectable.length === 0}
-                  onCheckedChange={(next) => toggleAll(next === true)}
-                />
-              </th>
-              <th className="p-3">Device</th>
-              <th className="p-3">Tenant</th>
-              <th className="p-3">Channel ที่ใช้อยู่</th>
-              <th className="p-3">ระบบปฏิบัติการ</th>
-              <th className="p-3">เวอร์ชัน</th>
-              <th className="p-3">การอัปเดต</th>
-              <th className="p-3">สถานะ</th>
-              <th className="p-3">ตำแหน่ง Canvas</th>
-              <th className="p-3">กลุ่มอัปเดต</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.length === 0 && (
-              <tr><td colSpan={10} className="p-6 text-center text-muted-foreground">ไม่พบเครื่องที่ตรงกับตัวกรอง</td></tr>
-            )}
-            {shown.map((device) => <DeviceRow key={device.id} device={device} isPicked={picked.has(device.id)} isDisabled={isBusy} onToggle={toggle} onOpen={setOpenId} />)}
-          </tbody>
-        </table>
-      </div>
+      <section aria-label="รายการเครื่อง" className="grid gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div role="group" aria-label="แบ่งตามสถานะการอัปเดต" className="flex flex-wrap gap-2">
+            {TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                aria-pressed={active === tab.id}
+                onClick={() => show(tab.id)}
+                className={`h-9 cursor-pointer rounded-lg border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active === tab.id ? "border-primary bg-accent text-accent-foreground" : "border-border bg-card hover:bg-muted"}`}
+              >
+                {tab.label} <span className="font-normal">{tab.count}</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchInput label="ค้นหาเครื่อง" placeholder="ค้นหาเครื่อง, Tenant หรือ Channel" value={text} onChange={(event) => setText(event.target.value)} className="w-64" />
+            <select aria-label="Tenant" value={tenant} onChange={(event) => setTenant(event.target.value)} className={SELECT}>
+              <option value="">ทุก Tenant</option>
+              {tenants.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+            <select aria-label="เวอร์ชันที่ใช้อยู่" value={version} onChange={(event) => setVersion(event.target.value)} className={SELECT}>
+              <option value="">ทุกเวอร์ชัน</option>
+              {versions.map(({ name, count }) => <option key={name} value={name}>{name} ({count})</option>)}
+            </select>
+          </div>
+        </div>
 
-      <AlertDialog open={isConfirming} onOpenChange={(next) => { if (!isBusy && !next) setIsConfirming(false); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>เพิ่ม {picked.size} เครื่องเข้ากลุ่มอัปเดต?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {`Tenant: ${pickedTenants.join(", ")} · `}
-              {offerLabel
-                ? `เครื่องเหล่านี้จะได้รับ ${offerLabel} และติดตั้งเมื่อเช็คอัปเดตครั้งถัดไป`
-                : "ยังไม่ได้ตั้งเวอร์ชันของกลุ่มอัปเดต เครื่องจึงยังไม่ได้รับอะไร"}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isBusy}>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={isBusy}
-              onClick={(event) => {
-                event.preventDefault();
-                void addPicked().then(() => setIsConfirming(false));
-              }}
-            >
-              {isBusy ? "กำลังเพิ่ม…" : "เพิ่มเครื่อง"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        {active === "blocked" && reason && (
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <Button variant="outline" size="sm" onClick={() => setReason(null)}>กลับไปดูทุกเหตุผล</Button>
+            <span><strong>{BLOCK_REASONS[reason].label}</strong> ต้องทำก่อน: {BLOCK_REASONS[reason].todo}</span>
+          </div>
+        )}
+        {shown.length === 0 ? (
+          <p className="rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+            {isFiltered ? "ไม่พบเครื่องที่ตรงกับตัวกรองในช่องนี้" : EMPTY[active]}
+          </p>
+        ) : active === "blocked" && !reason ? (
+          <BlockedReasons rows={shown} onSee={setReason} />
+        ) : (
+          <DeviceTable
+            key={`${chosen.id} ${active} ${reason} ${tenant} ${version} ${needle}`}
+            rows={shown}
+            chosenVersion={chosen.version}
+            picked={picked}
+            isDisabled={isBusy}
+            onToggle={toggle}
+            onOpen={setOpenId}
+            onRetry={({ device, state }) => {
+              if (state.bucket === "sent" && state.sent.releaseId) void send([device], state.sent.releaseId, false);
+            }}
+          />
+        )}
+      </section>
+
+      {pickedDevices.length > 0 && (
+        <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-lg">
+          <span className="mr-auto text-sm font-semibold">
+            เลือกไว้ {pickedDevices.length} เครื่อง จาก {new Set(pickedDevices.map((device) => device.tenant_id)).size} Tenant
+          </span>
+          <Button variant="outline" disabled={isBusy} onClick={() => setPicked(new Set())}>ล้างที่เลือก</Button>
+          <Button disabled={isBusy} onClick={() => setAsking(pickedDevices)}>อัปเดต {pickedDevices.length} เครื่องเป็น {chosen.version}</Button>
+        </div>
+      )}
+
+      {asking && (
+        <SendDialog
+          devices={asking}
+          release={chosen}
+          targets={targets}
+          progress={progress}
+          onSend={(list, isJoining) => void send(list, chosen.id, isJoining)}
+          onClose={() => setAsking(null)}
+        />
+      )}
 
       {opened && (
         <DeviceDetailDialog
           key={opened.id}
           device={opened}
-          devices={all}
+          devices={devices}
           releases={releases}
-          canSetCanvas={served.has(opened.tenant_id)}
+          canSetCanvas={servedTenantIds.includes(opened.tenant_id)}
           onClose={() => setOpenId(null)}
         />
       )}
