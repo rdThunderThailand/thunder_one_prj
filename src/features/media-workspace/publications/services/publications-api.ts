@@ -161,8 +161,8 @@ export function droppedGroupsMessage(
 export async function savePublicationContent(
   id: string,
   items: ContentItem[]
-): Promise<{ playlist_id: string; item_count: number }> {
-  return requestApi<{ playlist_id: string; item_count: number }>(
+): Promise<{ playlist_id: string; item_count: number; revision: number }> {
+  return requestApi<{ playlist_id: string; item_count: number; revision: number }>(
     "PUT",
     `/media/publications/${id}/content`,
     { items }
