@@ -92,7 +92,7 @@ export function GroupSection({ fleet, preselected, onOpen }: {
           <Button variant="outline" disabled={isBusy || removing.length === 0} onClick={() => setIsRemoving(true)}>
             {removing.length > 0 ? `เอา ${removing.length} เครื่องออกจากกลุ่ม` : "เอาออกจากกลุ่ม"}
           </Button>
-          <AddMembersDialog devices={fleet.devices} offerLabel={targets.group.version} />
+          <AddMembersDialog devices={fleet.devices} group={targets.group} />
         </div>
       </div>
       {failures.length > 0 && (

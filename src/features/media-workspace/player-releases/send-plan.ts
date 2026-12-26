@@ -19,5 +19,9 @@ export function sendSteps(device: FleetDevice, isJoining: boolean): SendStep[] {
 export const leavingGroup = (devices: FleetDevice[], isJoining: boolean) =>
   isJoining ? [] : devices.filter((device) => device.ring === "pilot" && !device.device_target);
 
+/** How many of these devices each Tenant has, for the confirm dialogs. */
+export const tenantCounts = (devices: FleetDevice[]) =>
+  [...Map.groupBy(devices, (device) => device.tenant_id)].map(([id, list]) => ({ id, name: list[0].tenant_name ?? "ไม่มีชื่อ Tenant", count: list.length }));
+
 /** Past this many devices the dialog warns and offers one Tenant first. It never blocks (ADR 0145 decision 4). */
 export const WARN_ABOVE = 20;
