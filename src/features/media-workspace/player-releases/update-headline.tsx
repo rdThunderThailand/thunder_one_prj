@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { compareVersions, type ReleaseOption } from "./device-detail";
+import { ReleaseNote } from "./release-note";
 import { StackedBar } from "./rollout-bars";
 import { kindOf, type DeviceKind } from "./update-state";
 import type { FleetRow } from "./devices-tab";
@@ -42,6 +43,7 @@ export function UpdateHeadline({ rows, releases, waitingVersions, chosen, isDisa
           </select>
         </div>
         {action}
+        <ReleaseNote text={chosen.description} className="basis-full" />
       </div>
       <ul className="grid">
         {KINDS.map(({ id, label }) => {

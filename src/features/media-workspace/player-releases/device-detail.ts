@@ -2,7 +2,7 @@ import type { FleetDevice } from "./device-state.ts";
 
 // ADR 0142: what the page says about one device's version, its update and what each version supports. Thai first.
 
-export type ReleaseOption = { id: string; version: string };
+export type ReleaseOption = { id: string; version: string; description?: string | null };
 
 /** Compares dotted versions number by number, missing parts as 0. NaN when either is not a plain version. */
 export function compareVersions(a: string, b: string): number {

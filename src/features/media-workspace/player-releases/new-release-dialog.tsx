@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/lovable/label";
 import { preparePlayerRelease, registerPlayerRelease } from "./actions";
 import { thaiError } from "./device-detail";
 import { feedProblem } from "./feed-check";
+import { ReleaseNote, ReleaseNoteField } from "./release-note";
 
 type Selection = { name: string; version: string; files: { name: string; size: number }[] };
 type Draft = { id: string; selection: Selection };
@@ -34,6 +35,8 @@ export function NewReleaseDialog() {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
+  // Outside the form, so choosing other files does not throw the text away.
+  const [description, setDescription] = useState("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [isBusy, setIsBusy] = useState(false);
@@ -51,6 +54,7 @@ export function NewReleaseDialog() {
     setIsOpen(next);
     if (!next) {
       setDraft(null);
+      setDescription("");
       setStatus("");
       setError("");
       setProblem("");
@@ -102,7 +106,7 @@ export function NewReleaseDialog() {
     setError("");
     setStatus("กำลังตรวจไฟล์…");
     try {
-      const result = await registerPlayerRelease(draft.id, draft.selection);
+      const result = await registerPlayerRelease(draft.id, draft.selection, description);
       if ("error" in result) throw new Error(result.error);
       setIsBusy(false);
       change(false);
@@ -127,6 +131,7 @@ export function NewReleaseDialog() {
         {draft ? (
           <div className="grid justify-items-start gap-3">
             <p>{draft.selection.name} · {draft.selection.version}</p>
+            <ReleaseNote text={description} />
             <ul className="text-sm text-muted-foreground">
               {draft.selection.files.map((file) => <li key={file.name}>{file.name}</li>)}
             </ul>
@@ -145,6 +150,7 @@ export function NewReleaseDialog() {
             <Input id="release-name" name="name" maxLength={120} required disabled={isBusy} />
             <Label htmlFor="release-version">เลขเวอร์ชัน</Label>
             <Input id="release-version" name="version" placeholder="1.2.0" maxLength={29} required disabled={isBusy} />
+            <ReleaseNoteField id="release-description" value={description} isDisabled={isBusy} onChange={setDescription} />
             <Label htmlFor="release-files">ไฟล์จาก vpk pack (2 ไฟล์)</Label>
             <Input id="release-files" name="files" type="file" multiple required disabled={isBusy} />
             {problem && <p role="alert" className="text-sm text-error">{problem}</p>}

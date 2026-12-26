@@ -9,12 +9,14 @@ import type { FleetDevice } from "./device-state";
 type Selection = { name: string; version: string; files: { name: string; size: number }[] };
 type Command =
   | (Selection & { action: "prepare" })
-  | (Selection & { action: "register"; id: string })
+  | (Selection & { action: "register"; id: string; description: string })
   | { action: "download"; id: string; file: string };
 
 type Release = {
   id: string;
   display_name: string;
+  /** Our team's note about the version. Null when there is none, absent from an older Core. */
+  description?: string | null;
   version: string;
   created_at: string;
   files: { name: string; size: number; sha256: string }[];
@@ -116,8 +118,8 @@ export async function preparePlayerRelease(selection: Selection) {
   return command<{ id: string; uploads: { name: string; url: string }[] }>({ ...selection, action: "prepare" });
 }
 
-export async function registerPlayerRelease(id: string, selection: Selection) {
-  return command<{ id: string }>({ ...selection, action: "register", id });
+export async function registerPlayerRelease(id: string, selection: Selection, description: string) {
+  return command<{ id: string }>({ ...selection, action: "register", id, description });
 }
 
 export async function downloadPlayerRelease(id: string, file: string) {
@@ -139,6 +141,11 @@ export async function revokePlayerRelease(admittedId: string) {
 /** ADR 0028 §11 amendment 2: display name only, in any status. */
 export async function renamePlayerRelease(downloadId: string, name: string) {
   return byId(downloadId, () => coreRequest<null>(`player-releases/${downloadId}`, { method: "PATCH", body: { name } }));
+}
+
+/** Core ADR 0043: an empty text removes the note. */
+export async function describePlayerRelease(downloadId: string, description: string) {
+  return byId(downloadId, () => coreRequest<null>(`player-releases/${downloadId}`, { method: "PATCH", body: { description } }));
 }
 
 /** ADR 0028 §11 amendment 2: only a release that is not approved; its version can then be uploaded again. */
@@ -219,6 +226,12 @@ export async function pausePilotTarget(isPaused: boolean) {
 
 export async function getRolloutStatus() {
   return coreRequest<RolloutStatus>("player-update/rollouts/production/windows-x64");
+}
+
+/** Core ADR 0043 decision 7: Core refuses every change of the rollout while it is shut. An older Core does not say, and then it counts as open. */
+export async function isRolloutOpen() {
+  const result = await coreRequest<{ open?: boolean } | null>(PRODUCTION_TARGET);
+  return "error" in result || result.data?.open !== false;
 }
 
 export async function setProductionTarget(releaseId: string | null) {
