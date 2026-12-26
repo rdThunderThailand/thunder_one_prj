@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { CheckCircleIcon, ExternalLinkIcon, InfoIcon, WarningTriangleIcon } from "@/components/ui/icons";
 import { formatBytes, formatResolution } from "@/features/media-workspace/assets/components/AssetCard";
+import { downloadBytes } from "@/features/media-workspace/playlists/totals";
 import { formatDuration } from "@/features/media-workspace/playlists";
 import type { AppLocale } from "@/lib/app-locale";
 import type { StagePreview } from "@/features/media-workspace/preview/composition-preview";
@@ -150,7 +151,7 @@ function MediaFacts({ assetsById }: { assetsById: Record<string, MediaAsset | un
           <dl key={item.media_asset_id} className="flex flex-col gap-2 border-b border-border pb-4 last:border-0 last:pb-0">
             <p className="truncate text-sm font-medium text-foreground" title={filename}>{filename}</p>
             <Row label={tr("ประเภทไฟล์", "File type")} value={asset.file?.mime_type?.split("/")[1]?.toUpperCase() ?? MEDIA_KIND_LABEL[mediaKindOf(asset)].toUpperCase()} />
-            <Row label={tr("ขนาดไฟล์", "File size")} value={formatBytes(asset.file?.file_size_bytes)} />
+            <Row label={tr("ขนาดไฟล์", "File size")} value={formatBytes(downloadBytes(asset))} />
             <Row label={tr("ความละเอียด", "Resolution")} value={formatResolution(asset)} />
             {isImage ? (
               <div className="flex items-center justify-between gap-4 text-sm">
