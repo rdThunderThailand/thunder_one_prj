@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   DisposeIcon, EyeIcon, HeartIcon, LocationIcon, RefreshIcon, RetireIcon,
 } from "@/components/ui/icons";
-import { AssetThumbnail } from "../AssetThumbnail";
+import { CategoryThumbnail } from "../CategoryThumbnail";
 import { ConditionBadge, StatusBadge } from "../StatusBadges";
 import { ASSET_CONDITIONS, type AssetCondition } from "../../domain/asset-condition";
 import { ASSET_STATUSES, type AssetStatus } from "../../domain/asset-status";
@@ -24,7 +24,7 @@ const asStatus = (value: string) => (ASSET_STATUSES as readonly string[]).includ
 const asCondition = (value: string | null) =>
   value && (ASSET_CONDITIONS as readonly string[]).includes(value) ? value as AssetCondition : null;
 
-export function LifecycleAssetsTable({ rows, onPhotoFailed }: { rows: AssetListRow[]; onPhotoFailed: () => void }) {
+export function LifecycleAssetsTable({ rows }: { rows: AssetListRow[] }) {
   const router = useRouter();
   return (
     <table className="w-full min-w-2xl table-fixed text-left text-xs">
@@ -53,11 +53,9 @@ export function LifecycleAssetsTable({ rows, onPhotoFailed }: { rows: AssetListR
               }}
             >
               <td className="relative py-2 pr-3 pl-4 align-middle">
-                <AssetThumbnail
-                  src={row.thumbnail_url}
-                  alt=""
-                  className="size-10 object-contain!"
-                  onFailed={onPhotoFailed}
+                <CategoryThumbnail
+                  iconKey={row.category_icon}
+                  className="size-10"
                 />
               </td>
               <td className="px-3 py-2 align-middle">

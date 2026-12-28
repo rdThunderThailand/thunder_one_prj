@@ -68,4 +68,14 @@ const row = {
 assert.equal(assetRowSchema.parse(row).thumbnail_url, null);
 assert.equal(assetRowSchema.parse({ ...row, thumbnailUrl: "https://x/t" }).thumbnail_url, "https://x/t");
 
+// The category's icon: chosen, none, and a Core that does not send it. An unknown name passes through; the page draws the default for it.
+const category = { id, name: "Laptop" };
+assert.equal(assetRowSchema.parse(row).category_icon, null);
+assert.equal(assetRowSchema.parse({ ...row, category }).category_icon, null);
+for (const iconKey of ["laptop", "not-an-icon", null]) {
+  assert.equal(assetRowSchema.parse({ ...row, category: { ...category, iconKey } }).category_icon, iconKey);
+  assert.equal(assetDetailSchema.parse({ ...legacy, category: { ...category, iconKey } }).category?.iconKey, iconKey);
+}
+assert.equal(assetDetailSchema.parse({ ...legacy, category }).category?.iconKey, undefined);
+
 console.log("asset-profile checks passed");

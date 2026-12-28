@@ -9,7 +9,7 @@ import { locationTrail } from "../../domain/asset-profile";
 import { assignmentDate } from "../../domain/assignment-current";
 import type { ChangeStatusFlow } from "../../hooks/use-change-status-flow";
 import type { AssetDetail } from "../../services/asset-profile-contract";
-import { AssetThumbnail } from "../AssetThumbnail";
+import { CategoryThumbnail } from "../CategoryThumbnail";
 import { ConditionBadge, StatusBadge } from "../StatusBadges";
 import { AssignHolder } from "../assignments/AssignHolder";
 
@@ -53,7 +53,7 @@ export function LifecycleIdentity({ asset, photo, review = false, badge }: {
   const category = asset.categoryPath.map(({ name }) => name).filter(Boolean).join(" | ") || asset.category?.name;
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <AssetThumbnail src={photo} className="size-16 shrink-0" />
+      <CategoryThumbnail iconKey={asset.category?.iconKey} src={photo} className="size-16 shrink-0" />
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm font-semibold text-foreground wrap-anywhere">{asset.name}</p>

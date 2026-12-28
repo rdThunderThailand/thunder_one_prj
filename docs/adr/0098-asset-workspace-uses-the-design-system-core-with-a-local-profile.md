@@ -118,3 +118,5 @@ look different, as in the PO design.
 - **Core stores only the key** (`iconKey`). The list lives in `domain/category-icons.ts`; a saved key is never renamed
   or removed. No key, or an unknown one, shows the default box.
 - **The Categories concept keeps its glyph** (navigation). A category's row, header and form preview show its own icon.
+- **Lists show the category's icon, not the asset's photo** (`components/CategoryThumbnail.tsx`). The Asset Profile and forms about
+  one chosen asset show the photo, with the icon when there is none. Employee pages are unchanged.

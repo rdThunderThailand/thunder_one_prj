@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { Checkbox } from "@/components/ui/lovable/checkbox";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { AssetListRow } from "../../services/assets-list-types";
-import { AssetThumbnail } from "../AssetThumbnail";
+import { CategoryThumbnail } from "../CategoryThumbnail";
 import { TH_STATUS } from "../overview/overview-th";
 import { TH, TH_ROW_MENU, thCustodian } from "./assets-th";
 import { AssetsWarrantyState } from "./AssetsFolderTable";
@@ -31,7 +31,7 @@ export function AssetsCardGrid({ rows, selected, pending, firstPage, onSelect }:
           <li key={row.id} className={`min-w-0 ${firstPage && index > 5 ? "max-[1919px]:hidden" : ""}`}>
             <Card className={`${CARD} ${checked ? "border-primary! ring-1 ring-primary" : ""}`}>
               <div className="flex h-17 shrink-0 items-center justify-center bg-muted">
-                <AssetThumbnail src={row.thumbnail_url} className="size-15 object-contain!" iconClassName="size-10" />
+                <CategoryThumbnail iconKey={row.category_icon} className="size-15" iconClassName="size-10" />
               </div>
               <Checkbox
                 className="absolute top-3 left-3 rounded-xs border-input bg-card data-[state=checked]:border-primary data-[state=indeterminate]:border-primary"

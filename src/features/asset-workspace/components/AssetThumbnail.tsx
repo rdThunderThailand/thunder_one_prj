@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { BoxIcon } from "@/components/ui/icons";
 
 /** A signed asset photo, or the asset icon when there is none or it fails to load (expired link, no resizing). */
-export function AssetThumbnail({ src, alt = "", className = "size-8", iconClassName = "size-5", onFailed }: {
+export function AssetThumbnail({ src, alt = "", className = "size-8", iconClassName = "size-5", icon, onFailed }: {
   src: string | null; alt?: string; className?: string; iconClassName?: string;
+  /** Shown in place of the asset icon; it sets its own size. */
+  icon?: ReactNode;
   /** Called once when a signed link stops loading, so the caller can read fresh links. */
   onFailed?: () => void;
 }) {
@@ -13,7 +15,7 @@ export function AssetThumbnail({ src, alt = "", className = "size-8", iconClassN
   if (!src || failed === src) {
     return (
       <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-control bg-muted text-muted-foreground ${className}`}>
-        <BoxIcon className={iconClassName} />
+        {icon ?? <BoxIcon className={iconClassName} />}
       </span>
     );
   }

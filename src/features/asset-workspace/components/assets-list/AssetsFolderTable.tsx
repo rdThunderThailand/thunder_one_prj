@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/lovable/checkbox";
 import { EditIcon, EyeIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { AssetListRow } from "../../services/assets-list-types";
-import { AssetThumbnail } from "../AssetThumbnail";
+import { CategoryThumbnail } from "../CategoryThumbnail";
 import { TH_STATUS } from "../overview/overview-th";
 import { TH, TH_ROW_MENU, thCustodian, thWarranty } from "./assets-th";
 import { AssetsStatusValue } from "./AssetsRowDetails";
@@ -79,7 +79,7 @@ function AssetRow({ row, checked, pending, className, onSelect }: {
       </td>
       <td className={cell}>
         <div className="flex min-w-0 items-center gap-2.5">
-          <AssetThumbnail src={row.thumbnail_url} className="size-7 rounded-sm!" iconClassName="size-4" />
+          <CategoryThumbnail iconKey={row.category_icon} className="size-7 rounded-sm!" iconClassName="size-4" />
           <div className="min-w-0 flex-1">
             <Link
               href={profile}

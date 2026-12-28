@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SearchIcon } from "@/components/ui/icons";
 import type { AssetCondition } from "../../domain/asset-condition";
 import type { AssetStatus } from "../../domain/asset-status";
-import { AssetThumbnail } from "../AssetThumbnail";
+import { CategoryThumbnail } from "../CategoryThumbnail";
 import { ConditionBadge, StatusBadge } from "../StatusBadges";
 import { AssetsPagination } from "../assets-list/AssetsPagination";
 import { ErrorState } from "../states/ErrorState";
@@ -16,7 +16,7 @@ import type { WarrantySelect } from "./use-warranty-select";
 
 type Row = {
   id: string; name: string; code: string; serial: string | null; category: string | null; location: string | null;
-  status: string; condition: string | null; thumbnail: string | null;
+  status: string; condition: string | null; icon: string | null; thumbnail: string | null;
 };
 const ALL = "__all__";
 const columns = ["Asset", "Asset Tag", "Category", "Location", "Status", "Condition"];
@@ -55,7 +55,7 @@ function AssetRow({ row, checked, pinned, onPick }: { row: Row; checked: boolean
       </td>
       <td>
         <div className="flex min-w-0 items-center gap-2">
-          <AssetThumbnail src={row.thumbnail} className="size-9" />
+          <CategoryThumbnail iconKey={row.icon} className="size-9" />
           <div className="min-w-0">
             <p className="text-xs font-semibold text-foreground wrap-anywhere">{row.name}</p>
             <p className="text-2xs text-muted-foreground wrap-anywhere">
@@ -80,14 +80,14 @@ export function WarrantySelectAsset({ flow, select }: { flow: WarrantyFlow; sele
   const page = list.result?.ok ? list.result.data : null;
   const rows: Row[] = (page?.rows ?? []).map((row) => ({
     id: row.id, name: row.name, code: row.asset_code, serial: row.serial_number, category: row.category_name,
-    location: row.location_name, status: row.status, condition: row.condition, thumbnail: row.thumbnail_url,
+    location: row.location_name, status: row.status, condition: row.condition, icon: row.category_icon, thumbnail: row.thumbnail_url,
   }));
   // The picked asset stays on top while the user pages or filters away from it.
   const asset = flow.asset?.id === flow.picked?.id ? flow.asset : null;
   const pinned: Row | null = asset && !rows.some((row) => row.id === asset.id) ? {
     id: asset.id, name: asset.name, code: asset.assetTag, serial: asset.serialNumber, category: asset.category?.name ?? null,
     location: asset.location?.name ?? null, status: asset.lifecycleStatus, condition: asset.condition,
-    thumbnail: flow.picked?.thumbnailUrl ?? null,
+    icon: asset.category?.iconKey ?? null, thumbnail: flow.picked?.thumbnailUrl ?? null,
   } : null;
   const pick = (row: Row) => flow.pick(row.id, row.thumbnail);
 
