@@ -3,18 +3,21 @@ import { validateCategoryDraft, withCategoryPaths, type CategoryDraft } from "./
 
 export function categoryEditDraft(category: AssetCategoryDetail): CategoryDraft {
   return { name: category.name, code: "", parentId: category.parentId ?? "",
-    description: category.description ?? "", isSerialRequired: category.isSerialRequired };
+    description: category.description ?? "", isSerialRequired: category.isSerialRequired,
+    iconKey: category.iconKey ?? "" };
 }
 
 export function categoryEditPatch(category: AssetCategoryDetail, draft: CategoryDraft) {
   const validated = validateCategoryDraft({ ...draft, code: "" });
   if (!validated.ok) return validated;
   const input = validated.input;
-  const changes: { name?: string; parentId?: string | null; description?: string | null; isSerialRequired?: boolean } = {};
+  const changes: { name?: string; parentId?: string | null; description?: string | null; isSerialRequired?: boolean;
+    iconKey?: string | null } = {};
   if (input.name !== category.name.trim()) changes.name = input.name;
   if (input.parentId !== category.parentId) changes.parentId = input.parentId;
   if (input.description !== (category.description?.trim() || null)) changes.description = input.description;
   if (input.isSerialRequired !== category.isSerialRequired) changes.isSerialRequired = input.isSerialRequired;
+  if (draft.iconKey !== (category.iconKey ?? "")) changes.iconKey = draft.iconKey || null;
   return { ok: true as const, dirty: Object.keys(changes).length > 0,
     input: { expectedUpdatedAt: category.updatedAt, ...changes } };
 }

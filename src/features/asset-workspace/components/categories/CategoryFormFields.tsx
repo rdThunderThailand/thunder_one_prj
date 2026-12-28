@@ -5,6 +5,7 @@ import type { AssetCategory } from "../../domain/asset-category";
 import { characterCount, type CategoryField } from "../../domain/category-form";
 import type { CategoryCreateFlow } from "../../hooks/use-category-create";
 import { RegistrationField, RegistrationTextField } from "../register-asset/RegistrationFields";
+import { CategoryIconPicker, categoryIconFieldId } from "./CategoryIconPicker";
 
 export const categoryFieldTargets: Record<CategoryField, { id: string; label: string }> = {
   name: { id: "registration-category-name", label: "Category Name" },
@@ -12,6 +13,7 @@ export const categoryFieldTargets: Record<CategoryField, { id: string; label: st
   parentId: { id: "registration-category-parent", label: "Parent Category" },
   description: { id: "registration-category-description", label: "Description" },
   isSerialRequired: { id: "category-serial-optional", label: "Serial Number" },
+  iconKey: { id: categoryIconFieldId, label: "Icon" },
 };
 
 export function CategoryInformation({ flow, parents }: {
@@ -82,6 +84,12 @@ export function CategoryInformation({ flow, parents }: {
             </SelectContent>
           </Select>
         </RegistrationField>
+        <CategoryIconPicker
+          value={draft.iconKey}
+          onChange={(iconKey) => patch({ iconKey })}
+          disabled={flow.locked}
+          error={fields.iconKey}
+        />
         <RegistrationField name="category-description" label="Description" error={fields.description}>
           <Textarea
             id={categoryFieldTargets.description.id}

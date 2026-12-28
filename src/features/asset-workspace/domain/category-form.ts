@@ -7,11 +7,13 @@ export interface CategoryDraft {
   parentId: string;
   description: string;
   isSerialRequired: boolean;
+  /** Empty means the default icon. */
+  iconKey: string;
 }
 export type CategoryField = keyof CategoryDraft;
 export type CategoryFormErrors = Partial<Record<CategoryField, string>>;
 export const emptyCategoryDraft: CategoryDraft = {
-  name: "", code: "", parentId: "", description: "", isSerialRequired: false,
+  name: "", code: "", parentId: "", description: "", isSerialRequired: false, iconKey: "",
 };
 export const characterCount = (value: string) => Array.from(value).length;
 
@@ -23,6 +25,7 @@ const draftSchema = z.object({
   parentId: z.union([z.literal(""), z.guid({ error: "Choose a valid parent category." })]),
   description: z.string().trim().refine((value) => characterCount(value) <= 500, "Use 500 characters or fewer."),
   isSerialRequired: z.boolean(),
+  iconKey: z.string(),
 }).strict();
 
 export function validateCategoryDraft(draft: CategoryDraft) {
@@ -35,10 +38,10 @@ export function validateCategoryDraft(draft: CategoryDraft) {
     }
     return { ok: false as const, fields };
   }
-  const { name, code, parentId, description, isSerialRequired } = parsed.data;
+  const { name, code, parentId, description, isSerialRequired, iconKey } = parsed.data;
   return { ok: true as const, input: {
     name, ...(code ? { code } : {}), parentId: parentId || null,
-    description: description || null, isSerialRequired,
+    description: description || null, isSerialRequired, ...(iconKey ? { iconKey } : {}),
   } };
 }
 export type CategoryCreateInput = Extract<ReturnType<typeof validateCategoryDraft>, { ok: true }>["input"];
@@ -79,6 +82,7 @@ export function categoryCreateFeedback(status: number, code: string, details: un
       code: "Use up to 100 letters, numbers, hyphens, or underscores.",
       parentId: "Choose an available parent category or Top level.",
       description: "Use 500 characters or fewer.", isSerialRequired: "Choose Required or Optional.",
+      iconKey: "Choose another icon.",
     };
     for (const key of Object.keys(messages) as CategoryField[]) {
       if (errors[key]?.length) fields[key] = messages[key];

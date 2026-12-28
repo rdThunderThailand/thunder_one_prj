@@ -17,6 +17,9 @@ if (generated.ok) {
   assert.equal("code" in generated.input, false, "Core generates the code; frontend never guesses it");
   assert.equal("status" in generated.input, false, "new status is owned by Core");
 }
+const withIcon = validateCategoryDraft({ ...emptyCategoryDraft, name: "Display", iconKey: "monitor" });
+assert.ok(withIcon.ok && withIcon.input.iconKey === "monitor");
+assert.ok(generated.ok && !("iconKey" in generated.input), "no icon chosen sends nothing, so a Core without icons still saves");
 for (const [field, value] of [
   ["name", "x".repeat(256)], ["code", "a".repeat(101)], ["code", "contains spaces"],
   ["code", "CAT/1"], ["parentId", "../../other-tenant"], ["description", "x".repeat(501)],

@@ -23,6 +23,11 @@ export function CategoryEditFormLoading() {
                 <Skeleton className="h-4 w-3/4" />
               </div>
               <div className="space-y-1">
+                <Skeleton className="h-4 w-12" />
+                <Skeleton className="h-10 w-full rounded-control" />
+                <Skeleton className="h-4 w-3/4" />
+              </div>
+              <div className="space-y-1">
                 <Skeleton className="h-4 w-24" />
                 <Skeleton className="h-24 w-full rounded-control" />
                 <div className="flex justify-end">

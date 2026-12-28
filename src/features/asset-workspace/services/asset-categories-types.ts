@@ -9,6 +9,7 @@ export const categorySchema = z.object({
   id: z.guid(), name: z.string().min(1), code: z.string().min(1),
   parentId: z.guid().nullable(), parent: reference.nullable(),
   description: z.string().nullable(), isSerialRequired: z.boolean(),
+  iconKey: z.string().nullable().optional(),
   status: z.enum(CATEGORY_STATUSES), ownAssetCount: count, assetCount: count,
   childCount: count, updatedAt: z.string().datetime({ offset: true }),
 });
