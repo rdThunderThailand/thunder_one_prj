@@ -6,6 +6,7 @@ import { categoryEditParents } from "../../domain/category-edit";
 import { characterCount } from "../../domain/category-form";
 import type { useCategoryEdit } from "../../hooks/use-category-edit";
 import { RegistrationField, RegistrationTextField } from "../register-asset/RegistrationFields";
+import { CategoryIconPicker } from "./CategoryIconPicker";
 
 export function CategoryEditFields({ category, flow, categories, parentsPending }: {
   category: AssetCategoryDetail;
@@ -50,6 +51,12 @@ export function CategoryEditFields({ category, flow, categories, parentsPending 
             </SelectContent>
           </Select>
         </RegistrationField>
+        <CategoryIconPicker
+          value={draft.iconKey}
+          onChange={(iconKey) => patch({ iconKey })}
+          disabled={flow.locked}
+          error={fields.iconKey}
+        />
         <RegistrationField name="category-description" label="Description" error={fields.description}>
           <Textarea id="registration-category-description" value={draft.description} rows={4}
             placeholder="Describe the assets that belong in this category." className="min-h-24 resize-y" aria-invalid={Boolean(fields.description)}

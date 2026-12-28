@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/lovable/button";
-import { CategoryIcon, EditIcon } from "@/components/ui/icons";
+import { EditIcon } from "@/components/ui/icons";
 import type { AssetCategoryDetail, CategoryStatus } from "../../domain/asset-category";
+import { CategoryAssetIcon } from "./CategoryAssetIcon";
 import { CategoryStatusBadge } from "./CategoryStatusBadge";
 import { CategoryStatusActions } from "./CategoryStatusActions";
 import { categoryAssetsHref, categoryDetailHref } from "../../domain/category-detail";
@@ -18,7 +19,10 @@ export function CategoryDetailHeader({ category, busy, sending, onStatus, showSu
   return (
     <Card className="flex flex-wrap items-start gap-4 p-4 focus-within:border-foreground/20 focus-within:shadow-float motion-reduce:transition-none">
       <div aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-control bg-accent text-accent-foreground">
-        <CategoryIcon className="size-7" />
+        <CategoryAssetIcon
+          iconKey={category.iconKey}
+          className="size-7"
+        />
       </div>
       <div className="min-w-0 flex-1 basis-48 space-y-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

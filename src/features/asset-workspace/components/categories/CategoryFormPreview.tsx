@@ -1,8 +1,9 @@
 import { useId, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/lovable/button";
-import { CategoryIcon, ChevronDownIcon, LightbulbIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, LightbulbIcon } from "@/components/ui/icons";
 import type { CategoryDraft } from "../../domain/category-form";
+import { CategoryAssetIcon } from "./CategoryAssetIcon";
 import { CategoryStatusBadge } from "./CategoryStatusBadge";
 
 const guidance = [
@@ -45,7 +46,10 @@ export function CategoryFormPreview({ draft, parentName }: { draft: CategoryDraf
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-3 border-b border-border pb-4">
             <span className="grid size-10 shrink-0 place-items-center rounded-control bg-accent text-accent-foreground">
-              <CategoryIcon aria-hidden="true" className="size-5" />
+              <CategoryAssetIcon
+                iconKey={draft.iconKey}
+                className="size-5"
+              />
             </span>
             <h3 className={`min-w-0 flex-1 text-sm font-semibold wrap-anywhere ${name ? "text-foreground" : "text-muted-foreground"}`}>
               {name || "Category name"}

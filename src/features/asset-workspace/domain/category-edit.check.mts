@@ -22,6 +22,17 @@ const all = categoryEditPatch(category, { ...draft, name: "Computer", parentId: 
 assert.ok(all.ok && all.input.parentId && all.input.isSerialRequired);
 assert.ok(!("code" in all.input) && !("status" in all.input));
 
+const icon = (from: string | null | undefined, to: string) => {
+  const saved = { ...category, iconKey: from };
+  const patch = categoryEditPatch(saved, { ...categoryEditDraft(saved), iconKey: to });
+  return patch.ok ? patch.input : null;
+};
+assert.deepEqual(icon(null, "printer"), { expectedUpdatedAt: category.updatedAt, iconKey: "printer" });
+assert.deepEqual(icon("printer", ""), { expectedUpdatedAt: category.updatedAt, iconKey: null }, "default clears the saved icon");
+for (const same of [undefined, null, "printer", "added-in-a-newer-version"]) {
+  assert.deepEqual(icon(same, same ?? ""), { expectedUpdatedAt: category.updatedAt }, "an untouched icon is never sent");
+}
+
 const parent = { ...category, id: "c2222222-2222-2222-2222-222222222222", name: "Inactive parent" };
 const child = { ...category, id: "c3333333-3333-3333-3333-333333333333", parentId: category.id, status: "Active" as const };
 const grandchild = { ...child, id: "c4444444-4444-4444-4444-444444444444", parentId: child.id };

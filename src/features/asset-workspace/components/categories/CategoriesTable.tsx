@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/lovable/button";
-import { CategoryIcon, ChevronDownIcon, ChevronRightIcon, ChevronUpIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon } from "@/components/ui/icons";
 import type { CategoryListQuery, CategoryRow, CategorySortKey } from "../../domain/asset-category";
+import { CategoryAssetIcon } from "./CategoryAssetIcon";
 import { CategoryStatusBadge } from "./CategoryStatusBadge";
 
 const number = new Intl.NumberFormat("en-GB");
@@ -85,7 +86,10 @@ export function CategoriesTable({ rows, query, onSort, onToggle }: {
                 )}
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex min-h-7 items-center gap-2">
-                    <CategoryIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-accent-foreground max-sm:hidden" />
+                    <CategoryAssetIcon
+                      iconKey={category.iconKey}
+                      className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-accent-foreground max-sm:hidden"
+                    />
                     <Link href={categoryHref(category.id)} className={`${link} min-w-0 py-1 font-semibold wrap-anywhere`}>
                       <span className="sr-only">Level {depth + 1}: </span>
                       {category.name}

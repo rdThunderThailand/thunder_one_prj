@@ -100,3 +100,18 @@ profile covers. This repo cannot add a profile to the design system repo (read-o
 - The Phase 1 nav icons (`asset-workspace.tsx`) predate this map; they are aligned when the nav is
   next touched, not in this ADR's PR.
 - `AGENTS.md` gets an "Asset Workspace styling" note pointing here.
+
+## Amendments
+
+### 2026-12-28: a category's own icon comes from `lucide-react`
+
+An organization can choose one of 60 icons for each asset category (CU-14ynqxzhj65), so assets of different kinds
+look different, as in the PO design.
+
+- **Exception to decision 4.** These icons are imported by name from `lucide-react`, which is already installed, in
+  one file only: `components/categories/CategoryAssetIcon.tsx`. They do not go in `icons.tsx`: they are values an
+  organization picks, not concepts of the app.
+- **Why not the antd list:** the 60 icons were chosen from one set so they match each other in line weight.
+- **Core stores only the key** (`iconKey`). The list lives in `domain/category-icons.ts`; a saved key is never renamed
+  or removed. No key, or an unknown one, shows the default box.
+- **The Categories concept keeps its glyph** (navigation). A category's row, header and form preview show its own icon.

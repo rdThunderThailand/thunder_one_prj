@@ -13,6 +13,8 @@ export interface AssetCategory {
   parent: { id: string; name: string } | null;
   description: string | null;
   isSerialRequired: boolean;
+  /** Missing until the connected Core returns it; null when no icon is chosen. */
+  iconKey?: string | null;
   status: CategoryStatus;
   ownAssetCount: number;
   assetCount: number;

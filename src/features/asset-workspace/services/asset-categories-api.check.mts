@@ -22,6 +22,15 @@ const result = await getCategories(context, signal, async (path, options) => {
 assert.deepEqual(result, { ok: true, data: [category] });
 assert.deepEqual(await getCategories(context, signal, response(success([]))), { ok: true, data: [] });
 
+// Core may not return iconKey yet, and a name this version does not know must not break the list.
+for (const iconKey of [null, "printer", "added-in-a-newer-version"]) {
+  const row = { ...category, iconKey };
+  assert.deepEqual(await getCategories(context, signal, response(success([row]))), { ok: true, data: [row] });
+  const rowDetail = { ...row, children: [] };
+  assert.deepEqual(await getCategory(context, id, signal, response(success(rowDetail))), { ok: true, data: rowDetail });
+}
+assert.equal((await getCategories(context, signal, response(success([{ ...category, iconKey: 1 }])))).ok, false);
+
 // Existing PostgreSQL seed IDs do not all have an RFC UUID version/variant.
 const seededId = "c1111111-1111-1111-1111-111111111111";
 const seeded = {
