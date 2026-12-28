@@ -72,6 +72,9 @@ profile covers. This repo cannot add a profile to the design system repo (read-o
    | Retire | `StopOutlined` |
    | Dispose | `RestOutlined` |
 
+   *Exception (2026-12-28, CU-14ynqxzhj65):* on the Assets page, the custodian on a card (`UserCheck`) and
+   an organizational unit in the folder panel (`Warehouse`) follow the PO design and come from `lucide-react`.
+
 5. **Light only** (DS-06), and every data surface has loading, empty and error-with-retry states
    (DS-11) — P1-06 builds those once for the whole Workspace.
 6. **Upstream.** This profile is local until the design system team ships an `asset` profile; the

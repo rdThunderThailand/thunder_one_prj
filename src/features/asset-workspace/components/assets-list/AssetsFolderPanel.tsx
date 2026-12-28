@@ -2,9 +2,10 @@
 
 import { Suspense, use, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { Warehouse } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/lovable/button";
-import { BuildingIcon, FolderIcon, RefreshIcon } from "@/components/ui/icons";
+import { FolderIcon, RefreshIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import {
@@ -78,7 +79,7 @@ function FolderRows({ tab, url, counts }: { tab: FolderTab; url: AssetsListUrlSt
       />
       {!custodians && list.folders.map((folder) => row(folder, <FolderIcon className="size-4 shrink-0" />))}
       {units.length > 0 && <GroupLabel>{TH.orgUnits}</GroupLabel>}
-      {units.map((unit) => row(unit, <BuildingIcon className="size-4 shrink-0" />))}
+      {units.map((unit) => row(unit, <Warehouse aria-hidden="true" className="size-4 shrink-0" />))}
       {people.length > 0 && <GroupLabel>{TH.people}</GroupLabel>}
       {people.map((person) => row(person, <Avatar name={person.name} size={20} />))}
       {list.folders.length === 0 && <p className="px-2 py-3 text-xs text-muted-foreground">{TH.noFolders[tab]}</p>}

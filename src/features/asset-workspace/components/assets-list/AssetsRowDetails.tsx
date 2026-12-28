@@ -23,10 +23,19 @@ export function AssetsUpdatedAt({ value, withTime = false }: { value: string | n
   );
 }
 
-/** `text`: the status names of a page that is not in English. */
-export function AssetsStatusValue({ value, text }: { value: string; text?: Record<AssetStatus, string> }) {
+/** `text`: the status names of a page that is not in English. `large`: the design's card label, with a dot. */
+export function AssetsStatusValue({ value, text, large = false }: { value: string; text?: Record<AssetStatus, string>; large?: boolean }) {
   if (text && ASSET_STATUSES.includes(value as AssetStatus)) {
-    return <Badge color={STATUS_TONE[value as AssetStatus]} variant="pill" className="font-semibold">{text[value as AssetStatus]}</Badge>;
+    return (
+      <Badge
+        color={STATUS_TONE[value as AssetStatus]}
+        variant="pill"
+        className={`font-semibold whitespace-nowrap ${large ? "h-6 gap-1.5 px-2.5 text-xs" : "h-5.5"}`}
+      >
+        {large && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />}
+        {text[value as AssetStatus]}
+      </Badge>
+    );
   }
   return ASSET_STATUSES.includes(value as AssetStatus)
     ? <StatusBadge status={value as AssetStatus} />
