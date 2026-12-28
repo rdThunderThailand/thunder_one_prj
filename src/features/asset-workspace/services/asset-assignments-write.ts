@@ -2,6 +2,7 @@ import { z } from "zod";
 import { assetDetailSchema, type AssetDetail } from "./asset-profile-contract.ts";
 import { assignmentEventsPageSchema } from "./asset-assignments-contract.ts";
 import { assetListSchema } from "./assets-list-types.ts";
+import { readBlocked, type BlockedAsset } from "../domain/assign-many.ts";
 import type { requestAssetWorkspace } from "./asset-workspace-api";
 import type { ProfileReadResult } from "./asset-profile-api";
 
@@ -65,6 +66,24 @@ export const returnAsset = (context: string, assetId: string, body: unknown, sig
 
 export const moveAssetLocation = (context: string, assetId: string, body: unknown, signal: AbortSignal, transport: Transport = transportDefault) =>
   postCustody("move-location", context, assetId, body, signal, transport);
+
+/** `blocked`: the refused assets. Core saves all of the list or none of it. */
+export type AssignManyResult = { ok: true; count: number } | { ok: false; code: string; uncertain: boolean; blocked: BlockedAsset[] };
+const assignManyResponse = z.object({ assignedCount: z.number().int().positive() });
+// The proxy refuses a lost session or organization without a code.
+const PROXY_CODES: Record<number, string> = { 401: "UNAUTHENTICATED", 403: "PERMISSION_DENIED" };
+
+/** Many assets to one custodian in one request. Never retried here, as `postCustody`. */
+export async function assignAssets(context: string, body: unknown, signal: AbortSignal, transport: Transport = transportDefault): Promise<AssignManyResult> {
+  try {
+    const parsed = assignManyResponse.safeParse(await transport("POST", "/assign", body, { context, signal, creation: true }));
+    return parsed.success ? { ok: true, count: parsed.data.assignedCount } : { ok: false, code: "INVALID_RESPONSE", uncertain: true, blocked: [] };
+  } catch (error) {
+    const known = failure(error) ?? { code: "CONNECTION_FAILED", uncertain: true };
+    const { status, details } = error as { status?: number; details?: unknown };
+    return { ok: false, code: PROXY_CODES[status ?? 0] ?? known.code, uncertain: known.uncertain, blocked: readBlocked(details) };
+  }
+}
 
 export type LifecycleResult = { ok: true; data: AssetDetail; historyId: string } | Extract<AssignResult, { ok: false }>;
 const lifecycleResponse = z.object({ asset: assetDetailSchema, historyId: z.guid() });

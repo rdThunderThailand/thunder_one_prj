@@ -8,8 +8,10 @@ import {
   CheckSquareIcon, ChevronDownIcon, DisposeIcon, FolderIcon, LocationIcon, RefreshIcon, RetireIcon, TransferIcon, UserPlusIcon,
 } from "@/components/ui/icons";
 import { assetReturnBlock } from "../../domain/assignment-return";
+import { canAssignAll } from "../../domain/assign-many";
 import type { AssetListRow } from "../../services/assets-list-types";
 import { DisabledHint } from "../asset-profile/ProfileControls";
+import { TH_ASSIGN } from "../assign-dialog/assign-dialog-th";
 import { TH, TH_ROW_MENU } from "./assets-th";
 import { selectionOutcome, statusMenu, type SelectionAction } from "./selection-actions";
 
@@ -17,8 +19,17 @@ const STATUS_ICONS = { "change-status": RefreshIcon, retire: RetireIcon, dispose
 const BUTTON_CLASS = "h-7.5 gap-1.25 rounded-sm px-2.5 text-2xs leading-4.5 font-normal max-sm:h-10";
 const ICON_CLASS = "size-3.5 text-primary";
 
-/** `href`: the page that runs the action. Without one the button is disabled and `reason` says why. */
-function ActionButton({ href, reason, children }: { href?: string | null; reason: string; children: ReactNode }) {
+/** `href`: the page that runs the action; `onRun`: the action itself. Without either the button is disabled and `reason` says why. */
+function ActionButton({ href, onRun, reason, children }: {
+  href?: string | null; onRun?: (trigger: HTMLButtonElement) => void; reason: string; children: ReactNode;
+}) {
+  if (onRun) {
+    return (
+      <Button variant="outline" size="sm" className={BUTTON_CLASS} onClick={(event) => onRun(event.currentTarget)}>
+        {children}
+      </Button>
+    );
+  }
   if (href) {
     return (
       <Button asChild variant="outline" size="sm" className={BUTTON_CLASS}>
@@ -33,8 +44,11 @@ function ActionButton({ href, reason, children }: { href?: string | null; reason
   );
 }
 
-/** The PO's actions, in the PO's order. They run for one asset; there is no backend for several at once yet. */
-export function AssetsSingleActions({ row }: { row: AssetListRow | null }) {
+/** The PO's actions, in the PO's order. Assign takes the whole selection; the others run for one asset. */
+export function AssetsSingleActions({ rows, onAssign }: {
+  rows: AssetListRow[]; onAssign: (rows: AssetListRow[], trigger: HTMLButtonElement) => void;
+}) {
+  const row = rows.length === 1 ? rows[0] : null;
   const reason = row ? TH.notForThisAsset : TH.singleOnly;
   function pageOf(action: SelectionAction) {
     const outcome = row && selectionOutcome(row, action);
@@ -44,7 +58,7 @@ export function AssetsSingleActions({ row }: { row: AssetListRow | null }) {
 
   return (
     <>
-      <ActionButton href={pageOf("assign")} reason={reason}>
+      <ActionButton onRun={canAssignAll(rows) ? (trigger) => onAssign(rows, trigger) : undefined} reason={TH_ASSIGN.onlyAvailable}>
         <UserPlusIcon aria-hidden="true" className={ICON_CLASS} />
         {TH_ROW_MENU.actions.assign}
       </ActionButton>

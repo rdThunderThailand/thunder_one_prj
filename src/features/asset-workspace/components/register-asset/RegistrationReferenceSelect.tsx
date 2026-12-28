@@ -8,12 +8,18 @@ import { useRegistrationSelector } from "../../hooks/use-registration-selector";
 import { referenceLabel, type ReferenceItem, type SelectorKind } from "../../services/registration-selector-contract";
 import type { RegistrationOptions } from "../../services/asset-registration-contract";
 import { RegistrationField } from "./RegistrationFields";
-import { RegistrationSelectorStatus } from "./RegistrationSelectorStatus";
+import { RegistrationSelectorStatus, type SelectorStatusText } from "./RegistrationSelectorStatus";
 import { cn } from "@/lib/utils";
 
-export function RegistrationReferenceSelect({ name, label, value, selectedLabel, kind, context, rules, onChange, error, hint }: {
+/** Words of a page that is not in English. Without it the field stays in English. */
+export interface ReferenceSelectText {
+  placeholder: string; field: (label: string, value: string) => string; choose: string; search: string;
+  all: string; back: string; chooseWhole: string; browse: (name: string) => string; status: SelectorStatusText;
+}
+
+export function RegistrationReferenceSelect({ name, label, value, selectedLabel, kind, context, rules, onChange, error, hint, text }: {
   name: string; label: string; value: string; selectedLabel: string; kind: SelectorKind; context: string;
-  rules: RegistrationOptions["referenceSelectors"]; onChange: (item: ReferenceItem) => void; error?: string; hint?: string;
+  rules: RegistrationOptions["referenceSelectors"]; onChange: (item: ReferenceItem) => void; error?: string; hint?: string; text?: ReferenceSelectText;
 }) {
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -35,13 +41,13 @@ export function RegistrationReferenceSelect({ name, label, value, selectedLabel,
             id={`registration-${name}`}
             variant="outline"
             className="h-auto min-h-10 w-full items-start justify-between gap-3 py-2.5 text-start font-normal"
-            aria-label={`${label} (required): ${selectedLabel || "Not selected"}`}
+            aria-label={text ? text.field(label, selectedLabel) : `${label} (required): ${selectedLabel || "Not selected"}`}
             aria-invalid={Boolean(error)}
             title={selectedLabel || undefined}
             aria-describedby={[hint && `registration-${name}-hint`, error && `registration-${name}-error`].filter(Boolean).join(" ") || undefined}
           >
             <span className="min-w-0 flex-1 whitespace-normal break-words leading-5">
-              {selectedLabel || `Select ${label.toLowerCase()}`}
+              {selectedLabel || (text?.placeholder ?? `Select ${label.toLowerCase()}`)}
             </span>
             <ChevronDownIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           </Button>
@@ -49,7 +55,7 @@ export function RegistrationReferenceSelect({ name, label, value, selectedLabel,
         <PopoverContent
           align="start"
           collisionPadding={12}
-          aria-label={`Choose ${label}`}
+          aria-label={text?.choose ?? `Choose ${label}`}
           className="flex max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-hidden rounded-control p-3 motion-reduce:animate-none"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
@@ -59,8 +65,8 @@ export function RegistrationReferenceSelect({ name, label, value, selectedLabel,
           <Input
             ref={input}
             type="search"
-            aria-label={`Search ${collection}`}
-            placeholder={kind === "orgUnits" ? "Search organizational units…" : `Search all ${collection}…`}
+            aria-label={text?.search ?? `Search ${collection}`}
+            placeholder={text ? `${text.search}…` : kind === "orgUnits" ? "Search organizational units…" : `Search all ${collection}…`}
             autoComplete="off"
             className="shrink-0 max-sm:h-10"
             maxLength={rules.search.maxLength}
@@ -73,11 +79,11 @@ export function RegistrationReferenceSelect({ name, label, value, selectedLabel,
               <div className="space-y-2 border-b border-border pb-3 text-xs">
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" className="max-sm:h-10" onClick={selector.root}>
-                    All {collection}
+                    {text?.all ?? `All ${collection}`}
                   </Button>
                   <Button variant="outline" size="sm" className="max-sm:h-10" onClick={selector.back}>
                     <ArrowLeftIcon aria-hidden="true" className="size-4" />
-                    Back
+                    {text?.back ?? "Back"}
                   </Button>
                 </div>
                 <p className="break-words leading-relaxed text-muted-foreground">
@@ -89,7 +95,7 @@ export function RegistrationReferenceSelect({ name, label, value, selectedLabel,
                   className="text-accent-foreground max-sm:h-10"
                   onClick={() => choose(parent)}
                 >
-                  {kind === "orgUnits" ? "Choose this unit as a whole" : "Select this parent"}
+                  {text?.chooseWhole ?? (kind === "orgUnits" ? "Choose this unit as a whole" : "Select this parent")}
                 </Button>
               </div>
             )}
@@ -100,12 +106,13 @@ export function RegistrationReferenceSelect({ name, label, value, selectedLabel,
                   item={item}
                   kind={kind}
                   selected={value === item.id}
+                  text={text}
                   onChoose={() => choose(item)}
                   onBrowse={kind !== "persons" ? () => selector.browse(item) : undefined}
                 />
               ))}
             </ul>
-            <RegistrationSelectorStatus selector={selector} people={kind === "persons"} organizational={kind === "orgUnits"} />
+            <RegistrationSelectorStatus selector={selector} people={kind === "persons"} organizational={kind === "orgUnits"} text={text?.status} />
           </div>
         </PopoverContent>
       </Popover>
@@ -113,10 +120,11 @@ export function RegistrationReferenceSelect({ name, label, value, selectedLabel,
   );
 }
 
-function ReferenceChoice({ item, kind, selected, onChoose, onBrowse }: {
+function ReferenceChoice({ item, kind, selected, text, onChoose, onBrowse }: {
   item: ReferenceItem;
   kind: SelectorKind;
   selected: boolean;
+  text?: ReferenceSelectText;
   onChoose: () => void;
   onBrowse?: () => void;
 }) {
@@ -146,7 +154,7 @@ function ReferenceChoice({ item, kind, selected, onChoose, onBrowse }: {
           variant={organizational ? "ghost" : "outline"}
           size={organizational ? "icon" : "sm"}
           className={cn("h-auto min-h-10 self-stretch", organizational && "min-w-10 shrink-0")}
-          aria-label={organizational ? `Show units inside ${name}` : `Browse children of ${name}`}
+          aria-label={text ? text.browse(name) : organizational ? `Show units inside ${name}` : `Browse children of ${name}`}
           onClick={onBrowse}
         >
           {!organizational && "Browse"}

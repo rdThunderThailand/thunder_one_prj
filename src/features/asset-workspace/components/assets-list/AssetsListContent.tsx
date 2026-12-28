@@ -2,6 +2,7 @@ import { useRef, useEffect, type ReactNode, type UIEvent, type WheelEvent } from
 import type { AssetsListResource } from "../../hooks/use-assets-list-data";
 import type { AssetsListUrlState } from "../../hooks/use-assets-list-url";
 import type { AssetsSelection } from "../../hooks/use-assets-selection";
+import type { AssetListRow } from "../../services/assets-list-types";
 import { ASSET_PAGE_SIZES, followsScreen, type AssetView } from "../../services/assets-list-query";
 import { AssetsCardGrid, AssetsCardGridLoading } from "./AssetsCardGrid";
 import { AssetsFolderTable, AssetsFolderTableLoading } from "./AssetsFolderTable";
@@ -18,13 +19,14 @@ const FILL = "min-[60rem]:group-data-[bounded=true]/assets-workspace:min-h-0 min
 const BOX = "overflow-x-auto border border-border bg-card shadow-panel transition-[box-shadow,border-color] duration-200 hover:border-foreground/20 hover:shadow-float focus-within:border-foreground/20 focus-within:shadow-float";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-export function AssetsListContent({ view, panel, heading, resource, requestedKey, url, filtered, onExportSelected, exportPending, selection, onLabels, onRowsScroll }: {
+export function AssetsListContent({ view, panel, heading, resource, requestedKey, url, filtered, onExportSelected, exportPending, selection, onAssign, onLabels, onRowsScroll }: {
   view: AssetView;
   panel: ReactNode; heading: ReactNode;
   resource: AssetsListResource; requestedKey: string; url: AssetsListUrlState; filtered: boolean;
   onExportSelected: (ids: string[], trigger: HTMLButtonElement | null) => void;
   exportPending: boolean;
   selection: AssetsSelection;
+  onAssign: (rows: AssetListRow[], trigger: HTMLButtonElement) => void;
   onLabels: (trigger: HTMLButtonElement | null) => boolean;
   onRowsScroll?: (rows: HTMLDivElement, wheelUp?: boolean) => void;
 }) {
@@ -46,9 +48,9 @@ export function AssetsListContent({ view, panel, heading, resource, requestedKey
 
   const toolbar = (
     <AssetsSelectionToolbar
-      count={selected.size}
-      single={selected.size === 1 ? data?.rows.find((row) => selected.has(row.id)) ?? null : null}
+      rows={data?.rows.filter((row) => selected.has(row.id)) ?? []}
       clear={selection.clear}
+      onAssign={onAssign}
       onLabels={onLabels}
       onExport={(trigger) => onExportSelected([...selected], trigger)}
       exportDisabled={frozen || exportPending || dataKey !== requestedKey}
