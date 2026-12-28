@@ -90,8 +90,9 @@ function AssetMenuItemText({ title, description }: { title: string; description:
 }
 
 /** Shown only while assets are selected. */
-export function AssetsSelectionToolbar({ count, single, clear, onExport, exportDisabled, onLabels }: {
-  count: number; single: AssetListRow | null; clear: () => void;
+export function AssetsSelectionToolbar({ rows, clear, onAssign, onExport, exportDisabled, onLabels }: {
+  rows: AssetListRow[]; clear: () => void;
+  onAssign: (rows: AssetListRow[], trigger: HTMLButtonElement) => void;
   onExport: (trigger: HTMLButtonElement | null) => void;
   exportDisabled: boolean;
   onLabels: (trigger: HTMLButtonElement | null) => boolean;
@@ -107,10 +108,10 @@ export function AssetsSelectionToolbar({ count, single, clear, onExport, exportD
           aria-atomic="true"
           className="text-2xs leading-4.5 font-semibold text-primary"
         >
-          {TH.selected(count)}
+          {TH.selected(rows.length)}
         </span>
       </label>
-      <AssetsSingleActions row={single} />
+      <AssetsSingleActions rows={rows} onAssign={onAssign} />
       <AssetsSelectedExportMenu onExport={onExport} disabled={exportDisabled} onLabels={onLabels} labelsDisabled={exportDisabled} />
     </div>
   );

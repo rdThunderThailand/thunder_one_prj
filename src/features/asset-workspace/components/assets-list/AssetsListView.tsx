@@ -1,10 +1,12 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { assetListQueryString, assetView, fitSmallScreen, followsScreen, readAssetListSearch, withListDefaults, type AssetListDefaults } from "../../services/assets-list-query";
 import type { AssetsListSeeds } from "../../services/assets-list-seed";
+import type { AssetListRow } from "../../services/assets-list-types";
 import { useAssetsListData } from "../../hooks/use-assets-list-data";
 import { LIST_FILTER_KEYS, useAssetsListUrl } from "../../hooks/use-assets-list-url";
 import { AssetsFilters } from "./AssetsFilters";
@@ -27,6 +29,9 @@ import { useAssetLabels } from "../../hooks/use-asset-labels";
 import { useAssetsSelection } from "../../hooks/use-assets-selection";
 import { AssetLabelsDialog } from "../asset-labels/AssetLabelsDialog";
 import { useCategoryFilterLabel } from "../../hooks/use-category-filter-label";
+
+// Loaded when it opens, so the list does not carry the custodian pickers.
+const AssignDialog = dynamic(() => import("../assign-dialog/AssignDialog").then((module) => module.AssignDialog), { ssr: false });
 
 /** The server cannot know the screen, so its HTML has the cards or rows of the largest one; CSS hides the extra ones. */
 function useMinWidth(px: number) {
@@ -67,6 +72,7 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
   const labels = useAssetLabels(context, `${requestedKey}:${denied ? "denied" : ""}`);
   const selection = useAssetsSelection(`${context}:${requestedKey}`, list.data?.rows ?? []);
   const actionsPending = labels.phase === "loading" || labels.phase === "generating";
+  const [assigning, setAssigning] = useState<{ rows: AssetListRow[]; trigger: HTMLButtonElement } | null>(null);
   const router = useRouter();
   const tab = openFolderTab(url.get);
   const folderId = openFolderId(tab, url.get);
@@ -184,10 +190,21 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
         onExportSelected={(ids) => openExport(ids)}
         exportPending={actionsPending}
         selection={selection}
+        onAssign={(rows, trigger) => setAssigning({ rows, trigger })}
         onLabels={openLabels}
         onRowsScroll={onRowsScroll}
       />
       <AssetLabelsDialog flow={labels} />
+      {assigning && (
+        <AssignDialog
+          context={context}
+          rows={assigning.rows}
+          onSaved={() => { setAssigning(null); selection.clear(); router.refresh(); }}
+          onClose={(refresh) => { setAssigning(null); if (refresh) router.refresh(); }}
+          restoreFocus={() => (assigning.trigger.isConnected ? assigning.trigger
+            : document.querySelector<HTMLElement>("[data-assets-scroll]"))?.focus()}
+        />
+      )}
       {!denied && (scanOpen || url.get("scan") === "1") && (
         <ScanAssetDialog
           triggerRef={scanTriggerRef}
