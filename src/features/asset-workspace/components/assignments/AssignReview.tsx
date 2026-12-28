@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/lovable/button";
 import { locationTrail } from "../../domain/asset-profile";
 import type { AssetDetail } from "../../services/asset-profile-contract";
-import { AssetThumbnail } from "../AssetThumbnail";
+import { CategoryThumbnail } from "../CategoryThumbnail";
 import { AssignHolder } from "./AssignHolder";
 import { SaveAlert } from "./SaveAlert";
 import type { AssignFlow } from "./use-assign-flow";
@@ -32,7 +32,8 @@ export function AssignReview({ flow, asset }: { flow: AssignFlow; asset: AssetDe
       label: "Asset",
       value: (
         <div className="flex min-w-0 items-center gap-2">
-          <AssetThumbnail
+          <CategoryThumbnail
+            iconKey={asset.category?.iconKey}
             src={flow.picked?.thumbnailUrl ?? flow.photo}
             className="size-10"
           />

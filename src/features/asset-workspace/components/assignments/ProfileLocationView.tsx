@@ -16,7 +16,7 @@ import {
 } from "../../services/asset-assignments-location-history";
 import type { AssetDetail } from "../../services/asset-profile-contract";
 import { getAssetsList } from "../../services/assets-list-api";
-import { AssetThumbnail } from "../AssetThumbnail";
+import { CategoryThumbnail } from "../CategoryThumbnail";
 import { DisabledHint } from "../asset-profile/ProfileControls";
 import { formatDay, ProfileRows, ProfileSection, SectionMessage, StatusValue } from "../asset-profile/ProfileParts";
 import { ErrorState } from "../states/ErrorState";
@@ -98,7 +98,7 @@ function NearbyAssets({ context, asset }: { context: string; asset: AssetDetail 
             <ul className="divide-y divide-border">
               {rows.map((row) => (
                 <li key={row.id} className="flex min-w-0 items-center gap-3 py-2.5 text-xs">
-                  <AssetThumbnail src={row.thumbnail_url} className="size-9" />
+                  <CategoryThumbnail iconKey={row.category_icon} className="size-9" />
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <Link href={`/asset-workspace/assets/${encodeURIComponent(row.id)}`} title={row.name}
                       className="block truncate rounded-control font-semibold text-foreground hover:text-accent-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring">

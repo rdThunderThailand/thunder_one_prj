@@ -72,6 +72,9 @@ profile covers. This repo cannot add a profile to the design system repo (read-o
    | Retire | `StopOutlined` |
    | Dispose | `RestOutlined` |
 
+   *Exception (2026-12-28, CU-14ynqxzhj65):* on the Assets page, the custodian on a card (`UserCheck`) and
+   an organizational unit in the folder panel (`Warehouse`) follow the PO design and come from `lucide-react`.
+
 5. **Light only** (DS-06), and every data surface has loading, empty and error-with-retry states
    (DS-11) — P1-06 builds those once for the whole Workspace.
 6. **Upstream.** This profile is local until the design system team ships an `asset` profile; the
@@ -115,3 +118,5 @@ look different, as in the PO design.
 - **Core stores only the key** (`iconKey`). The list lives in `domain/category-icons.ts`; a saved key is never renamed
   or removed. No key, or an unknown one, shows the default box.
 - **The Categories concept keeps its glyph** (navigation). A category's row, header and form preview show its own icon.
+- **Lists show the category's icon, not the asset's photo** (`components/CategoryThumbnail.tsx`). The Asset Profile and forms about
+  one chosen asset show the photo, with the icon when there is none. Employee pages are unchanged.

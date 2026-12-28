@@ -9,7 +9,8 @@ export const assetDetailSchema = z.object({
   name: z.string(),
   assetTag: z.string(),
   serialNumber: z.string().nullable(),
-  category: reference.nullable(),
+  // iconKey: the icon chosen for the category; null or absent (a Core without it) shows the default icon.
+  category: reference.extend({ iconKey: z.string().nullable().optional() }).nullable(),
   categoryPath: z.array(reference),
   qrValue: z.string().nullable(),
   location: reference.nullable(),

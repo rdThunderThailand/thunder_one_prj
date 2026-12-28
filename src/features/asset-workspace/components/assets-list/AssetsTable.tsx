@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { Checkbox } from "@/components/ui/lovable/checkbox";
 import type { AssetListRow } from "../../services/assets-list-types";
-import { AssetThumbnail } from "../AssetThumbnail";
+import { CategoryThumbnail } from "../CategoryThumbnail";
 import { AssetsConditionValue, AssetsStatusValue, AssetsUpdatedAt } from "./AssetsRowDetails";
 import { AssetsRowMenu } from "./AssetsRowMenu";
 
@@ -25,7 +25,7 @@ const COLUMNS: Record<string, { th: ReactNode; td: (row: AssetListRow) => ReactN
       return (
         <td className={cell}>
           <div className="flex min-w-0 items-center gap-2">
-            <AssetThumbnail src={row.thumbnail_url} />
+            <CategoryThumbnail iconKey={row.category_icon} />
             <div className="min-w-0 flex-1">
               <Link
                 href={profileHref(row.id)}

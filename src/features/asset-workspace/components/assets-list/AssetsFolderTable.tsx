@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/lovable/checkbox";
 import { EditIcon, EyeIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { AssetListRow } from "../../services/assets-list-types";
-import { AssetThumbnail } from "../AssetThumbnail";
+import { CategoryThumbnail } from "../CategoryThumbnail";
 import { TH_STATUS } from "../overview/overview-th";
 import { TH, TH_ROW_MENU, thCustodian, thWarranty } from "./assets-th";
 import { AssetsStatusValue } from "./AssetsRowDetails";
@@ -79,7 +79,7 @@ function AssetRow({ row, checked, pending, className, onSelect }: {
       </td>
       <td className={cell}>
         <div className="flex min-w-0 items-center gap-2.5">
-          <AssetThumbnail src={row.thumbnail_url} className="size-7" iconClassName="size-4" />
+          <CategoryThumbnail iconKey={row.category_icon} className="size-7 rounded-sm!" iconClassName="size-4" />
           <div className="min-w-0 flex-1">
             <Link
               href={profile}
@@ -144,11 +144,11 @@ export function AssetsFolderTableLoading() {
       {Array.from({ length: 15 }, (_, index) => (
         <div key={index} className={`flex h-11 items-center gap-4 border-t border-border px-3 ${extraRow(index)}`}>
           <Skeleton className="size-4 shrink-0" />
-          <Skeleton className="size-7 shrink-0" />
+          <Skeleton className="size-7 shrink-0 rounded-sm" />
           <Skeleton className="h-3 flex-2" />
           <Skeleton className="h-3 flex-1" />
           <Skeleton className="h-3 flex-1" />
-          <Skeleton className="h-4.5 w-16 rounded-full" />
+          <Skeleton className="h-5.5 w-16 rounded-full" />
           <Skeleton className="h-3 flex-1" />
           <Skeleton className="h-4 w-20" />
         </div>

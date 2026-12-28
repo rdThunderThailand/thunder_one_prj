@@ -41,7 +41,7 @@ export function AssetsListPageLoading() {
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3">
         <Skeleton className="h-9 max-w-47 grow basis-42 rounded-md max-sm:h-10 max-sm:max-w-none max-sm:basis-full min-[1440px]:max-w-55" />
         <Skeleton className={`h-9 w-30 rounded-md ${PHONE}`} />
-        <Skeleton className={`h-9 w-32 rounded-md min-[1440px]:w-42 ${PHONE}`} />
+        <Skeleton className={`h-9 w-38 rounded-md min-[1440px]:w-42 ${PHONE}`} />
         <Skeleton className={`h-9 w-26 rounded-md ${PHONE}`} />
         <Skeleton className={`h-9 w-29 rounded-md lg:hidden ${PHONE}`} />
         <Skeleton className="h-8 w-21 rounded-md max-sm:h-10" />

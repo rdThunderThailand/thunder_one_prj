@@ -5,7 +5,7 @@ import { assignmentDate } from "../../domain/assignment-current";
 import type { ProfileReadResult } from "../../services/asset-profile-api";
 import type { AssetDetail } from "../../services/asset-profile-contract";
 import type { AssignmentEventsPage } from "../../services/asset-assignments-contract";
-import { AssetThumbnail } from "../AssetThumbnail";
+import { CategoryThumbnail } from "../CategoryThumbnail";
 import { AssignHolder } from "./AssignHolder";
 
 export type PanelHolder = { type: "person" | "org_unit"; name: string | null; secondary?: string | null; avatarUrl?: string | null };
@@ -72,7 +72,8 @@ export function AssignSidePanel({ title, asset, thumbnailUrl, from, to, outcomes
         </h2>
         {asset ? (
           <div className="flex min-w-0 items-center gap-3">
-            <AssetThumbnail
+            <CategoryThumbnail
+              iconKey={asset.category?.iconKey}
               src={thumbnailUrl}
               className="size-12"
             />

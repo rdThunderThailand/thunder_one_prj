@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { UserCheck } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Checkbox } from "@/components/ui/lovable/checkbox";
-import { UserIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { AssetListRow } from "../../services/assets-list-types";
-import { AssetThumbnail } from "../AssetThumbnail";
+import { CategoryThumbnail } from "../CategoryThumbnail";
 import { TH_STATUS } from "../overview/overview-th";
 import { TH, TH_ROW_MENU, thCustodian } from "./assets-th";
 import { AssetsWarrantyState } from "./AssetsFolderTable";
@@ -31,7 +31,7 @@ export function AssetsCardGrid({ rows, selected, pending, firstPage, onSelect }:
           <li key={row.id} className={`min-w-0 ${firstPage && index > 5 ? "max-[1919px]:hidden" : ""}`}>
             <Card className={`${CARD} ${checked ? "border-primary! ring-1 ring-primary" : ""}`}>
               <div className="flex h-17 shrink-0 items-center justify-center bg-muted">
-                <AssetThumbnail src={row.thumbnail_url} className="size-15 object-contain!" iconClassName="size-10" />
+                <CategoryThumbnail iconKey={row.category_icon} className="size-15" iconClassName="size-10" />
               </div>
               <Checkbox
                 className="absolute top-3 left-3 rounded-xs border-input bg-card data-[state=checked]:border-primary data-[state=indeterminate]:border-primary"
@@ -41,7 +41,7 @@ export function AssetsCardGrid({ rows, selected, pending, firstPage, onSelect }:
                 onCheckedChange={(next) => onSelect(row.id, next === true)}
               />
               <div className="absolute top-1.5 right-1.5">
-                <AssetsRowMenu row={row} text={TH_ROW_MENU} />
+                <AssetsRowMenu row={row} text={TH_ROW_MENU} horizontal />
               </div>
               <div className="flex min-h-0 flex-1 flex-col gap-1 px-3 pt-2.5 pb-3 text-2xs leading-4.5">
                 <Link
@@ -55,12 +55,12 @@ export function AssetsCardGrid({ rows, selected, pending, firstPage, onSelect }:
                   {row.asset_code || "—"} · {row.location_name || "—"}
                 </p>
                 <p className="flex min-w-0 items-center gap-1 text-foreground">
-                  <UserIcon aria-hidden="true" className="size-3 shrink-0" />
+                  <UserCheck aria-hidden="true" className="size-3 shrink-0" />
                   <span className="sr-only">{TH.custodian}: </span>
                   <span title={row.custody?.name || undefined} className="truncate">{thCustodian(row)}</span>
                 </p>
                 <div className="mt-auto flex items-center justify-between gap-2">
-                  <AssetsStatusValue value={row.status} text={TH_STATUS} />
+                  <AssetsStatusValue value={row.status} text={TH_STATUS} large />
                   <AssetsWarrantyState warranty={row.current_warranty} />
                 </div>
               </div>
@@ -83,7 +83,7 @@ export function AssetsCardGridLoading() {
             <Skeleton className="h-3 w-4/5" />
             <Skeleton className="h-3 w-2/5" />
             <div className="mt-auto flex items-center justify-between">
-              <Skeleton className="h-4.5 w-16 rounded-full" />
+              <Skeleton className="h-6 w-20 rounded-full" />
               <Skeleton className="h-3 w-12" />
             </div>
           </div>

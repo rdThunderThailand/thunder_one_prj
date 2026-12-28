@@ -8,6 +8,7 @@ import { categoryDisplay } from "../../domain/asset-profile-display.mts";
 import type { AssetDetail, AssetFiles } from "../../services/asset-profile-contract";
 import type { AssetReadResult } from "../../services/assets-list-types";
 import { AssetThumbnail } from "../AssetThumbnail";
+import { CategoryThumbnail } from "../CategoryThumbnail";
 import { DisabledHint } from "./ProfileControls";
 import { ProfileRows, ProfileSection, SectionMessage } from "./ProfileParts";
 import { ProfileCurrentAssignment } from "./ProfileCurrentAssignment";
@@ -62,11 +63,11 @@ export function ProfilePhotos({ asset, files, onFailed, onEdit }: {
         <div className="flex flex-1 flex-col justify-between gap-2">
           {active ? (
             <a href={active.url ?? undefined} target="_blank" rel="noopener noreferrer" aria-label={`Open ${active.filename}`} className="block rounded-control focus-visible:outline-2 focus-visible:outline-ring">
-              <AssetThumbnail src={active.url ?? active.thumbnailUrl} alt={active.filename} className="h-44 w-full object-contain! p-2" onFailed={onFailed} />
+              <CategoryThumbnail iconKey={asset.category?.iconKey} src={active.url ?? active.thumbnailUrl} alt={active.filename} className="h-44 w-full object-contain! p-2" onFailed={onFailed} />
             </a>
           ) : (
             <div className="space-y-2">
-              <AssetThumbnail src={null} className="h-44 w-full" iconClassName="size-10" />
+              <CategoryThumbnail iconKey={asset.category?.iconKey} className="h-44 w-full" iconClassName="size-10" />
               <SectionMessage>No photos.</SectionMessage>
             </div>
           )}

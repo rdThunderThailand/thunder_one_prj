@@ -5,7 +5,7 @@ const row = (status: string, condition: string | null, custody: boolean) => ({
   id: "a1", name: "Kiosk", asset_code: "AST-1", serial_number: null, asset_category_id: null, category_name: null,
   location_id: null, location_name: null, status, condition,
   custody: custody ? { type: "person" as const, id: "p1", name: "Somchai" } : null,
-  purchase_date: null, created_at: "", updated_at: "", status_since: "", thumbnail_url: null, current_warranty: null,
+  purchase_date: null, created_at: "", updated_at: "", status_since: "", thumbnail_url: null, category_icon: null, current_warranty: null,
 });
 const href = (outcome: ReturnType<typeof selectionOutcome>) => ("href" in outcome ? outcome.href : outcome.alternative?.href);
 

@@ -1,6 +1,6 @@
 // Table columns, shared by the tables and their loading skeletons (plain module so the server loading screen can read it).
 export const LIFECYCLE_COLUMNS = [
-  { key: "photo", label: "Photo", className: "w-16" },
+  { key: "photo", label: "Icon", className: "w-16" },
   { key: "name", label: "Asset Name", className: "w-[22%]" },
   { key: "tag", label: "Asset Tag", className: "w-[11%]" },
   { key: "category", label: "Category", className: "hidden w-[11%] @5xl/lw:table-cell" },

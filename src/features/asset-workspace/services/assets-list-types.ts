@@ -10,7 +10,8 @@ export const assetRowSchema = z.object({
   name: z.string(),
   assetTag: z.string(),
   serialNumber: z.string().nullable(),
-  category: referenceSchema.nullable(),
+  // iconKey: the icon chosen for the category; null or absent (a Core without it) shows the default icon.
+  category: referenceSchema.extend({ iconKey: z.string().nullable().optional() }).nullable(),
   location: referenceSchema.nullable(),
   // Legacy values must remain visible without guessing their canonical meaning.
   lifecycleStatus: z.string(),
@@ -28,6 +29,7 @@ export const assetRowSchema = z.object({
   // Adapt Core's transport names once; list consumers retain the feature's row model.
   id: row.id, name: row.name, asset_code: row.assetTag, serial_number: row.serialNumber,
   asset_category_id: row.category?.id ?? null, category_name: row.category?.name ?? null,
+  category_icon: row.category?.iconKey ?? null,
   location_id: row.location?.id ?? null, location_name: row.location?.name ?? null,
   status: row.lifecycleStatus, condition: row.condition, custody: row.custody,
   purchase_date: row.acquisitionDate, created_at: row.registrationDate,

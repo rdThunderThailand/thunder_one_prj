@@ -177,7 +177,7 @@ export function AssetsFilters({ result, url, selectedCategory, showClear = true,
       <section aria-label={text.section} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3 max-sm:[&_button]:h-10">
         {searchForm}
         {statusSelect(`w-30 ${PHONE}`)}
-        {custodianSelect(`w-32 min-[1440px]:w-42 ${PHONE}`)}
+        {custodianSelect(`w-38 min-[1440px]:w-42 ${PHONE}`)}
         {categorySelect(`w-29 ${PHONE} ${bar.hidden === "category" ? "lg:hidden" : ""}`)}
         {locationSelect(`w-26 ${PHONE} ${bar.hidden === "location" ? "lg:hidden" : ""}`)}
         {moreFilters}

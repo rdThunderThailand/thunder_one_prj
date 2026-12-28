@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { categoryDisplay } from "../../domain/asset-profile-display.mts";
 import { locationTrail } from "../../domain/asset-profile";
 import type { AssetDetail, AssetFiles } from "../../services/asset-profile-contract";
-import { AssetThumbnail } from "../AssetThumbnail";
+import { CategoryThumbnail } from "../CategoryThumbnail";
 import { ConditionValue, formatDate, formatDay, ProfileRows, ProfileSection, StatusValue } from "./ProfileParts";
 import { CustodianValue, WarrantyValue } from "./ProfileValues";
 
@@ -45,7 +45,8 @@ export function ProfileHero({ asset, photos, onPhotoFailed, actions, compact = f
     return (
       <header className="@container/profile-hero min-w-0">
         <div className="grid min-w-0 items-start gap-3 @min-2xl/profile-hero:grid-cols-[9rem_minmax(0,1fr)]">
-          <AssetThumbnail
+          <CategoryThumbnail
+            iconKey={asset.category?.iconKey}
             src={photo?.thumbnailUrl ?? photo?.url ?? null}
             alt={photo ? `Photo of ${asset.name}` : ""}
             className="h-36 w-40 object-contain! p-1 @min-2xl/profile-hero:w-full"
@@ -73,7 +74,8 @@ export function ProfileHero({ asset, photos, onPhotoFailed, actions, compact = f
   return (
     <header className="@container/profile-hero min-w-0">
       <div className="grid min-w-0 items-start gap-3 @min-2xl/profile-hero:grid-cols-[9rem_minmax(0,1fr)] @min-3xl/profile-hero:grid-cols-[12rem_minmax(0,1fr)]">
-        <AssetThumbnail
+        <CategoryThumbnail
+          iconKey={asset.category?.iconKey}
           src={photo?.url ?? photo?.thumbnailUrl ?? null}
           alt={photo ? `Photo of ${asset.name}` : ""}
           className="h-48 w-44 object-contain! p-1 @min-2xl/profile-hero:h-56 @min-2xl/profile-hero:w-full"

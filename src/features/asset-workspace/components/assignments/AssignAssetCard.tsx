@@ -4,7 +4,7 @@ import { ClipboardIcon, FileTextIcon } from "@/components/ui/icons";
 import type { AssetCondition } from "../../domain/asset-condition";
 import type { AssetStatus } from "../../domain/asset-status";
 import type { AssetDetail } from "../../services/asset-profile-contract";
-import { AssetThumbnail } from "../AssetThumbnail";
+import { CategoryThumbnail } from "../CategoryThumbnail";
 import { ConditionBadge, StatusBadge } from "../StatusBadges";
 import { AssignHolder } from "./AssignHolder";
 import { ReviewSection, SectionTitle } from "./SectionTitle";
@@ -69,7 +69,8 @@ export function AssignAssetCard({ asset, thumbnailUrl, columns = ["serial", "tag
   // Details (frames 16 / 21): columns beside the name. Review (frames 20 / 22): columns under the name, beside the photo.
   const body = (
     <div className={`flex min-w-0 gap-4 ${reviewTitle ? "items-start" : "flex-wrap items-center"}`}>
-      <AssetThumbnail
+      <CategoryThumbnail
+        iconKey={asset.category?.iconKey}
         src={thumbnailUrl}
         className="size-16 shrink-0"
         iconClassName="size-7"

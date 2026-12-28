@@ -31,8 +31,8 @@ const EN = {
 };
 export type AssetsRowMenuText = typeof EN;
 
-/** PO row actions behind one ⋮: View, Edit, then only the actions this asset's status allows (05 §4.11). */
-export function AssetsRowMenu({ row, text = EN }: { row: AssetListRow; text?: AssetsRowMenuText }) {
+/** PO row actions behind one ⋮ (`horizontal`: ⋯): View, Edit, then only the actions this asset's status allows (05 §4.11). */
+export function AssetsRowMenu({ row, text = EN, horizontal = false }: { row: AssetListRow; text?: AssetsRowMenuText; horizontal?: boolean }) {
   const name = row.name || text.unnamed;
   const profile = `/asset-workspace/assets/${encodeURIComponent(row.id)}`;
   const custody: { action: string; label: string; Icon: typeof ReturnIcon; href: string }[] = CUSTODY.flatMap(({ action, label, Icon }) => {
@@ -51,7 +51,7 @@ export function AssetsRowMenu({ row, text = EN }: { row: AssetListRow; text?: As
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon-sm" aria-label={text.menu(name)} title={text.title}>
-          <MoreIcon aria-hidden="true" className="size-4" />
+          <MoreIcon aria-hidden="true" className={`size-4 ${horizontal ? "rotate-90" : ""}`} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-44">

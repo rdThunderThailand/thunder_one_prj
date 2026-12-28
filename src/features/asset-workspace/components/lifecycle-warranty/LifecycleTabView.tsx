@@ -92,7 +92,7 @@ export function LifecycleTabView({ context, seeds }: { context: string; seeds: L
         clear={LIFECYCLE_CLEAR}
         scrollKey={Object.values(current).join("|") + (url.get("page") ?? "")}
       >
-        {(rows) => <LifecycleAssetsTable rows={rows} onPhotoFailed={tab.refreshPhotos} />}
+        {(rows) => <LifecycleAssetsTable rows={rows} />}
       </LwListBody>
     </LwWorkspace>
   );
