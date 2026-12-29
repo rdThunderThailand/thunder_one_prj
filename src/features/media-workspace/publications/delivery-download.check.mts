@@ -4,7 +4,7 @@
  *     node src/features/media-workspace/publications/delivery-download.check.mts
  */
 import assert from "node:assert/strict";
-import { programBar, programBarText, screenDownload } from "./delivery-download.ts";
+import { filesCompleteAt, programBar, programBarText, screenDownload } from "./delivery-download.ts";
 import { fileCount } from "./delivery-files.ts";
 import { programHeadline } from "./delivery-headline.ts";
 import { buildScreens, deliveryPollIntervalMs, FAST_DELIVERY_POLL_MS, filterScreens, isProgramEnded, SLOW_DELIVERY_POLL_MS } from "./delivery-progress.ts";
@@ -147,5 +147,16 @@ const between = { display_status: "scheduled" as const, playback_window: { state
 assert.equal(rows([loading], between)[0].code, "downloading");
 assert.match(headline([loading], between).detail, /^จอได้ไฟล์แล้ว 0 จาก 1 จอ · อีก 1 จอกำลังรับไฟล์$/);
 assert.equal(rows([on("a", "playing")], between)[0].code, "ready");
+
+// --- When the files were complete: the report's time, not the last `playing` -----------------------------
+const report = { status: "playing", acked_at: "2026-12-25T07:03:52Z", reported_at: "2026-12-25T07:03:48Z" } as const;
+const complete = { ...on("a", "playing"), file_statuses: { "1": report, "2": report } };
+assert.equal(filesCompleteAt(complete), report.acked_at, "later than the first playing");
+assert.equal(filesCompleteAt({ ...complete, acked_at: "2026-12-26T11:00:00Z" }), report.acked_at, "a later playing does not move it");
+assert.equal(filesCompleteAt({ ...on("a", "playing"), file_statuses: { "1": { status: "playing", acked_at: "2026-12-25T07:03:10Z" } } }), null, "one file's own answer is no report");
+assert.equal(filesCompleteAt(on("a", "playing")), null, "an older Player sends no report");
+assert.equal(filesCompleteAt(on("a", "delivered")), "2026-12-25T07:03:00Z");
+assert.equal(screenText(rows([{ ...complete, acked_at: "2026-12-25T09:00:00Z" }], between)[0], null, null, TZ, "th", now).sub, "ได้ครบ 2 ไฟล์ เมื่อ 14:03");
+assert.equal(screenText(rows([on("a", "playing")], between)[0], known, null, TZ, "th", now).sub, "ได้ครบ 3 ไฟล์");
 
 console.log("delivery-download.check.mts ok");

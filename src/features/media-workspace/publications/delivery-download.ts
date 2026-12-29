@@ -32,6 +32,14 @@ export function hasFiles(target: PublicationDeliveryTarget): boolean {
   return !download || download.filesDone === download.filesTotal;
 }
 
+/** When the screen had every file: the Player sends one report once all are down. The target's own `acked_at` moves with
+ *  every later `playing`, so without a report the time of a playing screen is unknown. */
+export function filesCompleteAt(target: PublicationDeliveryTarget): string | null {
+  const reports = Object.values(target.file_statuses ?? {}).filter((file) => file.reported_at);
+  const last = reports.map((file) => file.acked_at).sort().at(-1);
+  return last ?? (target.status === "delivered" ? (target.acked_at ?? null) : null);
+}
+
 /** Files of this Program are on their way to the screen, whether or not it already plays. */
 export const isDownloading = ({ code, target }: ScreenRow): boolean =>
   code === "downloading" || ((code === "playing" || code === "file-failed") && !hasFiles(target));
