@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { AppLocale } from "@/lib/app-locale";
 import { Button } from "@/components/ui/Button";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ChevronDownIcon, ChevronUpIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { screenDownload } from "../delivery-download";
@@ -12,6 +11,7 @@ import { canRetryScreen, type ScreenContext, type ScreenRow } from "../delivery-
 import { screenText } from "../delivery-screen-text";
 import { TONE_DOT, TONE_TEXT } from "../delivery-tone";
 import { detailCopy } from "../detail-copy";
+import { DownloadBar } from "./DownloadBar";
 import { ScreenRowDetail } from "./ScreenRowDetail";
 
 /** One screen: the Channel the operator chose with the player under it, its status and what backs it up. Opens for more. */
@@ -64,9 +64,8 @@ export function ScreenRowItem({
                 <span className={cn("block text-sm font-semibold", TONE_TEXT[row.tone])}>{text.label}</span>
                 {download && (
                   // The label above already says the percent.
-                  <ProgressBar
+                  <DownloadBar
                     value={download.percent}
-                    color="in-progress"
                     className="my-1.5"
                     aria-hidden
                   />
