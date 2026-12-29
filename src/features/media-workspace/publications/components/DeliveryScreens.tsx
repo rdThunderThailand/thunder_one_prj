@@ -5,6 +5,7 @@ import type { AppLocale } from "@/lib/app-locale";
 import { Card } from "@/components/ui/Card";
 import { SearchIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
+import { useChannelCaptures } from "../../channel-captures/use-channel-captures";
 import type { ProgramFile, ProofIndex } from "../delivery-files";
 import {
   filterScreens,
@@ -44,6 +45,14 @@ export function DeliveryScreens({
   const [filter, setFilter] = useState<ScreenFilter>("all");
   const isLong = rows.length > LONG_SCREEN_LIST;
   const shown = sortScreens(isLong ? filterScreens(rows, query, filter) : rows);
+  const { entries, asks, request } = useChannelCaptures(
+    rows.flatMap((row) => row.channelId ?? []),
+    {
+      isEnded: ctx.isEnded,
+      programId: rows[0]?.programId,
+      playingIds: rows.flatMap((row) => (row.code === "playing" && row.channelId ? [row.channelId] : [])),
+    },
+  );
 
   return (
     <Card className="p-5">
@@ -92,6 +101,9 @@ export function DeliveryScreens({
             now={now}
             isRetrying={retryingId === row.target.device_id}
             onRetry={onRetry}
+            captureEntry={row.channelId ? entries.get(row.channelId) : undefined}
+            ask={row.channelId ? asks.get(row.channelId) : undefined}
+            onCapture={request}
           />
         ))}
       </ul>
