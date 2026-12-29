@@ -4,18 +4,18 @@
 |---|---|---|---|
 | 0 | ออกแบบ (ADR 0134) | ✅ เคาะ 2026-12-23 | — |
 | 0 | ทดสอบภาพดำบน Windows จริง | ✅ ผ่าน 2026-12-23 (วิดีโอ, YouTube live, Layout) | หน้าต่างอื่นทับยังไม่มีภาพทดสอบ ADR ถือว่าจะติดมาในภาพ · บั๊กแยก: หน้าต่างใหญ่กว่าจอ 22 px เมื่อ scale 125% (ClickUp `14ynqxzrgtq`) |
-| 1 | Core: ที่เก็บภาพ, API, รอบถ่ายต่อเครื่อง | ⬜ | — |
-| 1 | ThunderOne: แผง Channel, Program Detail, All devices | ⬜ | รอ Core |
-| 1 | Windows Player: ถ่ายและส่งภาพ | ⬜ | รอ Core · ต้องมี build ที่เก็บค่า develop ไว้ได้ |
+| 1 | Core: ที่เก็บภาพ, API, รอบถ่ายต่อเครื่อง | ✅ บน Staging ตั้งแต่ 2026-12-25 (rdThunderThailand/Thunder_Core#672) | ยังไม่ขึ้น prod · ยังไม่มีภาพจาก Player จริง เทสด้วยจอจำลองเท่านั้น |
+| 1 | ThunderOne: แผง Channel, Program Detail, อัปเดต Player | 🔄 เขียนเสร็จใน branch `feat/CU-14ynqxzkb7d-channel-capture-web` | check, `tsc`, `eslint` ผ่าน · เทสในเบราว์เซอร์กับ develop ด้วย Player จำลองผ่าน 2026-12-29 · หลังรวม #706 ดูแถวจอด้วยข้อมูลตัวอย่างแล้ว ยังไม่ได้เทสซ้ำกับ develop · ยังไม่เทสกับ Player จริง |
+| 1 | Windows Player: ถ่ายและส่งภาพ | ⬜ | ยังไม่มีโค้ดใน repo ของ Player (เช็ค 2026-12-29 ที่ `e690f69`) · build แบบ `-QaEnvironmentRouting` เก็บค่า Staging ไว้ได้แล้ว · ขอวันส่ง build ไว้ในการ์ด `14ynqxzkb7e` |
 | 2 | ThunderOne: Now & Next และ Overview | ⬜ | รอชุด 1 |
 
-**ขั้นต่อไป:** เปิด PR เอกสาร แล้วเริ่ม Core ชุด 1
+**ขั้นต่อไป:** merge เว็บชุด 1 เข้า `dev` แล้วขึ้น Staging หลัง Core (`rdThunderThailand/Thunder_Core#731`, `#732`)
 
 การตัดสินใจและเหตุผลอยู่ใน ADR 0134 การ์ดหลัก: ClickUp `14ynqxzkb79`
 
 ## ลำดับปล่อย
 
-Core → ThunderOne → Player จอที่ยังไม่อัปเดตจะขึ้น "Player รุ่นนี้ยังไม่รองรับ" และทำงานเหมือนเดิม
+Core → ThunderOne → Player จอที่ Player ยังส่งภาพไม่ได้จะเหมือนเดิมทุกอย่างสำหรับลูกค้า มีแค่หน้าอัปเดต Player ที่บอกทีมเราว่า "Player รุ่นนี้ยังไม่รองรับ" (เคาะ 2026-12-29)
 
 ## Core
 
@@ -33,7 +33,7 @@ Core → ThunderOne → Player จอที่ยังไม่อัปเด�
 ## ThunderOne
 
 - component ภาพตัวเดียว ใช้ร่วมกันทุกที่ (ภาพ, เวลา, ป้าย, ปุ่ม, กดขยาย)
-- ชุด 1: `ChannelDetailPanel.tsx`, `ScreenRowItem.tsx` (ภาพต้องอยู่นอก `<button>` ของแถว), `device-detail-dialog.tsx`
+- ชุด 1: `ChannelDetailPanel.tsx`, `ScreenRowItem.tsx` (ภาพต้องอยู่นอก `<button>` ของแถว), แผงของเครื่องในหน้าอัปเดต Player (`player-releases/device-panel.tsx`)
 - ชุด 2: `NowPlayingTable.tsx`, `ProgramStatusCards.tsx`
 - กติกาเลือกข้อความและป้าย แยกเป็นฟังก์ชันพร้อม `*.check.mts`
 

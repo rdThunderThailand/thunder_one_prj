@@ -1,6 +1,6 @@
 import type { AppLocale } from "@/lib/app-locale";
 import { formatAgo, formatWhen, trFor } from "./delivery-copy.ts";
-import { hasFiles, screenDownload } from "./delivery-download.ts";
+import { filesCompleteAt, hasFiles, screenDownload } from "./delivery-download.ts";
 import { fileCount, lastPlayed, type ProgramFile, type ProofIndex } from "./delivery-files.ts";
 import { downloadPercent, type ScreenRow } from "./delivery-progress.ts";
 
@@ -24,6 +24,7 @@ export function screenText(
   const since = target.last_heartbeat_at ? when(target.last_heartbeat_at) : null;
   const download = screenDownload(row);
   const filePercent = downloadPercent(target);
+  const completeAt = filesCompleteAt(target);
   const played = lastPlayed(proof, target.device_id);
   const failed = row.failedFiles[0];
   const lost = since ? tr(`ขาดการติดต่อตั้งแต่ ${since}`, `Offline since ${since}`) : tr("ขาดการติดต่อ", "Offline");
@@ -61,7 +62,7 @@ export function screenText(
     "not-due": [tr("ยังไม่ถึงเวลา จอจะรับไฟล์เมื่อถึงเวลาเล่น", "Not due yet, it takes the files at its start time"), [files, tr("จอออนไลน์อยู่", "Screen is online")]],
     ready: [
       tr("พร้อมแล้ว รอเวลาเล่น", "Ready, waiting for its time"),
-      [target.acked_at ? tr(`${hasAll} เมื่อ ${when(target.acked_at)}`, `${hasAll} at ${when(target.acked_at)}`) : hasAll],
+      [completeAt ? tr(`${hasAll} เมื่อ ${when(completeAt)}`, `${hasAll} at ${when(completeAt)}`) : hasAll],
     ],
     reconnecting: [
       lost,

@@ -63,6 +63,12 @@ ADR 0138 removed the old bar because it read 100% while the only screen had been
      shown it stays, and a screen without a number counts with its last one, or 0.
    - Offline: no bar. The old number is not kept on screen.
    - The Program bar never reads 100% before every screen has confirmed its files, and it goes away after that.
+   - The bar is brand blue with moving stripes, not the violet of the "sending" status, and glides to each new number
+     over 2 s. A screen reports about every 16 s, so a still bar looked stuck. The owner chose it from three drafts
+     (2026-12-29). The dot and the text of the row keep their status colour.
+   - "Files complete" is the time of the Player's download report, sent once when all files are down. The target's
+     `acked_at` moves with every `playing`, so it was up to a day off on Staging (2026-12-29). Without a report the time
+     is left out for a screen that plays.
 6. **The page says first that it can be closed,** because the screens continue by themselves.
 
 ## Rejected
