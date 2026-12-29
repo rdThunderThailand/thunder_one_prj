@@ -27,7 +27,7 @@ export function MyAssetReturnCard({ asset }: { asset: MyAsset }) {
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold text-foreground">{waiting ? TH_MINE.waitingTitle : TH_MINE.returnTitle}</h2>
-          {waiting && <ReturnRequestedBadge />}
+          {waiting && <ReturnRequestedBadge state={waiting.state} />}
         </div>
         <p className="text-xs text-muted-foreground">
           {waiting ? TH_MINE.waitingSince(thDateTime(waiting.requestedAt)) : TH_MINE.returnBody}

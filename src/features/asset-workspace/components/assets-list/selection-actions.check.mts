@@ -34,9 +34,14 @@ assert.equal(statusMenu(row("Assigned", "Good", true))[1].reason, "Return asset 
 // A waiting return refuses a transfer and every status change; the location can still move.
 const waiting = { ...row("Assigned", "Good", true), return_request: {
   requestedAt: "", requestedBy: { id: "p1", name: "Somchai" }, note: null, condition: null, photoCount: 0,
+  batchId: "b1", recalled: false, confirmedAt: null, state: "awaiting_receipt" as const,
 } };
 assert.ok(!("href" in selectionOutcome(waiting, "transfer")));
 assert.ok("href" in selectionOutcome(waiting, "move-location"));
 assert.ok(statusMenu(waiting).every((item) => item.reason));
+const recalled = { ...waiting, return_request: { ...waiting.return_request, recalled: true, state: "awaiting_holder" as const } };
+assert.ok(!("href" in selectionOutcome(recalled, "transfer")));
+assert.ok(statusMenu(recalled).every((item) => item.reason));
+assert.ok(statusMenu(recalled).some((item) => item.reason === "Waiting for the holder"));
 assert.equal(singleOnlyHint("status"), "Select only one asset to update its status");
 console.log("selection-actions ok");

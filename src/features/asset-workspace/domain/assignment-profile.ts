@@ -5,11 +5,17 @@ import type { AssetDetail } from "../services/asset-profile-contract.ts";
 import type { ProfileAssignmentEvent } from "../services/asset-assignments-profile-api.ts";
 
 type ProfileCustody = Pick<AssetDetail, "lifecycleStatus" | "condition" | "custody" | "returnRequest">;
-const WAITING = "The holder asked to return this asset. Receive the return instead.";
+const WAITING = {
+  awaiting_receipt: "The holder is returning this asset. Receive the return instead.",
+  awaiting_holder: "This asset was recalled. Wait for its holder to answer, or cancel the recall in the Assets list.",
+} as const;
 
 export function profileAssignmentActions(asset: ProfileCustody) {
   // Core refuses both while a request waits.
-  if (asset.returnRequest) return { assign: false, transfer: WAITING, return: WAITING };
+  if (asset.returnRequest) {
+    const reason = WAITING[asset.returnRequest.state];
+    return { assign: false, transfer: reason, return: reason };
+  }
   const transfer = assetTransferBlock(asset);
   const returned = assetReturnBlock(asset);
   return {

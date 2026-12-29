@@ -2,6 +2,7 @@ import { assetAssignBlock, assignBlockText } from "../../domain/assignment-assig
 import { assetTransferBlock, transferBlockText } from "../../domain/assignment-transfer.ts";
 import { canMoveAsset } from "../../domain/assignment-move-location.ts";
 import { lifecycleMenu } from "../../domain/asset-lifecycle-actions.ts";
+import { waitingReason } from "../../domain/asset-return-request.ts";
 import type { AssetListRow } from "../../services/assets-list-types.ts";
 
 export type SelectionAction = "assign" | "transfer" | "move-location";
@@ -25,9 +26,11 @@ export function selectionOutcome(row: AssetListRow, action: SelectionAction): Se
     const transfer = selectionOutcome(row, "transfer");
     return { ...assignBlockText(block), alternative: "href" in transfer ? { label: "Transfer instead", href: transfer.href } : view };
   }
-  // Core refuses it until the return is received or the holder cancels the request.
+  // Core refuses it until the return is received, declined or cancelled.
   if (action === "transfer" && row.return_request) {
-    return { title: "This asset can't be transferred", body: "Its holder asked to return it. Receive the return first.", alternative: view };
+    return { title: "This asset can't be transferred", alternative: view,
+      body: row.return_request.state === "awaiting_holder" ? "It was recalled. Wait for its holder to answer, or cancel the recall."
+        : "Its holder is returning it. Receive the return first." };
   }
   if (action === "transfer") {
     const block = assetTransferBlock(asset(row));
@@ -50,5 +53,5 @@ export function statusMenu(row: AssetListRow) {
   const custody = row.custody && { ...row.custody, since: null, avatarUrl: null, department: null, note: null };
   return lifecycleMenu({ lifecycleStatus: row.status, custody })
     .map((item) => ({ ...item, href: `${base(row)}/${item.action}`,
-      reason: item.reason ?? (row.return_request ? "Receive the return first" : null) }));
+      reason: item.reason ?? (row.return_request ? waitingReason(row.return_request.state) : null) }));
 }

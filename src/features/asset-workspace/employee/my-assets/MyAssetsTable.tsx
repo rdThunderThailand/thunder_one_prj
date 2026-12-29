@@ -112,7 +112,7 @@ function MyAssetRow({ row, href, checked, pending, onSelect, onRequest, onCancel
             </Link>
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-muted-foreground">
               <span className="truncate">{row.asset_code || "—"}</span>
-              {row.return_request && <ReturnRequestedBadge />}
+              {row.return_request && <ReturnRequestedBadge state={row.return_request.state} />}
             </span>
           </div>
         </div>

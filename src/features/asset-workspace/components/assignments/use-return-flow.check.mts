@@ -68,7 +68,9 @@ function render() { cursor = 0; return runHook("ctx", id); }
 let flow = render();
 assert.equal(flow.condition, "Damaged");
 assert.equal(flow.canConfirm, false);
+assert.equal(flow.canNext, false, "a direct return needs a reason");
 flow.setReason(" Keep input ");
+flow = render();
 flow.next();
 flow = render();
 assert.equal(flow.name, "Review");

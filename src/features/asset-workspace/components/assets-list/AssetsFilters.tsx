@@ -65,7 +65,7 @@ export function AssetsFilters({ result, url, selectedCategory, showClear = true,
   const locationId = url.get("location_id");
   const status = url.get("status");
   const condition = url.get("condition");
-  const waiting = url.get("return_requested");
+  const waiting = (["return_requested", "return_recalled"] as const).find((key) => url.get(key));
   const moreCount = [condition, waiting].filter(Boolean).length;
 
   const categorySelect = (width?: string) => (
@@ -175,9 +175,9 @@ export function AssetsFilters({ result, url, selectedCategory, showClear = true,
             allLabel={text.allReturning}
             currentLabel={text.waiting}
             value={waiting ?? ""}
-            options={[{ value: "true", label: text.waiting }]}
+            options={[{ value: "return_recalled", label: text.waitingHolder }, { value: "return_requested", label: text.waiting }]}
             pending={pending}
-            onChange={(value) => url.set({ return_requested: value })}
+            onChange={(value) => url.set({ return_requested: undefined, return_recalled: undefined, ...(value && { [value]: "true" }) })}
           />
         )}
         {bar && clearButton}

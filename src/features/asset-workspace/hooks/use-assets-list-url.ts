@@ -2,10 +2,10 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useRef } from "react";
 import { nextHistoryOp, type SequencerState } from "@/hooks/use-list-url-state";
 
-const filterKeys = ["page", "pageSize", "page_size", "q", "category_id", "include_child_categories", "location_id", "status", "condition", "custody_type", "custody_id", "import_batch_id", "return_requested", "sort", "direction"];
+const filterKeys = ["page", "pageSize", "page_size", "q", "category_id", "include_child_categories", "location_id", "status", "condition", "custody_type", "custody_id", "import_batch_id", "return_requested", "return_recalled", "sort", "direction"];
 
 /** Any of these in the URL means the list opens filtered. */
-export const LIST_FILTER_KEYS = ["q", "category_id", "location_id", "status", "condition", "custody_type", "custody_id", "import_batch_id", "return_requested"];
+export const LIST_FILTER_KEYS = ["q", "category_id", "location_id", "status", "condition", "custody_type", "custody_id", "import_batch_id", "return_requested", "return_recalled"];
 
 export function useAssetsListUrl() {
   const pathname = usePathname();
@@ -37,12 +37,13 @@ export function useAssetsListUrl() {
     for (const key of filterKeys) params.delete(key);
     write(params);
   }
-  function closeScan() {
+  /** Removes the parameter that opened a dialog, without a new history entry. */
+  function closeLink(key: "scan" | "recall") {
     const params = new URLSearchParams(window.location.search);
-    params.delete("scan");
+    params.delete(key);
     write(params, true);
   }
-  return { search: searchParams.toString(), get: (key: string) => searchParams.get(key) ?? undefined, set, clear, closeScan, isPending: false };
+  return { search: searchParams.toString(), get: (key: string) => searchParams.get(key) ?? undefined, set, clear, closeLink, isPending: false };
 }
 
 export type AssetsListUrlState = ReturnType<typeof useAssetsListUrl>;

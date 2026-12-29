@@ -12,7 +12,7 @@ import {
   DisposeIcon, DownloadIcon, MoreIcon, PlusIcon, PrintIcon, RefreshIcon, RetireIcon, ReturnIcon, TransferIcon,
 } from "@/components/ui/icons";
 import { lifecycleMenu } from "../../domain/asset-lifecycle-actions";
-import { receiveHref } from "../../domain/asset-return-request";
+import { waitingHref, waitingReason } from "../../domain/asset-return-request";
 import { actionHref, profileHref } from "../../domain/assignment-assign";
 import { profileAssignmentActions } from "../../domain/assignment-profile";
 import type { AssetDetail } from "../../services/asset-profile-contract";
@@ -70,7 +70,9 @@ export function ProfileCustodyActions({ asset, placement }: {
       })}
       {asset.returnRequest && (
         <Button asChild variant="primary" size="sm" className={placement === "rail" ? "w-full max-sm:h-10" : "max-sm:h-10"}>
-          <Link href={receiveHref(asset.assetTag)}>Receive return</Link>
+          <Link href={waitingHref(asset.returnRequest.state, asset.assetTag)}>
+            {asset.returnRequest.state === "awaiting_holder" ? "View recall" : "Receive return"}
+          </Link>
         </Button>
       )}
     </div>
@@ -92,8 +94,9 @@ export function ProfileActions({ asset }: { context: string; asset: AssetDetail 
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuLabel className={groupLabel}>Lifecycle</DropdownMenuLabel>
-          {lifecycleMenu(asset).map(({ action, label, reason }) => {
+          {lifecycleMenu(asset).map(({ action, label, reason: blocked }) => {
             const Icon = LIFECYCLE_ICONS[action];
+            const reason = blocked ?? (asset.returnRequest ? waitingReason(asset.returnRequest.state) : null);
             return reason ? (
               <DropdownMenuItem key={action} disabled>
                 <Icon aria-hidden="true" />

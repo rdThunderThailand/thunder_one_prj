@@ -15,6 +15,7 @@ assert.deepEqual(profileAssignmentActions(assigned), { assign: false, transfer: 
 assert.equal(profileAssignmentActions({ ...assigned, condition: "Fair" }).transfer, null);
 const waiting = profileAssignmentActions({ ...assigned, returnRequest: {
   requestedAt: startedAt, requestedBy: { id: "holder", name: "Jane Doe" }, note: null, condition: null, photoCount: 0, photos: [],
+  batchId: "b1", recalled: false, confirmedAt: null, state: "awaiting_receipt",
 } });
 assert.ok(!waiting.assign && waiting.transfer && waiting.return);
 for (const condition of ["Damaged", "Unusable"]) {
