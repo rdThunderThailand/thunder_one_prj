@@ -12,6 +12,7 @@ import { channelTypeLabel, formatChannelLastSeen } from "../channel-logic";
 import { fetchChannel } from "../services/channels-api";
 import { canvasOutputSummary, type ScreenCanvas } from "../canvas-output";
 import { fetchScreenCanvas } from "../services/canvas-output-api";
+import { ChannelCaptureSection } from "../../channel-captures/ChannelCaptureSection";
 import { trFor } from "../../publications/delivery-copy";
 import { fetchPublication } from "../../publications/services/publications-api";
 import { mediaStatus } from "../../media-status";
@@ -173,6 +174,12 @@ export function ChannelDetailPanel({
         channel={channel}
         feed={nowNext}
         viaGroups={viaGroups}
+      />
+
+      <ChannelCaptureSection
+        key={channel.id}
+        channel={channel}
+        timezone={nowNext.data?.display_timezone}
       />
 
       <div className="mt-4 border-t border-border pt-4">

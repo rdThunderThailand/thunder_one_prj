@@ -2,7 +2,8 @@
 
 Status: accepted (2026-12-23, owner; ClickUp `14ynqxzkb79`). Proposed 2026-12-01; revised 2026-12-23 in a two-round
 grilling session, because the platform had moved on (see "Revised 2026-12-23"). Core and ThunderOne may start. The
-Player does not reach production before the gate below passes.
+Player does not reach production before the gate below passes. Amended 2026-12-29 by the owner: a screen whose Player
+cannot send images looks as it did before (decisions 15, 16 and 18).
 **Workspace:** media
 **Amends:** ADR 0035 §Remote Operations (the screenshot bullet) and its Consequences (screenshot
 retention and the screenshot-interval policy setting), for the Channel Capture only. ADR 0138 §2 and §13 (a screen's
@@ -90,7 +91,7 @@ Facts on 2026-12-01:
    Player captures once when the time is up. Dropping it could lose the image that follows Publish. The topic is
    public, so a limit in the Player also bounds forged broadcasts, and the server keeps no request state. The loop
    that captures every 30 seconds and discards the result is removed.
-6. **The schedule is set per device in All devices** (super admin): 5, 10, 30 or 60 minutes, or Off.
+6. **The schedule is set per device in All devices** (the device panel of ADR 0145 since 2026-12-26; super admin): 5, 10, 30 or 60 minutes, or Off.
    - Off stops the scheduled and the Program-start captures. A request still works.
    - It is stored in `media_core.device_capture_settings`, one row per device that differs from the default, like
      `device_canvas_outputs`.
@@ -133,7 +134,8 @@ Facts on 2026-12-01:
       `width`, `height`. `device_id` and `target_ids` have no foreign key (Thunder_Core ADR 0038), so
       `media_core.device_remove()` also deletes the device's row in `device_capture_settings`.
     - Both new tables get the grant and the `svc_media_all` policy. Without the policy RLS returns no rows and no error, see `services/media/README.md`.
-    - The row is upserted only when the new `captured_at` is later than the stored one. Two uploads that race can leave
+    - The row is upserted only when the new `captured_at` is later than the stored one, or when another Player took the
+      stored one: a replaced Player with a fast clock must not block the new one. Two uploads that race can leave
       the object from one and the row from the other. The next upload corrects it.
     - No history is kept, and no sweep job is needed.
 12. **ThunderOne reads images with one batch route,** `GET /api/core/v1/media/channel-captures?channel_ids=…`: the image
@@ -153,7 +155,7 @@ Facts on 2026-12-01:
 
     | Place | What | Without an image |
     |---|---|---|
-    | Channel panel, under Now playing | image, time, request button, interval (read-only) | says why |
+    | Channel panel, its own section under Now playing; the cover stays where it is (ADR 0143) | image, time, request button, interval (read-only) | "ยังไม่มีภาพ" |
     | Program Detail, each screen's row | small image, time, request button | grey box with the reason |
     | Now & Next, Now playing table | replaces the Channel icon, about 64×36 | the icon |
     | Overview, Now Playing card | newest image from a Channel confirmed to be playing the Program, with the Channel's name | the cover |
@@ -168,7 +170,7 @@ Facts on 2026-12-01:
       |---|---|---|
       | Waiting, Downloading, Starting | grey "กำลังส่งออกสื่อ" | off |
       | Playing, File not playing | the Channel's image, labelled "ตอนถ่าย จอไม่ได้เล่น Program นี้"; "ยังไม่มีภาพ" when there is none | on |
-      | Ready | grey "ยังไม่ถึงเวลาเล่น" | off |
+      | Not due, Ready | grey "ยังไม่ถึงเวลาเล่น" | off |
       | Reconnecting, Unconfirmed | grey "รอจอออนไลน์" | off |
       | Error | grey "ส่งไม่สำเร็จ" | off |
       | Finished, Missed | nothing | hidden |
@@ -186,9 +188,11 @@ Facts on 2026-12-01:
       previous image.
     - The button is disabled for 30 s after a press and while the Player is Offline.
     - No request rows and no audit entries are kept: a request changes nothing.
-18. A Player declares **`channel_capture_v1: true`** through `device-profile`. Without it the Channel panel and Program
-    Detail say "Player รุ่นนี้ยังไม่รองรับ" and hide the button; the other places keep the icon or cover. On 2026-12-23
-    that is every Player.
+18. A Player declares **`channel_capture_v1: true`** through `device-profile`. Without it customers see nothing new:
+    the Channel panel keeps only the Program's cover, the Program Detail row has no image, box or button, and Now &
+    Next and Overview keep the icon or cover. Only the device panel of the Player update page, which our own staff
+    use, says "Player รุ่นนี้ยังไม่รองรับ". On 2026-12-29 that is every Player, so a message on every screen would tell
+    customers about something they cannot act on. An older Core without the read route (404) is treated the same way.
 19. All new text follows the TH/EN switch.
 
 ### Delivery

@@ -4,7 +4,7 @@ import { env } from "@/config/env";
 import { getAuthToken, getSession } from "@/features/auth/services/get-session";
 import type { CanvasOutputRequest } from "../channels/canvas-output";
 import { NO_TOKEN } from "./device-detail";
-import type { FleetDevice } from "./device-state";
+import { CAPTURE_INTERVALS, type FleetDevice } from "./device-state";
 
 type Selection = { name: string; version: string; files: { name: string; size: number }[] };
 type Command =
@@ -191,6 +191,14 @@ export async function setDeviceTarget(assetId: string, releaseId: string | null)
   if (releaseId !== null && !UUID.test(releaseId)) return { error: "Choose an admitted release." };
   return byId(assetId, () => coreRequest<{ policy_revision: number | null }>(`player-update/devices/${assetId}/target`, {
     method: "PUT", body: { release_id: releaseId }, showReason: true,
+  }));
+}
+
+/** ADR 0134: how often the Player takes a picture of its screen on its own; 0 is off. */
+export async function setDeviceCaptureInterval(assetId: string, seconds: number) {
+  if (!CAPTURE_INTERVALS.includes(seconds)) return { error: "Choose a listed interval." };
+  return byId(assetId, () => coreRequest<{ capture_interval_seconds: number }>(`player-update/devices/${assetId}/capture-interval`, {
+    method: "PUT", body: { interval_seconds: seconds }, showReason: true,
   }));
 }
 

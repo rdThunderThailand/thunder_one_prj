@@ -24,6 +24,8 @@ export type FleetDevice = {
   canvas?: unknown;
   // Core ADR 0039; absent from an older Core.
   player_capabilities?: Record<string, unknown> | null;
+  /** Seconds between the Player's own screen pictures, 0 for off; absent from an older Core. */
+  capture_interval_seconds?: number;
   /** The version set on this device alone, which replaces its update group's. */
   device_target?: {
     release_id: string;
@@ -33,6 +35,8 @@ export type FleetDevice = {
     report: { state: string; error_stage: string | null; error_code: string | null; received_at: string } | null;
   } | null;
 };
+
+export const CAPTURE_INTERVALS = [300, 600, 1800, 3600, 0];
 
 const RETIRED = new Set(["DECOMMISSIONED", "RETIRED", "DISPOSED"]);
 export const isRetired = (device: FleetDevice) => !!device.lifecycle_status && RETIRED.has(device.lifecycle_status.toUpperCase());

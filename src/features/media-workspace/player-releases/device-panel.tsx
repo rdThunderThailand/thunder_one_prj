@@ -8,7 +8,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { TextField } from "@/components/ui/TextField";
 import { canvasDraftErrors, canvasRequestFor, draftFromCanvas, parseScreenCanvas, type CanvasOutputDraft } from "../channels/canvas-output";
 import { CanvasOutputFields } from "../channels/components/CanvasOutputSection";
-import { renameDevice, setDeviceCanvasOutput, setDeviceTarget } from "./actions";
+import { renameDevice, setDeviceCanvasOutput, setDeviceCaptureInterval, setDeviceTarget } from "./actions";
+import { DeviceCaptureSection } from "./device-capture-section";
 import { HEALTH, isUpdating, runningVersion, thaiError, updateOf } from "./device-detail";
 import { DeviceHistory } from "./device-history";
 import { formatThaiTime, osOf, registryLabel, type FleetDevice } from "./device-state";
@@ -66,6 +67,7 @@ function PanelBody({ device, fleet, canSetCanvas, onEditChange, onClose }: Props
   const [nameDraft, setNameDraft] = useState<string>();
   const [canvasDraft, setCanvasDraft] = useState<CanvasOutputDraft>();
   const [targetDraft, setTargetDraft] = useState<string | null>();
+  const [intervalDraft, setIntervalDraft] = useState<number>();
   const [isSending, setIsSending] = useState(false);
   // Stays busy until the saved values are back, so a saved form never reads as unsaved.
   const [isRefreshing, startRefresh] = useTransition();
@@ -76,12 +78,14 @@ function PanelBody({ device, fleet, canSetCanvas, onEditChange, onClose }: Props
   const name = nameDraft ?? device.name;
   const draft = canvasDraft ?? draftFromCanvas(canvas);
   const target = targetDraft === undefined ? savedTarget : targetDraft;
+  const interval = intervalDraft ?? device.capture_interval_seconds;
   const nameError = name.trim() === "" ? "กรอกชื่อ Device" : undefined;
   const canvasErrors = canvasDraftErrors(draft, thai);
   const isNameChanged = name.trim() !== device.name;
   const isCanvasChanged = canvasDraft !== undefined && (Object.keys(canvasErrors).length > 0 || canvasRequestFor(canvas, draft).kind !== "none");
   const isTargetChanged = target !== savedTarget;
-  const isDirty = isNameChanged || isCanvasChanged || isTargetChanged;
+  const isIntervalChanged = interval !== device.capture_interval_seconds;
+  const isDirty = isNameChanged || isCanvasChanged || isTargetChanged || isIntervalChanged;
   const canSave = isDirty && !nameError && Object.keys(canvasErrors).length === 0;
 
   const editState: EditState = isSaving ? "saving" : isDirty ? "dirty" : "clean";
@@ -100,7 +104,7 @@ function PanelBody({ device, fleet, canSetCanvas, onEditChange, onClose }: Props
     return () => clearInterval(timer);
   }, [isMoving, router]);
 
-  // Three separate calls: what succeeded stays saved, and what failed stays in the form with its reason.
+  // Separate calls: what succeeded stays saved, and what failed stays in the form with its reason.
   async function save() {
     setIsSending(true);
     setProblems([]);
@@ -115,6 +119,10 @@ function PanelBody({ device, fleet, canSetCanvas, onEditChange, onClose }: Props
       if ("error" in result) failed.push(`ตำแหน่ง Canvas: ${thaiError(result.error)}`);
     }
     if (isTargetChanged) await applyTarget(target, failed);
+    if (isIntervalChanged && interval !== undefined) {
+      const result = await setDeviceCaptureInterval(device.id, interval);
+      if ("error" in result) failed.push(`ภาพหน้าจอ: ${thaiError(result.error)}`);
+    }
     setIsSending(false);
     setProblems(failed);
     setIsSaved(failed.length === 0);
@@ -204,6 +212,13 @@ function PanelBody({ device, fleet, canSetCanvas, onEditChange, onClose }: Props
             {!canSetCanvas && <p className="text-xs text-muted-foreground">แก้ตำแหน่ง Canvas ไม่ได้ เพราะ Thunder One ไม่ได้ให้บริการ Tenant นี้</p>}
           </div>
         )}
+
+        <DeviceCaptureSection
+          capabilities={device.player_capabilities}
+          value={interval}
+          isDisabled={isSaving}
+          onChange={setIntervalDraft}
+        />
 
         <DeviceTokenSection assetId={device.id} />
         <DeviceHistory assetId={device.id} reportedAt={update?.reportedAt ?? null} />
