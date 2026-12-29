@@ -17,6 +17,7 @@ export function holders(rows: readonly Pick<AssetListRow, "custody">[]) {
 
 export const TH_RETURN = {
   waiting: "รอรับคืน",
+  waitingHolder: "รอผู้ถือครองยืนยันส่งคืน",
   close: "ปิด",
   cancel: "ยกเลิก",
   selected: (count: number) => `ทรัพย์สินที่เลือก (${items(count)})`,
@@ -97,8 +98,11 @@ export const TH_RETURN = {
   },
 } as const;
 
-type Action = "request" | "cancel" | "receive";
-const NOUN: Record<Action, string> = { request: "ส่งคำขอคืน", cancel: "ยกเลิกคำขอคืน", receive: "รับคืน" };
+type Action = "request" | "cancel" | "receive" | "recall" | "cancelRecall" | "confirm" | "decline";
+const NOUN: Record<Action, string> = {
+  request: "ส่งคำขอคืน", cancel: "ยกเลิกคำขอคืน", receive: "รับคืน",
+  recall: "เรียกคืน", cancelRecall: "ยกเลิกการเรียกคืน", confirm: "ยืนยันส่งคืน", decline: "ปฏิเสธคำขอคืน",
+};
 
 /** Which assets were refused, and that nothing was saved. */
 export function returnBlockedText(action: Action, blocked: readonly BlockedAsset[], rows: readonly Pick<AssetListRow, "id" | "name" | "asset_code">[]) {

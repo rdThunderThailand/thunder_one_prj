@@ -103,7 +103,7 @@ export function AssetsTableSection({
     search: searchParams.toString(),
     // The locked location stays: the server page always queries it.
     clear: () => list.set(Object.fromEntries(ASSET_FILTER_KEYS.filter((k) => !(lockedLocationId && k === "location_id")).map((k) => [k, undefined]))),
-    closeScan: noop,
+    closeLink: noop,
   };
   const options =
     filters && lockedLocationId ? { ...filters, locations: filters.locations.filter((l) => l.id === lockedLocationId) } : filters;

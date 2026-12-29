@@ -21,7 +21,13 @@ export function ReturnDetailsForm({ flow, asset }: { flow: ReturnFlow; asset: As
       <Card className="space-y-3 p-4 focus-within:border-foreground/20 focus-within:shadow-float motion-reduce:transition-none">
         <SectionTitle icon={CalendarIcon}>1. Return Details</SectionTitle>
         <SaveAlert save={flow.save} action="return" reloading={flow.detail.pending} onReload={flow.reload} />
-        <ReasonField id="return-reason" value={flow.reason} onChange={flow.setReason} placeholder="For example: No longer needed" />
+        <ReasonField
+          id="return-reason"
+          value={flow.reason}
+          onChange={flow.setReason}
+          placeholder="For example: The holder left the company"
+          required="Enter why this asset is returned without its holder's confirmation."
+        />
         {flow.reason.length > 500 && <p role="alert" className="text-xs text-error">Use 500 characters or fewer.</p>}
       </Card>
       <Card className="space-y-3 p-4 focus-within:border-foreground/20 focus-within:shadow-float motion-reduce:transition-none">

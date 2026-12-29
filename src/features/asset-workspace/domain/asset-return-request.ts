@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isTransferBlockedBy, type AssetCondition } from "./asset-condition.ts";
 import type { StatusTone } from "./status-tone.ts";
 
-// A holder asks to return an asset and the Asset Admin receives it (Thunder_Core docs/api/asset-workspace-returns.md).
+// A holder asks to return an asset, or confirms an Asset Admin's recall, and the Asset Admin receives it (Thunder_Core docs/api/asset-workspace-returns.md).
 
 /** What Core takes in one request, cancel or receipt. */
 export const RETURN_MAX_ASSETS = 50;
@@ -16,6 +16,13 @@ export const returnRequestSchema = z.object({
   note: z.string().nullable(),
   condition: z.string().nullable(),
   photoCount: z.number().int().nonnegative(),
+  // A Core without recalls sends none of these, and every open request then waits for receipt.
+  batchId: z.string().nullable().default(null),
+  /** Started by an Asset Admin, who is then `requestedBy`; the condition and photos stay the holder's. */
+  recalled: z.boolean().default(false),
+  confirmedAt: z.string().nullable().default(null),
+  /** `awaiting_holder`: recalled and not answered yet. Only `awaiting_receipt` can be received. */
+  state: z.enum(["awaiting_holder", "awaiting_receipt"]).default("awaiting_receipt"),
 });
 /** One asset's detail also has the photos; their links last an hour, null when Storage could not sign one. */
 export const returnRequestDetailSchema = returnRequestSchema.extend({
@@ -24,22 +31,26 @@ export const returnRequestDetailSchema = returnRequestSchema.extend({
 export type ReturnRequest = z.infer<typeof returnRequestSchema>;
 export type ReturnRequestDetail = z.infer<typeof returnRequestDetailSchema>;
 
+export type ReturnState = ReturnRequest["state"];
+
 type Row = { status: string; custody: { type: string } | null; return_request: ReturnRequest | null };
 
 /** The holder can ask only for an Assigned asset that is not waiting already. */
 export const canRequestReturn = (row: Row) => row.status === "Assigned" && row.custody?.type === "person" && !row.return_request;
 
-/** `none`: no row waits. `mixed`: some do, so neither a direct return nor a receipt fits. */
-export function waitingRows(rows: readonly Pick<Row, "return_request">[]): "none" | "mixed" | "too-many" | "all" {
-  const waiting = rows.filter((row) => row.return_request).length;
-  if (!waiting) return "none";
-  if (waiting < rows.length) return "mixed";
-  return rows.length > RETURN_MAX_ASSETS ? "too-many" : "all";
+/** The state every row shares, `none` when no row waits. `mixed`: they differ, so no return action fits them all. */
+export function waitingRows(rows: readonly Pick<Row, "return_request">[]): "none" | "mixed" | "too-many" | ReturnState {
+  const [state = "none", ...others] = new Set(rows.map((row) => row.return_request?.state ?? "none"));
+  if (others.length) return "mixed";
+  return state !== "none" && rows.length > RETURN_MAX_ASSETS ? "too-many" : state;
 }
 
-/** The Assets list with only this waiting asset, where it can be received. */
-export const receiveHref = (assetTag: string) =>
-  `/asset-workspace/assets?${new URLSearchParams({ return_requested: "true", q: assetTag })}`;
+/** The Assets list with only this waiting asset, where it can be received or its recall cancelled. */
+export const waitingHref = (state: ReturnState, assetTag: string) =>
+  `/asset-workspace/assets?${new URLSearchParams({ [state === "awaiting_holder" ? "return_recalled" : "return_requested"]: "true", q: assetTag })}`;
+
+/** Why Core refuses another action on a waiting asset. */
+export const waitingReason = (state: ReturnState) => (state === "awaiting_holder" ? "Waiting for the holder" : "Receive the return first");
 
 /** Damaged or Unusable goes to In Maintenance, and then a photo and a note are required. */
 export const needsEvidence = (condition: AssetCondition | null) => condition !== null && isTransferBlockedBy(condition);

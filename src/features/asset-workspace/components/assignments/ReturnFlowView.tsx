@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/lovable/button";
 import { locationTrail } from "../../domain/asset-profile";
-import { receiveHref } from "../../domain/asset-return-request";
+import { waitingHref } from "../../domain/asset-return-request";
 import { assignOrigin, profileHref } from "../../domain/assignment-assign";
 import { assetReturnBlock, returnOutcomes } from "../../domain/assignment-return";
 import { AccessDeniedState, EmptyState, NotFoundState } from "../states/states";
@@ -78,10 +78,16 @@ function content(flow: ReturnFlow): { node: ReactNode; panel?: ReactNode; form: 
   }
   const asset = detail.data;
   if (asset.returnRequest) {
+    const { state } = asset.returnRequest;
+    const recalled = state === "awaiting_holder";
     return { form: false, node: (
-      <EmptyState title="A return request is waiting" body="The holder asked to return this asset. Receive it from the Assets list." action={(
+      <EmptyState
+        title={recalled ? "This asset was recalled" : "A return is waiting"}
+        body={recalled ? "Its holder has not answered yet. To return it directly, cancel the recall in the Assets list first."
+          : "The holder is returning this asset. Receive it from the Assets list."}
+        action={(
         <Button asChild variant="outline" size="sm">
-          <Link href={receiveHref(asset.assetTag)}>Receive return</Link>
+          <Link href={waitingHref(state, asset.assetTag)}>{recalled ? "View recall" : "Receive return"}</Link>
         </Button>
       )} />
     ) };

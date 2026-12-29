@@ -35,7 +35,8 @@ export function useReturnFlow(context: string, assetId: string, firstData?: Acti
   const photo = files.result?.ok ? files.result.data.photos[0]?.thumbnailUrl ?? files.result.data.photos[0]?.url ?? null : null;
   const condition = chosenCondition ?? returnCondition(asset?.condition);
   const valid = Boolean(asset && !assetReturnBlock(asset) && condition && options.result?.ok)
-    && reason.length <= ASSIGN_REASON_MAX && !evidence.busy && !evidence.failed;
+    // Only this page asks for it: a direct return skips the holder's confirmation.
+    && Boolean(reason.trim()) && reason.length <= ASSIGN_REASON_MAX && !evidence.busy && !evidence.failed;
   const canNext = valid && !detail.pending && !options.pending && !returnNeedsReload(save);
   const canConfirm = canNext && step === 1 && save.phase !== "sending" && !saved;
 

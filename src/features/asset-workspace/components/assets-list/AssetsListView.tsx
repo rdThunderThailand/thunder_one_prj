@@ -9,6 +9,7 @@ import type { AssetsListSeeds } from "../../services/assets-list-seed";
 import type { AssetListRow } from "../../services/assets-list-types";
 import { useAssetsListData } from "../../hooks/use-assets-list-data";
 import { LIST_FILTER_KEYS, useAssetsListUrl } from "../../hooks/use-assets-list-url";
+import type { ReturnAction } from "./AssetsRowMenu";
 import { AssetsFilters } from "./AssetsFilters";
 import { AssetsSummary } from "./AssetsSummary";
 import { AssetsPageActions, AssetsSortControl } from "./AssetsListToolbar";
@@ -33,6 +34,10 @@ import { useCategoryFilterLabel } from "../../hooks/use-category-filter-label";
 // Loaded when it opens, so the list does not carry the custodian pickers.
 const AssignDialog = dynamic(() => import("../assign-dialog/AssignDialog").then((module) => module.AssignDialog), { ssr: false });
 const ReceiveDialog = dynamic(() => import("../return-dialogs/ReceiveDialog").then((module) => module.ReceiveDialog), { ssr: false });
+const RecallDialog = dynamic(() => import("../return-dialogs/RecallDialog").then((module) => module.RecallDialog), { ssr: false });
+const CancelRecallDialog = dynamic(() => import("../return-dialogs/RecallDialog").then((module) => module.CancelRecallDialog), { ssr: false });
+const RecallAnswerDialog = dynamic(() => import("../return-dialogs/RecallAnswerDialog").then((module) => module.RecallAnswerDialog), { ssr: false });
+const DIALOGS = { assign: AssignDialog, receive: ReceiveDialog, recall: RecallDialog, "cancel-recall": CancelRecallDialog };
 
 /** The server cannot know the screen, so its HTML has the cards or rows of the largest one; CSS hides the extra ones. */
 function useMinWidth(px: number) {
@@ -73,9 +78,10 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
   const labels = useAssetLabels(context, `${requestedKey}:${denied ? "denied" : ""}`);
   const selection = useAssetsSelection(`${context}:${requestedKey}`, list.data?.rows ?? []);
   const actionsPending = labels.phase === "loading" || labels.phase === "generating";
-  const [dialog, setDialog] = useState<{ action: "assign" | "receive"; rows: AssetListRow[]; trigger: HTMLButtonElement } | null>(null);
-  const ActionDialog = dialog?.action === "receive" ? ReceiveDialog : AssignDialog;
+  const [dialog, setDialog] = useState<{ action: "assign" | ReturnAction; rows: AssetListRow[]; trigger: HTMLButtonElement } | null>(null);
+  const ActionDialog = DIALOGS[dialog?.action ?? "assign"];
   const router = useRouter();
+  const recallId = url.get("recall");
   const tab = openFolderTab(url.get);
   const folderId = openFolderId(tab, url.get);
   const folderOptions = { categories: filters.data?.categories, locations: filters.data?.locations, custodians: filters.data?.custodyTargets }[tab];
@@ -193,7 +199,7 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
         exportPending={actionsPending}
         selection={selection}
         onAssign={(rows, trigger) => setDialog({ action: "assign", rows, trigger })}
-        onReceive={(rows, trigger) => setDialog({ action: "receive", rows, trigger })}
+        onReturn={(action, rows, trigger) => setDialog({ action, rows, trigger })}
         onLabels={openLabels}
         onRowsScroll={onRowsScroll}
       />
@@ -208,12 +214,21 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
             : document.querySelector<HTMLElement>("[data-assets-scroll]"))?.focus()}
         />
       )}
+      {recallId && (
+        <RecallAnswerDialog
+          key={recallId}
+          batchId={recallId}
+          onSaved={() => { url.closeLink("recall"); router.refresh(); }}
+          onClose={(refresh) => { url.closeLink("recall"); if (refresh) router.refresh(); }}
+          restoreFocus={() => document.querySelector<HTMLElement>("[data-assets-scroll]")?.focus()}
+        />
+      )}
       {!denied && (scanOpen || url.get("scan") === "1") && (
         <ScanAssetDialog
           triggerRef={scanTriggerRef}
           onClose={() => {
             setScanOpen(false);
-            if (url.get("scan")) url.closeScan();
+            if (url.get("scan")) url.closeLink("scan");
           }}
         />
       )}

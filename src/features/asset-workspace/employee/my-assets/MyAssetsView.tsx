@@ -34,7 +34,9 @@ export function MyAssetsView({ data, choices, filtered, listSearch, loading = fa
   const url = useListUrlState();
   const rows = data?.rows ?? [];
   const selection = useAssetsSelection(listSearch, rows.filter(canRequestReturn));
-  const { request, cancel, refreshing, dialogs } = useMyReturnDialogs({ onRequested: selection.clear, fallbackFocus: "[data-my-assets-scroll]" });
+  const { request, cancel, answer, refreshing, dialogs } = useMyReturnDialogs({
+    onRequested: selection.clear, fallbackFocus: "[data-my-assets-scroll]", linked: loading ? undefined : url.get("recall"),
+  });
   const pending = url.isPending || refreshing;
   const selected = pending ? new Set<string>() : selection.selected;
   const href = (id: string) => `/asset-workspace/my-assets/${encodeURIComponent(id)}${listSearch ? `?from=${encodeURIComponent(listSearch)}` : ""}`;
@@ -102,6 +104,7 @@ export function MyAssetsView({ data, choices, filtered, listSearch, loading = fa
                 onSelectAll={selection.selectAll}
                 onRequest={request}
                 onCancel={cancel}
+                onAnswer={answer}
               />
             )}
           </div>

@@ -19,6 +19,7 @@ export const FILTERS_EN = {
   returning: "Return",
   allReturning: "All",
   waiting: "Waiting for receipt",
+  waitingHolder: "Waiting for the holder",
   more: "More Filters",
   clear: "Clear Filters",
   current: "Current selection",

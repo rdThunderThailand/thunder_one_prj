@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resolveAssetWorkspaceRole } from "@/config/asset-workspace-access";
 import { resolveRole, resolveShellVariant } from "@/config/rbac";
 import { loadReturnNotices } from "@/features/asset-workspace/services/return-notices";
 import { getAuthToken, getSession } from "@/features/auth/services/get-session";
@@ -24,7 +25,7 @@ export async function GET() {
   const scope = resolveShellVariant(resolveRole(session)) === "employee" ? "personal" : "admin";
   const [work, returns] = await Promise.all([
     loadMyWork(token, session.tenantId, session.userId, scope),
-    loadReturnNotices(token, session.tenantId),
+    loadReturnNotices(token, session.tenantId, resolveAssetWorkspaceRole(session) !== "employee"),
   ]);
 
   return NextResponse.json({

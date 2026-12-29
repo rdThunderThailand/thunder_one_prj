@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import {
-  canRequestReturn, receiveBody, receiveHref, receiveMissing, returnRequestBody, waitingRows, type ReturnRequest,
+  canRequestReturn, receiveBody, receiveMissing, returnRequestBody, returnRequestSchema, waitingHref, waitingRows, type ReturnRequest, type ReturnState,
 } from "./asset-return-request.ts";
 import { receiveReturns } from "../services/asset-assignments-write.ts";
 import { assetListQueryString, readAssetListQuery } from "../services/assets-list-query.ts";
 
-const request: ReturnRequest = {
+// A Core without recalls sends no state: every open request waits for receipt.
+const request: ReturnRequest = returnRequestSchema.parse({
   requestedAt: "2026-12-29T03:00:00Z", requestedBy: { id: "p1", name: "Somchai" }, note: null, condition: null, photoCount: 0,
-};
+});
+assert.equal(request.state, "awaiting_receipt");
+assert.equal(request.recalled, false);
 const person = { type: "person" };
-const row = (status: string, waiting = false, custody: { type: string } | null = person) =>
-  ({ status, custody, return_request: waiting ? request : null });
+const row = (status: string, waiting: boolean | ReturnState = false, custody: { type: string } | null = person) =>
+  ({ status, custody, return_request: waiting ? { ...request, state: waiting === true ? "awaiting_receipt" as const : waiting } : null });
 
 assert.equal(canRequestReturn(row("Assigned")), true);
 assert.equal(canRequestReturn(row("Assigned", true)), false);
@@ -20,7 +23,11 @@ assert.equal(canRequestReturn(row("Assigned", false, { type: "org_unit" })), fal
 assert.equal(waitingRows([]), "none");
 assert.equal(waitingRows([row("Assigned")]), "none");
 assert.equal(waitingRows([row("Assigned"), row("Assigned", true)]), "mixed");
-assert.equal(waitingRows([row("Assigned", true)]), "all");
+assert.equal(waitingRows([row("Assigned", true)]), "awaiting_receipt");
+// A recall the holder has not answered can never be received, alone or with others.
+assert.equal(waitingRows([row("Assigned", "awaiting_holder")]), "awaiting_holder");
+assert.equal(waitingRows([row("Assigned", true), row("Assigned", "awaiting_holder")]), "mixed");
+assert.equal(canRequestReturn(row("Assigned", "awaiting_holder")), false);
 assert.equal(waitingRows(Array.from({ length: 51 }, () => row("Assigned", true))), "too-many");
 
 // Core refuses unknown and empty keys, so what was not given is left out.
@@ -56,6 +63,7 @@ assert.deepEqual(await receiveReturns("ctx", body, signal, answer({ assignedCoun
 const query = readAssetListQuery({ return_requested: "true", q: "AST-1" });
 assert.ok(query.success && assetListQueryString(query.data).includes("return_requested=true"));
 assert.equal(readAssetListQuery({ return_requested: "yes" }).success, false);
-assert.equal(receiveHref("AST 1&2"), "/asset-workspace/assets?return_requested=true&q=AST+1%262");
+assert.equal(waitingHref("awaiting_receipt", "AST 1&2"), "/asset-workspace/assets?return_requested=true&q=AST+1%262");
+assert.equal(waitingHref("awaiting_holder", "AST-1"), "/asset-workspace/assets?return_recalled=true&q=AST-1");
 
 console.log("asset-return-request checks passed");

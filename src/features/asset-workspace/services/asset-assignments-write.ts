@@ -94,6 +94,13 @@ export const assignAssets = (context: string, body: unknown, signal: AbortSignal
 export const receiveReturns = (context: string, body: unknown, signal: AbortSignal, transport: Transport = transportDefault) =>
   postMany("/receive", z.object({ receivedCount: manyCount }).transform((data) => data.receivedCount), context, body, signal, transport);
 
+/** Asks each holder to return assets; one recall per holder. */
+export const recallAssets = (context: string, body: unknown, signal: AbortSignal, transport: Transport = transportDefault) =>
+  postMany("/recall", z.object({ recalledCount: manyCount }).transform((data) => data.recalledCount), context, body, signal, transport);
+
+export const cancelRecalls = (context: string, body: unknown, signal: AbortSignal, transport: Transport = transportDefault) =>
+  postMany("/recall/cancel", z.object({ cancelledCount: manyCount }).transform((data) => data.cancelledCount), context, body, signal, transport);
+
 export type LifecycleResult = { ok: true; data: AssetDetail; historyId: string } | Extract<AssignResult, { ok: false }>;
 const lifecycleResponse = z.object({ asset: assetDetailSchema, historyId: z.guid() });
 
