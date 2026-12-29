@@ -66,7 +66,7 @@ assert.equal(isOld(aged(999 * MINUTE), 0, true, NOW), false);
 assert.equal(isOld(aged(0), 0, false, NOW), true);
 
 // Program Detail's row.
-const codes = ["finished", "error", "missed", "unconfirmed", "reconnecting", "not-due", "ready", "file-failed", "playing", "starting", "downloading", "waiting"] as const;
+const codes = ["finished", "error", "missed", "unconfirmed", "reconnecting", "not-due", "ready", "outranked", "file-failed", "playing", "starting", "downloading", "waiting"] as const;
 for (const code of codes) {
   assert.equal(rowPicture(code, undefined, "p1", true), null, "no entry");
   assert.equal(rowPicture(code, entry(current, { is_supported: false }), "p1", true), null, "unsupported");
@@ -87,7 +87,7 @@ for (const capture of [null, {}, earlier]) {
   assert.deepEqual(grey("error", capture), ["send-failed", false]);
   for (const code of ["finished", "missed"] as const) assert.equal(grey(code, capture), null);
 }
-for (const code of ["playing", "file-failed"] as const) {
+for (const code of ["playing", "outranked", "file-failed"] as const) {
   const other = rowPicture(code, entry({ publications: [{ id: "p2", is_current: true }] }), "p1", true)!;
   assert.ok(other.capture && other.isNotThisProgram);
   assert.equal(other.isButtonEnabled, true);
