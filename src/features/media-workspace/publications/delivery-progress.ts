@@ -17,6 +17,7 @@ export type ScreenStatusCode =
   | "reconnecting"
   | "not-due"
   | "ready"
+  | "outranked"
   | "file-failed"
   | "playing"
   | "starting"
@@ -33,6 +34,7 @@ export const SCREEN_TONE: Record<ScreenStatusCode, ScreenTone> = {
   reconnecting: "warning",
   "not-due": "info",
   ready: "info",
+  outranked: "info",
   "file-failed": "error",
   playing: "success",
   starting: "in-progress",
@@ -50,6 +52,7 @@ const SCREEN_ORDER: ScreenStatusCode[] = [
   "waiting",
   "downloading",
   "starting",
+  "outranked",
   "not-due",
   "ready",
   "playing",
@@ -72,6 +75,8 @@ export function screenStatus(
   if (ctx.isEnded) return "missed";
   // Outside its hours nothing should be playing, so there is nothing to confirm.
   if (isOffline(target)) return isConfirmed && ctx.isWindowOpen ? "unconfirmed" : "reconnecting";
+  // Before "playing": the screen said it once, and another Program has taken it since.
+  if (ctx.isWindowOpen && target.outranked_by) return "outranked";
   if (hasFiles(target) && !ctx.isWindowOpen) return "ready";
   if (isConfirmed && ctx.isWindowOpen) return failedFileCount > 0 ? "file-failed" : "playing";
   if (target.status === "delivered") return "starting";
