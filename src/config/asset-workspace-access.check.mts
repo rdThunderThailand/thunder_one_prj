@@ -2,32 +2,25 @@
 import assert from "node:assert/strict";
 import { resolveAssetWorkspaceRole } from "./asset-workspace-access.ts";
 
-type Input = Parameters<typeof resolveAssetWorkspaceRole>[0];
-const role = (roleType: string | null, roleCode: string | null) =>
-  resolveAssetWorkspaceRole({ roleType, roleCode } as Input);
+const role = (roleTypes: string[] | null, isSuperAdmin = false) => resolveAssetWorkspaceRole({ roleTypes, isSuperAdmin });
 
-// Employee: code wins, even when the type would say otherwise.
-assert.equal(role(null, "employee_asset"), "employee");
-assert.equal(role("employee", null), "employee");
-assert.equal(role("company_admin", "employee_asset"), "employee");
+// Asset Admin: the types Core lets write.
+assert.equal(role(["manager"]), "asset_admin");
+assert.equal(role(["company_admin"]), "asset_admin");
+assert.equal(role(["super_admin"]), "asset_admin");
+// Two roles: the higher one wins, in any order.
+assert.equal(role(["employee", "manager"]), "asset_admin");
+assert.equal(role(["manager", "department_admin"]), "asset_admin");
+// A platform super admin, whatever they hold in this tenant.
+assert.equal(role(["employee"], true), "asset_admin");
 
-// Manager.
-assert.equal(role(null, "manager_assets"), "manager");
-assert.equal(role("manager", null), "manager");
-
-// Asset Admin.
-assert.equal(role("super_admin", null), "asset_admin");
-assert.equal(role("company_admin", "CEO"), "asset_admin");
-assert.equal(role("department_admin", "department_asset_admin"), "asset_admin");
+// Every other active member is an Employee, also with no role at all.
+for (const type of ["employee", "department_admin", "operator", "executive_viewer", "viewer_auditor", "tenant"]) {
+  assert.equal(role([type]), "employee", type);
+}
+assert.equal(role([]), "employee");
 
 // Core unreachable: fail open.
-assert.equal(role(null, null), "asset_admin");
-
-// Everyone else.
-assert.equal(role("operator", "operator_technician"), "none");
-assert.equal(role("executive_viewer", null), "none");
-assert.equal(role("viewer_auditor", null), "none");
-assert.equal(role(null, "employee_media"), "none");
-assert.equal(role(null, "manager_it_asset"), "none");
+assert.equal(role(null), "asset_admin");
 
 console.log("asset-workspace-access: ok");

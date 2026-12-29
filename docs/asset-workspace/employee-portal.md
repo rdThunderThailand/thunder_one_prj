@@ -47,7 +47,7 @@ Feature paths below are relative to `src/features/asset-workspace/employee/`.
 
 | Item | Behavior | Main code |
 | --- | --- | --- |
-| Shell | Role resolver (role_type, else role code), route-group guards, employee nav (My Assets, My Tasks, Scan Asset, Home) | `src/config/asset-workspace-access.ts`, `asset-workspace-guard.ts`, `config/nav/asset-workspace*.ts(x)`, `app/(dashboard)/(application)/asset-workspace/{(admin),(employee)}/layout.tsx` |
+| Shell | Role resolver (role types), route-group guards, employee nav (My Assets, My Tasks, Scan Asset, Home) | `src/config/asset-workspace-access.ts`, `asset-workspace-guard.ts`, `config/nav/asset-workspace*.ts(x)`, `app/(dashboard)/(application)/asset-workspace/{(admin),(employee)}/layout.tsx` |
 | My Assets | List with search, tabs, Condition filter, paging; asset view with an allow-listed field set; safe Back link (`?from=` stays under `/my-assets`) | `my-assets/MyAssetsView.tsx`, `MyAssetView.tsx`, `my-assets-api.ts`, `my-assets-query.ts` |
 | My Tasks | Task list; task page with the checklist, Mismatch (condition + note), Change, Report unexpected, My Findings. No Submit or Close (each verify marks the task Submitted) | `my-tasks/MyTasksView.tsx`, `MyTaskView.tsx`, `MyTaskDialogs.tsx`, `my-tasks-actions.ts`, `my-tasks-api.ts` |
 | Scan Asset | Camera via `hooks/use-asset-camera.ts` plus typed-code fallback; Found / Not Found / scan failure | `scan-asset/MyScanView.tsx`, `MyScanResult.tsx`, `my-scan-actions.ts` |
@@ -68,16 +68,14 @@ Feature paths below are relative to `src/features/asset-workspace/employee/`.
 
 ## Roles
 
-| Persona | Role code (develop data) | role_type | Portal |
-| --- | --- | --- | --- |
-| Employee / Asset Custodian | `employee_asset` | employee | Employee |
-| Asset Admin | `department_asset_admin` | department_admin | Admin |
-| Manager | `manager_assets` | manager | Admin |
-| company_admin, super_admin | — | — | Admin |
-| operator | — | operator | None by default |
+| Persona | Who | Pages |
+| --- | --- | --- |
+| Asset Admin | role_type `manager` (e.g. `manager_it_asset`), `company_admin`, `super_admin` | Admin |
+| Employee / Asset Custodian | Every other active member | Employee |
+| Manager | Head of a department (`departments.manager_id`) | Employee for now; team pages wait for Core to limit data by role |
 
-PO personas are not IAM roles; this mapping is the owner's. The session drops `employee` and `manager` from
-`roleType`, so the resolver falls back to `roleCode`.
+The role code is not used. The resolver reads `Session.roleTypes`, because `roleType` drops `manager` and
+`employee` (ADR 0097 §4, amended 2026-12-29).
 
 ## Errors
 
@@ -112,7 +110,7 @@ All merged in Core #393. No migration, no dependency or environment-variable cha
 | File | Change |
 | --- | --- |
 | `app/(dashboard)/(application)/asset-workspace/*` | existing admin pages moved into `(admin)/` unchanged (rename only); new `(employee)/` group |
-| `src/app/(dashboard)/layout.tsx` | resolves `assetWorkspaceRole` from the session ("none" → admin nav; the route gate redirects) |
+| `src/app/(dashboard)/layout.tsx` | resolves `assetWorkspaceRole` from the session |
 | `src/components/layout/Sidebar.tsx` | new optional `assetWorkspaceRole` prop (default `asset_admin`) picks the Asset Workspace nav; hiding items is not authorization |
 | `src/config/nav/asset-workspace-roles.ts`, `asset-workspace.tsx` | employee nav items and role mapping |
 
@@ -148,8 +146,6 @@ with Core down; Home "Tasks to do" with rows; `/me` write checks (`ME_WRITES=1`,
   the browser proxy `assets/list` returned all 249 assets). Admin detail, label and export answer 403. Fix belongs to
   the planned "Asset access policy" batch (Core route guard, senior sign-off). Conflicts with AC-004 "only permitted
   scope" until then.
-- Core write guard refuses `department_admin`, so `department_asset_admin` gets 403 on admin writes; test admin writes
-  with a manager or company_admin.
 - Left on develop: test session `[TEST] Employee portal check` (In Progress, 2 assets), one Verified result, one
   Unexpected finding. An admin can cancel or close it.
 
