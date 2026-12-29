@@ -113,6 +113,9 @@ export type ScreenRow = {
   name: string;
   /** The player's name under the Channel; null when there is no Channel. */
   playerName: string | null;
+  /** The Active Channel that holds the player; null when there is none. */
+  channelId: string | null;
+  programId: string;
   failedFiles: ProofFile[];
 };
 
@@ -130,7 +133,7 @@ export const screenContext = (detail: ProgramClock, now: Date): ScreenContext =>
 });
 
 export function buildScreens(
-  detail: ProgramClock & Pick<PublicationDetail, "targets" | "publication_targets">,
+  detail: ProgramClock & Pick<PublicationDetail, "id" | "targets" | "publication_targets">,
   proof: ProofIndex | null,
   channels: ChannelNames | null,
   now: Date,
@@ -150,6 +153,8 @@ export function buildScreens(
       tone: SCREEN_TONE[code],
       name: named.map((channel) => channel.channel).join(", ") || player,
       playerName: named.length > 0 ? (named[0].player ?? player) : null,
+      channelId: [...picked, ...all].find((channel) => channel.isActive)?.id ?? null,
+      programId: detail.id,
       failedFiles,
     };
   });
