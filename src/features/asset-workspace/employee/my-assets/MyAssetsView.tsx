@@ -11,7 +11,9 @@ import { AssetsPagination } from "../../components/assets-list/AssetsPagination"
 import { TH, TH_PAGINATION } from "../../components/assets-list/assets-th";
 import { useListUrlState } from "../../components/list-page/useListUrlState";
 import { ErrorState } from "../../components/states/ErrorState";
+import { RecallToAnswer } from "../../components/return-dialogs/WaitingReturns";
 import { EmptyState } from "../../components/states/states";
+import type { OpenRecall } from "../../domain/asset-recall";
 import { canRequestReturn } from "../../domain/asset-return-request";
 import { useAssetsSelection } from "../../hooks/use-assets-selection";
 import type { AssetListData } from "../../services/assets-list-types";
@@ -21,10 +23,12 @@ import { useMyReturnDialogs } from "./MyReturnDialogs";
 import { MY_ASSET_PAGE_SIZES } from "./my-assets-query";
 import { TH_MINE } from "./my-assets-th";
 
-export function MyAssetsView({ data, choices, filtered, listSearch, loading = false }: {
+export function MyAssetsView({ data, choices, recalls = [], filtered, listSearch, loading = false }: {
   /** `null` = the read failed, or the page is still loading. */
   data: AssetListData | null;
   choices: MyAssetChoices | null;
+  /** Recalls that wait for the caller's answer, also of assets on other pages. */
+  recalls?: OpenRecall[];
   /** A search or filter is set: the empty state is "no match", not "no assets". */
   filtered: boolean;
   /** The list's query, carried to the asset view so Back returns here. */
@@ -47,7 +51,10 @@ export function MyAssetsView({ data, choices, filtered, listSearch, loading = fa
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* The shell header already shows the title. */}
           <h1 className="sr-only">{TH_MINE.title}</h1>
-          <p className="text-2xs leading-4.5 text-muted-foreground">{TH_MINE.subtitle}</p>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <p className="text-2xs leading-4.5 text-muted-foreground">{TH_MINE.subtitle}</p>
+            <RecallToAnswer recalls={recalls} disabled={refreshing} onAnswer={answer} />
+          </div>
           <Button asChild variant="outline" size="sm" className="max-sm:h-10">
             <Link href="/asset-workspace/scan-asset">
               <QrCodeIcon aria-hidden="true" className="size-4" />

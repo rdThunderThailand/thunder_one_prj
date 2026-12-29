@@ -22,6 +22,7 @@ import { AssetsFolderPanel } from "./AssetsFolderPanel";
 import { AssetsFolderHeading } from "./AssetsFolderHeading";
 import { AssetsViewSwitch } from "./AssetsViewSwitch";
 import { TH, TH_FILTERS, TH_RETRY, thError } from "./assets-th";
+import { WaitingReturns } from "../return-dialogs/WaitingReturns";
 import { ScanAssetDialog } from "../scan-asset/ScanAssetDialog";
 import { ALL_ASSIGNED, folderUpdates, openFolderId, openFolderTab } from "../../domain/asset-folders";
 import { filteredAssetExport } from "../../domain/asset-export";
@@ -81,7 +82,13 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
   const [dialog, setDialog] = useState<{ action: "assign" | ReturnAction; rows: AssetListRow[]; trigger: HTMLButtonElement } | null>(null);
   const ActionDialog = DIALOGS[dialog?.action ?? "assign"];
   const router = useRouter();
-  const recallId = url.get("recall");
+  const [answer, setAnswer] = useState<{ batchId: string; trigger: HTMLElement } | null>(null);
+  const recallId = answer?.batchId ?? url.get("recall");
+  function closeRecall(refresh: boolean) {
+    setAnswer(null);
+    url.closeLink("recall");
+    if (refresh) router.refresh();
+  }
   const tab = openFolderTab(url.get);
   const folderId = openFolderId(tab, url.get);
   const folderOptions = { categories: filters.data?.categories, locations: filters.data?.locations, custodians: filters.data?.custodyTargets }[tab];
@@ -127,7 +134,10 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* The shell header already shows the title. */}
         <h1 className="sr-only">{TH.title}</h1>
-        <p className="text-2xs leading-4.5 text-muted-foreground">{TH.subtitle}</p>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <p className="text-2xs leading-4.5 text-muted-foreground">{TH.subtitle}</p>
+          {!denied && seeds && <WaitingReturns waiting={seeds.waiting} url={url} onAnswer={(batchId, trigger) => setAnswer({ batchId, trigger })} />}
+        </div>
         {!denied && (
           <AssetsPageActions
             context={context}
@@ -218,9 +228,9 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
         <RecallAnswerDialog
           key={recallId}
           batchId={recallId}
-          onSaved={() => { url.closeLink("recall"); router.refresh(); }}
-          onClose={(refresh) => { url.closeLink("recall"); if (refresh) router.refresh(); }}
-          restoreFocus={() => document.querySelector<HTMLElement>("[data-assets-scroll]")?.focus()}
+          onSaved={() => closeRecall(true)}
+          onClose={closeRecall}
+          restoreFocus={() => (answer?.trigger.isConnected ? answer.trigger : document.querySelector<HTMLElement>("[data-assets-scroll]"))?.focus()}
         />
       )}
       {!denied && (scanOpen || url.get("scan") === "1") && (
