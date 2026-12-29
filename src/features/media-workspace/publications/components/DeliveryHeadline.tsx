@@ -3,7 +3,6 @@
 import type { AppLocale } from "@/lib/app-locale";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 import {
   CheckIcon,
   ClockIcon,
@@ -19,6 +18,7 @@ import { programBarText, type ProgramBar } from "../delivery-download";
 import type { DeliveryHeadline as Headline, StepTone } from "../delivery-headline";
 import { TONE_BORDER, TONE_DOT, TONE_SOFT, TONE_TEXT } from "../delivery-tone";
 import { detailCopy } from "../detail-copy";
+import { DownloadBar } from "./DownloadBar";
 
 const ICONS: Record<Headline["icon"], Icon> = {
   check: CheckIcon,
@@ -110,9 +110,9 @@ export function DeliveryHeadline({
             <span className="text-sm font-semibold text-foreground">{barText.label}</span>
             {barText.note && <span className="text-xs text-muted-foreground">{barText.note}</span>}
           </div>
-          <ProgressBar
+          <DownloadBar
             value={bar.percent}
-            color="in-progress"
+            className="h-2"
             aria-label={barText.label}
           />
         </div>
