@@ -1,5 +1,5 @@
-// My Assets › asset view (EMP-02, UC-002). Read only: the `/me` allow-list, no admin actions (persona map §2,
-// AC-032, AC-034). Look follows the admin asset profile (hero, facts, rail) with shared profile parts.
+// My Assets › asset view (EMP-02, UC-002). The `/me` allow-list, no admin actions (persona map §2, AC-032, AC-034);
+// the holder can only ask to return it. Look follows the admin asset profile (hero, facts, rail) with shared profile parts.
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/ui/Avatar";
@@ -19,6 +19,7 @@ import {
   todayInBangkok,
 } from "../../components/asset-profile/ProfileParts";
 import { WarrantyValue } from "../../components/asset-profile/ProfileValues";
+import { MyAssetReturnCard } from "./MyAssetReturnCard";
 import type { MyAsset } from "./my-assets-api";
 import { warrantyLeft } from "./my-assets-query";
 
@@ -181,6 +182,7 @@ export function MyAssetView({ asset, photo, backHref }: { asset: MyAsset; photo:
           aria-label="Custody and warranty"
           className="grid min-w-0 gap-4 @min-2xl/my-asset:grid-cols-2 @min-5xl/my-asset:grid-cols-1"
         >
+          <MyAssetReturnCard asset={asset} />
           <HeldBy custody={asset.custody} />
           <Warranty warranty={asset.currentWarranty} />
           <Card className="flex gap-3 p-4">

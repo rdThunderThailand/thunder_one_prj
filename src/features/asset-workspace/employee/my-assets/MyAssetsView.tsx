@@ -1,110 +1,145 @@
 "use client";
 
-// My Assets list (EMP-02, UC-002, AC-004). The server page fetches from the URL; this declares the columns and renders
-// the employee list scaffold. Read only: no selection, no row actions (employee README M4); a row opens the asset.
+// My Assets list (EMP-02, UC-002, AC-004; design Flow 2.1, 28 Dec 2026). The server page reads from the URL. The holder
+// ticks assets and asks to return them; the Asset Admin's receipt is what changes an asset.
 import Link from "next/link";
-import { AssetThumbnail } from "../../components/AssetThumbnail";
-import { ConditionValue, StatusValue, formatDateTime } from "../../components/asset-profile/ProfileParts";
-import type { ListColumn, ListData } from "../../components/list-page/AssetWorkspaceListPage";
-import { ReportFilterBar } from "../../components/reports/ReportFilterBar";
-import { ASSET_CONDITIONS } from "../../domain/asset-condition";
-import type { AssetListRow } from "../../services/assets-list-types";
-import { EmployeeListPage, type ListTab } from "../shared/EmployeeListPage";
-import { MY_ASSET_TABS, type FilterChoice } from "./my-assets-query";
+import { QrCodeIcon, ReturnIcon } from "@/components/ui/icons";
+import { Button } from "@/components/ui/lovable/button";
+import { Checkbox } from "@/components/ui/lovable/checkbox";
+import { AssetsListWorkspace } from "../../components/assets-list/AssetsListWorkspace";
+import { AssetsPagination } from "../../components/assets-list/AssetsPagination";
+import { TH, TH_PAGINATION } from "../../components/assets-list/assets-th";
+import { useListUrlState } from "../../components/list-page/useListUrlState";
+import { ErrorState } from "../../components/states/ErrorState";
+import { EmptyState } from "../../components/states/states";
+import { canRequestReturn } from "../../domain/asset-return-request";
+import { useAssetsSelection } from "../../hooks/use-assets-selection";
+import type { AssetListData } from "../../services/assets-list-types";
+import { MyAssetsFilters, type MyAssetChoices } from "./MyAssetsFilters";
+import { MyAssetsTable, MyAssetsTableLoading } from "./MyAssetsTable";
+import { useMyReturnDialogs } from "./MyReturnDialogs";
+import { MY_ASSET_PAGE_SIZES } from "./my-assets-query";
+import { TH_MINE } from "./my-assets-th";
 
-// Below md only the asset and its status show, so 375px has no horizontal scroll.
-const WIDE = "hidden md:table-cell";
-
-const assetHref = (id: string, listSearch: string) =>
-  `/asset-workspace/my-assets/${encodeURIComponent(id)}${listSearch ? `?from=${encodeURIComponent(listSearch)}` : ""}`;
-
-function columns(listSearch: string): ListColumn<AssetListRow>[] {
-  const href = (id: string) => assetHref(id, listSearch);
-  return [
-    {
-      key: "asset",
-      header: "Asset",
-      render: (row) => (
-        <div className="flex min-w-0 items-center gap-3">
-          <AssetThumbnail src={row.thumbnail_url} />
-          <div className="min-w-0">
-            <Link
-              href={href(row.id)}
-              className="block font-medium text-primary wrap-anywhere hover:underline"
-            >
-              {row.name}
-            </Link>
-            <p className="text-xs whitespace-nowrap text-muted-foreground">{row.asset_code}</p>
-          </div>
-        </div>
-      ),
-    },
-    { key: "category", header: "Category", render: (row) => row.category_name ?? "—", className: WIDE },
-    { key: "location", header: "Location", render: (row) => row.location_name ?? "—", className: WIDE },
-    { key: "status", header: "Status", render: (row) => <StatusValue status={row.status} /> },
-    { key: "condition", header: "Condition", render: (row) => <ConditionValue condition={row.condition} />, className: WIDE },
-    { key: "updated", header: "Last Updated", render: (row) => formatDateTime(row.updated_at), className: `${WIDE} whitespace-nowrap` },
-  ];
-}
-
-export function MyAssetsView({
-  data,
-  counts,
-  choices,
-  filtered,
-  listSearch,
-  loading,
-}: {
-  data: ListData<AssetListRow> | null;
-  /** Rows per tab with the same search and filters; `null` = that count failed. */
-  counts: Record<string, number | null>;
-  choices: { categories: FilterChoice[]; locations: FilterChoice[] } | null;
-  /** A search, filter or tab is set: the empty state is "no match", not "no assets". */
+export function MyAssetsView({ data, choices, filtered, listSearch, loading = false }: {
+  /** `null` = the read failed, or the page is still loading. */
+  data: AssetListData | null;
+  choices: MyAssetChoices | null;
+  /** A search or filter is set: the empty state is "no match", not "no assets". */
   filtered: boolean;
   /** The list's query, carried to the asset view so Back returns here. */
   listSearch: string;
   loading?: boolean;
 }) {
+  const url = useListUrlState();
+  const rows = data?.rows ?? [];
+  const selection = useAssetsSelection(listSearch, rows.filter(canRequestReturn));
+  const { request, cancel, refreshing, dialogs } = useMyReturnDialogs({ onRequested: selection.clear, fallbackFocus: "[data-my-assets-scroll]" });
+  const pending = url.isPending || refreshing;
+  const selected = pending ? new Set<string>() : selection.selected;
+  const href = (id: string) => `/asset-workspace/my-assets/${encodeURIComponent(id)}${listSearch ? `?from=${encodeURIComponent(listSearch)}` : ""}`;
+
   return (
-    <EmployeeListPage
-      title="My Assets"
-      subtitle="Assets you are responsible for."
-      tabs={MY_ASSET_TABS.map((tab): ListTab => ({ ...tab, count: counts[tab.key] }))}
-      filters={(url) => (
-        <ReportFilterBar
-          url={url}
-          searchPlaceholder="Search tag, name or serial"
-          selects={[
-            { key: "category_id", label: "Category", options: choices?.categories ?? [] },
-            { key: "location_id", label: "Location", options: choices?.locations ?? [] },
-            { key: "condition", label: "Condition", options: ASSET_CONDITIONS.map((value) => ({ value, label: value })) },
-          ]}
-        />
-      )}
-      columns={columns(listSearch)}
-      data={data}
-      getRowId={(row) => row.id}
-      rowHref={(row) => assetHref(row.id, listSearch)}
-      rowLabel={(row) => row.name}
-      itemLabel="assets"
-      emptyTitle={filtered ? "No matching assets" : "No assets yet"}
-      emptyBody={filtered ? "Try another search or clear the filters." : "Assets assigned to you will appear here."}
-      loading={loading}
-      thumbnails
-    />
+    <div data-asset-workspace className="min-h-full has-data-[bounded=true]:h-full">
+      <AssetsListWorkspace>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* The shell header already shows the title. */}
+          <h1 className="sr-only">{TH_MINE.title}</h1>
+          <p className="text-2xs leading-4.5 text-muted-foreground">{TH_MINE.subtitle}</p>
+          <Button asChild variant="outline" size="sm" className="max-sm:h-10">
+            <Link href="/asset-workspace/scan-asset">
+              <QrCodeIcon aria-hidden="true" className="size-4" />
+              {TH.scan}
+            </Link>
+          </Button>
+        </div>
+        <MyAssetsFilters url={url} choices={choices} loading={loading} />
+        {selected.size > 0 && (
+          <div role="toolbar" aria-label={TH.selectedActions} className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-card py-0.75 pr-2.5 pl-3">
+            <label className="mr-2 flex cursor-pointer items-center gap-2 max-sm:min-h-10">
+              <Checkbox checked aria-label={TH.clearSelection} onCheckedChange={selection.clear} className="rounded-xs" />
+              <span role="status" className="text-2xs leading-4.5 font-semibold text-primary">{TH.selected(selected.size)}</span>
+            </label>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7.5 gap-1.25 rounded-sm px-2.5 text-2xs leading-4.5 font-normal max-sm:h-10"
+              onClick={(event) => request(rows.filter((row) => selected.has(row.id)), event.currentTarget)}
+            >
+              <ReturnIcon aria-hidden="true" className="size-3.5 text-primary" />
+              {TH_MINE.requestReturn}
+            </Button>
+          </div>
+        )}
+        <div data-assets-table className="flex min-w-0 flex-col min-[60rem]:group-data-[bounded=true]/assets-workspace:min-h-0 min-[60rem]:group-data-[bounded=true]/assets-workspace:flex-1">
+          <h2 data-assets-controls className="shrink-0 pb-2.5 text-xs leading-5 font-semibold">{data ? TH_MINE.heading(data.total) : TH_MINE.title}</h2>
+          <div
+            data-my-assets-scroll
+            tabIndex={0}
+            role="region"
+            aria-label={TH.results}
+            aria-busy={loading || pending}
+            className="relative min-w-0 overflow-x-auto rounded-lg border border-border bg-card shadow-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[60rem]:group-data-[bounded=true]/assets-workspace:min-h-0 min-[60rem]:group-data-[bounded=true]/assets-workspace:overflow-y-auto min-[60rem]:group-data-[bounded=true]/assets-workspace:overscroll-contain"
+          >
+            {loading ? (
+              <>
+                <p role="status" className="sr-only">{TH_MINE.loading}</p>
+                <MyAssetsTableLoading />
+              </>
+            ) : !data ? (
+              <div className="p-6">
+                <ErrorState title={TH_MINE.failedTitle} body={TH_MINE.failedBody} retryLabel={TH.retry} />
+              </div>
+            ) : !rows.length ? (
+              <NoAssets total={data.total} filtered={filtered} onFirstPage={() => url.set({ page: undefined })} />
+            ) : (
+              <MyAssetsTable
+                rows={rows}
+                href={href}
+                selected={selected}
+                pending={pending}
+                onSelect={selection.select}
+                onSelectAll={selection.selectAll}
+                onRequest={request}
+                onCancel={cancel}
+              />
+            )}
+          </div>
+          {data && data.total > 0 && (
+            <div data-assets-controls className="@container/assets-results mt-auto shrink-0 pt-3">
+              <AssetsPagination
+                data={data}
+                pending={pending}
+                text={TH_PAGINATION}
+                wide
+                sizes={MY_ASSET_PAGE_SIZES}
+                onPage={(page) => url.set({ page: page > 1 ? String(page) : undefined })}
+                onPageSize={(size) => url.set({ pageSize: String(size) })}
+              />
+            </div>
+          )}
+        </div>
+      </AssetsListWorkspace>
+      {dialogs}
+    </div>
   );
 }
 
-/** Route loading screen: the same page with skeleton rows and counts. */
-export function MyAssetsLoading() {
+function NoAssets({ total, filtered, onFirstPage }: { total: number; filtered: boolean; onFirstPage: () => void }) {
   return (
-    <MyAssetsView
-      data={null}
-      counts={{}}
-      choices={null}
-      filtered={false}
-      listSearch=""
-      loading
-    />
+    <div className="p-6">
+      {total > 0 ? (
+        <EmptyState
+          title={TH.emptyPageTitle}
+          body={TH.emptyPageBody}
+          action={<Button size="sm" variant="outline" onClick={onFirstPage}>{TH.firstPage}</Button>}
+        />
+      ) : (
+        <EmptyState
+          title={filtered ? TH_MINE.noMatchTitle : TH_MINE.emptyTitle}
+          body={filtered ? TH_MINE.noMatchBody : TH_MINE.emptyBody}
+        />
+      )}
+    </div>
   );
 }

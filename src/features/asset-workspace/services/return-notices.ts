@@ -1,0 +1,21 @@
+// Server-only read of the return notices for the Topbar bell. The bell must work without it, so every failure and a
+// slow answer give no notices.
+import { env } from "@/config/env";
+import { returnNoticeItems, returnNoticesSchema, type ReturnNoticeItem } from "../domain/return-notices";
+
+const TIMEOUT_MS = 3000;
+
+export async function loadReturnNotices(token: string, tenantId: string): Promise<ReturnNoticeItem[]> {
+  if (!env.assetWorkspaceMvp) return [];
+  try {
+    const res = await fetch(`${env.coreApiUrl}/api/core/v2/tenants/${tenantId}/asset-workspace/me/return-notices`, {
+      headers: { "x-api-key": env.coreApiKey, Authorization: `Bearer ${token}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!res.ok) return [];
+    return returnNoticeItems(returnNoticesSchema.parse((await res.json()).data));
+  } catch {
+    return [];
+  }
+}

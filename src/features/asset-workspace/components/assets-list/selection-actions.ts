@@ -25,6 +25,10 @@ export function selectionOutcome(row: AssetListRow, action: SelectionAction): Se
     const transfer = selectionOutcome(row, "transfer");
     return { ...assignBlockText(block), alternative: "href" in transfer ? { label: "Transfer instead", href: transfer.href } : view };
   }
+  // Core refuses it until the return is received or the holder cancels the request.
+  if (action === "transfer" && row.return_request) {
+    return { title: "This asset can't be transferred", body: "Its holder asked to return it. Receive the return first.", alternative: view };
+  }
   if (action === "transfer") {
     const block = assetTransferBlock(asset(row));
     if (!block && (row.condition === "Good" || row.condition === "Fair")) return { href: `${base(row)}/transfer` };
@@ -45,5 +49,6 @@ export function statusMenu(row: AssetListRow) {
   // lifecycleMenu only reads whether there is a custodian, so the list's slimmer custody is enough.
   const custody = row.custody && { ...row.custody, since: null, avatarUrl: null, department: null, note: null };
   return lifecycleMenu({ lifecycleStatus: row.status, custody })
-    .map((item) => ({ ...item, href: `${base(row)}/${item.action}` }));
+    .map((item) => ({ ...item, href: `${base(row)}/${item.action}`,
+      reason: item.reason ?? (row.return_request ? "Receive the return first" : null) }));
 }

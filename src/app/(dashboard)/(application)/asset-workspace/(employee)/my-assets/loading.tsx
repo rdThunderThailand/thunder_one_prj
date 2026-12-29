@@ -1,5 +1,13 @@
-import { MyAssetsLoading } from "@/features/asset-workspace/employee/my-assets/MyAssetsView";
+import { MyAssetsView } from "@/features/asset-workspace/employee/my-assets/MyAssetsView";
 
 export default function Loading() {
-  return <MyAssetsLoading />;
+  return (
+    <MyAssetsView
+      data={null}
+      choices={null}
+      filtered={false}
+      listSearch=""
+      loading
+    />
+  );
 }

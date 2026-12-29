@@ -69,21 +69,30 @@ export const moveAssetLocation = (context: string, assetId: string, body: unknow
 
 /** `blocked`: the refused assets. Core saves all of the list or none of it. */
 export type AssignManyResult = { ok: true; count: number } | { ok: false; code: string; uncertain: boolean; blocked: BlockedAsset[] };
-const assignManyResponse = z.object({ assignedCount: z.number().int().positive() });
+const manyCount = z.number().int().positive();
 // The proxy refuses a lost session or organization without a code.
 const PROXY_CODES: Record<number, string> = { 401: "UNAUTHENTICATED", 403: "PERMISSION_DENIED" };
 
-/** Many assets to one custodian in one request. Never retried here, as `postCustody`. */
-export async function assignAssets(context: string, body: unknown, signal: AbortSignal, transport: Transport = transportDefault): Promise<AssignManyResult> {
+/** Many assets in one request. Never retried here, as `postCustody`. */
+async function postMany(path: string, response: z.ZodType<number>, context: string, body: unknown, signal: AbortSignal,
+  transport: Transport): Promise<AssignManyResult> {
   try {
-    const parsed = assignManyResponse.safeParse(await transport("POST", "/assign", body, { context, signal, creation: true }));
-    return parsed.success ? { ok: true, count: parsed.data.assignedCount } : { ok: false, code: "INVALID_RESPONSE", uncertain: true, blocked: [] };
+    const parsed = response.safeParse(await transport("POST", path, body, { context, signal, creation: true }));
+    return parsed.success ? { ok: true, count: parsed.data } : { ok: false, code: "INVALID_RESPONSE", uncertain: true, blocked: [] };
   } catch (error) {
     const known = failure(error) ?? { code: "CONNECTION_FAILED", uncertain: true };
     const { status, details } = error as { status?: number; details?: unknown };
     return { ok: false, code: PROXY_CODES[status ?? 0] ?? known.code, uncertain: known.uncertain, blocked: readBlocked(details) };
   }
 }
+
+/** Many assets to one custodian. */
+export const assignAssets = (context: string, body: unknown, signal: AbortSignal, transport: Transport = transportDefault) =>
+  postMany("/assign", z.object({ assignedCount: manyCount }).transform((data) => data.assignedCount), context, body, signal, transport);
+
+/** Receives assets whose holder asked to return them. */
+export const receiveReturns = (context: string, body: unknown, signal: AbortSignal, transport: Transport = transportDefault) =>
+  postMany("/receive", z.object({ receivedCount: manyCount }).transform((data) => data.receivedCount), context, body, signal, transport);
 
 export type LifecycleResult = { ok: true; data: AssetDetail; historyId: string } | Extract<AssignResult, { ok: false }>;
 const lifecycleResponse = z.object({ asset: assetDetailSchema, historyId: z.guid() });

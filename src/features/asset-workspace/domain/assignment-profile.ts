@@ -4,9 +4,12 @@ import { assetTransferBlock } from "./assignment-transfer.ts";
 import type { AssetDetail } from "../services/asset-profile-contract.ts";
 import type { ProfileAssignmentEvent } from "../services/asset-assignments-profile-api.ts";
 
-type ProfileCustody = Pick<AssetDetail, "lifecycleStatus" | "condition" | "custody">;
+type ProfileCustody = Pick<AssetDetail, "lifecycleStatus" | "condition" | "custody" | "returnRequest">;
+const WAITING = "The holder asked to return this asset. Receive the return instead.";
 
 export function profileAssignmentActions(asset: ProfileCustody) {
+  // Core refuses both while a request waits.
+  if (asset.returnRequest) return { assign: false, transfer: WAITING, return: WAITING };
   const transfer = assetTransferBlock(asset);
   const returned = assetReturnBlock(asset);
   return {

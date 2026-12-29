@@ -3,7 +3,9 @@ import { choicesFrom, myAssetsQuery, warrantyLeft } from "./my-assets-query.ts";
 
 const id = "11111111-1111-4111-8111-111111111111";
 
-// Tabs map to status; All and no tab send none.
+// The status filter, and the tab of older links; a status a held asset cannot have is ignored.
+assert.equal(myAssetsQuery({ status: "Assigned" })?.status, "Assigned");
+assert.equal(myAssetsQuery({ status: "In Maintenance", tab: "assigned" })?.status, "In Maintenance");
 assert.equal(myAssetsQuery({ tab: "assigned" })?.status, "Assigned");
 assert.equal(myAssetsQuery({ tab: "in-maintenance" })?.status, "In Maintenance");
 assert.equal(myAssetsQuery({ tab: "all" })?.status, undefined);
@@ -21,6 +23,10 @@ assert.equal(q?.category_id, id);
 assert.equal(myAssetsQuery({ category_id: "nope" }), null);
 assert.equal(myAssetsQuery({ condition: "Shiny" }), null);
 
+// A page never holds more than one return request can take.
+assert.equal(myAssetsQuery({ pageSize: "200" })?.pageSize, 50);
+assert.equal(myAssetsQuery({ sort: "status_since" })?.sort, "status_since");
+
 // Choices: unique, named, sorted; null ids skipped.
 const choices = choicesFrom([
   { asset_category_id: "b", category_name: "Laptop", location_id: "x", location_name: null },
@@ -28,7 +34,7 @@ const choices = choicesFrom([
   { asset_category_id: "b", category_name: "Laptop", location_id: null, location_name: null },
 ]);
 assert.deepEqual(choices.categories, [{ value: "a", label: "Desk" }, { value: "b", label: "Laptop" }]);
-assert.deepEqual(choices.locations, [{ value: "x", label: "Unnamed" }]);
+assert.deepEqual(choices.locations, [{ value: "x", label: "ไม่มีชื่อ" }]);
 
 console.log("my-assets-query: ok");
 

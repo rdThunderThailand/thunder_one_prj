@@ -106,6 +106,10 @@ export const TH = {
   exportSelected: "ส่งออกรายการที่เลือก",
   updateStatus: "อัปเดตสถานะ",
   returnSelected: "คืน",
+  /** While a request waits, the receipt is the only way to return or change the asset. */
+  returnWaiting: "มีคำขอคืนรออยู่ ใช้ «รับคืน»",
+  returnMixed: "เลือกเฉพาะรายการที่รอรับคืน เพื่อใช้ «รับคืน»",
+  returnTooMany: "รับคืนได้ครั้งละไม่เกิน 50 รายการ",
   addToInventory: "เพิ่มเข้าตรวจนับ",
   addToFolder: "เพิ่มเข้าโฟลเดอร์",
   notAvailableYet: "ยังไม่เปิดให้ใช้งาน",
@@ -134,6 +138,9 @@ export const TH_FILTERS: AssetsFiltersText = {
   allCustodians: "ทั้งหมด",
   condition: TH.condition,
   allConditions: "ทุกสภาพ",
+  returning: "การคืน",
+  allReturning: "ทั้งหมด",
+  waiting: "รอรับคืน",
   more: "ตัวกรอง",
   clear: "ล้างตัวกรอง",
   current: "ตัวเลือกปัจจุบัน",
@@ -164,7 +171,8 @@ export const TH_ROW_MENU: AssetsRowMenuText = {
   actions: {
     assign: "มอบหมาย",
     transfer: "โอนย้าย",
-    return: "รับคืน",
+    return: "คืน",
+    receive: "รับคืน",
     "move-location": "ย้ายสถานที่",
     "change-status": "เปลี่ยนสถานะ / สภาพ",
     retire: "ปลดระวาง",
@@ -172,6 +180,7 @@ export const TH_ROW_MENU: AssetsRowMenuText = {
   },
   // Keyed by the reasons of lifecycleMenu(); a new one shows in English until it is added here.
   reasons: {
+    "Receive the return first": "ต้องรับคืนก่อน",
     "Disposed assets can't change": "จำหน่ายออกแล้ว เปลี่ยนไม่ได้",
     "Already retired": "ปลดระวางแล้ว",
     "Not available": "ใช้ไม่ได้",

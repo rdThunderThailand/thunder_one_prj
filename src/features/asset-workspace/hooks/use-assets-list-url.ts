@@ -2,10 +2,10 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useRef } from "react";
 import { nextHistoryOp, type SequencerState } from "@/hooks/use-list-url-state";
 
-const filterKeys = ["page", "pageSize", "page_size", "q", "category_id", "include_child_categories", "location_id", "status", "condition", "custody_type", "custody_id", "import_batch_id", "sort", "direction"];
+const filterKeys = ["page", "pageSize", "page_size", "q", "category_id", "include_child_categories", "location_id", "status", "condition", "custody_type", "custody_id", "import_batch_id", "return_requested", "sort", "direction"];
 
 /** Any of these in the URL means the list opens filtered. */
-export const LIST_FILTER_KEYS = ["q", "category_id", "location_id", "status", "condition", "custody_type", "custody_id", "import_batch_id"];
+export const LIST_FILTER_KEYS = ["q", "category_id", "location_id", "status", "condition", "custody_type", "custody_id", "import_batch_id", "return_requested"];
 
 export function useAssetsListUrl() {
   const pathname = usePathname();
