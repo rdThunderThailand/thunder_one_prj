@@ -36,6 +36,7 @@ const AssignDialog = dynamic(() => import("../assign-dialog/AssignDialog").then(
 const ReceiveDialog = dynamic(() => import("../return-dialogs/ReceiveDialog").then((module) => module.ReceiveDialog), { ssr: false });
 const RecallDialog = dynamic(() => import("../return-dialogs/RecallDialog").then((module) => module.RecallDialog), { ssr: false });
 const CancelRecallDialog = dynamic(() => import("../return-dialogs/RecallDialog").then((module) => module.CancelRecallDialog), { ssr: false });
+const RecallAnswerDialog = dynamic(() => import("../return-dialogs/RecallAnswerDialog").then((module) => module.RecallAnswerDialog), { ssr: false });
 const DIALOGS = { assign: AssignDialog, receive: ReceiveDialog, recall: RecallDialog, "cancel-recall": CancelRecallDialog };
 
 /** The server cannot know the screen, so its HTML has the cards or rows of the largest one; CSS hides the extra ones. */
@@ -80,6 +81,7 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
   const [dialog, setDialog] = useState<{ action: "assign" | ReturnAction; rows: AssetListRow[]; trigger: HTMLButtonElement } | null>(null);
   const ActionDialog = DIALOGS[dialog?.action ?? "assign"];
   const router = useRouter();
+  const recallId = url.get("recall");
   const tab = openFolderTab(url.get);
   const folderId = openFolderId(tab, url.get);
   const folderOptions = { categories: filters.data?.categories, locations: filters.data?.locations, custodians: filters.data?.custodyTargets }[tab];
@@ -210,6 +212,15 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
           onClose={(refresh) => { setDialog(null); if (refresh) router.refresh(); }}
           restoreFocus={() => (dialog.trigger.isConnected ? dialog.trigger
             : document.querySelector<HTMLElement>("[data-assets-scroll]"))?.focus()}
+        />
+      )}
+      {recallId && (
+        <RecallAnswerDialog
+          key={recallId}
+          batchId={recallId}
+          onSaved={() => { url.closeLink("recall"); router.refresh(); }}
+          onClose={(refresh) => { url.closeLink("recall"); if (refresh) router.refresh(); }}
+          restoreFocus={() => document.querySelector<HTMLElement>("[data-assets-scroll]")?.focus()}
         />
       )}
       {!denied && (scanOpen || url.get("scan") === "1") && (

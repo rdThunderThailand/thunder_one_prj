@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { EyeIcon, MoreIcon, ReturnIcon, XIcon } from "@/components/ui/icons";
+import { CheckIcon, EyeIcon, MoreIcon, ReturnIcon, XIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/lovable/button";
 import { Checkbox } from "@/components/ui/lovable/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/lovable/dropdown-menu";
@@ -11,6 +11,7 @@ import { AssetsStatusValue } from "../../components/assets-list/AssetsRowDetails
 import { TH, TH_ROW_MENU } from "../../components/assets-list/assets-th";
 import { CategoryThumbnail } from "../../components/CategoryThumbnail";
 import { TH_STATUS, thDate } from "../../components/overview/overview-th";
+import { TH_RECALL } from "../../components/return-dialogs/recall-dialogs-th";
 import { TH_RETURN } from "../../components/return-dialogs/return-dialogs-th";
 import { ReturnRequestedBadge } from "../../components/return-dialogs/ReturnRequestedBadge";
 import { canRequestReturn } from "../../domain/asset-return-request";
@@ -26,6 +27,7 @@ const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 export type MyAssetActions = {
   onRequest: (rows: AssetListRow[], trigger: HTMLElement | null) => void;
   onCancel: (row: AssetListRow, trigger: HTMLElement | null) => void;
+  onAnswer: (batchId: string, trigger: HTMLElement | null) => void;
 };
 
 function Head({ tick }: { tick?: React.ReactNode }) {
@@ -80,16 +82,19 @@ export function MyAssetsTable({ rows, href, selected, pending, onSelect, onSelec
   );
 }
 
-function MyAssetRow({ row, href, checked, pending, onSelect, onRequest, onCancel }: MyAssetActions & {
+function MyAssetRow({ row, href, checked, pending, onSelect, onRequest, onCancel, onAnswer }: MyAssetActions & {
   row: AssetListRow; href: string; checked: boolean; pending: boolean; onSelect: (id: string, checked: boolean) => void;
 }) {
   const name = row.name || TH.unnamed;
   const requestable = canRequestReturn(row);
   const since = row.custody?.since;
+  const waiting = row.return_request;
+  const recall = waiting?.state === "awaiting_holder" ? waiting.batchId : null;
+  const hint = !waiting ? TH_MINE.notReturnable : waiting.state === "awaiting_holder" ? TH_MINE.recalledRow : TH_MINE.waitingRow;
   return (
     <tr className={checked ? "bg-accent" : "hover:bg-muted"}>
       <td className={CELL}>
-        <span title={requestable ? undefined : row.return_request ? TH_MINE.waitingRow : TH_MINE.notReturnable} className="flex">
+        <span title={requestable ? undefined : hint} className="flex">
           <Checkbox
             className={CHECKBOX}
             aria-label={TH.select(name)}
@@ -112,7 +117,7 @@ function MyAssetRow({ row, href, checked, pending, onSelect, onRequest, onCancel
             </Link>
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-muted-foreground">
               <span className="truncate">{row.asset_code || "—"}</span>
-              {row.return_request && <ReturnRequestedBadge state={row.return_request.state} />}
+              {waiting && <ReturnRequestedBadge state={waiting.state} />}
             </span>
           </div>
         </div>
@@ -140,7 +145,8 @@ function MyAssetRow({ row, href, checked, pending, onSelect, onRequest, onCancel
             name={name}
             pending={pending}
             onRequest={requestable ? (trigger) => onRequest([row], trigger) : undefined}
-            onCancel={row.return_request ? (trigger) => onCancel(row, trigger) : undefined}
+            onAnswer={recall ? (trigger) => onAnswer(recall, trigger) : undefined}
+            onCancel={waiting && !waiting.recalled ? (trigger) => onCancel(row, trigger) : undefined}
           />
         </div>
       </td>
@@ -148,9 +154,9 @@ function MyAssetRow({ row, href, checked, pending, onSelect, onRequest, onCancel
   );
 }
 
-function RowMenu({ row, href, name, pending, onRequest, onCancel }: {
+function RowMenu({ row, href, name, pending, onRequest, onAnswer, onCancel }: {
   row: AssetListRow; href: string; name: string; pending: boolean;
-  onRequest?: (trigger: HTMLElement | null) => void; onCancel?: (trigger: HTMLElement | null) => void;
+  onRequest?: (trigger: HTMLElement | null) => void; onAnswer?: (trigger: HTMLElement | null) => void; onCancel?: (trigger: HTMLElement | null) => void;
 }) {
   const triggerId = `my-asset-menu-${row.id}`;
   const trigger = () => document.getElementById(triggerId);
@@ -172,6 +178,12 @@ function RowMenu({ row, href, name, pending, onRequest, onCancel }: {
           <DropdownMenuItem onSelect={() => onRequest(trigger())}>
             <ReturnIcon aria-hidden="true" />
             {TH_MINE.requestReturn}
+          </DropdownMenuItem>
+        )}
+        {onAnswer && (
+          <DropdownMenuItem onSelect={() => onAnswer(trigger())}>
+            <CheckIcon aria-hidden="true" />
+            {TH_RECALL.answer.confirm}
           </DropdownMenuItem>
         )}
         {onCancel && (

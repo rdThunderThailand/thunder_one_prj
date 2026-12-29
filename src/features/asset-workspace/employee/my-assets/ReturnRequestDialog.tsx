@@ -11,20 +11,10 @@ import { ReturnPhotos } from "../../components/return-dialogs/ReturnPhotos";
 import { useReturnPhotos } from "../../components/return-dialogs/use-return-photos";
 import type { AssetCondition } from "../../domain/asset-condition";
 import { returnRequestBody } from "../../domain/asset-return-request";
-import { ProfileFileUploadError, type ProfileFileUploadClient } from "../../services/asset-profile-file-upload";
-import { completeReturnPhotoAction, requestReturnAction, reserveReturnPhotoAction, type MyReturnResult } from "./my-returns-actions";
+import { requestReturnAction } from "./my-returns-actions";
+import { MY_UPLOADS } from "./my-returns-uploads";
 
 const text = TH_RETURN.request;
-
-function answer<T>(result: MyReturnResult<T>): T {
-  if (!result.ok) throw new ProfileFileUploadError(result.code);
-  return result.data;
-}
-const MY_UPLOADS: ProfileFileUploadClient = {
-  reserve: async (_context, input) => answer(await reserveReturnPhotoAction(input)),
-  put: async (...args) => (await import("../../services/registration-upload-transport")).putRegistrationUpload(...args),
-  complete: async (_context, uploadId) => answer(await completeReturnPhotoAction(uploadId)),
-};
 
 /** The holder asks to return one or many assets. All are saved, or none; the assets stay Assigned until they are received. */
 export function ReturnRequestDialog({ rows, onSaved, onClose, restoreFocus }: {

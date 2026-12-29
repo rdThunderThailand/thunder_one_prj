@@ -15,6 +15,8 @@ export default async function MyAssetsPage({ searchParams }: { searchParams: Pro
     getMyAssets({ page: 1, pageSize: ONE_PAGE, sort: "created_at" }),
   ]);
   const filters = new URLSearchParams(Object.entries(sp).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+  // Opens a dialog once; Back to the list must not open it again.
+  filters.delete("recall");
   const filtered = ["q", "category_id", "location_id", "condition"].some((key) => sp[key])
     || myAssetStatus((key) => filters.get(key) ?? undefined) !== undefined;
   return (

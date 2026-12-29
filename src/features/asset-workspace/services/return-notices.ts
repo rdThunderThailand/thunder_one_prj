@@ -3,9 +3,9 @@
 import { env } from "@/config/env";
 import { returnNoticeItems, returnNoticesSchema, type ReturnNoticeItem } from "../domain/return-notices";
 
-const TIMEOUT_MS = 3000;
+const TIMEOUT_MS = 8000;
 
-export async function loadReturnNotices(token: string, tenantId: string): Promise<ReturnNoticeItem[]> {
+export async function loadReturnNotices(token: string, tenantId: string, admin: boolean): Promise<ReturnNoticeItem[]> {
   if (!env.assetWorkspaceMvp) return [];
   try {
     const res = await fetch(`${env.coreApiUrl}/api/core/v2/tenants/${tenantId}/asset-workspace/me/return-notices`, {
@@ -14,7 +14,7 @@ export async function loadReturnNotices(token: string, tenantId: string): Promis
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!res.ok) return [];
-    return returnNoticeItems(returnNoticesSchema.parse((await res.json()).data));
+    return returnNoticeItems(returnNoticesSchema.parse((await res.json()).data), admin);
   } catch {
     return [];
   }

@@ -261,7 +261,8 @@ export function NotificationBell({ variant, showSampleUnreadDot = false }: Notif
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm text-foreground">{item.title}</span>
-                          <span className="block truncate text-xs text-muted-foreground">{item.dateNote}</span>
+                          {/* A return notice carries what the reader must see in full, such as why a recall was declined. */}
+                          <span className={`block text-xs text-muted-foreground ${item.bellOnly ? "wrap-anywhere" : "truncate"}`}>{item.dateNote}</span>
                         </span>
                         {newWhileOpen.has(item.id) && (
                           <span
