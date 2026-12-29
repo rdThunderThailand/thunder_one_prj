@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -9,6 +10,7 @@ import {
   AssignmentIcon, DisposeIcon, EditIcon, EyeIcon, LocationIcon, MoreIcon, RefreshIcon, RetireIcon, ReturnIcon, TransferIcon,
 } from "@/components/ui/icons";
 import type { AssetListRow } from "../../services/assets-list-types";
+import { receiveHref } from "../../domain/asset-return-request";
 import { assetReturnBlock } from "../../domain/assignment-return";
 import { selectionOutcome, statusMenu, type SelectionAction } from "./selection-actions";
 
@@ -31,11 +33,18 @@ const EN = {
 };
 export type AssetsRowMenuText = typeof EN;
 
-/** PO row actions behind one ⋮ (`horizontal`: ⋯): View, Edit, then only the actions this asset's status allows (05 §4.11). */
-export function AssetsRowMenu({ row, text = EN, horizontal = false }: { row: AssetListRow; text?: AssetsRowMenuText; horizontal?: boolean }) {
+/** Opens the receive dialog for these waiting assets; `trigger` takes the focus back. */
+export type ReceiveAssets = (rows: AssetListRow[], trigger: HTMLButtonElement) => void;
+
+/** PO row actions behind one ⋮ (`horizontal`: ⋯): View, Edit, then only the actions this asset's status allows (05 §4.11).
+ *  Without `onReceive`, a waiting return links to the Assets list, where it can be received. */
+export function AssetsRowMenu({ row, text = EN, horizontal = false, onReceive }: {
+  row: AssetListRow; text?: AssetsRowMenuText; horizontal?: boolean; onReceive?: ReceiveAssets;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
   const name = row.name || text.unnamed;
   const profile = `/asset-workspace/assets/${encodeURIComponent(row.id)}`;
-  const custody: { action: string; label: string; Icon: typeof ReturnIcon; href: string }[] = CUSTODY.flatMap(({ action, label, Icon }) => {
+  const custody: { action: string; label: string; Icon: typeof ReturnIcon; href?: string }[] = CUSTODY.flatMap(({ action, label, Icon }) => {
     const outcome = selectionOutcome(row, action);
     return "href" in outcome ? [{ action, label, Icon, href: outcome.href }] : [];
   });
@@ -43,14 +52,15 @@ export function AssetsRowMenu({ row, text = EN, horizontal = false }: { row: Ass
   if (!assetReturnBlock({ lifecycleStatus: row.status, custody: row.custody })) {
     const move = custody.findIndex((item) => item.action === "move-location");
     custody.splice(move < 0 ? custody.length : move, 0,
-      { action: "return", label: "Return", Icon: ReturnIcon, href: `${profile}/return` });
+      !row.return_request ? { action: "return", label: "Return", Icon: ReturnIcon, href: `${profile}/return` }
+        : { action: "receive", label: "Receive return", Icon: ReturnIcon, href: onReceive ? undefined : receiveHref(row.asset_code) });
   }
   const status = statusMenu(row);
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={text.menu(name)} title={text.title}>
+        <Button ref={trigger} variant="ghost" size="icon-sm" aria-label={text.menu(name)} title={text.title}>
           <MoreIcon aria-hidden="true" className={`size-4 ${horizontal ? "rotate-90" : ""}`} />
         </Button>
       </DropdownMenuTrigger>
@@ -68,14 +78,19 @@ export function AssetsRowMenu({ row, text = EN, horizontal = false }: { row: Ass
           </Link>
         </DropdownMenuItem>
         {custody.length > 0 && <DropdownMenuSeparator />}
-        {custody.map(({ action, label, Icon, href }) => (
+        {custody.map(({ action, label, Icon, href }) => (href ? (
           <DropdownMenuItem key={action} asChild>
             <Link href={href}>
               <Icon aria-hidden="true" />
               {text.actions[action] ?? label}
             </Link>
           </DropdownMenuItem>
-        ))}
+        ) : (
+          <DropdownMenuItem key={action} onSelect={() => { if (trigger.current) onReceive?.([row], trigger.current); }}>
+            <Icon aria-hidden="true" />
+            {text.actions[action] ?? label}
+          </DropdownMenuItem>
+        )))}
         {status.length > 0 && <DropdownMenuSeparator />}
         {status.map(({ action, label, reason, href }) => {
           const Icon = STATUS_ICONS[action];

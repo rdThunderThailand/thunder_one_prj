@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/icons";
 import type { AssetListRow } from "../../services/assets-list-types";
 import { AssetsMoreActionsMenu, AssetsSelectedExportMenu } from "./AssetsExportMenus";
+import type { ReceiveAssets } from "./AssetsRowMenu";
 import { AssetsSingleActions } from "./AssetsSingleActions";
 import { TH } from "./assets-th";
 
@@ -90,9 +91,10 @@ function AssetMenuItemText({ title, description }: { title: string; description:
 }
 
 /** Shown only while assets are selected. */
-export function AssetsSelectionToolbar({ rows, clear, onAssign, onExport, exportDisabled, onLabels }: {
+export function AssetsSelectionToolbar({ rows, clear, onAssign, onReceive, onExport, exportDisabled, onLabels }: {
   rows: AssetListRow[]; clear: () => void;
   onAssign: (rows: AssetListRow[], trigger: HTMLButtonElement) => void;
+  onReceive: ReceiveAssets;
   onExport: (trigger: HTMLButtonElement | null) => void;
   exportDisabled: boolean;
   onLabels: (trigger: HTMLButtonElement | null) => boolean;
@@ -111,7 +113,7 @@ export function AssetsSelectionToolbar({ rows, clear, onAssign, onExport, export
           {TH.selected(rows.length)}
         </span>
       </label>
-      <AssetsSingleActions rows={rows} onAssign={onAssign} />
+      <AssetsSingleActions rows={rows} onAssign={onAssign} onReceive={onReceive} />
       <AssetsSelectedExportMenu onExport={onExport} disabled={exportDisabled} onLabels={onLabels} labelsDisabled={exportDisabled} />
     </div>
   );

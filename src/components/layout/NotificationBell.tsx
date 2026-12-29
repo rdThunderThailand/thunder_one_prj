@@ -16,7 +16,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 // The Topbar bell, fed by /api/notifications — "things that need you",
-// i.e. My Work's real items (Core has no notifications system of its own).
+// i.e. My Work's real items (Core has no notifications system of its own)
+// and asset return notices, which My Work does not have (`bellOnly`).
 // Read state is per browser: ids the viewer has already seen live in
 // localStorage, so the badge counts only items that are new since the last
 // time the dropdown was opened. Refetches on open and on window focus, so a
@@ -30,6 +31,8 @@ interface NotificationItem {
   title: string;
   dateNote: string;
   href: string;
+  /** Not in My Work, so the link to My Work does not count it. */
+  bellOnly?: boolean;
 }
 
 type FeedState = { status: "loading" } | { status: "error" } | { status: "ready"; items: NotificationItem[] };
@@ -137,6 +140,7 @@ export function NotificationBell({ variant, showSampleUnreadDot = false }: Notif
 
   const items = feed.status === "ready" ? feed.items : [];
   const unread = items.filter((item) => !seen.has(item.id));
+  const inMyWork = items.filter((item) => !item.bellOnly).length;
 
   function toggle() {
     if (open) {
@@ -277,7 +281,7 @@ export function NotificationBell({ variant, showSampleUnreadDot = false }: Notif
               onClick={() => setOpen(false)}
               className="block border-t border-border px-3 py-2.5 text-center text-xs font-semibold text-primary hover:bg-accent"
             >
-              {items.length > MAX_LISTED ? `View all ${items.length} in My Work` : "Open My Work"}
+              {items.length > MAX_LISTED && inMyWork > 0 ? `View all ${inMyWork} in My Work` : "Open My Work"}
             </Link>
           </div>
         </>

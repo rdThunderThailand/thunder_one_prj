@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/lovable/button";
 import { locationTrail } from "../../domain/asset-profile";
+import { receiveHref } from "../../domain/asset-return-request";
 import { assignOrigin, profileHref } from "../../domain/assignment-assign";
 import { assetReturnBlock, returnOutcomes } from "../../domain/assignment-return";
 import { AccessDeniedState, EmptyState, NotFoundState } from "../states/states";
@@ -76,6 +77,15 @@ function content(flow: ReturnFlow): { node: ReactNode; panel?: ReactNode; form: 
       : <ErrorState title="Couldn't load the return form" body="The upload settings could not be loaded. Check your connection and retry." onRetry={flow.options.reload} /> };
   }
   const asset = detail.data;
+  if (asset.returnRequest) {
+    return { form: false, node: (
+      <EmptyState title="A return request is waiting" body="The holder asked to return this asset. Receive it from the Assets list." action={(
+        <Button asChild variant="outline" size="sm">
+          <Link href={receiveHref(asset.assetTag)}>Receive return</Link>
+        </Button>
+      )} />
+    ) };
+  }
   if (assetReturnBlock(asset)) {
     return { form: false, node: (
       <EmptyState title="This asset can't be returned" body="Only Assigned assets with a current custodian can be returned." action={(

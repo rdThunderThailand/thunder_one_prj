@@ -7,10 +7,12 @@ import {
 import {
   CheckSquareIcon, ChevronDownIcon, DisposeIcon, FolderIcon, LocationIcon, RefreshIcon, RetireIcon, TransferIcon, UserPlusIcon,
 } from "@/components/ui/icons";
+import { waitingRows } from "../../domain/asset-return-request";
 import { assetReturnBlock } from "../../domain/assignment-return";
 import { canAssignAll } from "../../domain/assign-many";
 import type { AssetListRow } from "../../services/assets-list-types";
 import { DisabledHint } from "../asset-profile/ProfileControls";
+import type { ReceiveAssets } from "./AssetsRowMenu";
 import { TH_ASSIGN } from "../assign-dialog/assign-dialog-th";
 import { TH, TH_ROW_MENU } from "./assets-th";
 import { selectionOutcome, statusMenu, type SelectionAction } from "./selection-actions";
@@ -44,12 +46,13 @@ function ActionButton({ href, onRun, reason, children }: {
   );
 }
 
-/** The PO's actions, in the PO's order. Assign takes the whole selection; the others run for one asset. */
-export function AssetsSingleActions({ rows, onAssign }: {
-  rows: AssetListRow[]; onAssign: (rows: AssetListRow[], trigger: HTMLButtonElement) => void;
+/** The PO's actions, in the PO's order. Assign and receive take the whole selection; the others run for one asset. */
+export function AssetsSingleActions({ rows, onAssign, onReceive }: {
+  rows: AssetListRow[]; onAssign: (rows: AssetListRow[], trigger: HTMLButtonElement) => void; onReceive: ReceiveAssets;
 }) {
   const row = rows.length === 1 ? rows[0] : null;
-  const reason = row ? TH.notForThisAsset : TH.singleOnly;
+  const waiting = waitingRows(rows);
+  const reason = !row ? TH.singleOnly : waiting === "all" ? TH.returnWaiting : TH.notForThisAsset;
   function pageOf(action: SelectionAction) {
     const outcome = row && selectionOutcome(row, action);
     return outcome && "href" in outcome ? outcome.href : null;
@@ -62,9 +65,18 @@ export function AssetsSingleActions({ rows, onAssign }: {
         <UserPlusIcon aria-hidden="true" className={ICON_CLASS} />
         {TH_ROW_MENU.actions.assign}
       </ActionButton>
-      <ActionButton href={returnable ? `/asset-workspace/assets/${encodeURIComponent(row.id)}/return` : null} reason={reason}>
-        {TH.returnSelected}
-      </ActionButton>
+      {waiting === "none" ? (
+        <ActionButton href={returnable ? `/asset-workspace/assets/${encodeURIComponent(row.id)}/return` : null} reason={reason}>
+          {TH.returnSelected}
+        </ActionButton>
+      ) : (
+        <ActionButton
+          onRun={waiting === "all" ? (trigger) => onReceive(rows, trigger) : undefined}
+          reason={waiting === "mixed" ? TH.returnMixed : TH.returnTooMany}
+        >
+          {TH_ROW_MENU.actions.receive}
+        </ActionButton>
+      )}
       <ActionButton href={pageOf("transfer")} reason={reason}>
         <TransferIcon aria-hidden="true" className={ICON_CLASS} />
         {TH_ROW_MENU.actions.transfer}

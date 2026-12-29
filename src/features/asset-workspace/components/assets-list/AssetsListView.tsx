@@ -32,6 +32,7 @@ import { useCategoryFilterLabel } from "../../hooks/use-category-filter-label";
 
 // Loaded when it opens, so the list does not carry the custodian pickers.
 const AssignDialog = dynamic(() => import("../assign-dialog/AssignDialog").then((module) => module.AssignDialog), { ssr: false });
+const ReceiveDialog = dynamic(() => import("../return-dialogs/ReceiveDialog").then((module) => module.ReceiveDialog), { ssr: false });
 
 /** The server cannot know the screen, so its HTML has the cards or rows of the largest one; CSS hides the extra ones. */
 function useMinWidth(px: number) {
@@ -72,7 +73,8 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
   const labels = useAssetLabels(context, `${requestedKey}:${denied ? "denied" : ""}`);
   const selection = useAssetsSelection(`${context}:${requestedKey}`, list.data?.rows ?? []);
   const actionsPending = labels.phase === "loading" || labels.phase === "generating";
-  const [assigning, setAssigning] = useState<{ rows: AssetListRow[]; trigger: HTMLButtonElement } | null>(null);
+  const [dialog, setDialog] = useState<{ action: "assign" | "receive"; rows: AssetListRow[]; trigger: HTMLButtonElement } | null>(null);
+  const ActionDialog = dialog?.action === "receive" ? ReceiveDialog : AssignDialog;
   const router = useRouter();
   const tab = openFolderTab(url.get);
   const folderId = openFolderId(tab, url.get);
@@ -190,18 +192,19 @@ export function AssetsListView({ context, listDefaults, seeds }: { context: stri
         onExportSelected={(ids) => openExport(ids)}
         exportPending={actionsPending}
         selection={selection}
-        onAssign={(rows, trigger) => setAssigning({ rows, trigger })}
+        onAssign={(rows, trigger) => setDialog({ action: "assign", rows, trigger })}
+        onReceive={(rows, trigger) => setDialog({ action: "receive", rows, trigger })}
         onLabels={openLabels}
         onRowsScroll={onRowsScroll}
       />
       <AssetLabelsDialog flow={labels} />
-      {assigning && (
-        <AssignDialog
+      {dialog && (
+        <ActionDialog
           context={context}
-          rows={assigning.rows}
-          onSaved={() => { setAssigning(null); selection.clear(); router.refresh(); }}
-          onClose={(refresh) => { setAssigning(null); if (refresh) router.refresh(); }}
-          restoreFocus={() => (assigning.trigger.isConnected ? assigning.trigger
+          rows={dialog.rows}
+          onSaved={() => { setDialog(null); selection.clear(); router.refresh(); }}
+          onClose={(refresh) => { setDialog(null); if (refresh) router.refresh(); }}
+          restoreFocus={() => (dialog.trigger.isConnected ? dialog.trigger
             : document.querySelector<HTMLElement>("[data-assets-scroll]"))?.focus()}
         />
       )}

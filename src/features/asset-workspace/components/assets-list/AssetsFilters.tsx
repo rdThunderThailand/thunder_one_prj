@@ -65,6 +65,8 @@ export function AssetsFilters({ result, url, selectedCategory, showClear = true,
   const locationId = url.get("location_id");
   const status = url.get("status");
   const condition = url.get("condition");
+  const waiting = url.get("return_requested");
+  const moreCount = [condition, waiting].filter(Boolean).length;
 
   const categorySelect = (width?: string) => (
     <AssetsFilterSelect
@@ -152,8 +154,8 @@ export function AssetsFilters({ result, url, selectedCategory, showClear = true,
         <Button variant="outline" size="sm" className={bar ? "rounded-md" : "h-10"} disabled={pending && !bar}>
           <FilterIcon aria-hidden="true" className="size-4" />
           {text.more}
-          {condition && <span className={folderFilter ? "lg:hidden" : undefined}>(1)</span>}
-          {folderFilter && <span className="max-lg:hidden">({condition ? 2 : 1})</span>}
+          {moreCount > 0 && <span className={folderFilter ? "lg:hidden" : undefined}>({moreCount})</span>}
+          {folderFilter && <span className="max-lg:hidden">({moreCount + 1})</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" collisionPadding={12} className="w-72 max-w-[calc(100vw-2rem)] space-y-2 rounded-control p-3">
@@ -167,6 +169,17 @@ export function AssetsFilters({ result, url, selectedCategory, showClear = true,
           pending={pending}
           onChange={(value) => url.set({ condition: value })}
         />
+        {bar && (
+          <AssetsFilterSelect
+            label={text.returning}
+            allLabel={text.allReturning}
+            currentLabel={text.waiting}
+            value={waiting ?? ""}
+            options={[{ value: "true", label: text.waiting }]}
+            pending={pending}
+            onChange={(value) => url.set({ return_requested: value })}
+          />
+        )}
         {bar && clearButton}
       </PopoverContent>
     </Popover>

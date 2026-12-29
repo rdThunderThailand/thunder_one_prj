@@ -12,6 +12,7 @@ import {
   DisposeIcon, DownloadIcon, MoreIcon, PlusIcon, PrintIcon, RefreshIcon, RetireIcon, ReturnIcon, TransferIcon,
 } from "@/components/ui/icons";
 import { lifecycleMenu } from "../../domain/asset-lifecycle-actions";
+import { receiveHref } from "../../domain/asset-return-request";
 import { actionHref, profileHref } from "../../domain/assignment-assign";
 import { profileAssignmentActions } from "../../domain/assignment-profile";
 import type { AssetDetail } from "../../services/asset-profile-contract";
@@ -67,6 +68,11 @@ export function ProfileCustodyActions({ asset, placement }: {
           </Button>
         );
       })}
+      {asset.returnRequest && (
+        <Button asChild variant="primary" size="sm" className={placement === "rail" ? "w-full max-sm:h-10" : "max-sm:h-10"}>
+          <Link href={receiveHref(asset.assetTag)}>Receive return</Link>
+        </Button>
+      )}
     </div>
   );
 }

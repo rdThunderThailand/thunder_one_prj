@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ASSET_STATUSES, type AssetStatus } from "../domain/asset-status.ts";
 import { ASSET_CONDITIONS } from "../domain/asset-condition.ts";
+import { returnRequestSchema } from "../domain/asset-return-request.ts";
 
 const referenceSchema = z.object({ id: z.string(), name: z.string().nullable() });
 const custodySchema = referenceSchema.extend({ type: z.enum(["person", "org_unit"]) });
@@ -16,7 +17,8 @@ export const assetRowSchema = z.object({
   // Legacy values must remain visible without guessing their canonical meaning.
   lifecycleStatus: z.string(),
   condition: z.string().nullable(),
-  custody: custodySchema.nullable(),
+  // since: when the open assignment started.
+  custody: custodySchema.extend({ since: z.string().nullable().optional() }).nullable(),
   acquisitionDate: z.string().nullable(),
   registrationDate: z.string(),
   updatedAt: z.string(),
@@ -25,6 +27,8 @@ export const assetRowSchema = z.object({
   thumbnailUrl: z.string().nullable().optional(),
   // Reports Lifecycle table only; status is Core's Asia/Bangkok bucket (Active / Expiring Soon / Expired).
   currentWarranty: z.object({ endDate: z.string().nullable(), status: z.string() }).nullable().optional(),
+  // The open return request; absent from a Core without returns.
+  returnRequest: returnRequestSchema.nullable().optional(),
 }).transform((row) => ({
   // Adapt Core's transport names once; list consumers retain the feature's row model.
   id: row.id, name: row.name, asset_code: row.assetTag, serial_number: row.serialNumber,
@@ -35,6 +39,7 @@ export const assetRowSchema = z.object({
   purchase_date: row.acquisitionDate, created_at: row.registrationDate,
   updated_at: row.updatedAt, status_since: row.statusSince, thumbnail_url: row.thumbnailUrl ?? null,
   current_warranty: row.currentWarranty ?? null,
+  return_request: row.returnRequest ?? null,
 }));
 
 export const assetListSchema = z.object({

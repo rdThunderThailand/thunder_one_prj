@@ -13,6 +13,10 @@ assert.equal(assetDetailSchema.shape.custody.parse(null), null);
 const assigned = { lifecycleStatus: "Assigned", condition: "Good", custody };
 assert.deepEqual(profileAssignmentActions(assigned), { assign: false, transfer: null, return: null });
 assert.equal(profileAssignmentActions({ ...assigned, condition: "Fair" }).transfer, null);
+const waiting = profileAssignmentActions({ ...assigned, returnRequest: {
+  requestedAt: startedAt, requestedBy: { id: "holder", name: "Jane Doe" }, note: null, condition: null, photoCount: 0, photos: [],
+} });
+assert.ok(!waiting.assign && waiting.transfer && waiting.return);
 for (const condition of ["Damaged", "Unusable"]) {
   assert.deepEqual(profileAssignmentActions({ ...assigned, condition }), { assign: false, transfer: "Return it instead", return: null });
 }

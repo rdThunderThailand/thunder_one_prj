@@ -6,6 +6,7 @@ const row = (status: string, condition: string | null, custody: boolean) => ({
   location_id: null, location_name: null, status, condition,
   custody: custody ? { type: "person" as const, id: "p1", name: "Somchai" } : null,
   purchase_date: null, created_at: "", updated_at: "", status_since: "", thumbnail_url: null, category_icon: null, current_warranty: null,
+  return_request: null,
 });
 const href = (outcome: ReturnType<typeof selectionOutcome>) => ("href" in outcome ? outcome.href : outcome.alternative?.href);
 
@@ -29,5 +30,13 @@ assert.equal(href(selectionOutcome(row("Assigned", null, true), "transfer")), "/
 assert.ok(!("href" in selectionOutcome(row("Disposed", null, false), "move-location")));
 assert.deepEqual(statusMenu(row("Retired", null, false)).map((item) => item.reason), [null, "Already retired", null]);
 assert.equal(statusMenu(row("Assigned", "Good", true))[1].reason, "Return asset first");
+
+// A waiting return refuses a transfer and every status change; the location can still move.
+const waiting = { ...row("Assigned", "Good", true), return_request: {
+  requestedAt: "", requestedBy: { id: "p1", name: "Somchai" }, note: null, condition: null, photoCount: 0,
+} };
+assert.ok(!("href" in selectionOutcome(waiting, "transfer")));
+assert.ok("href" in selectionOutcome(waiting, "move-location"));
+assert.ok(statusMenu(waiting).every((item) => item.reason));
 assert.equal(singleOnlyHint("status"), "Select only one asset to update its status");
 console.log("selection-actions ok");
