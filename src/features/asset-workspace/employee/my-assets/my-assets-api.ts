@@ -1,6 +1,7 @@
 // Core reads for My Assets (EMP-02): `/me/assets` and `/me/assets/{assetId}` (Thunder_Core
 // docs/api/asset-workspace-employee.md). Server-only; Core forces custody to the caller.
 import { z } from "zod";
+import { returnRequestDetailSchema } from "../../domain/asset-return-request";
 import { reportAuth, reportGet } from "../../services/asset-reports-api";
 import { assetListQueryString, type AssetListQuery } from "../../services/assets-list-query";
 import { assetListSchema, type AssetListData } from "../../services/assets-list-types";
@@ -30,7 +31,7 @@ const myAssetSchema = z.object({
   name: z.string(),
   assetTag: z.string(),
   serialNumber: z.string().nullable(),
-  category: reference.nullable(),
+  category: reference.extend({ iconKey: z.string().nullable().optional() }).nullable(),
   categoryPath: z.array(reference).default([]),
   description: z.string().nullable().default(null),
   acquisitionDate: date,
@@ -52,6 +53,7 @@ const myAssetSchema = z.object({
     endDate: date,
     expiryStatus: z.enum(["Active", "Expiring Soon", "Expired"]),
   }).nullable().default(null),
+  returnRequest: returnRequestDetailSchema.nullable().optional(),
 });
 export type MyAsset = z.infer<typeof myAssetSchema>;
 

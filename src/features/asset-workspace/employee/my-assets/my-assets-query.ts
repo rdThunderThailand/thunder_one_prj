@@ -1,27 +1,32 @@
 // My Assets (EMP-02): URL → Core `/me/assets` query, and the filter choices. Pure, so its .check.mts runs with node.
+import { RETURN_MAX_ASSETS } from "../../domain/asset-return-request.ts";
 import type { AssetStatus } from "../../domain/asset-status.ts";
 import { readAssetListQuery, type AssetListQuery, type AssetSearchParams } from "../../services/assets-list-query.ts";
 
-/** Tabs (employee README M1): All / Assigned / In Maintenance; no Retired. */
-export const MY_ASSET_TABS = [
-  { key: "all", label: "All" },
-  { key: "assigned", label: "Assigned" },
-  { key: "in-maintenance", label: "In Maintenance" },
-] as const;
+/** What a held asset can be; the design has a status filter in place of the old tabs. */
+export const MY_ASSET_STATUSES = ["Assigned", "In Maintenance"] as const satisfies readonly AssetStatus[];
 
-export const TAB_STATUS: Record<string, AssetStatus | undefined> = { assigned: "Assigned", "in-maintenance": "In Maintenance" };
+/** Home and older links still name a tab. */
+const TAB_STATUS: Record<string, AssetStatus | undefined> = { assigned: "Assigned", "in-maintenance": "In Maintenance" };
 
 /** Keys the page reads from its URL; custody is forced by Core, so it is never read or sent. */
-const URL_KEYS = ["q", "category_id", "location_id", "condition", "page", "pageSize"] as const;
+const URL_KEYS = ["q", "category_id", "location_id", "condition", "sort", "page", "pageSize"] as const;
+/** Every row on a page can go into one return request. */
+export const MY_ASSET_PAGE_SIZES = [10, 25, RETURN_MAX_ASSETS] as const;
+
+/** The status the list is filtered by; one that a held asset cannot have is ignored. */
+export function myAssetStatus(get: (key: string) => string | undefined) {
+  const status = get("status") ?? TAB_STATUS[get("tab") ?? ""];
+  return MY_ASSET_STATUSES.find((value) => value === status);
+}
 
 /** `null` = the URL is invalid (e.g. a hand-edited id); the page shows the error state. */
 export function myAssetsQuery(sp: AssetSearchParams): AssetListQuery | null {
   const input: AssetSearchParams = {};
   for (const key of URL_KEYS) input[key] = sp[key];
-  const tab = typeof sp.tab === "string" ? sp.tab : undefined;
-  input.status = tab ? TAB_STATUS[tab] : undefined;
+  input.status = myAssetStatus((key) => (typeof sp[key] === "string" ? sp[key] : undefined));
   const parsed = readAssetListQuery(input);
-  return parsed.success ? parsed.data : null;
+  return parsed.success ? { ...parsed.data, pageSize: Math.min(parsed.data.pageSize, RETURN_MAX_ASSETS) } : null;
 }
 
 export interface FilterChoice {
@@ -34,7 +39,7 @@ export interface FilterChoice {
 export function choicesFrom(rows: { asset_category_id: string | null; category_name: string | null; location_id: string | null; location_name: string | null }[]) {
   const unique = (pairs: [string | null, string | null][]): FilterChoice[] => {
     const map = new Map<string, string>();
-    for (const [id, name] of pairs) if (id) map.set(id, name || "Unnamed");
+    for (const [id, name] of pairs) if (id) map.set(id, name || "ไม่มีชื่อ");
     return [...map].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
   };
   return {
