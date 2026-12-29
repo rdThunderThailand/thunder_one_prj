@@ -9,7 +9,7 @@ How a change gets from a branch into `dev` and `main`. Why: ADR 0118. Releases a
 |---|---|---|
 | `main` | what production runs (Vercel deploys on merge) | release PRs from `staging`, hotfix PRs |
 | `staging` | the release being checked (Vercel **Staging** deploys on merge) | staging PRs from `dev`, back-merges from `main` |
-| `dev` | default branch, next release | everything else, through PRs |
+| `dev` | default branch, next release; no Vercel deployment (Thunder_Core ADR 0045), run it locally | everything else, through PRs |
 | `<type>/CU-<task id>-<slug>` | one change | one person or one agent run |
 | `hotfix/vX.Y.Z-<slug>` | a fix for `main`, cut from `origin/main` | one person or one agent run |
 | `release/vX.Y.Z` | the version bump before a release | the person or agent preparing the release |
@@ -62,10 +62,9 @@ pushed.) Never rebase, force-push or delete `dev` or `main`.
 | `dev → staging` (staging PR) | **Create a merge commit** |
 | `staging → main` (release) | **Create a merge commit** |
 
-Exception for `dev`: Vercel deploys a commit only when its author is a member of the Vercel team. A squash carries the
-PR author's name, a merge commit carries the name of whoever presses the button. When the PR's author is not a member,
-`rdThunderThailand` presses **Create a merge commit**. `piyapathongron-art` is a member since 2026-12-24, so their PRs
-are squashed as usual. `Purachaet-Ng` is not yet: the merge commit of #673 was refused.
+`dev` has no Vercel deployment since Thunder_Core ADR 0045, so who presses the merge button no longer matters
+there: squash as usual. Vercel still deploys `staging` and `main` only when the commit author is a member of the
+Vercel team, which is why those take merge commits pressed by the owner.
 
 `main` and `staging` only ever take merge commits, so there is one button to press there. The owner merges
 release, hotfix and back-merge PRs.
