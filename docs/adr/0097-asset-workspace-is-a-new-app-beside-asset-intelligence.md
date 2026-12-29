@@ -74,6 +74,14 @@ Routes must be fixed now: Help `screenKey`s, nav config and every later screen h
      `(employee)`; each group's layout calls `requireAssetWorkspacePortal` (`config/asset-workspace-guard.ts`,
      like `requireCeoAccess`), which sends the other portal's roles to their portal and everyone else to
      their landing page. URLs are unchanged.
+   - Amended 2026-12-29 (roles follow Core, replaces the 2026-11-16 mapping): the role comes from every
+     role type the member holds in the tenant (`Session.roleTypes`), never from a role code. `manager`,
+     `company_admin` and `super_admin` → Asset Admin, the same types Core lets write; every other active
+     member → Employee; Core unreachable → Asset Admin. With two roles the higher one wins.
+     The menus and the two route-group gates stay as they were. The Manager persona is the head of a department
+     (`departments.manager_id`); it has no menu until Core limits data to the departments they manage.
+     An HR or People manager also has type `manager`, so an Asset-only permission must replace this
+     before customers use the App.
 5. **Feature flag** `NEXT_PUBLIC_ASSET_WORKSPACE_MVP`: `"1"` turns the App on; any other value or
    unset turns it off — every `/asset-workspace` route returns Not Found and the App is absent from
    the App Switcher and the Workspaces catalog. Set only in local and dev; production leaves it unset.

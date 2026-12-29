@@ -41,6 +41,10 @@ export interface Session {
   /** The winning role's `roles.name` — the human-readable label to show in the UI
    * (e.g. Topbar), preferred over any generic tier label. */
   roleName: string | null;
+  /** Every raw `role_type` the caller holds in this tenant, including types not in RoleType
+   * (`manager`, `employee`). `null` when no membership could be read. Only Asset Workspace
+   * reads it (config/asset-workspace-access.ts); other gates stay on roleType. */
+  roleTypes: readonly string[] | null;
   /** The caller's own `job_title` on their current tenant's membership row
    * (e.g. "Senior Software Engineer") — the same field Personnel reads/
    * writes, not an RBAC concept. Neither `/session` nor `/me/memberships`
@@ -101,8 +105,8 @@ export interface AvailableTenant {
 export type SessionResult = Session | "forbidden";
 
 const FALLBACK_NAME = "Account";
-const NO_ROLE = { roleType: null, roleCode: null, roleName: null } as const;
-const PARTNER_ROLE = { roleType: "company_admin", roleCode: "partner", roleName: "Partner" } as const;
+const NO_ROLE = { roleType: null, roleCode: null, roleName: null, roleTypes: null } as const;
+const PARTNER_ROLE = { roleType: "company_admin", roleCode: "partner", roleName: "Partner", roleTypes: ["company_admin"] } as const;
 
 /** May use the tenant switcher: a platform super admin, or a partner with child tenants to reach. */
 export const canSwitchTenant = (s: Session) => s.isSuperAdmin || s.availableTenants.some((t) => t.access === "partner");
@@ -370,7 +374,7 @@ function hasSuperAdminRole(membership: MembershipRow): boolean {
 async function resolveRole(
   memberships: MembershipRow[],
   tenantId: string | null,
-): Promise<{ roleType: RoleType | null; roleCode: string | null; roleName: string | null }> {
+): Promise<Pick<Session, "roleType" | "roleCode" | "roleName" | "roleTypes">> {
   if (!tenantId) return NO_ROLE;
 
   const membership = memberships.find((m) => m.tenant_id === tenantId);
@@ -388,6 +392,7 @@ async function resolveRole(
   // so an unrecognized tier must not blank out a perfectly real code/name.
   let anyCode: string | null = null;
   let anyName: string | null = null;
+  const roleTypes: string[] = [];
 
   for (const mr of membership.membership_roles ?? []) {
     const rolesField = mr.roles;
@@ -400,6 +405,7 @@ async function resolveRole(
     }
 
     const rawRoleType = role?.role_type;
+    if (rawRoleType) roleTypes.push(rawRoleType);
     if (!rawRoleType || !isKnownRoleType(rawRoleType)) continue;
     const roleType = rawRoleType;
 
@@ -412,7 +418,7 @@ async function resolveRole(
     }
   }
 
-  return { roleType: bestType, roleCode: bestCode ?? anyCode, roleName: bestName ?? anyName };
+  return { roleType: bestType, roleCode: bestCode ?? anyCode, roleName: bestName ?? anyName, roleTypes };
 }
 
 /** Never falls back to `user.email` — an email address isn't a display name,
