@@ -3,7 +3,7 @@ import type { AssetCategory, CategoryListQuery, CategoryRow } from "./asset-cate
 const names = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
 /** Keep Core's rolled-up counts intact; pagination counts rendered category rows. */
-export function categoryListView(categories: readonly AssetCategory[], query: CategoryListQuery) {
+export function categoryListView(categories: readonly AssetCategory[], query: CategoryListQuery, revealId?: string) {
   const positions = new Map(categories.map((category, index) => [category.id, index]));
   const byId = new Map(categories.map((category) => [category.id, category]));
   const children = new Map<string, AssetCategory[]>();
@@ -71,7 +71,8 @@ export function categoryListView(categories: readonly AssetCategory[], query: Ca
 
   const total = rows.length;
   const totalPages = Math.max(1, Math.ceil(total / query.pageSize));
-  const page = Math.min(query.page, totalPages);
+  const revealIndex = revealId ? rows.findIndex((row) => row.category.id === revealId) : -1;
+  const page = revealIndex >= 0 ? Math.floor(revealIndex / query.pageSize) + 1 : Math.min(query.page, totalPages);
   return {
     rows: rows.slice((page - 1) * query.pageSize, page * query.pageSize),
     total, totalPages, page, pageSize: query.pageSize, filtered,
@@ -82,4 +83,25 @@ export function categoryListView(categories: readonly AssetCategory[], query: Ca
     parentOptions: categories.filter((category) => category.childCount > 0)
       .sort((left, right) => names.compare(left.name, right.name)),
   };
+}
+
+/** Find the existing list page for a newly created category, preserving the user's filters and open branches. */
+export function revealCategory(categories: readonly AssetCategory[], query: CategoryListQuery, categoryId: string) {
+  const byId = new Map(categories.map((category) => [category.id, category]));
+  const category = byId.get(categoryId);
+  if (!category) return null;
+
+  const expanded = new Set(query.expanded);
+  if (!(query.q || query.status || query.parent)) {
+    const seen = new Set([categoryId]);
+    for (let id = category.parentId; id && !seen.has(id); id = byId.get(id)?.parentId ?? null) {
+      seen.add(id);
+      if (byId.has(id)) expanded.add(id);
+    }
+  }
+
+  const nextQuery = { ...query, expanded: [...expanded] };
+  const view = categoryListView(categories, nextQuery, categoryId);
+  if (!view.rows.some((row) => row.category.id === categoryId)) return null;
+  return { expanded: nextQuery.expanded, page: view.page };
 }

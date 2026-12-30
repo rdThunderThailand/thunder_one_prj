@@ -58,7 +58,8 @@ export function CategoriesTable({ rows, query, onSort, onToggle }: {
           return (
             <tr
               key={category.id}
-              className={`h-12 transition-colors duration-200 hover:bg-muted/60 focus-within:bg-muted/60 motion-reduce:transition-none ${depth > 0 ? "bg-background" : ""}`}
+              data-category-id={category.id}
+              className={`h-12 scroll-mt-10 transition-colors duration-200 hover:bg-muted/60 focus-within:bg-muted/60 motion-reduce:transition-none ${depth > 0 ? "bg-background" : ""}`}
             >
               <td className={`relative ${cell}`}>
                 <div
