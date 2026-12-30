@@ -21,9 +21,17 @@ export function CategoryAssetsFilters({ query, options, total, disabled, onChang
   onClear?: () => void;
 }) {
   const q = query?.q ?? "";
-  const [input, setInput] = useState({ source: q, draft: q });
-  if (input.source !== q) setInput({ source: q, draft: q });
-  const submitSearch = useEffectEvent((value: string) => onChange({ q: value || undefined }));
+  const [input, setInput] = useState({ source: q, draft: q, submitted: undefined as string | undefined });
+  // Our own search arriving in the URL keeps what was typed, such as a space at the end.
+  if (input.source !== q) {
+    setInput({ source: q, draft: input.submitted === q ? input.draft : q, submitted: undefined });
+  }
+
+  function applySearch(value: string) {
+    setInput((previous) => ({ ...previous, submitted: value }));
+    onChange({ q: value || undefined });
+  }
+  const submitSearch = useEffectEvent(applySearch);
   useEffect(() => {
     if (input.draft.trim() === q) return;
     const timer = window.setTimeout(() => submitSearch(input.draft.trim()), 350);
@@ -50,7 +58,7 @@ export function CategoryAssetsFilters({ query, options, total, disabled, onChang
         <form
           role="search"
           className="relative col-span-2 min-w-0 flex-1 @min-3xl/asset-filters:max-w-65"
-          onSubmit={(event) => { event.preventDefault(); onChange({ q: input.draft.trim() || undefined }); }}
+          onSubmit={(event) => { event.preventDefault(); applySearch(input.draft.trim()); }}
         >
           <SearchIcon
             aria-hidden="true"
@@ -63,7 +71,7 @@ export function CategoryAssetsFilters({ query, options, total, disabled, onChang
             placeholder={TH_ASSETS_TAB.searchPlaceholder}
             value={input.draft}
             className="h-9 pl-9 max-sm:h-10 md:text-xs"
-            onChange={(event) => setInput({ source: q, draft: event.target.value })}
+            onChange={(event) => setInput((previous) => ({ ...previous, draft: event.target.value }))}
           />
         </form>
         {filters.map((filter) => {

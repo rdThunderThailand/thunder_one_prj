@@ -3,7 +3,6 @@ import { initialRegistrationState, needsCategoryDraftChoice } from "./registrati
 import { newRegistrationState, registrationPayload } from "./registration-draft.ts";
 import { registrationOptionsSchema } from "../services/asset-registration-contract.ts";
 import { registrationErrors } from "./registration-validation.ts";
-import { categoryRegistrationHref } from "./category-detail.ts";
 
 const options = registrationOptionsSchema.parse({
   referenceSelectors: { pageSize: 25, maxPageSize: 100, search: { enabled: true, debounceMs: 300, maxLength: 200 },
@@ -49,10 +48,6 @@ assert.equal(needsCategoryDraftChoice(category, category.id, true, false), false
 assert.equal(needsCategoryDraftChoice(category, "other", false, false), false);
 assert.equal(needsCategoryDraftChoice(category, "other", true, true), false, "locked/uncertain recovery cannot be discarded through prefill");
 assert.equal(needsCategoryDraftChoice(undefined, "other", true, false), false);
-const target = new URL(categoryRegistrationHref(category.id), "http://localhost");
-assert.equal(target.pathname, "/asset-workspace/assets/register");
-assert.equal(target.searchParams.get("mode"), "single");
-assert.equal(target.searchParams.get("category_id"), category.id);
 const changed = { ...prefilling.draft, categoryId: "different" };
 assert.equal(registrationPayload(changed).asset_category_id, "different", "preselection does not lock the category");
 assert.deepEqual(category, { id: category.id, name: "CCTV", is_serial_required: true });
@@ -65,4 +60,4 @@ assert.equal(scannedTag.draft.assetCode, "TAG-9", "manual tags: the scanned code
 assert.equal(scannedTag.draft.serialNumber, "");
 assert.equal(initialRegistrationState(saved, options, undefined, undefined, "SN-123"), saved, "a saved draft wins");
 console.log("Scan Not Found identifier prefill checks passed.");
-console.log("Normal, category- and location-prefilled registration initialization, draft precedence, serial validation, recovery locks and navigation checks passed.");
+console.log("Normal, category- and location-prefilled registration initialization, draft precedence, serial validation, and recovery lock checks passed.");

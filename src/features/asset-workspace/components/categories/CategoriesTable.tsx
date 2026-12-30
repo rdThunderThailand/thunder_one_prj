@@ -11,21 +11,23 @@ import { TH } from "./category-th";
 const columns: { key: CategorySortKey; label: string; className?: string; right?: boolean }[] = [
   { key: "name", label: TH.name, className: "pl-5" },
   { key: "parent", label: TH.parent, className: "hidden @min-2xl/categories-results:w-[24%] @min-2xl/categories-results:table-cell" },
-  { key: "assets", label: TH.assets, className: "w-24 @min-2xl/categories-results:w-[14%]", right: true },
-  { key: "status", label: TH.status, className: "w-28 @min-2xl/categories-results:w-[16%] @min-2xl/categories-results:pl-8" },
+  { key: "assets", label: TH.assets, className: "w-20 @min-2xl/categories-results:w-[14%]", right: true },
+  { key: "status", label: TH.status, className: "w-23 @min-2xl/categories-results:w-[16%] @min-2xl/categories-results:pl-8" },
 ];
 const focus = "rounded-xs underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring";
 const parentLink = `${focus} text-muted-foreground wrap-anywhere hover:text-accent-foreground`;
 const cell = "border-b border-border px-3 py-1.5 align-middle";
 
-export function CategoriesTable({ rows, query, onSort, onToggle }: {
+export function CategoriesTable({ rows, query, parentSort, onSort, onToggle }: {
   rows: CategoryRow[];
   query: CategoryListQuery;
+  /** Sorting by parent changes the order. */
+  parentSort: boolean;
   onSort: (key: CategorySortKey) => void;
   onToggle: (id: string) => void;
 }) {
   return (
-    <table className="w-full min-w-96 table-fixed border-separate border-spacing-0 text-left text-xs leading-relaxed">
+    <table className={`w-full table-fixed border-separate border-spacing-0 text-left text-xs leading-relaxed ${rows.length ? "min-w-80" : ""}`}>
       <caption className="sr-only">{TH.caption}</caption>
       <thead
         data-category-controls
@@ -33,19 +35,23 @@ export function CategoriesTable({ rows, query, onSort, onToggle }: {
       >
         <tr>
           {columns.map((column) => {
+            const sortable = column.key !== "parent" || parentSort;
+            const sorted = query.sort === column.key ? query.direction : null;
             return (
               <th
                 key={column.key}
                 scope="col"
                 className={`h-10 border-b border-border py-1 font-semibold ${column.key === "name" ? "pr-3" : "px-3"} ${column.right ? "text-right" : ""} ${column.className ?? ""}`}
-                aria-sort={query.sort === column.key ? query.direction === "asc" ? "ascending" : "descending" : "none"}
+                aria-sort={!sortable ? undefined : sorted ? sorted === "asc" ? "ascending" : "descending" : "none"}
               >
-                <CategorySortButton
-                  label={column.label}
-                  sorted={query.sort === column.key ? query.direction : null}
-                  right={column.right}
-                  onSort={() => onSort(column.key)}
-                />
+                {sortable ? (
+                  <CategorySortButton
+                    label={column.label}
+                    sorted={sorted}
+                    right={column.right}
+                    onSort={() => onSort(column.key)}
+                  />
+                ) : column.label}
               </th>
             );
           })}
@@ -103,7 +109,7 @@ export function CategoriesTable({ rows, query, onSort, onToggle }: {
                         {category.name}
                       </Link>
                       {category.childCount > 0 && (
-                        <span className="shrink-0 rounded-pill bg-muted px-2 py-0.5 text-2xs text-t1-gray-500">
+                        <span className="shrink-0 rounded-pill bg-muted px-2 py-0.5 text-2xs text-muted-foreground">
                           {TH.children(category.childCount)}
                         </span>
                       )}
@@ -138,7 +144,7 @@ export function CategoriesTable({ rows, query, onSort, onToggle }: {
                 {category.assetCount > 0 ? (
                   <Link
                     href={categoryAssetsHref(category.id)}
-                    className={`${focus} font-semibold text-accent-foreground underline`}
+                    className={`${focus} px-1 py-2 -mr-1 font-semibold text-accent-foreground underline`}
                     aria-label={TH.assetsOf(category.name, category.assetCount)}
                   >
                     {TH.pieces(category.assetCount)}

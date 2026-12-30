@@ -51,6 +51,13 @@ for (const [status, data] of [
   assert.ok(!result.ok && result.uncertain);
   assert.equal(attempts, 1, "an uncertain mutation is never retried");
 }
+const messages = await Promise.all([[409, "STALE"], [401, "UNAUTHENTICATED"], [403, "PERMISSION_DENIED"], [404, "NOT_FOUND"], [400, "VALIDATION"], [500, "INTERNAL"]]
+  .map(async ([status, code]) => {
+    const result = await setAssetCategoryStatus("tenant:user", category, "Inactive", signal, response(Number(status), { error: { code } }));
+    return result.ok ? "" : result.message;
+  }));
+assert.ok(messages.every((message) => /^[^A-Za-z]+$/.test(message)), "every message is Thai");
+assert.equal(new Set(messages).size, messages.length, "each case has its own message");
 const preflight = await setAssetCategoryStatus("tenant:user", category, "Inactive", signal,
   response(503, { error: "Not configured", uncertain: false }));
 assert.ok(!preflight.ok && !preflight.uncertain);

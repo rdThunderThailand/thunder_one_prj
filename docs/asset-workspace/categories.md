@@ -52,10 +52,13 @@ Feature paths below are relative to `src/features/asset-workspace/`.
 ## Category behavior
 
 - The list's level filter offers all, top level or one parent; a parent selects its direct children. Count links include every descendant level.
+- Sorting by parent is offered only with a search or status filter and no level filter; otherwise every row in a group has the same parent.
 - An open list or detail page reads its data again every 5 minutes, as the status bar says. A failed refresh keeps the data and its
   time. A read that overlaps a status change is dropped, because it may hold the old status.
 - Core returns rolled-up `assetCount` and this category's `ownAssetCount`. Deactivation confirmation
-  uses **ownAssetCount**; deactivation never moves assets or changes children.
+  shows **assetCount** and says that children keep their status; deactivation never moves assets or changes children.
+- Empty, error, no-result and no-access messages use `CategoryState.tsx`, centred in the card. An empty or failed list hides its filters.
+- Activate and Deactivate both ask first, in Thai. After an error the window closes and the message on the page takes the focus.
 - Name is required, up to 255 characters after trimming. Description allows 500. The dialog lets Core generate the code and
   create the category Active. Code is immutable. Status has its own endpoint.
 - After Add succeeds, the list refreshes and opens the new category's parent path when it matches the current filters.

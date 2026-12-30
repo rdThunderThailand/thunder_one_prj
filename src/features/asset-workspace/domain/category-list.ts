@@ -19,13 +19,18 @@ export function categoryListView(categories: readonly AssetCategory[], query: Ca
     }
   }
 
+  // Main categories and siblings share one parent, so this order needs a search or status across the whole tree.
+  const parentSort = Boolean(query.q || query.status) && !query.parent;
+  const sort = query.sort === "parent" && !parentSort ? "default" : query.sort;
+  const descending = query.direction === "desc" && sort === query.sort;
+
   function compare(left: AssetCategory, right: AssetCategory) {
     // No chosen sort lists names A–Z, so parents and their children read top to bottom.
-    const order = query.sort === "name" || query.sort === "default" ? names.compare(left.name, right.name)
-      : query.sort === "parent" ? names.compare(left.parent?.name ?? "", right.parent?.name ?? "")
-        : query.sort === "assets" ? left.assetCount - right.assetCount
-          : query.sort === "status" ? names.compare(left.status, right.status) : 0;
-    return (query.direction === "desc" ? -order : order)
+    const order = sort === "name" || sort === "default" ? names.compare(left.name, right.name)
+      : sort === "parent" ? names.compare(left.parent?.name ?? "", right.parent?.name ?? "")
+        : sort === "assets" ? left.assetCount - right.assetCount
+          : sort === "status" ? names.compare(left.status, right.status) : 0;
+    return (descending ? -order : order)
       || (positions.get(left.id)! - positions.get(right.id)!);
   }
 
@@ -75,7 +80,7 @@ export function categoryListView(categories: readonly AssetCategory[], query: Ca
   const page = revealIndex >= 0 ? Math.floor(revealIndex / query.pageSize) + 1 : Math.min(query.page, totalPages);
   return {
     rows: rows.slice((page - 1) * query.pageSize, page * query.pageSize),
-    total, totalPages, page, pageSize: query.pageSize, filtered,
+    total, totalPages, page, pageSize: query.pageSize, filtered, parentSort,
     // Whole organization, whatever the filters. A root's count already includes its descendants.
     mainCount: roots.length,
     assetTotal: roots.reduce((sum, root) => sum + root.assetCount, 0),

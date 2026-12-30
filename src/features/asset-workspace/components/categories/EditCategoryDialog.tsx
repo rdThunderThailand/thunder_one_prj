@@ -7,6 +7,7 @@ import { useCategoryEdit } from "../../hooks/use-category-edit";
 import { useCategoryListData } from "../../hooks/use-category-list-data";
 import { CategoryFields } from "./CategoryFields";
 import { CategoryFormDialog } from "./CategoryFormDialog";
+import { TH } from "./category-th";
 
 export function EditCategoryDialog({ context, category: opened, onClose, onLoaded, onSaved, onCheckLatest, onRestoreFocus }: {
   context: string;
@@ -36,12 +37,12 @@ export function EditCategoryDialog({ context, category: opened, onClose, onLoade
         ? "คุณไม่มีสิทธิ์แก้ไขหมวดหมู่ หรือองค์กรที่ใช้งานเปลี่ยนไป"
         : flow.stale
           ? flow.reloadFailed
-            ? "โหลดข้อมูลล่าสุดไม่สำเร็จ ข้อมูลที่กรอกไว้ยังอยู่ กรุณาลองอีกครั้ง"
+            ? "โหลดข้อมูลล่าสุดไม่สำเร็จ ข้อมูลที่กรอกไว้ยังอยู่ กรุณาลองใหม่อีกครั้ง"
             : "มีผู้อื่นแก้ไขหมวดหมู่นี้แล้ว ข้อมูลที่กรอกไว้ยังอยู่"
           : list.error
-            ? "โหลดหมวดหมู่หลักไม่สำเร็จ กรุณาลองอีกครั้ง"
+            ? "โหลดหมวดหมู่หลักไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"
             : failure && !Object.values(flow.fields).some(Boolean)
-              ? "บันทึกไม่สำเร็จ ข้อมูลที่กรอกไว้ยังอยู่ กรุณาลองอีกครั้ง"
+              ? "บันทึกไม่สำเร็จ ข้อมูลที่กรอกไว้ยังอยู่ กรุณาลองใหม่อีกครั้ง"
               : null;
 
   async function submit() {
@@ -66,7 +67,7 @@ export function EditCategoryDialog({ context, category: opened, onClose, onLoade
       </Button>
     );
   } else if (list.error && status !== 403) {
-    noticeAction = <Button type="button" variant="outline" size="sm" onClick={list.retry}>ลองอีกครั้ง</Button>;
+    noticeAction = <Button type="button" variant="outline" size="sm" onClick={list.retry}>{TH.retry}</Button>;
   }
 
   return (

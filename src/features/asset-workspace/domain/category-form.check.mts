@@ -1,6 +1,6 @@
 /** Run: node src/features/asset-workspace/domain/category-form.check.mts */
 import assert from "node:assert/strict";
-import { activeCategoryParents, categoryCreateFeedback, characterCount, emptyCategoryDraft, validateCategoryDraft } from "./category-form.ts";
+import { activeCategoryParents, categoryErrorFields, characterCount, emptyCategoryDraft, validateCategoryDraft } from "./category-form.ts";
 import type { AssetCategory } from "./asset-category.ts";
 
 const seededId = "c1111111-1111-1111-1111-111111111111";
@@ -46,16 +46,13 @@ const tree = [
 ];
 assert.deepEqual(activeCategoryParents(tree).map((category) => category.label),
   ["IT Accessory", "IT Accessory › Computer & Hardware", "Zulu"], "children are labelled and listed under their parent");
-assert.ok(categoryCreateFeedback(409, "DUPLICATE_NAME", null, false).fields.name);
-assert.ok(categoryCreateFeedback(409, "DUPLICATE_CODE", null, false).fields.code);
-assert.ok(categoryCreateFeedback(400, "INVALID_PARENT", null, false).fields.parentId);
+assert.deepEqual(categoryErrorFields("DUPLICATE_NAME", null), { name: true });
+assert.deepEqual(categoryErrorFields("DUPLICATE_CODE", null), { code: true });
+assert.deepEqual(categoryErrorFields("INVALID_PARENT", null), { parentId: true });
+assert.deepEqual(categoryErrorFields("HIERARCHY_LOOP", null), { parentId: true });
 for (const details of [{ parentId: ["private SQL detail"] }, { fieldErrors: { parentId: ["private SQL detail"] } }]) {
-  const feedback = categoryCreateFeedback(400, "VALIDATION", details, false);
-  assert.ok(feedback.fields.parentId);
-  assert.ok(!JSON.stringify(feedback).includes("private SQL detail"));
+  assert.deepEqual(categoryErrorFields("VALIDATION", details), { parentId: true }, "Core's own text is never passed on");
 }
-assert.equal(Object.keys(categoryCreateFeedback(400, "VALIDATION", { unexpected: ["secret"] }, false).fields).length, 0);
-assert.ok(categoryCreateFeedback(401, "UNAUTHENTICATED", null, false).message.includes("Sign in"));
-assert.ok(categoryCreateFeedback(403, "PERMISSION_DENIED", null, false).message.includes("kept"));
-assert.ok(categoryCreateFeedback(502, "UPSTREAM_FAILED", null, true).message.includes("Check the category list"));
+assert.deepEqual(categoryErrorFields("VALIDATION", { unexpected: ["secret"] }), {});
+assert.deepEqual(categoryErrorFields("PERMISSION_DENIED", null), {});
 console.log("Category draft, payload, Unicode limits, active parents, and safe field feedback checks passed.");

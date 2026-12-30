@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CategoryCreateInput, CategoryFormErrors } from "../domain/category-form.ts";
-import { categoryCreateFeedback } from "../domain/category-form.ts";
+import { categoryErrorFields } from "../domain/category-form.ts";
 import { categoryDetailSchema } from "./asset-categories-types.ts";
 
 export type CategoryCreateRequester = (input: CategoryCreateInput, options: {
@@ -21,7 +21,6 @@ export interface CategoryCreateFailure {
   code: string;
   status: number;
   uncertain: boolean;
-  message: string;
   fields: CategoryFormErrors;
 }
 
@@ -29,7 +28,7 @@ const envelope = z.object({ success: z.literal(true), data: categoryDetailSchema
 const coreError = z.object({ error: z.object({ code: z.string(), details: z.unknown().optional() }) });
 const proxyError = z.object({ code: z.string().optional(), uncertain: z.boolean().optional(), error: z.string() });
 function failure(status: number, code: string, uncertain: boolean, details?: unknown): CategoryCreateFailure {
-  return { ok: false, status, code, uncertain, ...categoryCreateFeedback(status, code, details, uncertain) };
+  return { ok: false, status, code, uncertain, fields: uncertain ? {} : categoryErrorFields(code, details) };
 }
 
 export async function createAssetCategory(context: string, input: CategoryCreateInput, signal: AbortSignal,

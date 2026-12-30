@@ -34,12 +34,12 @@ const coreError = z.object({ error: z.object({ code: z.string() }) });
 const proxyError = z.object({ error: z.string(), code: z.string().optional(), uncertain: z.boolean().optional() });
 
 function failure(status: number, code: string, uncertain: boolean): CategoryStatusFailure {
-  const message = uncertain ? "The status change couldn't be confirmed. Check the latest details before trying again. The action wasn't repeated automatically."
-    : code === "STALE" ? "This category changed in another session. Review its latest details before trying again."
-      : status === 401 ? "Your session expired. Sign in again before changing the status."
-        : status === 403 ? "You don't have permission, or your account or organization changed. Reload to check your access."
-          : status === 404 ? "This category is no longer available. Reload to check its details."
-            : "The status could not be changed. Reload the category and try again.";
+  const message = uncertain ? "ยังยืนยันไม่ได้ว่าเปลี่ยนสถานะสำเร็จ กรุณาตรวจสอบข้อมูลล่าสุดก่อนลองใหม่"
+    : code === "STALE" ? "มีผู้อื่นแก้ไขหมวดหมู่นี้แล้ว กรุณาตรวจสอบข้อมูลล่าสุดก่อนลองใหม่"
+      : status === 401 ? "เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง"
+        : status === 403 ? "คุณไม่มีสิทธิ์เปลี่ยนสถานะหมวดหมู่ หรือองค์กรที่ใช้งานเปลี่ยนไป"
+          : status === 404 ? "ไม่พบหมวดหมู่นี้แล้ว"
+            : "เปลี่ยนสถานะไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
   return { ok: false, status, code, uncertain, message };
 }
 
