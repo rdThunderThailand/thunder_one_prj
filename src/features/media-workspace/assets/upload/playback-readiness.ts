@@ -1,5 +1,5 @@
 import type { AppLocale } from "@/lib/app-locale";
-import type { ProbeVerdict } from "@/types/domain";
+import type { ProbeVerdict, TranscodeStatus } from "@/types/domain";
 
 /** CONTEXT.md "Playback Readiness": whether a registered video can be published now, apart from
  *  whether its upload finished. A code, not a sentence, so a language switch re-renders old rows. */
@@ -74,5 +74,18 @@ export type ReadinessTone = "neutral" | "warning" | "error";
 
 export const readinessTone = (readiness: PlaybackReadiness): ReadinessTone =>
   readiness === "ready" ? "neutral" : readiness === "converting" ? "warning" : "error";
+
+/** A few words for a card, with the progress once Core has reported it (`transcode`). `null` means no
+ *  badge: a file that can be published stays unmarked. */
+export function readinessBadge(readiness: PlaybackReadiness | null, locale: AppLocale, transcode?: TranscodeStatus): string | null {
+  if (readiness === "converting") {
+    if (transcode?.job_status === "queued" && transcode.queue_position !== null) {
+      return locale === "th" ? `รอแปลง คิวที่ ${transcode.queue_position}` : `Queue position ${transcode.queue_position}`;
+    }
+    const percent = transcode?.job_status === "running" && transcode.progress_pct !== null ? ` ${transcode.progress_pct}%` : "";
+    return `${locale === "th" ? "กำลังแปลงไฟล์" : "Converting"}${percent}`;
+  }
+  return isRefusal(readiness) ? (locale === "th" ? "ใช้ไม่ได้" : "Can't be used") : null;
+}
 
 export const VIEW_DETAILS_LABEL: Record<AppLocale, string> = { th: "ดูรายละเอียด", en: "View details" };

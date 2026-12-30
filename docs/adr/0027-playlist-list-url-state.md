@@ -31,6 +31,10 @@ Persist `{ tab, filters, sort, page, perPage }` in the URL query string.
   Back annoying to use).
 - `useSearchParams()` requires a `<Suspense>` boundary, so `src/app/(dashboard)/(application)/media-workspace/playlists/page.tsx`
   now wraps `<PlaylistsListPage>` in one (same pattern already used by `/playlists/create`).
+  *Amended 2026-12-30:* no longer true, and removed from every Media page. The boundary is only needed for a
+  statically prerendered route, and the dashboard layout reads the session, so these pages are always dynamic.
+  With it, React sometimes sent the page as a separate part that it shows on the next animation frame, so a tab
+  opened in the background stayed empty until the user went to it.
 
 ## Alternatives considered
 

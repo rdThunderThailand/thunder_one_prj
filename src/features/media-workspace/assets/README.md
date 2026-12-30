@@ -10,5 +10,6 @@ Real, backed by Thunder_Core through `@/lib/api/media-api` (there is no per-feat
 - `useAssetUpload.ts` — registers and uploads a file, then fetches the new Asset
 - `upload/` — the upload queue page (`UploadQueuePage`, `RecentUploadsCard`) with its state in `upload-queue.ts` / `useUploadQueue.ts` (staged → uploading → completed/failed/canceled), plus `playback-readiness.ts` and `transcode-wait.ts`
 - `use-transcode-status.ts` — polls Core for the transcode status of Assets still converting
+- `use-live-assets.ts` + `components/ReadinessBadge.tsx` — the given Assets with their newest conversion state, and the badge that shows it wherever a file is listed or picked
 - `*.check.mts` — `node:assert` checks for the pure logic (`asset-usage`, `folder-tree` for `content-library/folder-tree.ts`, and under `upload/`: queue, playback readiness, transcode wait, queue page); run with `node <file>.check.mts`
 - `hooks/`, `services/`, `types/` — empty placeholders (`.gitkeep`)
