@@ -9,7 +9,7 @@ import { AssetsFolderTable, AssetsFolderTableLoading } from "./AssetsFolderTable
 import { AssetsNoRows } from "./AssetsListStates";
 import { AssetsPagination } from "./AssetsPagination";
 import { AssetsSelectionToolbar } from "./AssetsListToolbar";
-import type { RunReturn } from "./AssetsRowMenu";
+import type { RunRowAction } from "./AssetsRowMenu";
 import { AssetsPaginationLoading } from "./AssetsListPageLoading";
 import { AssetsSectionError } from "./AssetsSectionError";
 import { TH, TH_PAGINATION, TH_RETRY, thError } from "./assets-th";
@@ -20,7 +20,7 @@ const FILL = "min-[60rem]:group-data-[bounded=true]/assets-workspace:min-h-0 min
 const BOX = "overflow-x-auto border border-border bg-card shadow-panel transition-[box-shadow,border-color] duration-200 hover:border-foreground/20 hover:shadow-float focus-within:border-foreground/20 focus-within:shadow-float";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-export function AssetsListContent({ view, panel, heading, resource, requestedKey, url, filtered, onExportSelected, exportPending, selection, onAssign, onReturn, onLabels, onRowsScroll }: {
+export function AssetsListContent({ view, panel, heading, resource, requestedKey, url, filtered, onExportSelected, exportPending, selection, onAssign, onAction, onLabels, onRowsScroll }: {
   view: AssetView;
   panel: ReactNode; heading: ReactNode;
   resource: AssetsListResource; requestedKey: string; url: AssetsListUrlState; filtered: boolean;
@@ -28,7 +28,7 @@ export function AssetsListContent({ view, panel, heading, resource, requestedKey
   exportPending: boolean;
   selection: AssetsSelection;
   onAssign: (rows: AssetListRow[], trigger: HTMLButtonElement) => void;
-  onReturn: RunReturn;
+  onAction: RunRowAction;
   onLabels: (trigger: HTMLButtonElement | null) => boolean;
   onRowsScroll?: (rows: HTMLDivElement, wheelUp?: boolean) => void;
 }) {
@@ -53,7 +53,7 @@ export function AssetsListContent({ view, panel, heading, resource, requestedKey
       rows={data?.rows.filter((row) => selected.has(row.id)) ?? []}
       clear={selection.clear}
       onAssign={onAssign}
-      onReturn={onReturn}
+      onAction={onAction}
       onLabels={onLabels}
       onExport={(trigger) => onExportSelected([...selected], trigger)}
       exportDisabled={frozen || exportPending || dataKey !== requestedKey}
@@ -70,7 +70,7 @@ export function AssetsListContent({ view, panel, heading, resource, requestedKey
       )}
     </>
   );
-  const rowProps = { rows: data?.rows ?? [], selected, pending: frozen, onSelect: selection.select, onSelectAll: selection.selectAll, onReturn };
+  const rowProps = { rows: data?.rows ?? [], selected, pending: frozen, onSelect: selection.select, onSelectAll: selection.selectAll, onAction };
   const firstPage = Boolean(data && followsScreen(data, url.search));
   let results: ReactNode;
   if (!data && pending) results = cards ? <AssetsCardGridLoading /> : <AssetsFolderTableLoading />;

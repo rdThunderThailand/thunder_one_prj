@@ -6,6 +6,7 @@ import { returnRequestSchema } from "./asset-return-request.ts";
 const waiting = returnRequestSchema.parse({ requestedAt: "", requestedBy: { id: "h", name: null }, note: null, condition: null, photoCount: 0 });
 const row = (id: string, type: "person" | "org_unit" | null = "person", status = "Assigned") => ({
   id, status, updated_at: `t-${id}`, custody: type && { type, id: "h", name: "Somchai" }, return_request: null as typeof waiting | null,
+  transfer_request: null,
 });
 
 // Departments' assets are left out and named; alone, they cannot be recalled.
@@ -16,6 +17,9 @@ assert.equal(recallChoice([row("b", "org_unit")]).block, "departments");
 assert.equal(recallChoice([]).block, "not-assigned");
 assert.equal(recallChoice([row("a"), row("c", null, "Available")]).block, "not-assigned");
 assert.equal(recallChoice([row("a"), { ...row("d"), return_request: waiting }]).block, "not-assigned");
+const transferring = { ...row("e"), transfer_request: { batchId: "t1", requestedAt: "", requestedBy: { id: "p1", name: "Somchai" }, to: { id: "p2", name: "Suda" }, count: 1 } };
+assert.equal(recallChoice([row("a"), transferring]).block, "waiting-transfer");
+assert.equal(recallChoice([row("c", null, "Available"), transferring]).block, "not-assigned");
 const many = (count: number) => Array.from({ length: count }, (_, index) => row(String(index)));
 assert.equal(recallChoice(many(50)).block, null);
 assert.equal(recallChoice(many(51)).block, "too-many");

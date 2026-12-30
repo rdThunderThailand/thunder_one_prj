@@ -4,12 +4,13 @@ import type { AssetListRow } from "../services/assets-list-types.ts";
 
 // An Asset Admin recalls assets and each holder confirms or declines (Thunder_Core docs/api/asset-workspace-returns.md).
 
-type Row = Pick<AssetListRow, "id" | "status" | "custody" | "return_request">;
+type Row = Pick<AssetListRow, "id" | "status" | "custody" | "return_request" | "transfer_request">;
 
 /** What a recall of the ticked rows takes, or why there is none. Core refuses departments' assets, so they are left out. */
 export function recallChoice<T extends Row>(rows: readonly T[]):
-  { block: "not-assigned" | "departments" | "too-many" } | { block: null; people: T[]; departments: T[] } {
+  { block: "not-assigned" | "waiting-transfer" | "departments" | "too-many" } | { block: null; people: T[]; departments: T[] } {
   if (!rows.length || waitingRows(rows) !== "none" || rows.some((row) => row.status !== "Assigned" || !row.custody)) return { block: "not-assigned" };
+  if (rows.some((row) => row.transfer_request)) return { block: "waiting-transfer" };
   const people = rows.filter((row) => row.custody?.type === "person");
   if (!people.length) return { block: "departments" };
   if (people.length > RETURN_MAX_ASSETS) return { block: "too-many" };

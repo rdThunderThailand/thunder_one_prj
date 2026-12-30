@@ -7,10 +7,11 @@ import {
 } from "@/components/ui/lovable/dropdown-menu";
 import { Button } from "@/components/ui/lovable/button";
 import {
-  AssignmentIcon, DisposeIcon, EditIcon, EyeIcon, LocationIcon, MoreIcon, RefreshIcon, RetireIcon, ReturnIcon, TransferIcon, XIcon,
+  AssignmentIcon, CheckIcon, DisposeIcon, EditIcon, EyeIcon, LocationIcon, MoreIcon, RefreshIcon, RetireIcon, ReturnIcon, TransferIcon, XIcon,
 } from "@/components/ui/icons";
 import type { AssetListRow } from "../../services/assets-list-types";
 import { waitingHref } from "../../domain/asset-return-request";
+import { transferHref } from "../../domain/asset-transfer-request";
 import { assetReturnBlock } from "../../domain/assignment-return";
 import { selectionOutcome, statusMenu, type SelectionAction } from "./selection-actions";
 
@@ -33,13 +34,17 @@ const EN = {
 };
 export type AssetsRowMenuText = typeof EN;
 
-export type ReturnAction = "recall" | "cancel-recall" | "receive";
-/** Opens a return dialog for these assets; `trigger` takes the focus back. */
-export type RunReturn = (action: ReturnAction, rows: AssetListRow[], trigger: HTMLButtonElement) => void;
-type CustodyItem = { label: string; Icon: typeof ReturnIcon } & ({ action: string; href: string } | { action: ReturnAction; href?: undefined });
+export type RowAction = "recall" | "cancel-recall" | "receive" | "transfer" | "review-transfer";
+/** Opens the dialog of this action for these assets; `trigger` takes the focus back. */
+export type RunRowAction = (action: RowAction, rows: AssetListRow[], trigger: HTMLButtonElement) => void;
+type CustodyItem = { label: string; Icon: typeof ReturnIcon } & ({ action: string; href: string } | { action: RowAction; href?: undefined });
 
 /** What this row's return can do now. Without `run` (Reports) only links are possible, so a recall offers nothing there. */
 function returnItems(row: AssetListRow, profile: string, run: boolean): CustodyItem[] {
+  if (row.transfer_request) {
+    // Core refuses a return while a transfer request waits.
+    return [{ action: "review-transfer", label: "Review request", Icon: CheckIcon, ...(!run && { href: transferHref(row.transfer_request.batchId) }) }];
+  }
   const waiting = row.return_request;
   if (!waiting) return [{ action: "return", label: "Return", Icon: ReturnIcon, href: `${profile}/return` }];
   const receive: CustodyItem[] = waiting.state === "awaiting_holder" ? []
@@ -48,9 +53,9 @@ function returnItems(row: AssetListRow, profile: string, run: boolean): CustodyI
 }
 
 /** PO row actions behind one ⋮ (`horizontal`: ⋯): View, Edit, then only the actions this asset's status allows (05 §4.11).
- *  Without `onReturn`, a waiting return links to the Assets list, where it can be received. */
-export function AssetsRowMenu({ row, text = EN, horizontal = false, onReturn }: {
-  row: AssetListRow; text?: AssetsRowMenuText; horizontal?: boolean; onReturn?: RunReturn;
+ *  Without `onAction`, a waiting return or transfer links to the Assets list, where it can be answered. */
+export function AssetsRowMenu({ row, text = EN, horizontal = false, onAction }: {
+  row: AssetListRow; text?: AssetsRowMenuText; horizontal?: boolean; onAction?: RunRowAction;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const name = row.name || text.unnamed;
@@ -62,7 +67,7 @@ export function AssetsRowMenu({ row, text = EN, horizontal = false, onReturn }: 
   // Return sits after Transfer, as in 05 §4.11 (Assigned: Transfer; Return; …).
   if (!assetReturnBlock({ lifecycleStatus: row.status, custody: row.custody })) {
     const move = custody.findIndex((item) => item.action === "move-location");
-    custody.splice(move < 0 ? custody.length : move, 0, ...returnItems(row, profile, Boolean(onReturn)));
+    custody.splice(move < 0 ? custody.length : move, 0, ...returnItems(row, profile, Boolean(onAction)));
   }
   const status = statusMenu(row);
 
@@ -95,7 +100,7 @@ export function AssetsRowMenu({ row, text = EN, horizontal = false, onReturn }: 
             </Link>
           </DropdownMenuItem>
         ) : (
-          <DropdownMenuItem key={item.action} onSelect={() => { if (trigger.current) onReturn?.(item.action, [row], trigger.current); }}>
+          <DropdownMenuItem key={item.action} onSelect={() => { if (trigger.current) onAction?.(item.action, [row], trigger.current); }}>
             <Icon aria-hidden="true" />
             {text.actions[item.action] ?? label}
           </DropdownMenuItem>

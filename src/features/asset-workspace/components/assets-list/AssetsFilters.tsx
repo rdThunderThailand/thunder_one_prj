@@ -19,7 +19,7 @@ export function AssetsFilters({ result, url, selectedCategory, showClear = true,
   showClear?: boolean;
   text?: AssetsFiltersText;
   /** Assets page: one row that wraps. Beside the folder panel (1024px) the filter its open tab covers (`hidden`) moves into the Filters button. */
-  bar?: { hidden: "category" | "location"; trailing: ReactNode };
+  bar?: { hidden: "category" | "location"; queue: ReactNode; trailing: ReactNode };
 }) {
   const currentSearch = url.get("q") ?? "";
   const [input, setInput] = useState({ source: currentSearch, draft: currentSearch, submitted: undefined as string | undefined });
@@ -194,6 +194,7 @@ export function AssetsFilters({ result, url, selectedCategory, showClear = true,
         {categorySelect(`w-29 ${PHONE} ${bar.hidden === "category" ? "lg:hidden" : ""}`)}
         {locationSelect(`w-26 ${PHONE} ${bar.hidden === "location" ? "lg:hidden" : ""}`)}
         {moreFilters}
+        {bar.queue}
         <div className="ml-auto flex min-w-0 items-center gap-2">{bar.trailing}</div>
       </section>
     );

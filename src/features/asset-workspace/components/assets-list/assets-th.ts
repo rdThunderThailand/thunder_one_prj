@@ -112,6 +112,8 @@ export const TH = {
   returnWaiting: "มีคำขอคืนรออยู่ ใช้ «รับคืน»",
   returnMixed: "เลือกเฉพาะรายการที่มีสถานะการคืนเดียวกัน",
   returnTooMany: "ทำได้ครั้งละไม่เกิน 50 รายการ",
+  transferWaiting: "มีคำขอโอนย้ายที่รออนุมัติ",
+  transferMixed: "เลือกเฉพาะรายการในคำขอโอนย้ายเดียวกัน",
   addToInventory: "เพิ่มเข้าตรวจนับ",
   addToFolder: "เพิ่มเข้าโฟลเดอร์",
   notAvailableYet: "ยังไม่เปิดให้ใช้งาน",
@@ -174,6 +176,7 @@ export const TH_ROW_MENU: AssetsRowMenuText = {
   actions: {
     assign: "มอบหมาย",
     transfer: "โอนย้าย",
+    "review-transfer": "ตรวจสอบคำขอ",
     return: "คืนโดยตรง",
     receive: "รับคืน",
     recall: "เรียกคืน",
