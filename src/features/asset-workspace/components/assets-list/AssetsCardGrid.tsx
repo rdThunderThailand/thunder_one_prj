@@ -10,19 +10,20 @@ import { TH, TH_ROW_MENU, thCustodian } from "./assets-th";
 import { AssetsWarrantyState } from "./AssetsFolderTable";
 import { AssetsStatusValue } from "./AssetsRowDetails";
 import { ReturnRequestedBadge } from "../return-dialogs/ReturnRequestedBadge";
-import { AssetsRowMenu, type RunReturn } from "./AssetsRowMenu";
+import { TransferWaitingBadge } from "../transfer-dialogs/TransferWaitingBadge";
+import { AssetsRowMenu, type RunRowAction } from "./AssetsRowMenu";
 
 // 226px is the design's narrowest card (1280px screen); below that width as many as fit.
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(14.125rem,100%),1fr))] gap-4 max-[1439px]:gap-y-3 min-[1280px]:grid-cols-3 min-[1920px]:grid-cols-4";
 // The shared Card, so hover matches the Overview; the design's radius is 12px instead of 16px.
 const CARD = "relative flex h-47.25 flex-col overflow-hidden rounded-lg! focus-within:border-foreground/20 focus-within:shadow-float";
 
-export function AssetsCardGrid({ rows, selected, pending, firstPage, onSelect, onReturn }: {
+export function AssetsCardGrid({ rows, selected, pending, firstPage, onSelect, onAction }: {
   rows: AssetListRow[]; selected: Set<string>; pending: boolean;
   /** The server page always sends 12 cards; below 1920px the last 6 stay hidden until the browser drops them. */
   firstPage: boolean;
   onSelect: (id: string, checked: boolean) => void;
-  onReturn: RunReturn;
+  onAction: RunRowAction;
 }) {
   return (
     <ul aria-label={TH.listLabel} className={`${GRID} ${pending ? "opacity-60" : ""}`}>
@@ -43,7 +44,7 @@ export function AssetsCardGrid({ rows, selected, pending, firstPage, onSelect, o
                 onCheckedChange={(next) => onSelect(row.id, next === true)}
               />
               <div className="absolute top-1.5 right-1.5">
-                <AssetsRowMenu row={row} text={TH_ROW_MENU} horizontal onReturn={onReturn} />
+                <AssetsRowMenu row={row} text={TH_ROW_MENU} horizontal onAction={onAction} />
               </div>
               <div className="flex min-h-0 flex-1 flex-col gap-1 px-3 pt-2.5 pb-3 text-2xs leading-4.5">
                 <Link
@@ -58,6 +59,7 @@ export function AssetsCardGrid({ rows, selected, pending, firstPage, onSelect, o
                     {row.asset_code || "—"} · {row.location_name || "—"}
                   </p>
                   {row.return_request && <ReturnRequestedBadge state={row.return_request.state} />}
+                  {row.transfer_request && <TransferWaitingBadge />}
                 </div>
                 <p className="flex min-w-0 items-center gap-1 text-foreground">
                   <UserCheck aria-hidden="true" className="size-3 shrink-0" />

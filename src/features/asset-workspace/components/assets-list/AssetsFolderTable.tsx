@@ -10,7 +10,8 @@ import { TH_STATUS } from "../overview/overview-th";
 import { TH, TH_ROW_MENU, thCustodian, thWarranty } from "./assets-th";
 import { AssetsStatusValue } from "./AssetsRowDetails";
 import { ReturnRequestedBadge } from "../return-dialogs/ReturnRequestedBadge";
-import { AssetsRowMenu, type RunReturn } from "./AssetsRowMenu";
+import { TransferWaitingBadge } from "../transfer-dialogs/TransferWaitingBadge";
+import { AssetsRowMenu, type RunRowAction } from "./AssetsRowMenu";
 import type { AssetsTableProps } from "./AssetsTable";
 
 const cell = "h-11 border-t border-border px-1 align-middle first:pl-3 last:pr-3";
@@ -19,10 +20,10 @@ const extraRow = (index: number) => index > 9 ? "max-[1919px]:hidden" : "";
 const icon = "size-7 text-primary hover:text-primary";
 
 /** The list view beside the folder panel. Every column fits at 1280, where the table is 712px wide; narrower screens scroll it sideways. */
-export function AssetsFolderTable({ rows, selected, pending, firstPage, onSelect, onSelectAll, onReturn }: Omit<AssetsTableProps, "locationLayout"> & {
+export function AssetsFolderTable({ rows, selected, pending, firstPage, onSelect, onSelectAll, onAction }: Omit<AssetsTableProps, "locationLayout"> & {
   /** Below 1920px its last 5 rows stay hidden until the browser drops them. */
   firstPage: boolean;
-  onReturn: RunReturn;
+  onAction: RunRowAction;
 }) {
   const count = rows.filter((row) => selected.has(row.id)).length;
   return (
@@ -56,7 +57,7 @@ export function AssetsFolderTable({ rows, selected, pending, firstPage, onSelect
             pending={pending}
             className={firstPage ? extraRow(index) : ""}
             onSelect={onSelect}
-            onReturn={onReturn}
+            onAction={onAction}
           />
         ))}
       </tbody>
@@ -64,9 +65,9 @@ export function AssetsFolderTable({ rows, selected, pending, firstPage, onSelect
   );
 }
 
-function AssetRow({ row, checked, pending, className, onSelect, onReturn }: {
+function AssetRow({ row, checked, pending, className, onSelect, onAction }: {
   row: AssetListRow; checked: boolean; pending: boolean; className: string; onSelect: AssetsTableProps["onSelect"];
-  onReturn: RunReturn;
+  onAction: RunRowAction;
 }) {
   const name = row.name || TH.unnamed;
   const profile = `/asset-workspace/assets/${encodeURIComponent(row.id)}`;
@@ -95,6 +96,7 @@ function AssetRow({ row, checked, pending, className, onSelect, onReturn }: {
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-muted-foreground">
               <span className="truncate">{row.asset_code || "—"}</span>
               {row.return_request && <ReturnRequestedBadge state={row.return_request.state} />}
+              {row.transfer_request && <TransferWaitingBadge />}
             </span>
           </div>
         </div>
@@ -123,7 +125,7 @@ function AssetRow({ row, checked, pending, className, onSelect, onReturn }: {
               <EditIcon aria-hidden="true" className="size-4" />
             </Link>
           </Button>
-          <AssetsRowMenu row={row} text={TH_ROW_MENU} onReturn={onReturn} />
+          <AssetsRowMenu row={row} text={TH_ROW_MENU} onAction={onAction} />
         </div>
       </td>
     </tr>

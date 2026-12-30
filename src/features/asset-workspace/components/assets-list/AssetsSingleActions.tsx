@@ -9,11 +9,13 @@ import {
 } from "@/components/ui/icons";
 import { recallChoice } from "../../domain/asset-recall";
 import { waitingRows } from "../../domain/asset-return-request";
+import { directTransferBlock, sharedTransferRequest } from "../../domain/asset-transfer-request";
 import { canAssignAll } from "../../domain/assign-many";
 import type { AssetListRow } from "../../services/assets-list-types";
 import { DisabledHint } from "../asset-profile/ProfileControls";
-import type { ReturnAction, RunReturn } from "./AssetsRowMenu";
+import type { RowAction, RunRowAction } from "./AssetsRowMenu";
 import { TH_ASSIGN } from "../assign-dialog/assign-dialog-th";
+import { transferBlockText } from "../transfer-dialogs/transfer-dialogs-th";
 import { TH, TH_ROW_MENU } from "./assets-th";
 import { selectionOutcome, statusMenu, type SelectionAction } from "./selection-actions";
 
@@ -46,10 +48,12 @@ function ActionButton({ href, onRun, reason, children }: {
   );
 }
 
-const RECALL_BLOCKS = { "not-assigned": TH.recallNotAssigned, departments: TH.recallDepartments, "too-many": TH.returnTooMany } as const;
+const RECALL_BLOCKS = {
+  "not-assigned": TH.recallNotAssigned, "waiting-transfer": TH.transferWaiting, departments: TH.recallDepartments, "too-many": TH.returnTooMany,
+} as const;
 
 /** The one return action that fits every ticked row; `reason`: why it can't run. */
-function returnAction(rows: AssetListRow[], waiting: ReturnType<typeof waitingRows>): { action: ReturnAction; reason: string | null } {
+function returnAction(rows: AssetListRow[], waiting: ReturnType<typeof waitingRows>): { action: RowAction; reason: string | null } {
   if (waiting === "awaiting_receipt") return { action: "receive", reason: null };
   if (waiting === "awaiting_holder") return { action: "cancel-recall", reason: null };
   if (waiting === "none") {
@@ -59,9 +63,18 @@ function returnAction(rows: AssetListRow[], waiting: ReturnType<typeof waitingRo
   return { action: rows[0].return_request?.state === "awaiting_receipt" ? "receive" : "recall", reason: waiting === "mixed" ? TH.returnMixed : TH.returnTooMany };
 }
 
-/** The PO's actions, in the PO's order. Assign and the return actions take the whole selection; the others run for one asset. */
-export function AssetsSingleActions({ rows, onAssign, onReturn }: {
-  rows: AssetListRow[]; onAssign: (rows: AssetListRow[], trigger: HTMLButtonElement) => void; onReturn: RunReturn;
+/** Transfers every ticked row, or opens the one request they all belong to; `reason`: why it can't run. */
+function transferAction(rows: AssetListRow[]): { action: RowAction; reason: string | null } {
+  const { block } = sharedTransferRequest(rows);
+  if (block === null) return { action: "review-transfer", reason: null };
+  if (block === "mixed") return { action: "transfer", reason: TH.transferMixed };
+  const refused = directTransferBlock(rows);
+  return { action: "transfer", reason: refused && transferBlockText(refused) };
+}
+
+/** The PO's actions, in the PO's order. Assign, transfer and the return actions take the whole selection; the others run for one asset. */
+export function AssetsSingleActions({ rows, onAssign, onAction }: {
+  rows: AssetListRow[]; onAssign: (rows: AssetListRow[], trigger: HTMLButtonElement) => void; onAction: RunRowAction;
 }) {
   const row = rows.length === 1 ? rows[0] : null;
   const waiting = waitingRows(rows);
@@ -71,6 +84,7 @@ export function AssetsSingleActions({ rows, onAssign, onReturn }: {
     return outcome && "href" in outcome ? outcome.href : null;
   }
   const returning = returnAction(rows, waiting);
+  const transfer = transferAction(rows);
 
   return (
     <>
@@ -79,14 +93,17 @@ export function AssetsSingleActions({ rows, onAssign, onReturn }: {
         {TH_ROW_MENU.actions.assign}
       </ActionButton>
       <ActionButton
-        onRun={returning.reason ? undefined : (trigger) => onReturn(returning.action, rows, trigger)}
+        onRun={returning.reason ? undefined : (trigger) => onAction(returning.action, rows, trigger)}
         reason={returning.reason ?? ""}
       >
         {TH_ROW_MENU.actions[returning.action]}
       </ActionButton>
-      <ActionButton href={pageOf("transfer")} reason={reason}>
+      <ActionButton
+        onRun={transfer.reason ? undefined : (trigger) => onAction(transfer.action, rows, trigger)}
+        reason={transfer.reason ?? ""}
+      >
         <TransferIcon aria-hidden="true" className={ICON_CLASS} />
-        {TH_ROW_MENU.actions.transfer}
+        {TH_ROW_MENU.actions[transfer.action]}
       </ActionButton>
       <ActionButton href={pageOf("move-location")} reason={reason}>
         <LocationIcon aria-hidden="true" className={ICON_CLASS} />
