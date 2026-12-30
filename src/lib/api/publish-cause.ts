@@ -148,7 +148,7 @@ export const deletedFileMessage = (names: string, tr: Tr = shellTr) =>
 
 /** A file can be refused at upload without ever being converted, so the words name no conversion. */
 export const failedFilesMessage = (names: string, tr: Tr) => tr(`มีไฟล์ที่ใช้ไม่ได้ (${names}) กรุณาเปลี่ยนเป็นไฟล์อื่นก่อนเผยแพร่`, `Some files can't be used (${names}). Replace them before you publish.`);
-export const processingFilesMessage = (names: string, tr: Tr) => tr(`ไฟล์กำลังแปลง (${names}) กรุณารอให้เสร็จแล้วลองเผยแพร่อีกครั้ง`, `Some files are still converting (${names}). Wait until they finish, then publish again.`);
+export const processingFilesMessage = (names: string, tr: Tr) => tr(`ไฟล์ยังแปลงไม่เสร็จ (${names}) กรุณารอให้เสร็จหรือเอาไฟล์ออกก่อน แล้วลองเผยแพร่อีกครั้ง`, `Some files are still converting (${names}). Wait until they finish or remove them, then publish again.`);
 /** Core names the items without saying which are images, so the words fit both. */
 export const unknownLengthMessage = (names: string, tr: Tr) =>
   tr(`มีรายการที่ยังไม่มี Duration (${names}) กรุณาใส่ Duration ใน Playlist/Layout ก่อนเผยแพร่`, `Some items have no Duration (${names}). Set one in the Playlist/Layout before you publish.`);

@@ -139,7 +139,7 @@ const fixtures: [string, Expect][] = [
   ],
   [
     'Invalid input: program "Lobby Loop" — Invalid input: cannot activate — replace this file: A.mp4; wait — conversion in flight: B.mp4',
-    { reason: "program-refused", names: ["Lobby Loop"], cause: "files", has: "ไฟล์กำลังแปลง (B.mp4)" },
+    { reason: "program-refused", names: ["Lobby Loop"], cause: "files", has: "ไฟล์ยังแปลงไม่เสร็จ (B.mp4)" },
   ],
   [
     'Invalid input: program "Lobby Loop" — Invalid input: publication is a draft — activate it instead of re-publishing',

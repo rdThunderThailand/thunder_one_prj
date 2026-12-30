@@ -1,5 +1,6 @@
 /** Run: node src/features/media-workspace/publications/content-problems.check.mts */
 import assert from "node:assert/strict";
+import type { TranscodeStatus } from "../../../types/domain.ts";
 import { contentBlock, findContentProblems, type ContentFile } from "./content-problems.ts";
 
 const now = new Date("2026-12-25T10:00:00Z");
@@ -9,6 +10,7 @@ const files = new Map<string, ContentFile>([
   ["long", { ...ok, title: "no length.mp4", duration_seconds: null }],
   ["failed", { ...ok, title: "failed.mp4", status: "failed" }],
   ["busy", { ...ok, title: "busy.mp4", status: "processing" }],
+  ["busy-too", { ...ok, title: "busy too.mp4", status: "processing" }],
   ["trash", { ...ok, title: "trash.png", deleted_at: "2026-12-24T00:00:00Z" }],
   ["gone", null],
   ["no-file", { ...ok, title: "no file.png", kind: "image" }],
@@ -28,7 +30,7 @@ assert.deepEqual(find([item("long")]), []);
 // Every Zone counts, each file once.
 assert.deepEqual(find([item("ok"), item("trash")], [item("trash"), item("failed"), item("busy")]), [
   { kind: "failed", names: ["failed.mp4"] },
-  { kind: "processing", names: ["busy.mp4"] },
+  { kind: "processing", names: ["busy.mp4"], ids: ["busy"] },
   { kind: "trashed", names: ["trash.png"] },
 ]);
 assert.deepEqual(find([item("gone", { label: "old.mp4" })]), [{ kind: "deleted", names: ["old.mp4"] }]);
@@ -58,6 +60,14 @@ assert.equal(
   contentBlock(find([item("failed")]), playlist, thai, onRetry)?.reason,
   "มีไฟล์ที่ใช้ไม่ได้ (failed.mp4) กรุณาเปลี่ยนเป็นไฟล์อื่นก่อนเผยแพร่",
 );
+// Each converting file shows its own progress once Core has reported it, a queued one its place in the queue.
+const busy = find([item("busy"), item("busy"), item("busy-too")]);
+assert.deepEqual(busy, [{ kind: "processing", names: ["busy.mp4", "busy too.mp4"], ids: ["busy", "busy-too"] }]);
+const job = (more: Partial<TranscodeStatus>) => ({ job_status: "running", progress_pct: null, queue_position: null, ...more }) as TranscodeStatus;
+const reports = { busy: job({ progress_pct: 45 }), "busy-too": job({ job_status: "queued", queue_position: 2 }) };
+assert.match(contentBlock(busy, playlist, thai, onRetry, reports)?.reason ?? "", /ยังแปลงไม่เสร็จ \(busy\.mp4 45%, busy too\.mp4 คิวที่ 2\)/);
+assert.match(contentBlock(busy, playlist, english, onRetry, reports)?.reason ?? "", /\(busy\.mp4 45%, busy too\.mp4 queue position 2\)/);
+assert.match(contentBlock(busy, playlist, thai, onRetry)?.reason ?? "", /\(busy\.mp4, busy too\.mp4\)/);
 const layout = contentBlock(find([item("trash"), item("gone")]), { type: "composition", playlistId: null, compositionId: "c-1" }, english, onRetry);
 assert.match(layout?.reason ?? "", /in Trash \(trash\.png\).* · .*deleted for good \(a missing file\)/);
 assert.deepEqual(layout?.fix, { kind: "link", href: "/media-workspace/layouts/c-1", label: "Open Layout" });

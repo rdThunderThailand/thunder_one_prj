@@ -5,7 +5,7 @@ import type { MediaAsset } from "@/types/domain";
 import { useTranscodeStatus } from "./use-transcode-status";
 
 /** Core answers for at most this many Assets in one request. */
-const MAX_POLLED = 100;
+export const MAX_POLLED = 100;
 
 /** The given Assets with their newest conversion state, so a badge moves without a reload.
  *  Core is asked only while one of them is converting and `isActive` is true. */

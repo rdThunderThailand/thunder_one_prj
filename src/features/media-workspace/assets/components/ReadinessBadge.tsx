@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/Badge";
+import { cn } from "@/lib/utils";
 import { useAppLocale } from "@/lib/use-app-locale";
 import type { MediaAsset, TranscodeStatus } from "@/types/domain";
 import { playbackReadiness, readinessBadge } from "../upload/playback-readiness";
@@ -21,7 +22,7 @@ export function ReadinessBadge({
   const text = readinessBadge(readiness, locale, transcode);
   if (!text) return null;
   return (
-    <Badge variant={readiness === "converting" ? "warning" : "danger"} className={className}>
+    <Badge variant={readiness === "converting" ? "warning" : "danger"} className={cn("whitespace-nowrap", className)}>
       {text}
     </Badge>
   );

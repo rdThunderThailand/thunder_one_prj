@@ -350,4 +350,4 @@ is too long. The web works that out from the video's length, because Core does n
 stops early used to pass intake, and ffmpeg exits 0 on it, so a short Rendition became `ready`. Intake now also
 compares the first `mdat` box with the file size and answers `unreadable`; validation also requires the output to be no
 more than 1 second shorter than the original (`validation_failed:duration_kept`). A fragmented Baseline file cut after
-its first fragment still passes. In a Draft PR on Thunder_Core, not on any environment yet.
+its first fragment still passes. Core side: rdThunderThailand/Thunder_Core#756.

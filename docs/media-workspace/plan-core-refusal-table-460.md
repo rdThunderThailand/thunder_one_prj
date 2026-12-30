@@ -342,7 +342,7 @@ The dialog shows `Program “<name>” — <reason>`; the Program name stays sep
 | `cannot activate a direct device target inside a synchronized group — …` | Channel Group แบบ synchronized ยังไม่ครบ (same line, matched by bare `/synchronized/`) | จอ … อยู่ในกลุ่มซิงค์ จึงเลือกจอเดี่ยวไม่ได้ กรุณาเลือกทั้งกลุ่มหรือเอาจอนี้ออก |
 | `zone(s) … are unbound` | เปิดใช้งานไม่ได้ — ยังไม่ได้ผูก Content ให้ Zone: X | **Layout ยังไม่ได้ผูก Content ให้ Zone: X กรุณาผูก Content ให้ครบทุก Zone** (signed off, Q19; same line in the Layout editor) |
 | `remove or restore from Trash: …` / `file was deleted, replace it: …` | already `trashedAssetMessage` / `deletedFileMessage` | unchanged (same shared helpers) |
-| `replace this file: …` / `wait — conversion in flight: …` | ไม่ผ่านเงื่อนไขการ Publish | มีไฟล์ที่ใช้ไม่ได้ (…) กรุณาเปลี่ยนเป็นไฟล์อื่นก่อนเผยแพร่ / ไฟล์กำลังแปลง (…) กรุณารอให้เสร็จแล้วลองเผยแพร่อีกครั้ง |
+| `replace this file: …` / `wait — conversion in flight: …` | ไม่ผ่านเงื่อนไขการ Publish | มีไฟล์ที่ใช้ไม่ได้ (…) กรุณาเปลี่ยนเป็นไฟล์อื่นก่อนเผยแพร่ / ไฟล์ยังแปลงไม่เสร็จ (…) กรุณารอให้เสร็จหรือเอาไฟล์ออกก่อน แล้วลองเผยแพร่อีกครั้ง |
 | several file parts at once | only trashed OR deleted names shown (first match) | all parts joined with ` · ` (`fileRefusalMessage`) |
 | `playlist % has no items`, `… produced zero resolvable snapshot items` | ไม่ผ่านเงื่อนไขการ Publish | ไม่มีเนื้อหาที่เล่นได้ใน Program นี้ กรุณาตรวจสอบว่า Playlist หรือ Layout มีสื่อที่ใช้งานได้ |
 | `these channels are not active — activate them before publishing: X` | ไม่ผ่านเงื่อนไขการ Publish | ช่องทาง X ยังไม่เปิดใช้งาน กรุณาเปิดใช้งานช่องทางก่อนเผยแพร่ |
