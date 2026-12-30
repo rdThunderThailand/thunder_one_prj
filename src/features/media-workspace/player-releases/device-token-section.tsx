@@ -7,7 +7,11 @@ import { requestDeviceToken } from "./actions";
 import { thaiError } from "./device-detail";
 
 /** The Player's credential. Core audits every read, so it is fetched only when someone shows or copies it, and dropped when hidden. */
-export function DeviceTokenSection({ assetId }: { assetId: string }) {
+export function DeviceTokenSection({ assetId, canRotate = true }: {
+  assetId: string;
+  /** False for a device that was only just added: nothing uses its token yet. */
+  canRotate?: boolean;
+}) {
   const [token, setToken] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -91,7 +95,7 @@ export function DeviceTokenSection({ assetId }: { assetId: string }) {
             </Button>
           </div>
         </div>
-      ) : (
+      ) : canRotate && (
         <Button variant="outline" className="justify-self-start text-error" disabled={isBusy} onClick={() => setIsConfirming(true)}>
           ยกเลิก Token
         </Button>

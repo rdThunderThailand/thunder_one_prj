@@ -1,6 +1,6 @@
 // node device-detail.check.mts
 import assert from "node:assert/strict";
-import { compareVersions, isUpdating, NO_TOKEN, reportLabel, thaiError, updateOf, versionChoices, versionLock, versionSupport } from "./device-detail.ts";
+import { compareVersions, isUpdating, newDeviceConflict, NO_TOKEN, reportLabel, thaiError, updateOf, versionChoices, versionLock, versionSupport } from "./device-detail.ts";
 import { formatThaiTime, type FleetDevice } from "./device-state.ts";
 
 const check = { app_version: "1.1.0", update_track: "windows-x64", update_install_mode: "windows_managed", os_version: null, checked_at: "x" };
@@ -56,6 +56,12 @@ assert.match(thaiError("Invalid input: windows-x64/1.2.0/a.nupkg already exists 
 assert.equal(thaiError("The production ring is not open."), "ส่วนนี้ยังไม่เปิดใช้ในระบบจริง");
 assert.match(thaiError("The feed is for another version."), /ไฟล์ไม่ผ่านการตรวจ.*The feed is for another version/, "the exact reason stays readable");
 assert.equal(thaiError("เลือกไฟล์ใหม่"), "เลือกไฟล์ใหม่", "Thai text passes through");
+
+// Core's own words for a 409 on a new device (createTenantAsset).
+assert.equal(newDeviceConflict("Device quota reached (50/50). Please upgrade your plan or unregister unused devices."), "โควตาเครื่องของ Tenant นี้เต็มแล้ว (50/50)");
+assert.match(newDeviceConflict('An asset with serial number "Device quota" is already registered in this tenant.'), /^Serial number นี้/);
+assert.match(newDeviceConflict('An asset with MAC address "AA:BB" is already registered in this tenant.'), /^MAC address นี้/);
+assert.match(newDeviceConflict("An asset with this serial number or MAC address is already registered in this tenant."), /^Serial number หรือ MAC address/);
 assert.deepEqual(["downloading", "rolled_back", "brand_new"].map(reportLabel), ["กำลังดาวน์โหลด", "กลับไปใช้เวอร์ชันเดิม", "brand_new"]);
 assert.equal(versionSupport([on({ web_v1: true }), on({ canvas_output_v1: true })], "1.1.1")[0].note, "รองรับ 1 จาก 2 เครื่อง");
 assert.ok(formatThaiTime("2026-12-22T07:02:00Z").includes("2026"));
