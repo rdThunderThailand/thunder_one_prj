@@ -18,6 +18,9 @@ const waiting = profileAssignmentActions({ ...assigned, returnRequest: {
   batchId: "b1", recalled: false, confirmedAt: null, state: "awaiting_receipt",
 } });
 assert.ok(!waiting.assign && waiting.transfer && waiting.return);
+const transferring = profileAssignmentActions({ ...assigned, transferRequest: { batchId: "t1", requestedAt: "", requestedBy: { id: "p1", name: "Somchai" }, to: { id: "p2", name: "Suda" }, count: 1 } });
+assert.ok(!transferring.assign && transferring.transfer && transferring.return);
+assert.deepEqual(profileAssignmentActions({ ...assigned, transferRequest: null }), { assign: false, transfer: null, return: null });
 for (const condition of ["Damaged", "Unusable"]) {
   assert.deepEqual(profileAssignmentActions({ ...assigned, condition }), { assign: false, transfer: "Return it instead", return: null });
 }

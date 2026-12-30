@@ -32,6 +32,10 @@ export function selectionOutcome(row: AssetListRow, action: SelectionAction): Se
       body: row.return_request.state === "awaiting_holder" ? "It was recalled. Wait for its holder to answer, or cancel the recall."
         : "Its holder is returning it. Receive the return first." };
   }
+  if (action === "transfer" && row.transfer_request) {
+    return { title: "This asset can't be transferred", alternative: view,
+      body: "Its holder asked to transfer it. Approve or reject the request first." };
+  }
   if (action === "transfer") {
     const block = assetTransferBlock(asset(row));
     if (!block && (row.condition === "Good" || row.condition === "Fair")) return { href: `${base(row)}/transfer` };

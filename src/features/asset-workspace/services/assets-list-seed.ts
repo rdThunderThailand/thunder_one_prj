@@ -18,6 +18,8 @@ export interface AssetsListSeeds {
   folders: FolderSeeds;
   /** Assets per warranty status, read as the folder counts. `null`: the read failed. */
   warranty: Promise<WarrantyCounts | null>;
+  /** How many transfer requests wait for approval, read as the folder counts. `null`: the read failed. */
+  transferRequests: Promise<number | null>;
 }
 
 export const SUMMARY_KEY = "summary";

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ASSET_STATUSES, type AssetStatus } from "../domain/asset-status.ts";
 import { ASSET_CONDITIONS } from "../domain/asset-condition.ts";
 import { returnRequestSchema } from "../domain/asset-return-request.ts";
+import { transferRequestSchema } from "../domain/asset-transfer-request.ts";
 
 const referenceSchema = z.object({ id: z.string(), name: z.string().nullable() });
 const custodySchema = referenceSchema.extend({ type: z.enum(["person", "org_unit"]) });
@@ -29,6 +30,8 @@ export const assetRowSchema = z.object({
   currentWarranty: z.object({ endDate: z.string().nullable(), status: z.string() }).nullable().optional(),
   // The open return request; absent from a Core without returns.
   returnRequest: returnRequestSchema.nullable().optional(),
+  // The open transfer request; absent from a Core without them.
+  transferRequest: transferRequestSchema.nullable().optional(),
 }).transform((row) => ({
   // Adapt Core's transport names once; list consumers retain the feature's row model.
   id: row.id, name: row.name, asset_code: row.assetTag, serial_number: row.serialNumber,
@@ -40,6 +43,7 @@ export const assetRowSchema = z.object({
   updated_at: row.updatedAt, status_since: row.statusSince, thumbnail_url: row.thumbnailUrl ?? null,
   current_warranty: row.currentWarranty ?? null,
   return_request: row.returnRequest ?? null,
+  transfer_request: row.transferRequest ?? null,
 }));
 
 export const assetListSchema = z.object({
