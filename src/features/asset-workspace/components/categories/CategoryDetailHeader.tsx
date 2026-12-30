@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/lovable/button";
@@ -8,10 +9,12 @@ import { CategoryStatusActions } from "./CategoryStatusActions";
 import { CategoryStatusBadge } from "./CategoryStatusBadge";
 import { TH, TH_DETAIL } from "./category-th";
 
-export function CategoryDetailHeader({ category, busy, sending, onStatus }: {
+export function CategoryDetailHeader({ category, busy, sending, editButton, onEdit, onStatus }: {
   category: AssetCategoryDetail;
   busy: boolean;
   sending: boolean;
+  editButton: Ref<HTMLButtonElement>;
+  onEdit: () => void;
   onStatus: (status: CategoryStatus) => Promise<void>;
 }) {
   return (
@@ -49,11 +52,15 @@ export function CategoryDetailHeader({ category, busy, sending, onStatus }: {
       </div>
       <div className="flex items-center gap-2">
         <Button
-          asChild
+          ref={editButton}
+          type="button"
           variant="primary"
           className="h-10 px-4 text-xs"
+          aria-haspopup="dialog"
+          disabled={sending}
+          onClick={onEdit}
         >
-          <Link href={`${categoryDetailHref(category.id)}/edit`}>{TH_DETAIL.edit}</Link>
+          {TH_DETAIL.edit}
         </Button>
         <CategoryStatusActions
           category={category}

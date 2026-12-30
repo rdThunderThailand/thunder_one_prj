@@ -15,8 +15,9 @@ assert.deepEqual(found("เครื่องพิมพ์"), ["printer"]);
 assert.deepEqual(found("กล้องวงจรปิด"), ["cctv"]);
 assert.deepEqual(found("vehicles"), ["car", "truck", "van", "motorbike", "bus", "bike", "forklift"]);
 assert.deepEqual(found("smart pole"), ["utility-pole"], "every word must match");
+assert.ok(found("network switch").includes("ethernet-port") && found("led panel").includes("grid-3x3"), "English names still match");
 assert.deepEqual(searchCategoryIcons("zzz"), []);
 
-assert.equal(categoryIconOption("printer")?.label, "Printer");
+assert.equal(categoryIconOption("printer")?.label, "เครื่องพิมพ์");
 for (const none of [null, undefined, "", "not-an-icon", "constructor"]) assert.equal(categoryIconOption(none), undefined);
 console.log("Category icon keys, Thai and English search, and unknown-key checks passed.");

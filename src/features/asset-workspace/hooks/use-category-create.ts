@@ -75,4 +75,3 @@ export function useCategoryCreate(context: string, refreshParents: () => void) {
 
   return { draft, fields, failure, phase, locked: phase !== "idle", patch, blur, submit };
 }
-export type CategoryCreateFlow = ReturnType<typeof useCategoryCreate>;

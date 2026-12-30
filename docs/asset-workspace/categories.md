@@ -24,7 +24,7 @@ Browser (src/features/asset-workspace)
 └─ Category name → /categories/{categoryId}
    ├─ Overview → information, rules and direct children
    ├─ Assets → ?tab=assets, read-only assets including all descendants
-   ├─ Edit Category → /categories/{categoryId}/edit
+   ├─ Edit Category → dialog on the detail page (/categories/{categoryId}/edit redirects to it)
    ├─ Category actions → Activate / Deactivate
    └─ Assets count → /assets?category_id={id}&include_child_categories=true
 
@@ -43,7 +43,7 @@ Feature paths below are relative to `src/features/asset-workspace/`.
 | 01 — List | Thai UI. Search, status and level (`ระดับ`) filters, hierarchy, totals, sibling sorting and pagination; URL state. The shell header shows the title | `components/categories/CategoriesListView.tsx`, `domain/category-list.ts` |
 | 02 — Add | Thai dialog with name, active parent, one searchable icon picker, description and serial rule | `components/categories/AddCategoryDialog.tsx`, `hooks/use-category-create.ts` |
 | 03 — Detail | Thai UI. One header for both tabs, information and counts cards, direct children with their serial rule (pager above 10), not-found card and status actions | `components/categories/CategoryDetailView.tsx`, `hooks/use-category-detail.ts` |
-| 04 — Edit | Changed-fields-only PATCH, safe parent choices and retained-input recovery | `components/categories/EditCategoryView.tsx`, `hooks/use-category-edit.ts` |
+| 04 — Edit | Thai dialog with the same fields as Add. Changed-fields-only PATCH, safe parent choices and retained-input recovery | `components/categories/EditCategoryDialog.tsx`, `hooks/use-category-edit.ts` |
 | 05 — Assets tab | Thai UI. Search, Status/Location/Condition filters, paging and Profile links; descendants included | `components/categories/CategoryAssetsTab.tsx`, `services/category-assets-query.ts` |
 | 06 — Action scope | Reconciles action-heavy mock with read-only baseline; no separate route | existing category header and Assets tab |
 | 07 — Count links | Descendant-aware Assets filtering, visible parent label and matching filtered export | `hooks/use-category-filter-label.ts`, `domain/asset-export.ts` |
@@ -64,6 +64,8 @@ Feature paths below are relative to `src/features/asset-workspace/`.
   an unchanged parent is omitted from PATCH.
 - Edit/status send the exact loaded `updatedAt` as `expectedUpdatedAt`, including microseconds.
   STALE reloads Detail after status changes; Edit retains typed values and offers explicit replacement.
+- The Edit dialog keeps the category as it was when it opened, so the 5-minute refresh never replaces typed values. A save shows
+  its answer on the page at once and then refreshes once. Parent options are read when the dialog opens.
 - Uncertain writes are never automatically repeated. Create offers a list check, Edit offers latest
   Detail, and status changes reload the category. Tenant/user context and abort guards apply.
 
