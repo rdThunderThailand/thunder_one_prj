@@ -98,6 +98,11 @@ The facts that shape the decision:
       synchronized group or a quarantined asset. Raw database text is never shown.
 
    Failed offers Close only.
+
+   *Amended 2026-12-30:* Confirm also lists the content's files that are still converting or were refused,
+   each with its own progress, and Publish Changes stays locked until none is left. One such file makes Core
+   refuse every Program, so waiting for the Failed state only told the user later. The list reads the draft,
+   because Publish Changes saves it first (§6).
 9. **"Used by N programs"** in the editor header opens the same list read-only, with no confirm button.
    *Amended 2026-12-25:* the link and the list's title read `เผยแพร่อยู่ใน N Program` / `Published in N
    Programs`. The count is unchanged. The `ใช้ใน N Program` tag beside it (ADR 0120) also counts Drafts, so

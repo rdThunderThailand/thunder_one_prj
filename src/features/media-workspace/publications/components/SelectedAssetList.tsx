@@ -7,6 +7,8 @@ import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { mediaKindOf } from "@/lib/media-kind";
 import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { useAppLocale } from "@/lib/use-app-locale";
+import { ReadinessBadge } from "../../assets/components/ReadinessBadge";
+import { useLiveAssets } from "../../assets/use-live-assets";
 import { trFor } from "../delivery-copy";
 import { DEFAULT_IMAGE_DURATION_SECONDS } from "../draft-mapping";
 import { contentTypeText, lengthText } from "../program-text";
@@ -33,11 +35,13 @@ export function SelectedAssetList({ assets }: { assets: MediaAsset[] }) {
   const moveAssetItem = usePublicationDraftStore((s) => s.moveAssetItem);
   const previews = usePreviewUrls(assetItems.map((item) => item.media_asset_id));
   const hasMany = assetItems.length > 1;
+  const picked = new Set(assetItems.map((item) => item.media_asset_id));
+  const { assets: liveAssets, transcodes } = useLiveAssets(assets.filter((asset) => picked.has(asset.id)));
 
   return (
     <ul className="flex flex-col gap-3">
       {assetItems.map((item, index) => {
-        const asset = assets.find((a) => a.id === item.media_asset_id);
+        const asset = liveAssets.find((a) => a.id === item.media_asset_id);
         if (!asset) return null;
 
         const kind = mediaKindOf(asset);
@@ -73,6 +77,11 @@ export function SelectedAssetList({ assets }: { assets: MediaAsset[] }) {
                 >
                   {contentTypeText(kind, tr)}
                 </Badge>
+                <ReadinessBadge
+                  asset={asset}
+                  transcode={transcodes[asset.id]}
+                  className="ml-1 mt-1 whitespace-nowrap"
+                />
               </div>
               <button
                 type="button"
