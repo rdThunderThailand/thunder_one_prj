@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import type { Ref, RefObject } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/lovable/button";
@@ -9,13 +9,14 @@ import { CategoryStatusActions } from "./CategoryStatusActions";
 import { CategoryStatusBadge } from "./CategoryStatusBadge";
 import { TH, TH_DETAIL } from "./category-th";
 
-export function CategoryDetailHeader({ category, busy, sending, editButton, onEdit, onStatus }: {
+export function CategoryDetailHeader({ category, busy, sending, editButton, feedback, onEdit, onStatus }: {
   category: AssetCategoryDetail;
   busy: boolean;
   sending: boolean;
   editButton: Ref<HTMLButtonElement>;
+  feedback: RefObject<HTMLElement | null>;
   onEdit: () => void;
-  onStatus: (status: CategoryStatus) => Promise<void>;
+  onStatus: (status: CategoryStatus) => Promise<boolean>;
 }) {
   return (
     <Card className="flex flex-wrap items-center gap-3 px-5 py-3">
@@ -66,6 +67,7 @@ export function CategoryDetailHeader({ category, busy, sending, editButton, onEd
           category={category}
           busy={busy}
           sending={sending}
+          feedback={feedback}
           onChange={onStatus}
         />
       </div>

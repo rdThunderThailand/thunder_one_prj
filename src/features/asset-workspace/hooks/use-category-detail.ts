@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import type { AssetCategoryDetail, CategoryReadResult, CategoryStatus } from "../domain/asset-category";
 import { getCategory } from "../services/asset-categories-api";
 import type { SectionSeed } from "../services/assets-list-seed";
@@ -62,17 +61,21 @@ export function useCategoryDetail(context: string, id: string, seed?: SectionSee
   const error = result && !result.ok && !pending ? result : null;
 
   function retry() {
-    if (!flight.current) setVersion((value) => value + 1);
+    if (flight.current) return;
+    setFailure(null);
+    setVersion((value) => value + 1);
   }
 
   /** Shows a category that was just saved or read elsewhere; a read that started before it is dropped. */
   function replace(saved: AssetCategoryDetail) {
     writes.current += 1;
+    setFailure(null);
     setSnapshot({ version, result: { ok: true, data: saved }, at: new Date().toISOString() });
   }
 
+  /** Returns the changed category, or null when it failed. */
   async function changeStatus(status: CategoryStatus) {
-    if (flight.current || pending || !data) return;
+    if (flight.current || pending || !data) return null;
     flight.current = true;
     writes.current += 1;
     setSending(true);
@@ -80,17 +83,17 @@ export function useCategoryDetail(context: string, id: string, seed?: SectionSee
     const controller = new AbortController();
     mutation.current = controller;
     const changed = await setAssetCategoryStatus(context, data, status, controller.signal);
-    if (!mounted.current) return;
+    if (!mounted.current) return null;
     flight.current = false;
     writes.current += 1;
     setSending(false);
     if (changed.ok) {
       setSnapshot({ version, result: { ok: true, data: changed.data }, at: new Date().toISOString() });
-      toast.success(`${changed.data.name} is ${changed.data.status.toLowerCase()}.`);
-    } else {
-      setFailure(changed);
-      if (changed.uncertain || changed.code === "STALE") setVersion((value) => value + 1);
+      return changed.data;
     }
+    setFailure(changed);
+    if (changed.uncertain || changed.code === "STALE") setVersion((value) => value + 1);
+    return null;
   }
 
   return { data, error, pending, updatedAt: data ? snapshot?.at : undefined, sending, failure, retry, replace, changeStatus };

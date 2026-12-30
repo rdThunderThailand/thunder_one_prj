@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/lovable/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/lovable/tabs";
 import { Card } from "@/components/ui/Card";
 import { ChevronRightIcon } from "@/components/ui/icons";
-import type { AssetCategoryDetail } from "../../domain/asset-category";
+import type { AssetCategoryDetail, CategoryStatus } from "../../domain/asset-category";
 import { useCategoryAssetsUrl } from "../../hooks/use-category-assets-url";
 import { useCategoryDetail } from "../../hooks/use-category-detail";
 import type { CategoryDetailFirstData } from "../../services/category-first-data";
@@ -23,7 +23,7 @@ import { CategoryDetailLoading } from "./CategoryDetailLoading";
 import { CategoryNotFound } from "./CategoryNotFound";
 import { CategoryOverviewCards } from "./CategoryOverviewCards";
 import { EditCategoryDialog } from "./EditCategoryDialog";
-import { TH, TH_DETAIL } from "./category-th";
+import { TH, TH_DETAIL, TH_STATUS_CHANGE } from "./category-th";
 
 const listHref = "/asset-workspace/categories";
 const trigger = "group/tab h-9 gap-2 px-2 pt-0 pb-1 data-[state=active]:font-semibold data-[state=active]:text-accent-foreground";
@@ -47,10 +47,14 @@ export function CategoryDetailView({ context, categoryId, firstData }: {
     setEditing(detail.data);
   }
   const feedback = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (detail.failure) feedback.current?.focus();
-  }, [detail.failure]);
   const category = detail.data;
+  async function changeStatus(status: CategoryStatus) {
+    const changed = await detail.changeStatus(status);
+    if (!changed) return false;
+    toast.success(TH_STATUS_CHANGE[changed.status].done(changed.assetCount));
+    router.refresh();
+    return true;
+  }
   function closeEdit() {
     setEditing(null);
     url.closeEdit();
@@ -116,8 +120,9 @@ export function CategoryDetailView({ context, categoryId, firstData }: {
           busy={detail.sending || detail.pending}
           sending={detail.sending}
           editButton={editButton}
+          feedback={feedback}
           onEdit={() => setEditing(category)}
-          onStatus={detail.changeStatus}
+          onStatus={changeStatus}
         />
       )}
       {detail.failure && (
@@ -130,7 +135,7 @@ export function CategoryDetailView({ context, categoryId, firstData }: {
           <p className="min-w-0 flex-1 basis-64">{detail.failure.message}</p>
           {detail.failure.status === 401 ? (
             <Button asChild variant="outline" size="sm">
-              <Link href="/login">Sign in</Link>
+              <Link href="/login">{TH.signIn}</Link>
             </Button>
           ) : (
             <Button
@@ -139,7 +144,7 @@ export function CategoryDetailView({ context, categoryId, firstData }: {
               disabled={detail.sending || detail.pending}
               onClick={detail.retry}
             >
-              Reload category
+              {TH_STATUS_CHANGE.reload}
             </Button>
           )}
         </div>
