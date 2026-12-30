@@ -3,6 +3,7 @@ import { formatAgo, formatWhen, trFor } from "./delivery-copy.ts";
 import { filesCompleteAt, hasFiles, screenDownload } from "./delivery-download.ts";
 import { fileCount, lastPlayed, type ProgramFile, type ProofIndex } from "./delivery-files.ts";
 import { downloadPercent, type ScreenRow } from "./delivery-progress.ts";
+import { showsText } from "./outranking.ts";
 
 export type ScreenText = { label: string; sub: string };
 
@@ -44,6 +45,13 @@ export function screenText(
         ? tr(`เล่นไม่ขึ้น ${row.failedFiles.length} ไฟล์ · โหลดไฟล์แล้ว ${download.percent}%`, `${row.failedFiles.length} will not play · ${download.percent}% downloaded`)
         : tr(`ได้ไฟล์ครบ แต่เล่นไม่ขึ้น ${row.failedFiles.length} ไฟล์`, `Has the files, but ${row.failedFiles.length} will not play`),
       [arrived ?? files, failed ? tr(`${failed.title} เมื่อ ${when(failed.at)}`, `${failed.title} at ${when(failed.at)}`) : null],
+    ],
+    outranked: [
+      target.outranked_by ? showsText(target.outranked_by, tz, locale, now) : "",
+      [
+        target.outranked_by?.is_more_important ? tr("Program นั้นสำคัญกว่า", "That Program is more important") : tr("Program นั้นสำคัญเท่ากัน แต่ Publish ทีหลัง", "That Program is as important, but published later"),
+        hasFiles(target) ? hasAll : null,
+      ],
     ],
     starting: [
       tr("ได้ไฟล์แล้ว กำลังเริ่มเล่น", "Has the files, starting"),

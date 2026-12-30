@@ -118,6 +118,7 @@ export function rowPicture(
     case "starting":
       return placeholder("sending");
     case "playing":
+    case "outranked":
     case "file-failed":
       // A picture of this Program's earlier publish shows old content, so it counts as none.
       return capture && !capture.publications.some((p) => p.id === programId)

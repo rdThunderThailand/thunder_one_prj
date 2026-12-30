@@ -53,6 +53,7 @@ export type ProgramBar = {
   offline: number;
   failed: number;
   notDue: number;
+  outranked: number;
   /** The last percent of each downloading screen, by device id, for a poll that comes without one. */
   last: Record<string, number>;
 };
@@ -81,16 +82,18 @@ export function programBar(rows: ScreenRow[], previous: ProgramBar | null): Prog
     offline: count("unconfirmed", "reconnecting"),
     failed: count("error"),
     notDue: count("not-due"),
+    outranked: count("outranked"),
     last,
   };
 }
 
-export function programBarText({ percent, offline, failed, notDue }: ProgramBar, locale: AppLocale): { label: string; note: string | null } {
+export function programBarText({ percent, offline, failed, notDue, outranked }: ProgramBar, locale: AppLocale): { label: string; note: string | null } {
   const tr = trFor(locale);
   const leftOut = [
     offline > 0 && tr(`${offline} จอที่ขาดการติดต่อ`, `${offline} offline`),
     failed > 0 && tr(`${failed} จอที่โหลดไม่สำเร็จ`, `${failed} failed`),
     notDue > 0 && tr(`${notDue} จอที่ยังไม่ถึงเวลา`, `${notDue} not due yet`),
+    outranked > 0 && tr(`${outranked} จอที่เล่น Program อื่นอยู่`, `${outranked} showing another Program`),
   ].filter(Boolean);
   return {
     label: tr(`ไฟล์ลงจอแล้ว ${percent}%`, `${percent}% of the files are on the screens`),
