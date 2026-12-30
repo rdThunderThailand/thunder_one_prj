@@ -1,34 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { CheckIcon, EyeIcon, MoreIcon, ReturnIcon, XIcon } from "@/components/ui/icons";
+import { EyeIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/lovable/button";
 import { Checkbox } from "@/components/ui/lovable/checkbox";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/lovable/dropdown-menu";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { AssetsWarrantyState } from "../../components/assets-list/AssetsFolderTable";
 import { AssetsStatusValue } from "../../components/assets-list/AssetsRowDetails";
 import { TH, TH_ROW_MENU } from "../../components/assets-list/assets-th";
 import { CategoryThumbnail } from "../../components/CategoryThumbnail";
 import { TH_STATUS, thDate } from "../../components/overview/overview-th";
-import { TH_RECALL } from "../../components/return-dialogs/recall-dialogs-th";
-import { TH_RETURN } from "../../components/return-dialogs/return-dialogs-th";
 import { ReturnRequestedBadge } from "../../components/return-dialogs/ReturnRequestedBadge";
+import { TransferWaitingBadge } from "../../components/transfer-dialogs/TransferWaitingBadge";
 import { canRequestReturn } from "../../domain/asset-return-request";
 import type { AssetListRow } from "../../services/assets-list-types";
+import { MyAssetRowMenu, type MyAssetActions } from "./MyAssetRowMenu";
 import { TH_MINE } from "./my-assets-th";
+import { TH_MY_TRANSFER } from "./my-transfers-th";
 
 const CHECKBOX = "rounded-xs border-input bg-card data-[state=checked]:border-primary data-[state=indeterminate]:border-primary";
 const CELL = "h-11 border-t border-border px-1 align-middle first:pl-3 last:pr-3";
 // Below md the asset, its status and the actions show, so a phone needs no sideways scroll.
 const WIDE = "hidden md:table-cell";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
-export type MyAssetActions = {
-  onRequest: (rows: AssetListRow[], trigger: HTMLElement | null) => void;
-  onCancel: (row: AssetListRow, trigger: HTMLElement | null) => void;
-  onAnswer: (batchId: string, trigger: HTMLElement | null) => void;
-};
 
 function Head({ tick }: { tick?: React.ReactNode }) {
   return (
@@ -82,15 +76,14 @@ export function MyAssetsTable({ rows, href, selected, pending, onSelect, onSelec
   );
 }
 
-function MyAssetRow({ row, href, checked, pending, onSelect, onRequest, onCancel, onAnswer }: MyAssetActions & {
+function MyAssetRow({ row, href, checked, pending, onSelect, ...actions }: MyAssetActions & {
   row: AssetListRow; href: string; checked: boolean; pending: boolean; onSelect: (id: string, checked: boolean) => void;
 }) {
   const name = row.name || TH.unnamed;
   const requestable = canRequestReturn(row);
   const since = row.custody?.since;
   const waiting = row.return_request;
-  const recall = waiting?.state === "awaiting_holder" ? waiting.batchId : null;
-  const hint = !waiting ? TH_MINE.notReturnable : waiting.state === "awaiting_holder" ? TH_MINE.recalledRow : TH_MINE.waitingRow;
+  const hint = row.transfer_request ? TH_MY_TRANSFER.waitingRow : !waiting ? TH_MINE.notReturnable : waiting.state === "awaiting_holder" ? TH_MINE.recalledRow : TH_MINE.waitingRow;
   return (
     <tr className={checked ? "bg-accent" : "hover:bg-muted"}>
       <td className={CELL}>
@@ -118,6 +111,7 @@ function MyAssetRow({ row, href, checked, pending, onSelect, onRequest, onCancel
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-muted-foreground">
               <span className="truncate">{row.asset_code || "—"}</span>
               {waiting && <ReturnRequestedBadge state={waiting.state} />}
+              {row.transfer_request && <TransferWaitingBadge />}
             </span>
           </div>
         </div>
@@ -139,61 +133,16 @@ function MyAssetRow({ row, href, checked, pending, onSelect, onRequest, onCancel
               <EyeIcon aria-hidden="true" className="size-4" />
             </Link>
           </Button>
-          <RowMenu
+          <MyAssetRowMenu
             row={row}
             href={href}
             name={name}
             pending={pending}
-            onRequest={requestable ? (trigger) => onRequest([row], trigger) : undefined}
-            onAnswer={recall ? (trigger) => onAnswer(recall, trigger) : undefined}
-            onCancel={waiting && !waiting.recalled ? (trigger) => onCancel(row, trigger) : undefined}
+            {...actions}
           />
         </div>
       </td>
     </tr>
-  );
-}
-
-function RowMenu({ row, href, name, pending, onRequest, onAnswer, onCancel }: {
-  row: AssetListRow; href: string; name: string; pending: boolean;
-  onRequest?: (trigger: HTMLElement | null) => void; onAnswer?: (trigger: HTMLElement | null) => void; onCancel?: (trigger: HTMLElement | null) => void;
-}) {
-  const triggerId = `my-asset-menu-${row.id}`;
-  const trigger = () => document.getElementById(triggerId);
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button id={triggerId} variant="ghost" size="icon-sm" disabled={pending} aria-label={TH_ROW_MENU.menu(name)} title={TH_ROW_MENU.title} className="max-sm:size-10">
-          <MoreIcon aria-hidden="true" className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuItem asChild>
-          <Link href={href}>
-            <EyeIcon aria-hidden="true" />
-            {TH_ROW_MENU.view}
-          </Link>
-        </DropdownMenuItem>
-        {onRequest && (
-          <DropdownMenuItem onSelect={() => onRequest(trigger())}>
-            <ReturnIcon aria-hidden="true" />
-            {TH_MINE.requestReturn}
-          </DropdownMenuItem>
-        )}
-        {onAnswer && (
-          <DropdownMenuItem onSelect={() => onAnswer(trigger())}>
-            <CheckIcon aria-hidden="true" />
-            {TH_RECALL.answer.confirm}
-          </DropdownMenuItem>
-        )}
-        {onCancel && (
-          <DropdownMenuItem onSelect={() => onCancel(trigger())}>
-            <XIcon aria-hidden="true" />
-            {TH_RETURN.cancelRequest.action}
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }
 

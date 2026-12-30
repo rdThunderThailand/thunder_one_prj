@@ -2,6 +2,7 @@
 // docs/api/asset-workspace-employee.md). Server-only; Core forces custody to the caller.
 import { z } from "zod";
 import { returnRequestDetailSchema } from "../../domain/asset-return-request";
+import { myTransferRequestsSchema, transferRequestSchema, type TransferRequestDetail } from "../../domain/asset-transfer-request";
 import { reportAuth, reportGet } from "../../services/asset-reports-api";
 import { assetListQueryString, type AssetListQuery } from "../../services/assets-list-query";
 import { assetListSchema, type AssetListData } from "../../services/assets-list-types";
@@ -54,6 +55,7 @@ const myAssetSchema = z.object({
     expiryStatus: z.enum(["Active", "Expiring Soon", "Expired"]),
   }).nullable().default(null),
   returnRequest: returnRequestDetailSchema.nullable().optional(),
+  transferRequest: transferRequestSchema.nullable().optional(),
 });
 export type MyAsset = z.infer<typeof myAssetSchema>;
 
@@ -64,6 +66,17 @@ export async function getMyAsset(assetId: string): Promise<MyAsset | "not-found"
   const body = await reportGet<unknown>(`${base(auth.tenantId)}/${encodeURIComponent(assetId)}`, auth.token);
   if (body === "unavailable") return "not-found";
   const parsed = myAssetSchema.safeParse(body);
+  return parsed.success ? parsed.data : null;
+}
+
+/** The caller's open transfer requests, newest first; `null` = the read failed, which is not "no requests". */
+export async function getMyTransferRequests(): Promise<TransferRequestDetail[] | null> {
+  const auth = await reportAuth();
+  if (!auth) return null;
+  const body = await reportGet<unknown>(`/tenants/${auth.tenantId}/asset-workspace/me/transfer-requests`, auth.token);
+  // A Core without transfers answers 404, so there are none.
+  if (body === "unavailable") return [];
+  const parsed = myTransferRequestsSchema.safeParse(body);
   return parsed.success ? parsed.data : null;
 }
 

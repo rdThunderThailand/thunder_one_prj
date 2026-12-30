@@ -3,7 +3,7 @@
 // My Assets list (EMP-02, UC-002, AC-004; design Flow 2.1, 28 Dec 2026). The server page reads from the URL. The holder
 // ticks assets and asks to return them; the Asset Admin's receipt is what changes an asset.
 import Link from "next/link";
-import { QrCodeIcon, ReturnIcon } from "@/components/ui/icons";
+import { QrCodeIcon, ReturnIcon, TransferIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/lovable/button";
 import { Checkbox } from "@/components/ui/lovable/checkbox";
 import { AssetsListWorkspace } from "../../components/assets-list/AssetsListWorkspace";
@@ -12,18 +12,29 @@ import { TH, TH_PAGINATION } from "../../components/assets-list/assets-th";
 import { useListUrlState } from "../../components/list-page/useListUrlState";
 import { ErrorState } from "../../components/states/ErrorState";
 import { EmptyState } from "../../components/states/states";
+import { DisabledHint } from "../../components/asset-profile/ProfileControls";
+import { transferBlockText } from "../../components/transfer-dialogs/transfer-dialogs-th";
 import { canRequestReturn } from "../../domain/asset-return-request";
+import { transferRequestBlock, type TransferRequestDetail } from "../../domain/asset-transfer-request";
 import { useAssetsSelection } from "../../hooks/use-assets-selection";
 import type { AssetListData } from "../../services/assets-list-types";
 import { MyAssetsFilters, type MyAssetChoices } from "./MyAssetsFilters";
 import { MyAssetsTable, MyAssetsTableLoading } from "./MyAssetsTable";
 import { useMyReturnDialogs } from "./MyReturnDialogs";
+import { MyTransferRequests } from "./MyTransferRequests";
 import { MY_ASSET_PAGE_SIZES } from "./my-assets-query";
 import { TH_MINE } from "./my-assets-th";
+import { TH_MY_TRANSFER } from "./my-transfers-th";
 
-export function MyAssetsView({ data, choices, filtered, listSearch, loading = false }: {
+const TOOL = "h-7.5 gap-1.25 rounded-sm px-2.5 text-2xs leading-4.5 font-normal max-sm:h-10";
+
+export function MyAssetsView({ context = "", data, requests = [], choices, filtered, listSearch, loading = false }: {
+  /** `tenantId:userId`; the loading page has none. */
+  context?: string;
   /** `null` = the read failed, or the page is still loading. */
   data: AssetListData | null;
+  /** The caller's open transfer requests; `null` = the read failed. */
+  requests?: TransferRequestDetail[] | null;
   choices: MyAssetChoices | null;
   /** A search or filter is set: the empty state is "no match", not "no assets". */
   filtered: boolean;
@@ -34,11 +45,13 @@ export function MyAssetsView({ data, choices, filtered, listSearch, loading = fa
   const url = useListUrlState();
   const rows = data?.rows ?? [];
   const selection = useAssetsSelection(listSearch, rows.filter(canRequestReturn));
-  const { request, cancel, answer, refreshing, dialogs } = useMyReturnDialogs({
-    onRequested: selection.clear, fallbackFocus: "[data-my-assets-scroll]", linked: loading ? undefined : url.get("recall"),
+  const { request, cancel, answer, transfer, cancelTransfer, refreshing, reload, dialogs } = useMyReturnDialogs({
+    context, onRequested: selection.clear, fallbackFocus: "[data-my-assets-scroll]", linked: loading ? undefined : url.get("recall"),
   });
   const pending = url.isPending || refreshing;
   const selected = pending ? new Set<string>() : selection.selected;
+  const picked = rows.filter((row) => selected.has(row.id));
+  const block = transferRequestBlock(picked);
   const href = (id: string) => `/asset-workspace/my-assets/${encodeURIComponent(id)}${listSearch ? `?from=${encodeURIComponent(listSearch)}` : ""}`;
 
   return (
@@ -65,12 +78,25 @@ export function MyAssetsView({ data, choices, filtered, listSearch, loading = fa
             <Button
               variant="outline"
               size="sm"
-              className="h-7.5 gap-1.25 rounded-sm px-2.5 text-2xs leading-4.5 font-normal max-sm:h-10"
-              onClick={(event) => request(rows.filter((row) => selected.has(row.id)), event.currentTarget)}
+              className={TOOL}
+              onClick={(event) => request(picked, event.currentTarget)}
             >
               <ReturnIcon aria-hidden="true" className="size-3.5 text-primary" />
               {TH_MINE.requestReturn}
             </Button>
+            {block ? (
+              <DisabledHint reason={transferBlockText(block)}>
+                <Button variant="outline" size="sm" className={TOOL} disabled>
+                  <TransferIcon aria-hidden="true" className="size-3.5 text-primary" />
+                  {TH_MY_TRANSFER.action}
+                </Button>
+              </DisabledHint>
+            ) : (
+              <Button variant="outline" size="sm" className={TOOL} onClick={(event) => transfer(picked, event.currentTarget)}>
+                <TransferIcon aria-hidden="true" className="size-3.5 text-primary" />
+                {TH_MY_TRANSFER.action}
+              </Button>
+            )}
           </div>
         )}
         <div data-assets-table className="flex min-w-0 flex-col min-[60rem]:group-data-[bounded=true]/assets-workspace:min-h-0 min-[60rem]:group-data-[bounded=true]/assets-workspace:flex-1">
@@ -105,9 +131,17 @@ export function MyAssetsView({ data, choices, filtered, listSearch, loading = fa
                 onRequest={request}
                 onCancel={cancel}
                 onAnswer={answer}
+                onTransfer={transfer}
+                onCancelTransfer={cancelTransfer}
+                requests={requests}
               />
             )}
           </div>
+          {requests?.length !== 0 && (
+            <div data-assets-controls className="shrink-0 pt-3">
+              <MyTransferRequests requests={requests} pending={pending} onCancel={cancelTransfer} onRetry={reload} />
+            </div>
+          )}
           {data && data.total > 0 && (
             <div data-assets-controls className="@container/assets-results mt-auto shrink-0 pt-3">
               <AssetsPagination
