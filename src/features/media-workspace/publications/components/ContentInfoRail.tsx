@@ -5,6 +5,8 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { CheckCircleIcon, ExternalLinkIcon, InfoIcon, WarningTriangleIcon } from "@/components/ui/icons";
 import { formatBytes, formatResolution } from "@/features/media-workspace/assets/components/AssetCard";
+import { ReadinessBadge } from "@/features/media-workspace/assets/components/ReadinessBadge";
+import { useLiveAssets } from "@/features/media-workspace/assets/use-live-assets";
 import { downloadBytes } from "@/features/media-workspace/playlists/totals";
 import { formatDuration } from "@/features/media-workspace/playlists";
 import type { AppLocale } from "@/lib/app-locale";
@@ -137,13 +139,14 @@ function MediaFacts({ assetsById }: { assetsById: Record<string, MediaAsset | un
   const tr = trFor(locale);
   const assetItems = usePublicationDraftStore((s) => s.assetItems);
   const setAssetDuration = usePublicationDraftStore((s) => s.setAssetDuration);
+  const { assets: files, transcodes } = useLiveAssets(assetItems.flatMap((item) => assetsById[item.media_asset_id] ?? []));
 
   if (assetItems.length === 0) return <p className="text-sm text-muted-foreground">{tr("ยังไม่ได้เลือกไฟล์", "No files chosen yet")}</p>;
 
   return (
     <div className="flex flex-col gap-4">
       {assetItems.map((item) => {
-        const asset = assetsById[item.media_asset_id];
+        const asset = files.find((file) => file.id === item.media_asset_id);
         if (!asset) return null;
         const isImage = isImageAsset(asset);
         const filename = asset.file?.original_filename ?? asset.title ?? asset.id;
@@ -180,7 +183,9 @@ function MediaFacts({ assetsById }: { assetsById: Record<string, MediaAsset | un
             <Row label={tr("อัตราส่วนภาพ", "Aspect ratio")} value={aspectRatio(asset.width, asset.height)} />
             <Row label={tr("อัปโหลดเมื่อ", "Uploaded")} value={formatDateTime(asset.created_at, locale)} />
             <Row label={tr("อัปโหลดโดย", "Uploaded by")} value={asset.created_by?.display_name ?? "—"} />
-            <Row label={tr("สถานะ", "Status")} value={<Badge color={asset.status === "ready" ? "green" : "zinc"} variant="dot">{asset.status === "ready" ? tr("พร้อมใช้งาน", "Ready") : asset.status ?? "—"}</Badge>} />
+            <Row label={tr("สถานะ", "Status")} value={asset.status === "ready"
+              ? <Badge color="green" variant="dot">{tr("พร้อมใช้งาน", "Ready")}</Badge>
+              : <ReadinessBadge asset={asset} transcode={transcodes[asset.id]} />} />
           </dl>
         );
       })}

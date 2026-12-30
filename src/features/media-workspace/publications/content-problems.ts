@@ -7,7 +7,8 @@ import {
   trashedAssetMessage,
   unknownLengthMessage,
 } from "../../../lib/api/publish-cause.ts";
-import type { MediaAsset } from "../../../types/domain.ts";
+import type { MediaAsset, TranscodeStatus } from "../../../types/domain.ts";
+import { transcodeProgress } from "../assets/upload/transcode-wait.ts";
 import { hasUnknownLength } from "../playlists/duration.ts";
 import type { PlaybackPreviewItem } from "../preview/preview-clock.ts";
 import type { Tr } from "./delivery-copy.ts";
@@ -22,7 +23,9 @@ export type ContentProblem =
   | { kind: "nothing-playable" }
   | { kind: "unread" }
   | { kind: "signed-out" }
-  | { kind: "unknown-length" | "failed" | "processing" | "trashed" | "deleted"; names: (string | null)[] };
+  | { kind: "unknown-length" | "failed" | "trashed" | "deleted"; names: (string | null)[] }
+  /** `ids` go with `names`, so each file can show its own progress. */
+  | { kind: "processing"; names: (string | null)[]; ids: string[] };
 
 /** Why Publish is locked, and what fixes it. */
 export type ContentBlock = { reason: string; fix: PublishFix | null };
@@ -47,12 +50,17 @@ export function findContentProblems(
       }),
     ),
   ];
+  const converting = new Map(items.filter((item) => files.get(item.mediaAssetId)?.status === "processing").map((item) => [item.mediaAssetId, item]));
   // Core pins a file version on every image and video; without its file row there is none to pin.
   const isGone = (file: ContentFile) => file === null || ((file.kind === "image" || file.kind === "video") && !file.file);
   const found = [
     { kind: "unknown-length" as const, names: namesWhere((file, item) => hasUnknownLength({ durationSeconds: item.durationSeconds ?? null }, file ?? undefined)) },
     { kind: "failed" as const, names: namesWhere((file) => file?.status === "failed") },
-    { kind: "processing" as const, names: namesWhere((file) => file?.status === "processing") },
+    {
+      kind: "processing" as const,
+      names: [...converting].map(([id, item]) => files.get(id)?.title ?? item.label ?? null),
+      ids: [...converting.keys()],
+    },
     { kind: "trashed" as const, names: namesWhere((file) => !!file?.deleted_at) },
     { kind: "deleted" as const, names: namesWhere(isGone) },
   ].filter((problem) => problem.names.length > 0);
@@ -71,15 +79,25 @@ const MESSAGES = {
 const singleUnknownLengthMessage = (name: string, tr: Tr) =>
   tr(`ระบบยังไม่รู้ความยาวของวิดีโอ (${name}) กรุณาเลือกวิดีโออื่น หรือใส่วิดีโอนี้ใน Playlist แล้วกำหนด Duration`, `The length of this video is not known yet (${name}). Choose another video, or put it in a Playlist and set a Duration there.`);
 
-/** The words and the button a refused Publish would show for the same problems (ADR 0114). */
-export function contentBlock(problems: readonly ContentProblem[], ctx: PublishFixContext, tr: Tr, onRetry: () => void): ContentBlock | null {
+/** The words and the button a refused Publish would show for the same problems (ADR 0114), with how far each
+ *  conversion is once Core has reported it (`transcodes`, by Asset id). */
+export function contentBlock(
+  problems: readonly ContentProblem[],
+  ctx: PublishFixContext,
+  tr: Tr,
+  onRetry: () => void,
+  transcodes: Record<string, TranscodeStatus> = {},
+): ContentBlock | null {
   if (problems.length === 0) return null;
   const isSingle = !ctx.playlistId && !ctx.compositionId;
   const reasons = problems.map((problem) => {
     if (problem.kind === "nothing-playable") return tr(...NOTHING_PLAYABLE);
     if (problem.kind === "signed-out") return signedOutMessage(tr);
     if (problem.kind === "unread") return tr("ตรวจไฟล์ใน Program นี้ไม่สำเร็จ ระบบจะลองใหม่ให้เอง", "The files in this Program could not be checked. The check runs again on its own.");
-    const names = problem.names.map((name) => name ?? tr("ไฟล์ที่ไม่พบ", "a missing file"));
+    const names = problem.names.map((name, index) => {
+      const progress = problem.kind === "processing" ? transcodeProgress(transcodes[problem.ids[index]], tr) : null;
+      return [name ?? tr("ไฟล์ที่ไม่พบ", "a missing file"), progress].filter(Boolean).join(" ");
+    });
     const message = isSingle && problem.kind === "unknown-length" ? singleUnknownLengthMessage : MESSAGES[problem.kind];
     return message(shortNames(names, "ไฟล์", tr), tr);
   });

@@ -301,6 +301,8 @@ export function CompositionEditorPage({
       {publishDialog && (
         <PublishChangesDialog
           contentLabel="layout"
+          items={preview.playbackPreviewZones.flatMap((zone) => zone.items)}
+          library={data.assets}
           programs={affected.programs}
           onConfirm={publishDialog === "changes" ? publishCompositionChanges : undefined}
           onPublished={affected.reload}
