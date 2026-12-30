@@ -171,6 +171,18 @@ export function thaiError(error: string): string {
   return REASONS.find(([pattern]) => pattern.test(error))?.[1] ?? "ทำรายการไม่สำเร็จ ลองอีกครั้ง";
 }
 
+/** The answer to a new device got lost: Core may have saved it, and it accepts the same name twice. */
+export const NOT_SURE_REGISTERED = "ไม่แน่ใจว่าลงทะเบียนสำเร็จหรือไม่ ค้นหาชื่อเครื่องในรายการก่อนลองอีกครั้ง";
+
+/** Why Core refused a new device. A full quota and a number already in use both come as a 409, told apart by Core's words. */
+export function newDeviceConflict(reason: string): string {
+  const quota = /^Device quota reached \((\d+\/\d+)\)/.exec(reason);
+  if (quota) return `โควตาเครื่องของ Tenant นี้เต็มแล้ว (${quota[1]})`;
+  if (reason.startsWith('An asset with serial number "')) return "Serial number นี้มีเครื่องใน Tenant นี้ใช้อยู่แล้ว";
+  if (reason.startsWith('An asset with MAC address "')) return "MAC address นี้มีเครื่องใน Tenant นี้ใช้อยู่แล้ว";
+  return "Serial number หรือ MAC address นี้มีเครื่องใน Tenant นี้ใช้อยู่แล้ว";
+}
+
 const REPORT_LABEL: Record<string, string> = {
   healthy: "ติดตั้งเสร็จ ทำงานปกติ",
   failed: "ล้มเหลว",
