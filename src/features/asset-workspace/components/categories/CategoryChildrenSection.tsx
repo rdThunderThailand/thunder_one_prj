@@ -1,125 +1,133 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
-import { Input } from "@/components/ui/lovable/input";
-import { Button } from "@/components/ui/lovable/button";
-import { CategoryIcon, ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, SearchIcon } from "@/components/ui/icons";
 import type { CategoryChild } from "../../domain/asset-category";
 import { categoryAssetsHref, categoryChildrenView, categoryDetailHref, type ChildSort } from "../../domain/category-detail";
 import { CategoriesPagination } from "./CategoriesPagination";
-import { EmptyState } from "../states/states";
+import { CategoryIcon } from "./CategoryIcon";
+import { CategorySortButton } from "./CategorySortButton";
 import { CategoryStatusBadge } from "./CategoryStatusBadge";
+import { TH, TH_DETAIL } from "./category-th";
 
-const columns = [
-  { key: "name", label: "Category Name", width: "w-[55%]" },
-  { key: "assets", label: "Assets", width: "w-[20%]" },
-  { key: "status", label: "Status", width: "w-[25%]" },
-] as const;
-const link = "rounded-xs text-accent-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring";
+const PAGE_SIZE = 10;
+const link = "rounded-xs underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring";
+const head = "h-10 border-y border-border py-1 font-semibold";
+const cell = "border-b border-border py-1.5";
+const wide = "hidden @min-2xl/categories-results:table-cell";
 
 export function CategoryChildrenSection({ categories }: { categories: CategoryChild[] }) {
-  const [query, setQuery] = useState({ q: "", page: 1, pageSize: 10, sort: "default" as ChildSort, direction: "asc" as "asc" | "desc" });
+  const [query, setQuery] = useState({ page: 1, pageSize: PAGE_SIZE, sort: "default" as ChildSort, direction: "asc" as "asc" | "desc" });
   const view = categoryChildrenView(categories, query);
 
-  function sort(key: ChildSort) {
-    setQuery((previous) => ({ ...previous, page: 1, sort: key,
-      direction: previous.sort === key && previous.direction === "asc" ? "desc" : "asc" }));
+  function heading(key: Exclude<ChildSort, "default">, label: string, className: string, right = false) {
+    const sorted = query.sort === key ? query.direction : null;
+    return (
+      <th
+        scope="col"
+        className={`${head} ${className}`}
+        aria-sort={sorted ? sorted === "asc" ? "ascending" : "descending" : "none"}
+      >
+        <CategorySortButton
+          label={label}
+          sorted={sorted}
+          right={right}
+          onSort={() => setQuery((previous) => ({ ...previous, page: 1, sort: key, direction: sorted === "asc" ? "desc" : "asc" }))}
+        />
+      </th>
+    );
   }
 
   return (
-    <Card role="region" aria-labelledby="category-children-title"
-      className="@container/categories-results min-w-0 focus-within:border-foreground/20 focus-within:shadow-float motion-reduce:transition-none">
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <h2 id="category-children-title" tabIndex={-1}
-          className="rounded-xs text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">
-          Child Categories ({categories.length.toLocaleString("en-GB")})
+    <Card
+      role="region"
+      aria-labelledby="category-children-title"
+      className="@container/categories-results min-w-0 overflow-hidden"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 py-3">
+        <h2
+          id="category-children-title"
+          className="text-sm font-semibold"
+        >
+          {TH_DETAIL.children(categories.length)}
         </h2>
-        {categories.length > 0 && (
-          <div className="relative w-full @min-xl/categories-results:w-72">
-            <label htmlFor="child-category-search" className="sr-only">Search child categories by name</label>
-            <SearchIcon aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input id="child-category-search" type="search" value={query.q} placeholder="Search child categories…"
-              className="h-9 pl-9 text-sm max-sm:h-10"
-              onChange={(event) => setQuery((previous) => ({ ...previous, q: event.target.value, page: 1 }))} />
-          </div>
-        )}
+        {categories.length > 0 && <p className="text-2xs text-muted-foreground">{TH_DETAIL.childrenHint}</p>}
       </div>
       {categories.length === 0 ? (
-        <div className="border-t border-border">
-          <EmptyState
-            title="No child categories"
-            body="To add one, create a category and choose this one as its parent."
-          />
-        </div>
+        <p className="border-t border-border px-5 py-8 text-center text-xs text-muted-foreground">{TH_DETAIL.noChildren}</p>
       ) : (
-        <>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-96 table-fixed border-separate border-spacing-0 text-left text-xs leading-relaxed">
-              <caption className="sr-only">Direct child categories with their descendant-inclusive asset counts and status.</caption>
-              <thead className="bg-muted text-muted-foreground">
-                <tr>
-                  {columns.map((column) => (
-                    <th key={column.key} scope="col" className={`border-y border-border px-4 py-1 font-semibold ${column.width}`}
-                      aria-sort={query.sort === column.key ? query.direction === "asc" ? "ascending" : "descending" : "none"}>
-                      <Button variant="ghost" size="sm" className="h-8 max-w-full justify-start gap-2 px-0 text-xs font-semibold"
-                        aria-label={`Sort by ${column.label}, ${query.sort === column.key && query.direction === "asc" ? "descending" : "ascending"}`}
-                        onClick={() => sort(column.key)}>
-                        <span className="whitespace-normal text-left">{column.label}</span>
-                        {query.sort === column.key ? (
-                          query.direction === "asc" ? <ChevronUpIcon aria-hidden="true" className="size-3 shrink-0" />
-                            : <ChevronDownIcon aria-hidden="true" className="size-3 shrink-0" />
-                        ) : (
-                          <span aria-hidden="true" className="flex shrink-0 flex-col -space-y-1">
-                            <ChevronUpIcon className="size-2.5" />
-                            <ChevronDownIcon className="size-2.5" />
-                          </span>
-                        )}
-                      </Button>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {view.rows.map((child) => (
-                  <tr key={child.id} className="group h-11 hover:bg-muted/60 focus-within:bg-muted/60">
-                    <td className="border-b border-border px-4 py-2">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <CategoryIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground group-hover:text-accent-foreground group-focus-within:text-accent-foreground" />
-                        <Link href={categoryDetailHref(child.id)} className={`${link} min-w-0 break-words py-1 font-semibold`}>{child.name}</Link>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-80 table-fixed border-separate border-spacing-0 text-left text-xs leading-relaxed">
+            <caption className="sr-only">{TH_DETAIL.childrenCaption}</caption>
+            <thead className="bg-background text-muted-foreground">
+              <tr>
+                {heading("name", TH_DETAIL.childName, "pr-3 pl-5")}
+                <th
+                  scope="col"
+                  className={`${head} ${wide} w-[22%] px-3`}
+                >
+                  {TH_DETAIL.serialRule}
+                </th>
+                {heading("assets", TH.assets, "w-26 px-3 text-right @min-2xl/categories-results:w-[14%]", true)}
+                {heading("status", TH.status, "w-26 px-3 @min-2xl/categories-results:w-[16%] @min-2xl/categories-results:pl-8")}
+              </tr>
+            </thead>
+            <tbody className="[&>tr:last-child>td]:border-b-0">
+              {view.rows.map((child) => (
+                <tr
+                  key={child.id}
+                  className="h-12 transition-colors hover:bg-muted/60 focus-within:bg-muted/60 motion-reduce:transition-none"
+                >
+                  <td className={`${cell} pr-3 pl-5`}>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <CategoryIcon
+                        iconKey={child.iconKey}
+                        child
+                        className="size-4 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <Link
+                          href={categoryDetailHref(child.id)}
+                          className={`${link} py-1 font-semibold wrap-anywhere ${child.status === "Inactive" ? "text-t1-gray-500" : "text-accent-foreground"}`}
+                        >
+                          {child.name}
+                        </Link>
+                        <p className="text-2xs text-muted-foreground @min-2xl/categories-results:hidden">
+                          {`${TH_DETAIL.serialRule}: ${TH_DETAIL.serial(child.isSerialRequired)}`}
+                        </p>
                       </div>
-                    </td>
-                    <td className="border-b border-border px-4 py-2 tabular-nums">
-                      <Link href={categoryAssetsHref(child.id)} className={`${link} inline-flex min-h-8 items-center underline`}
-                        aria-label={`View ${child.assetCount} assets in ${child.name} and its descendants`}>
-                        {child.assetCount.toLocaleString("en-GB")}
+                    </div>
+                  </td>
+                  <td className={`${cell} ${wide} px-3 text-muted-foreground`}>{TH_DETAIL.serial(child.isSerialRequired)}</td>
+                  <td className={`${cell} px-3 text-right tabular-nums`}>
+                    {child.assetCount > 0 ? (
+                      <Link
+                        href={categoryAssetsHref(child.id)}
+                        className={`${link} font-semibold text-accent-foreground underline`}
+                        aria-label={TH.assetsOf(child.name, child.assetCount)}
+                      >
+                        {TH_DETAIL.items(child.assetCount)}
                       </Link>
-                    </td>
-                    <td className="border-b border-border px-4 py-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <CategoryStatusBadge status={child.status} />
-                        <ChevronRightIcon aria-hidden="true" className="hidden size-3 text-muted-foreground @min-xl/categories-results:block" />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                {view.rows.length === 0 && (
-                  <tr>
-                    <td colSpan={3} className="px-4 py-6 text-center text-muted-foreground">
-                      No child categories match your search.
-                      <Button variant="ghost" size="sm" className="ml-2 text-xs" onClick={() => setQuery((previous) => ({ ...previous, q: "", page: 1 }))}>
-                        Clear search
-                      </Button>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          <CategoriesPagination page={view.page} pageSize={query.pageSize} total={view.total}
-            totalPages={view.totalPages} rows={view.rows.length}
-            onPage={(page) => setQuery((previous) => ({ ...previous, page }))}
-            onPageSize={(pageSize) => setQuery((previous) => ({ ...previous, pageSize, page: 1 }))} />
-        </>
+                    ) : <span className="text-t1-gray-500">{TH_DETAIL.items(0)}</span>}
+                  </td>
+                  <td className={`${cell} px-3 @min-2xl/categories-results:pl-8`}>
+                    <CategoryStatusBadge status={child.status} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {view.total > PAGE_SIZE && (
+        <CategoriesPagination
+          page={view.page}
+          pageSize={query.pageSize}
+          total={view.total}
+          totalPages={view.totalPages}
+          rows={view.rows.length}
+          onPage={(page) => setQuery((previous) => ({ ...previous, page }))}
+          onPageSize={(pageSize) => setQuery((previous) => ({ ...previous, pageSize, page: 1 }))}
+        />
       )}
     </Card>
   );

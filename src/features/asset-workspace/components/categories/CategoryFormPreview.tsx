@@ -1,10 +1,10 @@
 import { useId, useState } from "react";
+import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/lovable/button";
 import { ChevronDownIcon, LightbulbIcon } from "@/components/ui/icons";
 import type { CategoryDraft } from "../../domain/category-form";
 import { CategoryAssetIcon } from "./CategoryAssetIcon";
-import { CategoryStatusBadge } from "./CategoryStatusBadge";
 
 const guidance = [
   { title: "Use a clear, reusable name", body: "Choose a name that describes a group of similar assets and is easy for your team to recognize." },
@@ -54,7 +54,17 @@ export function CategoryFormPreview({ draft, parentName }: { draft: CategoryDraf
             <h3 className={`min-w-0 flex-1 text-sm font-semibold wrap-anywhere ${name ? "text-foreground" : "text-muted-foreground"}`}>
               {name || "Category name"}
             </h3>
-            <CategoryStatusBadge status="Active" />
+            <Badge
+              color="green"
+              variant="pill"
+              className="gap-1.5"
+            >
+              <span
+                aria-hidden="true"
+                className="size-1.5 shrink-0 rounded-full bg-current"
+              />
+              Active
+            </Badge>
           </div>
           <dl className="divide-y divide-border text-xs">
             {details.map(([label, value]) => (

@@ -26,8 +26,7 @@ Browser (src/features/asset-workspace)
    ├─ Assets → ?tab=assets, read-only assets including all descendants
    ├─ Edit Category → /categories/{categoryId}/edit
    ├─ Category actions → Activate / Deactivate
-   ├─ Assets count → /assets?category_id={id}&include_child_categories=true
-   └─ Register Asset → /assets/register?mode=single&category_id={id}
+   └─ Assets count → /assets?category_id={id}&include_child_categories=true
 
 Asset name in the category table → /asset-workspace/assets/{assetId}
 ```
@@ -43,17 +42,18 @@ Feature paths below are relative to `src/features/asset-workspace/`.
 | --- | --- | --- |
 | 01 — List | Thai UI. Search, status and level (`ระดับ`) filters, hierarchy, totals, sibling sorting and pagination; URL state. The shell header shows the title | `components/categories/CategoriesListView.tsx`, `domain/category-list.ts` |
 | 02 — Add | Name, optional creation-only code, active parent, description and serial rule | `components/categories/AddCategoryView.tsx`, `hooks/use-category-create.ts` |
-| 03 — Detail | Information/rules cards, searchable/paged direct children and status actions | `components/categories/CategoryDetailView.tsx`, `hooks/use-category-detail.ts` |
+| 03 — Detail | Thai UI. One header for both tabs, information and counts cards, direct children with their serial rule (pager above 10), not-found card and status actions | `components/categories/CategoryDetailView.tsx`, `hooks/use-category-detail.ts` |
 | 04 — Edit | Changed-fields-only PATCH, safe parent choices and retained-input recovery | `components/categories/EditCategoryView.tsx`, `hooks/use-category-edit.ts` |
-| 05 — Assets tab | Search, Status/Location/Condition filters, paging and Profile links; descendants included | `components/categories/CategoryAssetsTab.tsx`, `services/category-assets-query.ts` |
+| 05 — Assets tab | Thai UI. Search, Status/Location/Condition filters, paging and Profile links; descendants included | `components/categories/CategoryAssetsTab.tsx`, `services/category-assets-query.ts` |
 | 06 — Action scope | Reconciles action-heavy mock with read-only baseline; no separate route | existing category header and Assets tab |
 | 07 — Count links | Descendant-aware Assets filtering, visible parent label and matching filtered export | `hooks/use-category-filter-label.ts`, `domain/asset-export.ts` |
-| Registration entry | Contextual link to existing Single Registration with category defaults | `components/categories/CategoryRegistrationButton.tsx`, `components/register-asset/RegistrationCategoryEntry.tsx` |
+| Registration entry | Opens Single Registration with category defaults from a `category_id` link; the category header no longer has a button for it | `components/register-asset/RegistrationCategoryEntry.tsx` |
 
 ## Category behavior
 
 - The list's level filter offers all, top level or one parent; a parent selects its direct children. Count links include every descendant level.
-- An open list reads its data again every 5 minutes, as the status bar says. A failed refresh keeps the rows and their time.
+- An open list or detail page reads its data again every 5 minutes, as the status bar says. A failed refresh keeps the data and its
+  time. A read that overlaps a status change is dropped, because it may hold the old status.
 - Core returns rolled-up `assetCount` and this category's `ownAssetCount`. Deactivation confirmation
   uses **ownAssetCount**; deactivation never moves assets or changes children.
 - Name is required, up to 255 characters after trimming; description allows 500. Create accepts an
@@ -67,7 +67,7 @@ Feature paths below are relative to `src/features/asset-workspace/`.
 
 ## Assets tab and count links
 
-Columns are **Asset | Asset Tag | Location | Custody | Status | Condition**. Names open Profile. On narrow
+Columns are **Asset (with its category) | Asset Tag | Location | Custody | Status | Condition**. Names open Profile. On narrow
 tables, Location/Custody/Condition move beneath Asset rather than disappear. No table selection, row
 menu, bulk mutation, Export, Model column or unsupported column-sort arrows.
 
@@ -83,11 +83,9 @@ this batch does not redefine reports.
 
 ## Register from a category
 
-The frozen baseline excludes primary asset actions here. The owner approved one local exception on
-2026-11-09: **Register Asset in the category header**, opening existing Single Registration. This is
-navigation, not creation from the table. Other action-heavy mock controls remain excluded.
+The owner removed **Register Asset** from the category header on 2026-12-30 (it replaced the exception of 2026-11-09). The
+registration page still accepts a `category_id` link:
 
-- Active category required; the entry is disabled during category loading/status updates or inactivity.
 - Optional `category_id` is resolved through the existing tenant-scoped, active registration selector.
   Invalid, duplicate, missing, inactive or inaccessible references show safe recovery choices.
 - Fresh drafts receive the category and its rule metadata. Steps are not skipped, category stays

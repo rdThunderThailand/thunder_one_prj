@@ -9,17 +9,19 @@ import { setAssetCategoryStatus, type CategoryStatusFailure } from "../services/
 interface Snapshot {
   version: number;
   result: CategoryReadResult<AssetCategoryDetail>;
+  /** When the data arrived. */
+  at: string;
 }
 
 /** The route keys this hook's owner by tenant, user and category ID. */
 export function useCategoryDetail(context: string, id: string, seed?: SectionSeed<AssetCategoryDetail>) {
-  // Refreshing the route sends new first data; an open page keeps what it started with.
-  const [first] = useState(seed);
   const [version, setVersion] = useState(0);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<CategoryStatusFailure | null>(null);
   const flight = useRef(false);
+  // Changes when a status change starts and ends: a read from before either point may hold the old status.
+  const writes = useRef(0);
   const mounted = useRef(true);
   const mutation = useRef<AbortController | null>(null);
 
@@ -31,15 +33,21 @@ export function useCategoryDetail(context: string, id: string, seed?: SectionSee
   useEffect(() => {
     let alive = true;
     const controller = new AbortController();
-    void seededRead(first, `${context}:${id}`, () => getCategory(context, id, controller.signal)).then((result) => {
-      if (alive) setSnapshot({ version, result });
-    }).catch(() => {
-      if (alive && !controller.signal.aborted) setSnapshot({ version, result: {
-        ok: false, status: 503, message: "The category could not be loaded. Check your connection and retry.",
-      } });
-    });
+    const started = writes.current;
+    function show(result: Snapshot["result"]) {
+      if (!alive || flight.current || writes.current !== started) return;
+      setSnapshot((previous) => {
+        // A failed refresh keeps the data on screen and its time, unless access was lost or the category is gone.
+        const keep = !result.ok && ![401, 403, 404].includes(result.status) && previous?.version === version && previous.result.ok;
+        return keep ? previous : { version, result, at: new Date().toISOString() };
+      });
+    }
+    // Refreshing the route sends a new seed: the page shows it without going back to its loading state.
+    void seededRead(seed, `${context}:${id}`, () => getCategory(context, id, controller.signal)).then(show).catch(() => show({
+      ok: false, status: 503, message: "The category could not be loaded. Check your connection and retry.",
+    }));
     return () => { alive = false; controller.abort(); };
-  }, [context, id, version, first]);
+  }, [context, id, version, seed]);
 
   useEffect(() => {
     if (!sending) return;
@@ -60,6 +68,7 @@ export function useCategoryDetail(context: string, id: string, seed?: SectionSee
   async function changeStatus(status: CategoryStatus) {
     if (flight.current || pending || !data) return;
     flight.current = true;
+    writes.current += 1;
     setSending(true);
     setFailure(null);
     const controller = new AbortController();
@@ -67,9 +76,10 @@ export function useCategoryDetail(context: string, id: string, seed?: SectionSee
     const changed = await setAssetCategoryStatus(context, data, status, controller.signal);
     if (!mounted.current) return;
     flight.current = false;
+    writes.current += 1;
     setSending(false);
     if (changed.ok) {
-      setSnapshot({ version, result: { ok: true, data: changed.data } });
+      setSnapshot({ version, result: { ok: true, data: changed.data }, at: new Date().toISOString() });
       toast.success(`${changed.data.name} is ${changed.data.status.toLowerCase()}.`);
     } else {
       setFailure(changed);
@@ -77,5 +87,5 @@ export function useCategoryDetail(context: string, id: string, seed?: SectionSee
     }
   }
 
-  return { data, error, pending, sending, failure, retry, changeStatus };
+  return { data, error, pending, updatedAt: data ? snapshot?.at : undefined, sending, failure, retry, changeStatus };
 }

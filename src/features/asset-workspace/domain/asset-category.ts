@@ -27,6 +27,9 @@ export interface CategoryChild {
   name: string;
   status: CategoryStatus;
   assetCount: number;
+  /** Missing until the connected Core returns them. */
+  isSerialRequired?: boolean;
+  iconKey?: string | null;
 }
 
 export interface AssetCategoryDetail extends AssetCategory {

@@ -1,73 +1,97 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { InfoIcon } from "@/components/ui/icons";
 import type { AssetCategoryDetail } from "../../domain/asset-category";
 import { categoryAssetsHref, categoryDetailHref } from "../../domain/category-detail";
 import { CategoryStatusBadge } from "./CategoryStatusBadge";
+import { TH, TH_DETAIL } from "./category-th";
 
-const link = "rounded-xs text-accent-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring";
-const card = "min-w-0 p-4 focus-within:border-foreground/20 focus-within:shadow-float motion-reduce:transition-none";
+const box = "block rounded-control border border-border bg-background px-3.5 py-3";
 
-function InfoRow({ label, children }: { label: ReactNode; children: ReactNode }) {
+function Field({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] items-start gap-3 border-b border-border py-3 last:border-0 last:pb-0">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 whitespace-pre-wrap break-words font-medium">{children}</dd>
+    <div className={`min-w-0 space-y-1.5 ${wide ? "@min-md/category-information:col-span-2" : ""}`}>
+      <dt className="text-2xs text-muted-foreground">{label}</dt>
+      <dd className="text-xs whitespace-pre-wrap wrap-anywhere">{children}</dd>
     </div>
   );
 }
 
 export function CategoryOverviewCards({ category }: { category: AssetCategoryDetail }) {
   return (
-    <div className="grid items-stretch gap-3 @min-3xl/category-detail:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-      <Card className={card} role="region" aria-labelledby="category-information-title">
-        <h2 id="category-information-title" className="text-sm font-semibold">Category Information</h2>
-        <dl className="mt-1 text-xs leading-relaxed">
-          <InfoRow label="Category Name">{category.name}</InfoRow>
-          <InfoRow label="Code">{category.code}</InfoRow>
-          <InfoRow label="Parent Category">
+    <div className="grid items-stretch gap-3 @min-3xl/category-detail:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <Card
+        role="region"
+        aria-labelledby="category-information-title"
+        className="@container/category-information min-w-0 p-5"
+      >
+        <h2
+          id="category-information-title"
+          className="text-sm font-semibold"
+        >
+          {TH_DETAIL.information}
+        </h2>
+        <dl className="mt-4 grid gap-x-6 gap-y-4 @min-md/category-information:grid-cols-2">
+          <Field label={TH.name}>
+            <span className="font-semibold">{category.name}</span>
+          </Field>
+          <Field label={TH.parent}>
             {category.parent ? (
-              <Link className={link} href={categoryDetailHref(category.parent.id)}>{category.parent.name}</Link>
-            ) : <span className="text-muted-foreground">— (Top level)</span>}
-          </InfoRow>
-          <InfoRow label="Description">{category.description || "—"}</InfoRow>
-          <InfoRow label="Status">
+              <Link
+                href={categoryDetailHref(category.parent.id)}
+                className="rounded-xs text-accent-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {category.parent.name}
+              </Link>
+            ) : <span className="text-muted-foreground">{TH_DETAIL.noParent}</span>}
+          </Field>
+          <Field label={TH_DETAIL.serialNumberRule}>
+            <Badge
+              color={category.isSerialRequired ? "blue" : "zinc"}
+              variant="pill"
+              className="rounded-md px-2.5 py-1 text-xs"
+            >
+              {TH_DETAIL.serial(category.isSerialRequired)}
+            </Badge>
+          </Field>
+          <Field label={TH.status}>
             <CategoryStatusBadge status={category.status} />
-          </InfoRow>
+          </Field>
+          <Field
+            label={TH_DETAIL.description}
+            wide
+          >
+            {category.description || "—"}
+          </Field>
         </dl>
       </Card>
-      <Card className={card} role="region" aria-labelledby="category-rules-title">
-        <h2 id="category-rules-title" className="text-sm font-semibold">Category Rules</h2>
-        <dl className="mt-1 text-xs leading-relaxed">
-          <InfoRow label={
-            <span className="inline-flex flex-wrap items-center gap-2">
-              Serial Number
-              <span title="Whether a serial number is required when registering an asset in this category.">
-                <InfoIcon aria-hidden="true" className="size-3.5" />
-              </span>
-              <span className="sr-only">requirement for new asset registration</span>
-            </span>
-          }>
-            {category.isSerialRequired ? "Required" : "Optional"}
-          </InfoRow>
-          <InfoRow label="Assets">
-            <Link href={categoryAssetsHref(category.id)} className={`${link} tabular-nums`}
-              aria-label={`View ${category.assetCount} assets in ${category.name} and its descendants`}>
-              {category.assetCount.toLocaleString("en-GB")}
-            </Link>
-          </InfoRow>
-          <InfoRow label="Child Categories">
-            <button type="button" className={`${link} cursor-pointer tabular-nums`}
-              onClick={() => {
-                const section = document.getElementById("category-children-title");
-                section?.scrollIntoView({ block: "nearest" });
-                section?.focus({ preventScroll: true });
-              }}>
-              {category.childCount.toLocaleString("en-GB")}
-            </button>
-          </InfoRow>
-        </dl>
+      <Card
+        role="region"
+        aria-labelledby="category-counts-title"
+        className="min-w-0 space-y-3 p-5"
+      >
+        <h2
+          id="category-counts-title"
+          className="text-sm font-semibold"
+        >
+          {TH_DETAIL.counts}
+        </h2>
+        <div className={box}>
+          <p className="text-2xs text-muted-foreground">{TH_DETAIL.childCategories}</p>
+          <p className="mt-1 text-lg font-bold tabular-nums">{TH_DETAIL.childCount(category.childCount)}</p>
+        </div>
+        <Link
+          href={categoryAssetsHref(category.id)}
+          aria-label={TH.assetsOf(category.name, category.assetCount)}
+          className={`${box} transition-colors hover:border-accent-foreground/40 focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none`}
+        >
+          <span className="block text-2xs text-muted-foreground">{TH_DETAIL.assetsHere}</span>
+          <span className="mt-1 flex flex-wrap items-center justify-between gap-x-3 text-accent-foreground">
+            <span className="text-lg font-bold tabular-nums underline underline-offset-4">{TH_DETAIL.items(category.assetCount)}</span>
+            <span className="text-xs">{TH_DETAIL.viewList}</span>
+          </span>
+        </Link>
       </Card>
     </div>
   );

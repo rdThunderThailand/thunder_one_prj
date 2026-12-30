@@ -20,5 +20,8 @@ export const categoryListSchema = z.array(categorySchema).refine(
 );
 
 export const categoryDetailSchema = categorySchema.extend({
-  children: z.array(reference.extend({ status: z.enum(CATEGORY_STATUSES), assetCount: count })),
+  children: z.array(reference.extend({
+    status: z.enum(CATEGORY_STATUSES), assetCount: count,
+    isSerialRequired: z.boolean().optional(), iconKey: z.string().nullable().optional(),
+  })),
 });

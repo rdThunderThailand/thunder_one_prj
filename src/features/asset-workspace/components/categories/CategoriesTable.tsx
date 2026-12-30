@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/lovable/button";
-import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, ChevronRightIcon } from "@/components/ui/icons";
 import type { CategoryListQuery, CategoryRow, CategorySortKey } from "../../domain/asset-category";
 import { categoryAssetsHref, categoryDetailHref } from "../../domain/category-detail";
-import { CATEGORY_STATUS_TONE } from "../../domain/status-tone";
 import { CategoryIcon } from "./CategoryIcon";
-import { TH, TH_CATEGORY_STATUS } from "./category-th";
+import { CategorySortButton } from "./CategorySortButton";
+import { CategoryStatusBadge } from "./CategoryStatusBadge";
+import { TH } from "./category-th";
 
 const columns: { key: CategorySortKey; label: string; className?: string; right?: boolean }[] = [
   { key: "name", label: TH.name, className: "pl-5" },
@@ -33,39 +33,19 @@ export function CategoriesTable({ rows, query, onSort, onToggle }: {
       >
         <tr>
           {columns.map((column) => {
-            const ascending = query.sort === column.key && query.direction === "asc";
-            const SortIcon = ascending ? ChevronUpIcon : ChevronDownIcon;
             return (
               <th
                 key={column.key}
                 scope="col"
                 className={`h-10 border-b border-border py-1 font-semibold ${column.key === "name" ? "pr-3" : "px-3"} ${column.right ? "text-right" : ""} ${column.className ?? ""}`}
-                aria-sort={query.sort === column.key ? ascending ? "ascending" : "descending" : "none"}
+                aria-sort={query.sort === column.key ? query.direction === "asc" ? "ascending" : "descending" : "none"}
               >
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="group/sort relative h-8 max-w-full px-0 text-xs font-semibold text-muted-foreground"
-                  aria-label={TH.sortBy(column.label, !ascending)}
-                  onClick={() => onSort(column.key)}
-                >
-                  <span className={`whitespace-normal ${column.right ? "text-right" : "text-left"}`}>{column.label}</span>
-                  {/* Outside the text, so a hidden arrow leaves no gap and the heading lines up with its column. */}
-                  {query.sort === column.key ? (
-                    <SortIcon
-                      aria-hidden="true"
-                      className="absolute left-full ml-1 size-3 text-accent-foreground"
-                    />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-full ml-1 flex flex-col -space-y-1 opacity-0 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100"
-                    >
-                      <ChevronUpIcon className="size-2.5" />
-                      <ChevronDownIcon className="size-2.5" />
-                    </span>
-                  )}
-                </Button>
+                <CategorySortButton
+                  label={column.label}
+                  sorted={query.sort === column.key ? query.direction : null}
+                  right={column.right}
+                  onSort={() => onSort(column.key)}
+                />
               </th>
             );
           })}
@@ -167,13 +147,10 @@ export function CategoriesTable({ rows, query, onSort, onToggle }: {
                 )}
               </td>
               <td className={`@min-2xl/categories-results:pl-8 ${cell}`}>
-                <Badge
-                  color={CATEGORY_STATUS_TONE[category.status]}
-                  variant="pill"
-                  className="rounded-md @min-2xl/categories-results:px-2.5 @min-2xl/categories-results:py-1 @min-2xl/categories-results:text-xs"
-                >
-                  {TH_CATEGORY_STATUS[category.status]}
-                </Badge>
+                <CategoryStatusBadge
+                  status={category.status}
+                  className="@max-2xl/categories-results:px-2 @max-2xl/categories-results:py-0.5 @max-2xl/categories-results:text-2xs"
+                />
               </td>
             </tr>
           );
