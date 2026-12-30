@@ -3,7 +3,7 @@
 import { env } from "@/config/env";
 import { getAuthToken, getSession } from "@/features/auth/services/get-session";
 import type { CanvasOutputRequest } from "../channels/canvas-output";
-import { NO_TOKEN } from "./device-detail";
+import { newDeviceConflict, NO_TOKEN, NOT_SURE_REGISTERED } from "./device-detail";
 import { CAPTURE_INTERVALS, type FleetDevice } from "./device-state";
 
 type Selection = { name: string; version: string; files: { name: string; size: number }[] };
@@ -66,7 +66,7 @@ const PRODUCTION_TARGET = "player-update/targets/production/windows-x64";
 /** Calls a Core Player release admin route, or another Core route under `root`. A 400 shows Core's own reason when `showReason` is set. */
 async function coreRequest<T>(
   path: string,
-  init: { method: string; body?: unknown; showReason?: boolean; conflict?: string; tenantId?: string; denied?: string; missing?: string; root?: string } = { method: "GET" },
+  init: { method: string; body?: unknown; showReason?: boolean; conflict?: string | ((reason: string) => string); tenantId?: string; denied?: string; missing?: string; failed?: string; root?: string } = { method: "GET" },
 ): Promise<Result<T>> {
   const session = await getSession();
   if (session === "forbidden" || !session.isSuperAdmin) return { error: "Player releases require platform administrator access." };
@@ -91,14 +91,14 @@ async function coreRequest<T>(
       ? payload.error.slice("Invalid input: ".length)
       : "";
     if (response.status === 400 && init.showReason && reason) return { error: `${reason[0].toUpperCase()}${reason.slice(1)}.` };
-    if (response.status === 409) return { error: init.conflict ?? "This version is already registered." };
+    if (response.status === 409) return { error: typeof init.conflict === "function" ? init.conflict(String(payload.error)) : init.conflict ?? "This version is already registered." };
     if (response.status === 400) return { error: "Check the release details and upload all selected files." };
     if (response.status === 403 && init.denied) return { error: init.denied };
     if (response.status === 401 || response.status === 403) return { error: "Player releases require platform administrator access." };
     if (response.status === 404) return { error: init.missing ?? "This item no longer exists. Refresh the page." };
-    return { error: "Could not complete the Player release request. Try again." };
+    return { error: init.failed ?? "Could not complete the Player release request. Try again." };
   } catch {
-    return { error: "Could not connect to Player releases. Try again." };
+    return { error: init.failed ?? "Could not connect to Player releases. Try again." };
   }
 }
 
@@ -178,6 +178,22 @@ export async function setDeviceCanvasOutput(assetId: string, tenantId: string, r
   return byId(assetId, () => request.kind === "clear"
     ? coreRequest<unknown>(path, { method: "DELETE", tenantId, denied })
     : coreRequest<unknown>(path, { method: "PUT", body: request.body, showReason: true, tenantId, denied }));
+}
+
+/** Adds a device to a tenant. Core issues its token in the same call; the page reads it through requestDeviceToken, which is audited. */
+export async function registerDevice(tenantId: string, device: { name: string; serialNumber: string; macAddress: string }): Promise<Result<{ id: string }>> {
+  const name = device.name.trim();
+  if (!UUID.test(tenantId) || !name) return { error: "เลือก Tenant และใส่ชื่อเครื่องก่อน" };
+  const result = await coreRequest<{ asset: { id: string } }>(`${tenantId}/assets`, {
+    method: "POST",
+    body: { device_name: name, serial_number: device.serialNumber, mac_address: device.macAddress },
+    root: "tenants",
+    conflict: newDeviceConflict,
+    missing: "ไม่พบ Tenant นี้แล้ว รีเฟรชหน้าแล้วเลือกอีกครั้ง",
+    failed: NOT_SURE_REGISTERED,
+  });
+  // Only the id: Core answers with the whole credentials row, which must not reach the browser.
+  return "error" in result ? result : { data: { id: result.data.asset.id } };
 }
 
 /** The device's name everywhere in the platform, through its own tenant. */
