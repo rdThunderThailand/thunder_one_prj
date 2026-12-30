@@ -13,10 +13,14 @@ import {
 import { CheckIcon } from "@/components/ui/icons";
 import { classifyApiError } from "@/lib/api/api-error";
 import { useAppLocale } from "@/lib/use-app-locale";
+import type { MediaAsset } from "@/types/domain";
+import { useLiveAssets } from "../assets/use-live-assets";
 import { trFor } from "../publications/delivery-copy";
 import { AffectedSyncSplitNotice } from "./AffectedSyncSplitNotice";
 import type { AffectedProgram, PublishChangesResult } from "./publish-changes-api";
 import { publishedInLabel } from "./published-in-label";
+import { isUnready, unreadyFiles } from "./unready-files";
+import { UnreadyFilesNotice } from "./UnreadyFilesNotice";
 
 type Phase =
   | { kind: "confirm" }
@@ -41,26 +45,36 @@ function formatSchedule(program: AffectedProgram) {
  *  the read-only "Published in N Programs" list (§9). Mount it only while open so every open starts fresh. */
 export function PublishChangesDialog({
   contentLabel,
+  items,
+  library,
   programs,
   onConfirm,
   hasRemoveOnNote = false,
   fixAction,
+  onGoToFile,
   onPublished,
   onClose,
 }: {
   contentLabel: "playlist" | "layout";
+  /** What the draft plays now, because Publish Changes saves it first. */
+  items: Parameters<typeof unreadyFiles>[0];
+  library: MediaAsset[];
   programs: AffectedProgram[];
   onConfirm?: () => Promise<PublishChangesResult>;
   /** Opened by a Save that moved a Playlist item's Remove on time (ADR 0139 §6). */
   hasRemoveOnNote?: boolean;
   /** Shown beside Close when a publish fails and the editor can point at what to fix (CU-14ynqxzqht6). */
   fixAction?: { label: string; run: () => void };
+  onGoToFile?: (assetId: string) => void;
   onPublished: () => void;
   onClose: () => void;
 }) {
   const tr = trFor(useAppLocale());
   const [phase, setPhase] = useState<Phase>({ kind: "confirm" });
   const isPublishing = phase.kind === "publishing";
+  // The draft cannot change behind the dialog, so the files are picked once and only their state moves.
+  const [files] = useState(() => (onConfirm ? unreadyFiles(items, library, Date.now()) : []));
+  const { assets: liveFiles, transcodes } = useLiveAssets(files, phase.kind === "confirm");
 
   const confirm = () => {
     if (!onConfirm) return;
@@ -109,13 +123,14 @@ export function PublishChangesDialog({
                 </li>
               ))}
             </ul>
+            <UnreadyFilesNotice files={liveFiles} transcodes={transcodes} onGoToFile={onGoToFile} />
             {onConfirm && <AffectedSyncSplitNotice programs={programs} hasRemoveOn={hasRemoveOnNote} />}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onClose}>
                 {onConfirm ? "Cancel" : "Close"}
               </Button>
               {onConfirm && (
-                <Button type="button" onClick={confirm}>
+                <Button type="button" onClick={confirm} disabled={liveFiles.some(isUnready)}>
                   Publish Changes
                 </Button>
               )}

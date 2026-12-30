@@ -345,3 +345,9 @@ function and now applies to the cron sweep only (Thunder_Core ADR 0034, amended 
 video uploaded normally and then failed with `too_long_to_convert`. The Upload Queue and Media Detail say that such a video
 is too long. The web works that out from the video's length, because Core does not send why a conversion failed; the
 30 minutes are therefore also in `playback-readiness.ts`.
+
+**Amendment 2026-12-30: a video that was cut off is refused.** A file whose header is whole but whose picture data
+stops early used to pass intake, and ffmpeg exits 0 on it, so a short Rendition became `ready`. Intake now also
+compares the first `mdat` box with the file size and answers `unreadable`; validation also requires the output to be no
+more than 1 second shorter than the original (`validation_failed:duration_kept`). A fragmented Baseline file cut after
+its first fragment still passes. Core side: rdThunderThailand/Thunder_Core#756.
