@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/lovable/button";
 import { PlusIcon } from "@/components/ui/icons";
 import type { AssetCategory, CategoryListQuery, CategorySortKey } from "../../domain/asset-category";
-import { categoryListView } from "../../domain/category-list";
+import { categoryListView, revealCategory } from "../../domain/category-list";
+import { categoryDetailHref } from "../../domain/category-detail";
 import { useCategoryListData } from "../../hooks/use-category-list-data";
 import { useCategoryListUrl } from "../../hooks/use-category-list-url";
 import type { SectionSeed } from "../../services/assets-list-seed";
@@ -19,16 +22,23 @@ import { CategoriesTable } from "./CategoriesTable";
 import { CategoriesFrame } from "./CategoriesFrame";
 import { CategoriesPaginationLoading, CategoriesTableLoading } from "./CategoriesListLoading";
 import { TH } from "./category-th";
+import { AddCategoryDialog } from "./AddCategoryDialog";
 
 const defaults: CategoryListQuery = { q: "", sort: "default", direction: "asc", page: 1, pageSize: 10, expanded: [] };
 
 export function CategoriesListView({ context, seed }: { context: string; seed?: SectionSeed<AssetCategory[]> }) {
   const url = useCategoryListUrl();
+  const router = useRouter();
   const resource = useCategoryListData(context, seed);
   const query = url.parsed.success ? url.parsed.data : defaults;
   const view = useMemo(() => categoryListView(resource.data ?? [], query), [resource.data, query]);
   const denied = resource.error?.status === 403;
   const scroll = useRef<HTMLDivElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const addOpener = useRef<HTMLButtonElement>(null);
+  const [adding, setAdding] = useState(false);
+  const createdId = useRef<string | null>(null);
+  const linkedAdd = new URLSearchParams(url.search).get("add") === "1";
 
   useEffect(() => { scroll.current?.scrollTo({ top: 0 }); }, [url.search]);
 
@@ -37,6 +47,22 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
       url.set({ page: String(view.page) }, true);
     }
   }, [resource.data, query.page, view.page, url]);
+
+  useEffect(() => {
+    const id = createdId.current;
+    if (!id || !resource.data?.some((category) => category.id === id)) return;
+    const target = url.parsed.success && revealCategory(resource.data, query, id);
+    if (target) {
+      const expanded = target.expanded.join(",");
+      if (target.page !== query.page || expanded !== query.expanded.join(",")) {
+        url.set({ expanded: expanded || undefined, page: String(target.page) }, true);
+        return;
+      }
+      scroll.current?.querySelector(`[data-category-id="${CSS.escape(id)}"]`)
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    createdId.current = null;
+  }, [query, resource.data, url]);
 
   function sort(key: CategorySortKey) {
     url.set({ sort: key, direction: query.sort === key && query.direction === "asc" ? "desc" : "asc" });
@@ -50,14 +76,31 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
     url.set({ expanded: [...expanded].join(",") || undefined, page: String(view.page) });
   }
 
-  const add = (
-    <Button asChild size="sm" variant="primary" className="h-9 max-sm:h-10">
-      <Link href="/asset-workspace/categories/new">
+  function closeAdd() {
+    setAdding(false);
+    const search = new URLSearchParams(window.location.search);
+    if (search.has("add")) url.set({ add: undefined, page: search.get("page") ?? undefined }, true);
+  }
+
+  function addAction(primary = false) {
+    return (
+      <Button
+        ref={primary ? addButton : undefined}
+        type="button"
+        size="sm"
+        variant="primary"
+        className="h-9 max-sm:h-10"
+        aria-haspopup="dialog"
+        onClick={(event) => {
+          addOpener.current = event.currentTarget;
+          setAdding(true);
+        }}
+      >
         <PlusIcon aria-hidden="true" className="size-4" />
         {TH.add}
-      </Link>
-    </Button>
-  );
+      </Button>
+    );
+  }
 
   let content;
   if (!url.parsed.success) {
@@ -102,7 +145,7 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
         body={view.filtered ? TH.noMatchHint : TH.emptyHint}
         action={view.filtered ? (
           <Button variant="outline" size="sm" onClick={url.clear}>{TH.clear}</Button>
-        ) : add}
+        ) : addAction()}
       />
     );
   } else {
@@ -115,7 +158,7 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
         {/* The shell header already shows the title. */}
         <h1 className="sr-only">{TH.title}</h1>
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">{TH.subtitle}</p>
-        {!denied && resource.error?.status !== 401 && add}
+        {!denied && resource.error?.status !== 401 && addAction(true)}
       </div>
       {!denied && resource.error?.status !== 401 && (
         <CategoriesFilters
@@ -160,6 +203,32 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
           />
         )}
       </Card>
+      {(adding || linkedAdd) && (
+        <AddCategoryDialog
+          context={context}
+          list={resource}
+          onClose={closeAdd}
+          refreshList={() => router.refresh()}
+          onCreated={(category) => {
+            closeAdd();
+            createdId.current = category.id;
+            toast.success("เพิ่มหมวดหมู่เรียบร้อยแล้ว", {
+              description: category.name,
+              action: { label: "ดูหมวดหมู่", onClick: () => router.push(categoryDetailHref(category.id)) },
+            });
+            router.refresh();
+          }}
+          onRestoreFocus={() => {
+            const opener = addOpener.current;
+            (opener?.isConnected ? opener : addButton.current)?.focus({ preventScroll: true });
+          }}
+          onCheckList={(name) => {
+            closeAdd();
+            url.set({ q: name.trim(), status: undefined, parent: undefined }, true);
+            router.refresh();
+          }}
+        />
+      )}
     </CategoriesFrame>
   );
 }

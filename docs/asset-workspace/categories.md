@@ -20,7 +20,7 @@ Browser (src/features/asset-workspace)
   → Core /api/core/v2/tenants/{tenant}/asset-workspace/categories/*
 
 /asset-workspace/categories
-├─ Add Category → /categories/new
+├─ Add Category → dialog on the list (/categories/new redirects to it)
 └─ Category name → /categories/{categoryId}
    ├─ Overview → information, rules and direct children
    ├─ Assets → ?tab=assets, read-only assets including all descendants
@@ -41,7 +41,7 @@ Feature paths below are relative to `src/features/asset-workspace/`.
 | Batch | Behavior | Main code |
 | --- | --- | --- |
 | 01 — List | Thai UI. Search, status and level (`ระดับ`) filters, hierarchy, totals, sibling sorting and pagination; URL state. The shell header shows the title | `components/categories/CategoriesListView.tsx`, `domain/category-list.ts` |
-| 02 — Add | Name, optional creation-only code, active parent, description and serial rule | `components/categories/AddCategoryView.tsx`, `hooks/use-category-create.ts` |
+| 02 — Add | Thai dialog with name, active parent, one searchable icon picker, description and serial rule | `components/categories/AddCategoryDialog.tsx`, `hooks/use-category-create.ts` |
 | 03 — Detail | Thai UI. One header for both tabs, information and counts cards, direct children with their serial rule (pager above 10), not-found card and status actions | `components/categories/CategoryDetailView.tsx`, `hooks/use-category-detail.ts` |
 | 04 — Edit | Changed-fields-only PATCH, safe parent choices and retained-input recovery | `components/categories/EditCategoryView.tsx`, `hooks/use-category-edit.ts` |
 | 05 — Assets tab | Thai UI. Search, Status/Location/Condition filters, paging and Profile links; descendants included | `components/categories/CategoryAssetsTab.tsx`, `services/category-assets-query.ts` |
@@ -56,8 +56,10 @@ Feature paths below are relative to `src/features/asset-workspace/`.
   time. A read that overlaps a status change is dropped, because it may hold the old status.
 - Core returns rolled-up `assetCount` and this category's `ownAssetCount`. Deactivation confirmation
   uses **ownAssetCount**; deactivation never moves assets or changes children.
-- Name is required, up to 255 characters after trimming; description allows 500. Create accepts an
-  optional code or leaves generation to Core. Code is not editable; status has its own endpoint.
+- Name is required, up to 255 characters after trimming. Description allows 500. The dialog lets Core generate the code and
+  create the category Active. Code is immutable. Status has its own endpoint.
+- After Add succeeds, the list refreshes and opens the new category's parent path when it matches the current filters.
+  The success toast names the saved category and links to its Detail page.
 - Edit excludes self and descendants from parent choices. An existing inactive parent may be retained;
   an unchanged parent is omitted from PATCH.
 - Edit/status send the exact loaded `updatedAt` as `expectedUpdatedAt`, including microseconds.

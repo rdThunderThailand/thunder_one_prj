@@ -1,6 +1,6 @@
 /** Run: node src/features/asset-workspace/domain/category-list.check.mts */
 import assert from "node:assert/strict";
-import { categoryListView } from "./category-list.ts";
+import { categoryListView, revealCategory } from "./category-list.ts";
 import type { AssetCategory, CategoryListQuery } from "./asset-category.ts";
 
 const id = (value: number) => `00000000-0000-4000-8000-${String(value).padStart(12, "0")}`;
@@ -76,4 +76,20 @@ assert.equal(safe.total, 4, "malformed cycles terminate without hiding unrelated
 assert.equal(new Set(safe.rows.map((row) => row.category.id)).size, 4);
 assert.equal(safe.rows.find((row) => row.category.id === orphan.id)?.depth, 0);
 assert.deepEqual(categories.map((row) => row.id), [computer, electronics, furniture, display, laptop, network].map((row) => row.id));
+
+const cctv = category(70, "CCTV Cameras", { childCount: 1 });
+const camera = category(71, "Camera", { parentId: cctv.id });
+const afterCreate = [...many, cctv, camera];
+const revealQuery = { ...defaults, direction: "desc" as const, expanded: [furniture.id] };
+const cameraTarget = revealCategory(afterCreate, revealQuery, camera.id);
+assert.deepEqual(cameraTarget, { expanded: [furniture.id, cctv.id], page: 3 },
+  "reveal the new child on its sorted page and leave previously open branches alone");
+assert.equal(categoryListView(afterCreate, { ...revealQuery, ...cameraTarget }).rows.at(-1)?.category.id, camera.id);
+assert.deepEqual(revealCategory(categories, defaults, laptop.id), { expanded: [computer.id, electronics.id], page: 1 },
+  "open the full path to a deeply nested category");
+assert.deepEqual(revealCategory(afterCreate, { ...defaults, parent: cctv.id }, camera.id), { expanded: [], page: 1 },
+  "a matching parent filter already exposes the child");
+assert.equal(revealCategory(afterCreate, { ...defaults, parent: "top-level" }, camera.id), null,
+  "preserve a filter that excludes the new child");
+assert.equal(revealCategory(afterCreate, defaults, id(900)), null);
 console.log("Category tree, counts, filters, sibling sorting, paging, and malformed-parent checks passed.");

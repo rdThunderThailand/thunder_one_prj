@@ -34,13 +34,19 @@ export function useCategoryCreate(context: string, refreshParents: () => void) {
       }
       return remaining;
     });
-    setFailure(null);
+    if (!failure || !Object.keys(failure.fields).some((key) => !(key in updates) && fields[key as CategoryField])) {
+      setFailure(null);
+    }
   }
 
   function blur(field: CategoryField) {
     if (phase !== "idle") return;
     const validation = validateCategoryDraft(draft);
-    setFields((previous) => ({ ...previous, [field]: validation.ok ? undefined : validation.fields[field] }));
+    const issue = validation.ok ? undefined : validation.fields[field];
+    setFields((previous) => ({
+      ...previous,
+      [field]: issue ?? (failure?.fields[field] ? previous[field] : undefined),
+    }));
   }
 
   async function submit() {
