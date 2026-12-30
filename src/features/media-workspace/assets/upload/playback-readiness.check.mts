@@ -4,7 +4,8 @@
  *     node src/features/media-workspace/assets/upload/playback-readiness.check.mts
  */
 import assert from "node:assert/strict";
-import { isRefusal, playbackReadiness, readinessMessage, readinessTone } from "./playback-readiness.ts";
+import type { TranscodeStatus } from "../../../../types/domain.ts";
+import { isRefusal, playbackReadiness, readinessBadge, readinessMessage, readinessTone } from "./playback-readiness.ts";
 
 const verdict = (code: "supported" | "unverified_preset" | "unsupported_profile" | "unreadable") => ({ code, profile: "x" });
 
@@ -52,5 +53,21 @@ assert.deepEqual(
   (["ready", "converting", "unsupported_profile"] as const).map(readinessTone),
   ["neutral", "warning", "error"]
 );
+
+// --- card badge: only a file that cannot be published now gets one ---
+for (const code of ["too_long", "unsupported_profile", "unreadable", "refused"] as const) {
+  assert.equal(readinessBadge(code, "th"), "ใช้ไม่ได้", code);
+  assert.equal(readinessBadge(code, "en"), "Can't be used", code);
+}
+assert.equal(readinessBadge("converting", "th"), "กำลังแปลงไฟล์");
+assert.equal(readinessBadge("converting", "en"), "Converting");
+const job: TranscodeStatus = { asset_id: "a", status: "processing", job_status: "running", queue_position: null, progress_pct: null, estimated_start_seconds: null };
+assert.equal(readinessBadge("converting", "th", { ...job, progress_pct: 42 }), "กำลังแปลงไฟล์ 42%");
+assert.equal(readinessBadge("converting", "en", { ...job, progress_pct: 0 }), "Converting 0%", "0 is a value");
+assert.equal(readinessBadge("converting", "th", job), "กำลังแปลงไฟล์", "running, no number yet");
+assert.equal(readinessBadge("converting", "th", { ...job, job_status: "queued", queue_position: 3 }), "รอแปลง คิวที่ 3");
+assert.equal(readinessBadge("refused", "th", { ...job, progress_pct: 42 }), "ใช้ไม่ได้", "progress belongs to converting only");
+assert.equal(readinessBadge("ready", "th"), null, "a normal file stays unmarked");
+assert.equal(readinessBadge(null, "en"), null, "image, or a video with nothing to say");
 
 console.log("playback-readiness: all checks passed");

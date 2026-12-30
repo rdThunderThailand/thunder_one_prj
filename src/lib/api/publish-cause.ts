@@ -146,7 +146,8 @@ export function deletedFileNames(message: string): string | null {
 export const deletedFileMessage = (names: string, tr: Tr = shellTr) =>
   tr(`ไฟล์ถูกลบถาวรแล้ว (${names}) กรุณาเปลี่ยนเป็นไฟล์อื่นใน Playlist/Layout ก่อนเผยแพร่`, `Some files were deleted for good (${names}). Replace them in the Playlist/Layout before you publish.`);
 
-export const failedFilesMessage = (names: string, tr: Tr) => tr(`ไฟล์ที่แปลงไม่สำเร็จ (${names}) กรุณาเปลี่ยนเป็นไฟล์อื่นก่อนเผยแพร่`, `Some files could not be converted (${names}). Replace them before you publish.`);
+/** A file can be refused at upload without ever being converted, so the words name no conversion. */
+export const failedFilesMessage = (names: string, tr: Tr) => tr(`มีไฟล์ที่ใช้ไม่ได้ (${names}) กรุณาเปลี่ยนเป็นไฟล์อื่นก่อนเผยแพร่`, `Some files can't be used (${names}). Replace them before you publish.`);
 export const processingFilesMessage = (names: string, tr: Tr) => tr(`ไฟล์กำลังแปลง (${names}) กรุณารอให้เสร็จแล้วลองเผยแพร่อีกครั้ง`, `Some files are still converting (${names}). Wait until they finish, then publish again.`);
 /** Core names the items without saying which are images, so the words fit both. */
 export const unknownLengthMessage = (names: string, tr: Tr) =>

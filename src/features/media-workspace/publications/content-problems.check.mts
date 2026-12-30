@@ -53,6 +53,11 @@ assert.deepEqual(contentBlock(find([item("long", { durationSeconds: null })]), p
   reason: "มีรายการที่ยังไม่มี Duration (no length.mp4) กรุณาใส่ Duration ใน Playlist/Layout ก่อนเผยแพร่",
   fix: { kind: "link", href: "/media-workspace/playlists/p-1?focus=unknown-length", label: "เปิด Playlist" },
 });
+// Core refuses a cut-off file before any conversion, so the words must not blame one.
+assert.equal(
+  contentBlock(find([item("failed")]), playlist, thai, onRetry)?.reason,
+  "มีไฟล์ที่ใช้ไม่ได้ (failed.mp4) กรุณาเปลี่ยนเป็นไฟล์อื่นก่อนเผยแพร่",
+);
 const layout = contentBlock(find([item("trash"), item("gone")]), { type: "composition", playlistId: null, compositionId: "c-1" }, english, onRetry);
 assert.match(layout?.reason ?? "", /in Trash \(trash\.png\).* · .*deleted for good \(a missing file\)/);
 assert.deepEqual(layout?.fix, { kind: "link", href: "/media-workspace/layouts/c-1", label: "Open Layout" });

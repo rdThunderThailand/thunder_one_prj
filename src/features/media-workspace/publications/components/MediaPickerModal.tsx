@@ -17,6 +17,9 @@ import type { MediaAsset, Tag } from "@/types/domain";
 import { assetKind, defaultAssetPickerFilters, filterAssets, type AssetPickerFilters } from "../asset-filter";
 import { trFor } from "../delivery-copy";
 import { contentTypeText } from "../program-text";
+import { ReadinessBadge } from "../../assets/components/ReadinessBadge";
+import { isRefusal, playbackReadiness } from "../../assets/upload/playback-readiness";
+import { useLiveAssets } from "../../assets/use-live-assets";
 import { mediaStatus } from "../../media-status";
 import { AssetCard } from "./AssetCard";
 
@@ -57,8 +60,9 @@ function AssetDetail({ asset, previewUrl, thumbnailUrl }: { asset?: MediaAsset; 
   </div>;
 }
 
-export function MediaPickerModal({ assets, tags, selectedIds, loading, error, onClose, onSelect }: { assets: MediaAsset[]; tags: Tag[]; selectedIds: string[]; loading: boolean; error: string | null; onClose: () => void; onSelect: (ids: string[]) => void }) {
+export function MediaPickerModal({ assets: loadedAssets, tags, selectedIds, loading, error, onClose, onSelect }: { assets: MediaAsset[]; tags: Tag[]; selectedIds: string[]; loading: boolean; error: string | null; onClose: () => void; onSelect: (ids: string[]) => void }) {
   const tr = trFor(useAppLocale());
+  const { assets, transcodes } = useLiveAssets(loadedAssets);
   // ponytail: keep this wizard-local until #80/#81 prove a common picker contract.
   const [filters, setFilters] = useState<AssetPickerFilters>(defaultAssetPickerFilters);
   const [stagedIds, setStagedIds] = useState(selectedIds);
@@ -81,7 +85,9 @@ export function MediaPickerModal({ assets, tags, selectedIds, loading, error, on
   // The first staged asset locks the picker to its kind — a publication holds images or videos,
   // never both (ADR 0049 §5). tr("ล้างทั้งหมด", "Clear all") in the footer unlocks it.
   const lockedKind = stagedAssets.length ? assetKind(stagedAssets[0]) : null;
-  const canStage = (asset: MediaAsset) => lockedKind === null || assetKind(asset) === lockedKind;
+  // A refused file can never be published. One an older draft already holds can still be unticked.
+  const canStage = (asset: MediaAsset) =>
+    stagedIds.includes(asset.id) || (!isRefusal(playbackReadiness(asset)) && (lockedKind === null || assetKind(asset) === lockedKind));
   const resolutions = useMemo(() => [...new Set(assets.flatMap((asset) => asset.width && asset.height ? [`${asset.width}x${asset.height}`] : []))], [assets]);
 
   const update = (next: Partial<AssetPickerFilters>) => { setFilters((current) => ({ ...current, ...next })); setPage(1); };
@@ -134,6 +140,7 @@ export function MediaPickerModal({ assets, tags, selectedIds, loading, error, on
                   key={asset.id}
                   kind="asset"
                   asset={asset}
+                  transcode={transcodes[asset.id]}
                   aspect="video"
                   previewUrl={assetCoverUrl(asset, previews.urls[asset.id])}
                   thumbnailUrl={previews.thumbnailUrls[asset.id]}
@@ -149,13 +156,14 @@ export function MediaPickerModal({ assets, tags, selectedIds, loading, error, on
                 const isSelected = stagedIds.includes(asset.id);
                 const label = asset.title ?? asset.file?.original_filename ?? asset.id;
                 const status = asset.status === "ready" ? "Active" : asset.status ?? "—";
+                const readiness = playbackReadiness(asset);
                 return (
                   <button
                     key={asset.id}
                     type="button"
                     disabled={!canStage(asset)}
                     onClick={() => toggle(asset)}
-                    className={`grid w-full grid-cols-[1.5rem_5rem_minmax(0,1fr)_7rem] items-center gap-3 rounded-xl border p-2 text-left transition-colors ${isSelected ? "border-primary bg-accent ring-1 ring-primary/30" : "border-border hover:border-border hover:bg-muted"} disabled:opacity-50`}
+                    className={`grid w-full grid-cols-[1.5rem_5rem_minmax(0,1fr)_7rem] items-center gap-3 rounded-xl border p-2 text-left transition-colors ${isSelected ? "border-primary bg-accent ring-1 ring-primary/30" : "border-border hover:border-border hover:bg-muted"} ${isRefusal(readiness) ? "disabled:cursor-not-allowed" : "disabled:opacity-50"}`}
                   >
                     <span className={`grid h-5 w-5 place-items-center rounded-full border text-2xs ${isSelected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"}`}>
                       {isSelected ? "✓" : ""}
@@ -184,7 +192,11 @@ export function MediaPickerModal({ assets, tags, selectedIds, loading, error, on
                       </span>
                     </span>
                     <span className="text-right">
-                      <span className={`inline-flex rounded-full px-2 py-0.5 text-2xs font-medium ${status === "Active" ? "bg-success-muted text-success" : "bg-muted text-muted-foreground"}`}>{status}</span>
+                      {readiness === "converting" || isRefusal(readiness) ? (
+                        <ReadinessBadge asset={asset} transcode={transcodes[asset.id]} />
+                      ) : (
+                        <span className={`inline-flex rounded-full px-2 py-0.5 text-2xs font-medium ${status === "Active" ? "bg-success-muted text-success" : "bg-muted text-muted-foreground"}`}>{status}</span>
+                      )}
                       <span className="mt-1 block truncate text-2xs text-muted-foreground">{asset.created_by?.display_name ?? "—"}</span>
                     </span>
                   </button>
