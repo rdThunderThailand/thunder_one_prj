@@ -6,7 +6,7 @@ import { selectedTenantHeader } from "@/lib/core/tenant-selection";
 const READ_TIMEOUT_MS = 8000;
 
 /** Every failure is `null`: the browser then loads that part and shows its own message. */
-export async function assetServerReader(token: string, tenantId: string, resource: "assets" | "categories" = "assets") {
+export async function assetServerReader(token: string, tenantId: string, resource: "assets" | "categories" | "me/assets" = "assets") {
   const headers = { "x-api-key": env.coreApiKey ?? "", Authorization: `Bearer ${token}`, ...(await selectedTenantHeader()) };
 
   return async function read<T>(path: string, schema: z.ZodType<T>): Promise<T | null> {

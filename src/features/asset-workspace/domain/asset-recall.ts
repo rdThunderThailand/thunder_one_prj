@@ -34,6 +34,19 @@ export const recallSchema = z.object({
 
 export type Recall = z.infer<typeof recallSchema>;
 
+export type OpenRecall = { batchId: string; count: number };
+/** The recalls among a holder's assets that wait for an answer, the longest waiting first. */
+export function openRecalls(rows: readonly Pick<AssetListRow, "return_request">[]): OpenRecall[] {
+  const open = new Map<string, OpenRecall & { at: number }>();
+  for (const { return_request: request } of rows) {
+    if (request?.state !== "awaiting_holder" || !request.batchId) continue;
+    const recall = open.get(request.batchId);
+    if (recall) recall.count += 1;
+    else open.set(request.batchId, { batchId: request.batchId, count: 1, at: Date.parse(request.requestedAt) });
+  }
+  return [...open.values()].sort((a, b) => a.at - b.at).map(({ batchId, count }) => ({ batchId, count }));
+}
+
 /** Opens one recall on a page its holder can open: an Asset Admin has no My Assets page. */
 export const recallHref = (batchId: string, admin: boolean) =>
   `/asset-workspace/${admin ? "assets" : "my-assets"}?${new URLSearchParams({ recall: batchId })}`;

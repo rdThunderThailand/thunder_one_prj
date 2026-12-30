@@ -11,6 +11,13 @@ export function holderNames(rows: readonly Pick<AssetListRow, "custody">[]) {
 }
 
 export const TH_RECALL = {
+  /** The buttons on the pages, while a recall waits for the reader's answer. */
+  open: {
+    answer: "ตอบคำขอคืน",
+    asked: (count: number) => `ผู้ดูแลทรัพย์สินขอให้คุณส่งคืน ${items(count)}`,
+    later: (count: number) => `อีก ${count} คำขอ`,
+    check: "ตรวจสอบคำขอ",
+  },
   recall: {
     title: "เรียกคืนทรัพย์สิน",
     subtitle: (count: number) => `ตรวจสอบรายการที่ต้องการเรียกคืน ${items(count)}`,

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { recallBody, recallChoice, recallSchema } from "./asset-recall.ts";
+import { openRecalls, recallBody, recallChoice, recallSchema } from "./asset-recall.ts";
 import { cancelRecalls, recallAssets } from "../services/asset-assignments-write.ts";
 import { returnRequestSchema } from "./asset-return-request.ts";
 
@@ -36,5 +36,14 @@ assert.deepEqual(calls.map((call) => call.slice(0, 3)), [["POST", "/recall", bod
 const recall = { batchId: "b1", recalledBy: { id: "p2", name: null }, assets: [{ id: "a", name: "Laptop", assetTag: "AST-1", category: null }] };
 assert.equal(recallSchema.safeParse(recall).success, true);
 assert.equal(recallSchema.safeParse({ ...recall, assets: [] }).success, false);
+
+// Only unanswered recalls, each once with its assets, the longest waiting first.
+const recalled = (batchId: string, requestedAt: string, state = "awaiting_holder") =>
+  ({ return_request: returnRequestSchema.parse({ ...waiting, batchId, requestedAt, recalled: true, state }) });
+assert.deepEqual(openRecalls([]), []);
+assert.deepEqual(openRecalls([row("a"), { return_request: waiting }, recalled("done", "2026-12-01T00:00:00Z", "awaiting_receipt")]), []);
+assert.deepEqual(openRecalls([
+  recalled("new", "2026-12-29T03:00:00Z"), recalled("old", "2026-12-28T03:00:00+07:00"), recalled("new", "2026-12-29T03:00:00Z"),
+]), [{ batchId: "old", count: 1 }, { batchId: "new", count: 2 }]);
 
 console.log("asset-recall checks passed");

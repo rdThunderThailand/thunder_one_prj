@@ -1,5 +1,6 @@
 import { readAssetListSearch, withListDefaults, type AssetListDefaults, type AssetListQuery, type AssetSearchParams } from "./assets-list-query.ts";
 import type { FolderSeeds } from "../domain/asset-folders.ts";
+import type { OpenRecall } from "../domain/asset-recall.ts";
 import type { WarrantyCounts } from "../domain/overview.ts";
 import type { AssetFilterOptions, AssetListData, AssetSummaryData } from "./assets-list-types.ts";
 
@@ -8,6 +9,9 @@ import type { AssetFilterOptions, AssetListData, AssetSummaryData } from "./asse
  * `at`: when the server started the read. `null` data: the server read failed, so the browser loads that section.
  */
 export interface SectionSeed<T> { key: string; at: number; data: Promise<T | null> }
+
+/** Open returns of the whole organization, and the recalls the reader has to answer. A failed read counts as none. */
+export interface WaitingReturnsData { toReceive: number; toAnswer: number; recalls: OpenRecall[] }
 
 export interface AssetsListSeeds {
   /** `null`: the URL is invalid, so there is no list to read. */
@@ -18,6 +22,7 @@ export interface AssetsListSeeds {
   folders: FolderSeeds;
   /** Assets per warranty status, read as the folder counts. `null`: the read failed. */
   warranty: Promise<WarrantyCounts | null>;
+  waiting: Promise<WaitingReturnsData>;
 }
 
 export const SUMMARY_KEY = "summary";
