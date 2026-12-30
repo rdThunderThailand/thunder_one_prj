@@ -8,14 +8,30 @@ import { thDateTime } from "../../components/overview/overview-th";
 import { TH_RECALL } from "../../components/return-dialogs/recall-dialogs-th";
 import { TH_RETURN } from "../../components/return-dialogs/return-dialogs-th";
 import { ReturnRequestedBadge } from "../../components/return-dialogs/ReturnRequestedBadge";
+import { TransferWaitingBadge } from "../../components/transfer-dialogs/TransferWaitingBadge";
+import { UNNAMED_HOLDER } from "../../components/transfer-dialogs/transfer-dialogs-th";
 import { TH_CONDITION } from "../../components/assets-list/assets-th";
 import type { MyAsset } from "./my-assets-api";
 import { TH_MINE } from "./my-assets-th";
+import { TH_MY_TRANSFER } from "./my-transfers-th";
 import { useMyReturnDialogs } from "./MyReturnDialogs";
 
-/** Asks to return this asset, answers a recall, or shows what waits for receipt; an own request can be taken back. Nothing for an asset that cannot be returned. */
+/** Asks to return this asset, answers a recall, or shows what waits for receipt or for a transfer; an own request can be taken back. Nothing for an asset that cannot be returned. */
 export function MyAssetReturnCard({ asset }: { asset: MyAsset }) {
   const { request, cancel, answer, refreshing, dialogs } = useMyReturnDialogs({ fallbackFocus: "[data-my-return]" });
+  const transfer = asset.transferRequest;
+  // Core refuses a return while a transfer request waits.
+  if (transfer) {
+    return (
+      <Card data-my-return tabIndex={-1} className="min-w-0 space-y-1 p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-sm font-semibold wrap-anywhere text-foreground">{TH_MY_TRANSFER.card.heading(transfer.count, transfer.to.name || UNNAMED_HOLDER)}</h2>
+          <TransferWaitingBadge />
+        </div>
+        <p className="text-xs text-muted-foreground">{TH_MINE.waitingSince(thDateTime(transfer.requestedAt))}</p>
+      </Card>
+    );
+  }
   const waiting = asset.returnRequest;
   if (!waiting && asset.lifecycleStatus !== "Assigned") return null;
   const recall = waiting?.state === "awaiting_holder" ? waiting.batchId : null;
