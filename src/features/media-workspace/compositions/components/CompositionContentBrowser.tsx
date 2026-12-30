@@ -9,6 +9,9 @@ import { Input } from "@/components/ui/Input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/lovable/alert-dialog";
 import type { ContentFolder, MediaAsset } from "@/types/domain";
+import { ReadinessBadge } from "@/features/media-workspace/assets/components/ReadinessBadge";
+import { isRefusal, playbackReadiness } from "@/features/media-workspace/assets/upload/playback-readiness";
+import { useLiveAssets } from "@/features/media-workspace/assets/use-live-assets";
 import { FolderFilter } from "@/features/media-workspace/content-library/FolderFilter";
 import { folderPath } from "@/features/media-workspace/content-library/folder-tree";
 import { pickerFolderMatcher, selectionSpansFolders, type PickerFolder } from "@/features/media-workspace/publications/picker-folder";
@@ -34,15 +37,16 @@ export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, 
   const [kind, setKind] = useState("");
   const [folder, setFolder] = useState<PickerFolder>("all");
   const [pendingAsset, setPendingAsset] = useState<{ id: string; durationSeconds: number | null } | null>(null);
+  const { assets: liveAssets, transcodes } = useLiveAssets(assets, tab === "media");
   const items = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (tab === "playlists") return playlists.filter((item) => !query || item.name.toLowerCase().includes(query));
     const inFolder = pickerFolderMatcher(folder, assetFolders);
-    return assets.filter((item) => {
+    return liveAssets.filter((item) => {
       const label = item.title ?? item.file?.original_filename ?? "";
       return (!query || label.toLowerCase().includes(query)) && (!kind || item.kind === kind) && inFolder(item.folder_id);
     });
-  }, [assetFolders, assets, folder, kind, playlists, search, tab]);
+  }, [assetFolders, folder, kind, liveAssets, playlists, search, tab]);
   const showFolderPath = selectionSpansFolders(folder, assetFolders) && assetFolders.length > 0;
 
   return (
@@ -84,7 +88,8 @@ export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, 
               key={item.id}
               type="button"
               title={label}
-              disabled={!binding}
+              // A refused file can never be published, so it is shown but not offered.
+              disabled={!binding || (asset != null && isRefusal(playbackReadiness(asset)))}
               onClick={() => {
                 if (!binding) return;
                 if (playlist) onChange({ ...binding, source: "playlist", playlistId: playlist.id, playlistName: playlist.name, assetItems: [] });
@@ -107,6 +112,7 @@ export function CompositionContentBrowser({ binding, selectedZoneLabel, assets, 
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 block text-xs font-medium text-foreground">{label}</span>
                 <span className="block truncate text-xs text-muted-foreground">{caption}</span>
+                {asset && <ReadinessBadge asset={asset} transcode={transcodes[asset.id]} className="mt-0.5 px-1.5 py-0 text-2xs" />}
               </span>
             </button>
           );

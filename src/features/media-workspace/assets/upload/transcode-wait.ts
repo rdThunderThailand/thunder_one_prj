@@ -14,3 +14,12 @@ export function transcodeWaitMessage(status: TranscodeStatus | undefined, locale
   if (locale === "th") return `คิวที่ ${status.queue_position} · เริ่มแปลงในอีกประมาณ ${minutes} นาที`;
   return `Queue position ${status.queue_position} · starts in about ${minutes} min`;
 }
+
+/** The progress alone, to stand behind a file name. `null` until Core has reported this Asset's job. */
+export function transcodeProgress(status: TranscodeStatus | undefined, tr: (th: string, en: string) => string): string | null {
+  if (status?.job_status === "running" && status.progress_pct !== null) return `${status.progress_pct}%`;
+  if (status?.job_status === "queued" && status.queue_position !== null) {
+    return tr(`คิวที่ ${status.queue_position}`, `queue position ${status.queue_position}`);
+  }
+  return null;
+}

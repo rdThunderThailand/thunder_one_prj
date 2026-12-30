@@ -15,6 +15,7 @@ import {
 import type { PlaylistListItem } from "@/features/media-workspace/playlists";
 import { fetchContentFolders, fetchTags } from "@/lib/api/media-api";
 import type { ContentFolder, MediaAsset, Tag } from "@/types/domain";
+import { useLiveAssets } from "../../assets/use-live-assets";
 import { parsePlacement, type AddPlacement, type AddPlacementDraft } from "../add-placement";
 import { AddItemPlacement } from "./AddItemPlacement";
 import { AssetPicker } from "./AssetPicker";
@@ -80,6 +81,7 @@ export function AddItemDrawer({
   // "derive from a prop change" — an effect here would trip the no-sync-setState rule.
   const [hasOpened, setHasOpened] = useState(open);
   if (open && !hasOpened) setHasOpened(true);
+  const live = useLiveAssets(assets, open);
 
   useEffect(() => {
     if (!hasOpened) return;
@@ -159,7 +161,8 @@ export function AddItemDrawer({
           )}
           {source === "media" ? (
             <AssetPicker
-              assets={assets}
+              assets={live.assets}
+              transcodes={live.transcodes}
               loading={loading}
               selectedIds={staged}
               onToggle={toggle}

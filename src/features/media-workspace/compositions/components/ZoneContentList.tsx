@@ -13,6 +13,8 @@ import {
 import { MediaThumb } from "@/components/ui/MediaThumb";
 import type { PreviewUrls } from "@/lib/api/media-api";
 import { mediaThumbUrls } from "@/lib/media-thumb-urls";
+import { ReadinessBadge } from "@/features/media-workspace/assets/components/ReadinessBadge";
+import { useLiveAssets } from "@/features/media-workspace/assets/use-live-assets";
 import { formatDuration } from "@/features/media-workspace/playlists";
 import type { MediaAsset, PlaylistItem, PlaylistListItem } from "@/types/domain";
 import { playsUntilScheduleEnds, reorderAssetItem, totalZoneDurationSeconds, type ZoneBindingDraft } from "../zone-bindings";
@@ -27,7 +29,9 @@ export function ZoneContentList({ binding, assets, previews, playlists, playlist
   playlistItemsById: Record<string, PlaylistItem[] | undefined>;
   onBindingChange: (next: ZoneBindingDraft) => void;
 }) {
-  const assetById = new Map(assets.map((asset) => [asset.id, asset]));
+  const picked = new Set(binding.assetItems.map((item) => item.media_asset_id));
+  const { assets: liveAssets, transcodes } = useLiveAssets(assets.filter((asset) => picked.has(asset.id)));
+  const assetById = new Map(liveAssets.map((asset) => [asset.id, asset]));
   const assetDurations = Object.fromEntries(assets.map((asset) => [asset.id, asset.duration_seconds ?? undefined]));
   const durationSeconds = totalZoneDurationSeconds(binding, assetDurations, playlistDurations, playlistItemsById);
   const assetKinds = Object.fromEntries(assets.map((asset) => [asset.id, asset.kind]));
@@ -87,6 +91,7 @@ export function ZoneContentList({ binding, assets, previews, playlists, playlist
               />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-1 block text-xs font-medium text-foreground">{label}</span>
+                {asset && <ReadinessBadge asset={asset} transcode={transcodes[asset.id]} className="my-0.5 px-1.5 py-0 text-2xs" />}
                 {hasDuration ? (
                   <label className="flex items-center gap-1 text-xs text-muted-foreground">
                     <input
