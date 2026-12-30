@@ -50,6 +50,8 @@ assert.deepEqual(await getCategory(context, id, signal, async (path) => {
   assert.equal(path, `/${id}`);
   return { status: 200, data: success(detail) };
 }), { ok: true, data: detail });
+const fullChild = { ...detail, children: [{ ...detail.children[0], isSerialRequired: true, iconKey: null }] };
+assert.deepEqual(await getCategory(context, id, signal, response(success(fullChild))), { ok: true, data: fullChild }, "a child keeps its serial rule and icon");
 const badId = await getCategory(context, "../../another-tenant", signal, async () => {
   assert.fail("invalid IDs must not cause a request");
 });

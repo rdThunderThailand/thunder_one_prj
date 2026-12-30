@@ -1,4 +1,4 @@
-import { FolderIcon, TagIcon } from "@/components/ui/icons";
+import { Folder, Tag } from "lucide-react";
 import { categoryIconOption } from "../../domain/category-icons";
 import { CategoryAssetIcon } from "./CategoryAssetIcon";
 
@@ -12,7 +12,7 @@ export function CategoryIcon({ iconKey, child, className }: { iconKey: string | 
       />
     );
   }
-  const Icon = child ? TagIcon : FolderIcon;
+  const Icon = child ? Tag : Folder;
   return (
     <Icon
       aria-hidden="true"

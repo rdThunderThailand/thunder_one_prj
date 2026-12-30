@@ -26,7 +26,9 @@ export function CategoriesWorkspace({ children }: { children: ReactNode }) {
       const controls = Array.from(workspace.querySelectorAll<HTMLElement>("[data-category-controls]"))
         .reduce((sum, block) => sum + block.offsetHeight, 0);
       // Allow page flow only when the controls leave less than two usable rows (a 768px-tall laptop keeps the bounded layout).
-      const bounded = height - fixed - gap * Math.max(0, blocks.length - 1) - controls >= 112;
+      // A phone stacks each row's details, so two rows need twice the height there.
+      const twoRows = workspace.clientWidth < 640 ? 224 : 112;
+      const bounded = height - fixed - gap * Math.max(0, blocks.length - 1) - controls >= twoRows;
       const enteringBounded = bounded && workspace.dataset.bounded !== "true";
       workspace.style.setProperty("--categories-workspace-height", `${Math.max(0, height)}px`);
       workspace.dataset.bounded = String(bounded);

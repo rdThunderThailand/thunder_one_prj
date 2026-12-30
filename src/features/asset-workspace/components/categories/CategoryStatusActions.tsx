@@ -30,8 +30,8 @@ export function CategoryStatusActions({ category, busy, sending, onChange }: {
       <DropdownMenu open={menu} onOpenChange={setMenu}>
         <DropdownMenuTrigger asChild>
           <Button ref={trigger} variant="outline" size="icon-sm" disabled={busy}
-            aria-label="Category actions" className="shrink-0 max-sm:size-10">
-            <MoreIcon aria-hidden="true" className="size-4" />
+            aria-label="Category actions" className="size-9 shrink-0 max-sm:size-10">
+            <MoreIcon aria-hidden="true" className="size-4 rotate-90" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" onCloseAutoFocus={(event) => {
