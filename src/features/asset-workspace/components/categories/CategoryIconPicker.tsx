@@ -9,41 +9,25 @@ import { categoryIconOption, searchCategoryIcons, type CategoryIconKey } from ".
 import { RegistrationField } from "../register-asset/RegistrationFields";
 import { CategoryAssetIcon } from "./CategoryAssetIcon";
 
-export const categoryIconFieldId = "registration-category-icon";
+const fieldId = "registration-category-icon";
 
-const suggestedIcons: { key: CategoryIconKey; label: string }[] = [
-  { key: "monitor", label: "จอภาพ" },
-  { key: "printer", label: "เครื่องพิมพ์" },
-  { key: "laptop", label: "แล็ปท็อป" },
-  { key: "server", label: "เซิร์ฟเวอร์" },
-  { key: "router", label: "อุปกรณ์เครือข่าย" },
-  { key: "camera", label: "กล้อง" },
-  { key: "wrench", label: "เครื่องมือ" },
-  { key: "boxes", label: "อุปกรณ์ทั่วไป" },
-];
-const suggestedLabels = new Map<string, string>(suggestedIcons.map(({ key, label }) => [key, label]));
+const suggested: readonly CategoryIconKey[] = ["monitor", "printer", "laptop", "server", "router", "camera", "wrench", "boxes"];
+const suggestedIcons = suggested.flatMap((key) => categoryIconOption(key) ?? []);
 
 /** The Icon field of Add and Edit Category. An empty value means the default icon. */
-export function CategoryIconPicker({ value, onChange, disabled, error, addDialog = false }: {
+export function CategoryIconPicker({ value, onChange, disabled, error }: {
   value: string;
   onChange: (iconKey: string) => void;
   disabled?: boolean;
   error?: string;
-  addDialog?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const results = searchCategoryIcons(query);
-  const groups = addDialog && !query.trim()
-    ? [
-        { label: "ไอคอนแนะนำ", icons: suggestedIcons },
-        ...results.map(({ label, icons }) => ({
-          label,
-          icons: icons.filter((icon) => !suggestedLabels.has(icon.key)),
-        })).filter((group) => group.icons.length > 0),
-      ]
-    : results;
-  const selectedLabel = (addDialog ? suggestedLabels.get(value) : undefined) ?? categoryIconOption(value)?.label;
+  const groups = query.trim() ? results : [
+    { label: "ไอคอนแนะนำ", icons: suggestedIcons },
+    ...results.map(({ label, icons }) => ({ label, icons: icons.filter((icon) => !suggested.includes(icon.key)) })),
+  ];
 
   function toggle(next: boolean) {
     setOpen(next);
@@ -57,8 +41,7 @@ export function CategoryIconPicker({ value, onChange, disabled, error, addDialog
   return (
     <RegistrationField
       name="category-icon"
-      label={addDialog ? "ไอคอนหมวดหมู่ (ไม่บังคับ)" : "Icon"}
-      hint={addDialog ? undefined : "Optional. Shown for the assets in this category."}
+      label="ไอคอนหมวดหมู่ (ไม่บังคับ)"
       error={error}
     >
       <Popover
@@ -67,15 +50,13 @@ export function CategoryIconPicker({ value, onChange, disabled, error, addDialog
       >
         <PopoverTrigger asChild>
           <Button
-            id={categoryIconFieldId}
+            id={fieldId}
             type="button"
             variant="outline"
             disabled={disabled}
-            className={`${addDialog ? "h-9" : "h-10"} w-full justify-between border-input px-3 font-normal`}
+            className="h-9 w-full justify-between border-input px-3 font-normal"
             aria-invalid={Boolean(error)}
-            aria-describedby={addDialog
-              ? `${categoryIconFieldId}-value${error ? ` ${categoryIconFieldId}-error` : ""}`
-              : `${categoryIconFieldId}-value ${categoryIconFieldId}-hint${error ? ` ${categoryIconFieldId}-error` : ""}`}
+            aria-describedby={`${fieldId}-value${error ? ` ${fieldId}-error` : ""}`}
           >
             <span className="flex min-w-0 items-center gap-2">
               <CategoryAssetIcon
@@ -83,10 +64,10 @@ export function CategoryIconPicker({ value, onChange, disabled, error, addDialog
                 className="size-5 shrink-0"
               />
               <span
-                id={`${categoryIconFieldId}-value`}
+                id={`${fieldId}-value`}
                 className="truncate"
               >
-                {selectedLabel ?? (addDialog ? "ไอคอนเริ่มต้นของระบบ" : "Default icon")}
+                {categoryIconOption(value)?.label ?? "ไอคอนเริ่มต้นของระบบ"}
               </span>
             </span>
             <ChevronDownIcon
@@ -97,18 +78,16 @@ export function CategoryIconPicker({ value, onChange, disabled, error, addDialog
         </PopoverTrigger>
         <PopoverContent
           align="start"
-          aria-label={addDialog ? "เลือกไอคอนหมวดหมู่" : "Choose an icon"}
-          className={`w-80 max-w-(--radix-popover-content-available-width) p-3 ${addDialog
-            ? "flex max-h-(--radix-popover-content-available-height) flex-col"
-            : ""}`}
+          aria-label="เลือกไอคอนหมวดหมู่"
+          className="w-80 max-w-(--radix-popover-content-available-width) p-3 flex max-h-(--radix-popover-content-available-height) flex-col"
         >
           <SearchInput
-            label={addDialog ? "ค้นหาไอคอน" : "Search icons"}
-            placeholder={addDialog ? "ค้นหา เช่น เครื่องพิมพ์" : "Search, e.g. printer"}
+            label="ค้นหาไอคอน"
+            placeholder="ค้นหา เช่น เครื่องพิมพ์"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <div className={`mt-3 max-h-64 space-y-3 overflow-y-auto ${addDialog ? "min-h-0 overscroll-contain" : ""}`}>
+          <div className="mt-3 max-h-64 space-y-3 overflow-y-auto min-h-0 overscroll-contain">
             {groups.map((group) => (
               <div
                 key={group.label}
@@ -116,7 +95,7 @@ export function CategoryIconPicker({ value, onChange, disabled, error, addDialog
                 aria-label={group.label}
               >
                 <p className="mb-1 text-2xs font-semibold text-muted-foreground">{group.label}</p>
-                <div className={`grid gap-1 ${addDialog ? "grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))]" : "grid-cols-7"}`}>
+                <div className="grid gap-1 grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))]">
                   {group.icons.map((icon) => (
                     <Button
                       key={icon.key}
@@ -143,7 +122,7 @@ export function CategoryIconPicker({ value, onChange, disabled, error, addDialog
                 role="status"
                 className="py-4 text-center text-xs text-muted-foreground"
               >
-                {addDialog ? "ไม่พบไอคอนที่ตรงกับการค้นหา" : "No icon matches your search."}
+                ไม่พบไอคอนที่ตรงกับการค้นหา
               </p>
             )}
           </div>
@@ -159,7 +138,7 @@ export function CategoryIconPicker({ value, onChange, disabled, error, addDialog
                 iconKey={null}
                 className="size-4"
               />
-              {addDialog ? "ใช้ไอคอนเริ่มต้น" : "Use default icon"}
+              ใช้ไอคอนเริ่มต้น
             </Button>
           )}
         </PopoverContent>

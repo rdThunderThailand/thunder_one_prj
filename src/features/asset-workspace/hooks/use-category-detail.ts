@@ -65,6 +65,12 @@ export function useCategoryDetail(context: string, id: string, seed?: SectionSee
     if (!flight.current) setVersion((value) => value + 1);
   }
 
+  /** Shows a category that was just saved or read elsewhere; a read that started before it is dropped. */
+  function replace(saved: AssetCategoryDetail) {
+    writes.current += 1;
+    setSnapshot({ version, result: { ok: true, data: saved }, at: new Date().toISOString() });
+  }
+
   async function changeStatus(status: CategoryStatus) {
     if (flight.current || pending || !data) return;
     flight.current = true;
@@ -87,5 +93,5 @@ export function useCategoryDetail(context: string, id: string, seed?: SectionSee
     }
   }
 
-  return { data, error, pending, updatedAt: data ? snapshot?.at : undefined, sending, failure, retry, changeStatus };
+  return { data, error, pending, updatedAt: data ? snapshot?.at : undefined, sending, failure, retry, replace, changeStatus };
 }

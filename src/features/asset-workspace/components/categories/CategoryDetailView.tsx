@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/lovable/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/lovable/tabs";
 import { Card } from "@/components/ui/Card";
 import { ChevronRightIcon } from "@/components/ui/icons";
+import type { AssetCategoryDetail } from "../../domain/asset-category";
 import { useCategoryAssetsUrl } from "../../hooks/use-category-assets-url";
 import { useCategoryDetail } from "../../hooks/use-category-detail";
 import type { CategoryDetailFirstData } from "../../services/category-first-data";
@@ -19,6 +22,7 @@ import { CategoryDetailHeader } from "./CategoryDetailHeader";
 import { CategoryDetailLoading } from "./CategoryDetailLoading";
 import { CategoryNotFound } from "./CategoryNotFound";
 import { CategoryOverviewCards } from "./CategoryOverviewCards";
+import { EditCategoryDialog } from "./EditCategoryDialog";
 import { TH, TH_DETAIL } from "./category-th";
 
 const listHref = "/asset-workspace/categories";
@@ -34,11 +38,23 @@ export function CategoryDetailView({ context, categoryId, firstData }: {
   const url = useCategoryAssetsUrl(categoryId);
   const [assetsOpened, setAssetsOpened] = useState(url.tab === "assets");
   if (url.tab === "assets" && !assetsOpened) setAssetsOpened(true);
+  const router = useRouter();
+  const [editing, setEditing] = useState<AssetCategoryDetail | null>(null);
+  const [editLink, setEditLink] = useState(url.edit);
+  const editButton = useRef<HTMLButtonElement>(null);
+  if (editLink && detail.data) {
+    setEditLink(false);
+    setEditing(detail.data);
+  }
   const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (detail.failure) feedback.current?.focus();
   }, [detail.failure]);
   const category = detail.data;
+  function closeEdit() {
+    setEditing(null);
+    url.closeEdit();
+  }
   const missing = detail.error?.status === 400 || detail.error?.status === 404;
   const back = (
     <Button asChild variant="outline" size="sm">
@@ -99,6 +115,8 @@ export function CategoryDetailView({ context, categoryId, firstData }: {
           category={category}
           busy={detail.sending || detail.pending}
           sending={detail.sending}
+          editButton={editButton}
+          onEdit={() => setEditing(category)}
           onStatus={detail.changeStatus}
         />
       )}
@@ -178,6 +196,25 @@ export function CategoryDetailView({ context, categoryId, firstData }: {
           </Tabs>
         )}
       </div>
+      {editing && (
+        <EditCategoryDialog
+          context={context}
+          category={editing}
+          onClose={closeEdit}
+          onLoaded={detail.replace}
+          onSaved={(saved) => {
+            closeEdit();
+            detail.replace(saved);
+            toast.success(TH_DETAIL.saved);
+            router.refresh();
+          }}
+          onCheckLatest={() => {
+            closeEdit();
+            detail.retry();
+          }}
+          onRestoreFocus={() => editButton.current?.focus({ preventScroll: true })}
+        />
+      )}
     </CategoriesFrame>
   );
 }

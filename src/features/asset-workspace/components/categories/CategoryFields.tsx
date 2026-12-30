@@ -1,9 +1,8 @@
 import { Textarea } from "@/components/ui/lovable/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/lovable/select";
 import { cn } from "@/lib/utils";
-import type { AssetCategory } from "../../domain/asset-category";
-import { activeCategoryParents, characterCount } from "../../domain/category-form";
-import type { CategoryCreateFlow } from "../../hooks/use-category-create";
+import type { CategoryStatus } from "../../domain/asset-category";
+import { characterCount, type CategoryDraft, type CategoryField, type CategoryFormErrors } from "../../domain/category-form";
 import { RegistrationField, RegistrationTextField } from "../register-asset/RegistrationFields";
 import { CategoryIconPicker } from "./CategoryIconPicker";
 
@@ -12,16 +11,32 @@ const serialOptions = [
   { value: true, label: "บังคับกรอกซีเรียล" },
 ];
 
-export function AddCategoryFields({ flow, categories }: {
-  flow: CategoryCreateFlow;
-  categories: readonly AssetCategory[];
+interface CategoryFormFlow {
+  draft: CategoryDraft;
+  fields: CategoryFormErrors;
+  failure: { code: string } | null;
+  locked: boolean;
+  patch: (changes: Partial<CategoryDraft>) => void;
+  blur: (field: CategoryField) => void;
+}
+
+/** The fields of Add and Edit Category. */
+export function CategoryFields({ flow, namePlaceholder, parents, parentsPending = false, parentName, parentHint }: {
+  flow: CategoryFormFlow;
+  namePlaceholder: string;
+  parents: readonly { id: string; label: string; status: CategoryStatus }[];
+  parentsPending?: boolean;
+  /** Name of the chosen parent when the options do not have it. */
+  parentName?: string;
+  parentHint?: string;
 }) {
   const { draft, fields, failure, patch, blur, locked } = flow;
-  const parents = activeCategoryParents(categories);
   const nameError = fields.name && (failure?.code === "DUPLICATE_NAME"
     ? "ชื่อหมวดหมู่นี้มีอยู่แล้วในระบบ กรุณาระบุชื่ออื่น"
-    : "กรุณาระบุชื่อหมวดหมู่ไม่เกิน 255 ตัวอักษร");
-  const parentError = fields.parentId && "หมวดหมู่หลักนี้ไม่พร้อมใช้งาน กรุณาเลือกหมวดหมู่อื่น";
+    : draft.name.trim() ? "กรุณาระบุชื่อหมวดหมู่ไม่เกิน 255 ตัวอักษร" : "กรุณาระบุชื่อหมวดหมู่");
+  const parentError = fields.parentId && (failure?.code === "HIERARCHY_LOOP"
+    ? "เลือกหมวดหมู่นี้หรือหมวดหมู่ย่อยเป็นหมวดหมู่หลักไม่ได้"
+    : "หมวดหมู่หลักนี้ไม่พร้อมใช้งาน กรุณาเลือกหมวดหมู่อื่น");
   const descriptionError = fields.description && "กรุณาระบุคำอธิบายไม่เกิน 500 ตัวอักษร";
 
   return (
@@ -32,47 +47,49 @@ export function AddCategoryFields({ flow, categories }: {
         required
         value={draft.name}
         error={nameError}
-        placeholder="เช่น จอ LED แบบพกพา"
+        placeholder={namePlaceholder}
         autoComplete="off"
         className="h-9 aria-invalid:bg-error-muted"
         onChange={(event) => patch({ name: event.target.value })}
         onBlur={() => blur("name")}
       />
-      <RegistrationField name="category-parent" label="หมวดหมู่หลัก (ไม่บังคับ)" error={parentError}>
+      <RegistrationField name="category-parent" label="หมวดหมู่หลัก (ไม่บังคับ)" hint={parentHint} error={parentError}>
         <Select
           value={draft.parentId || "top-level"}
-          disabled={locked}
+          disabled={locked || parentsPending}
           onValueChange={(value) => patch({ parentId: value === "top-level" ? "" : value })}
         >
           <SelectTrigger
             id="registration-category-parent"
             className="h-9 w-full min-w-0 [&>span]:truncate"
             aria-invalid={Boolean(parentError)}
-            aria-describedby={parentError ? "registration-category-parent-error" : undefined}
+            aria-describedby={[
+              parentHint ? "registration-category-parent-hint" : "",
+              parentError ? "registration-category-parent-error" : "",
+            ].filter(Boolean).join(" ") || undefined}
           >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="top-level">ไม่มี (เป็นหมวดหมู่หลัก)</SelectItem>
             {draft.parentId && !parents.some((parent) => parent.id === draft.parentId) && (
-              <SelectItem value={draft.parentId} disabled>หมวดหมู่ที่เลือกไม่พร้อมใช้งาน</SelectItem>
+              <SelectItem value={draft.parentId} disabled>{parentName ?? "หมวดหมู่ที่เลือกไม่พร้อมใช้งาน"}</SelectItem>
             )}
             {parents.map((parent) => (
-              <SelectItem key={parent.id} value={parent.id} className="wrap-anywhere">
-                {parent.label}
+              <SelectItem key={parent.id} value={parent.id} disabled={parent.status === "Inactive"} className="wrap-anywhere">
+                {parent.label}{parent.status === "Inactive" && " (ปิดใช้งาน)"}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </RegistrationField>
       <CategoryIconPicker
-        addDialog
         value={draft.iconKey}
         onChange={(iconKey) => patch({ iconKey })}
         disabled={locked}
         error={fields.iconKey && "กรุณาเลือกไอคอนอื่น"}
       />
-      <fieldset className="min-w-0" aria-describedby="add-category-serial-hint">
+      <fieldset className="min-w-0" aria-describedby="category-serial-hint">
         <legend className="mb-1 text-xs font-medium text-foreground">กฎเลขซีเรียล</legend>
         <div className="grid grid-cols-2 gap-2">
           {serialOptions.map(({ value, label }) => (
@@ -85,17 +102,17 @@ export function AddCategoryFields({ flow, categories }: {
             >
               <input
                 type="radio"
-                name="add-category-serial"
+                name="category-serial"
                 className="size-4 shrink-0 accent-primary"
                 checked={draft.isSerialRequired === value}
-                aria-describedby="add-category-serial-hint"
+                aria-describedby="category-serial-hint"
                 onChange={() => patch({ isSerialRequired: value })}
               />
               <span>{label}</span>
             </label>
           ))}
         </div>
-        <p id="add-category-serial-hint" className="mt-1.5 text-xs text-muted-foreground">
+        <p id="category-serial-hint" className="mt-1.5 text-xs text-muted-foreground">
           {fields.isSerialRequired
             ? "กรุณาเลือกกฎเลขซีเรียล"
             : "กำหนดว่าต้องระบุ Serial Number เมื่อลงทะเบียนทรัพย์สินในหมวดนี้หรือไม่"}
@@ -109,11 +126,11 @@ export function AddCategoryFields({ flow, categories }: {
           placeholder="ระบุรายละเอียดหรือขอบเขตทรัพย์สินในหมวดหมู่นี้..."
           className="min-h-20 resize-y"
           aria-invalid={Boolean(descriptionError)}
-          aria-describedby={`add-category-description-count${descriptionError ? " registration-category-description-error" : ""}`}
+          aria-describedby={`category-description-count${descriptionError ? " registration-category-description-error" : ""}`}
           onChange={(event) => patch({ description: event.target.value })}
           onBlur={() => blur("description")}
         />
-        <p id="add-category-description-count" className="text-right text-xs tabular-nums text-muted-foreground">
+        <p id="category-description-count" className="text-right text-xs tabular-nums text-muted-foreground">
           {characterCount(draft.description.trim())}/500 ตัวอักษร
         </p>
       </RegistrationField>

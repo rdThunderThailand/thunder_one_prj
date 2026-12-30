@@ -37,7 +37,7 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
   const addButton = useRef<HTMLButtonElement>(null);
   const addOpener = useRef<HTMLButtonElement>(null);
   const [adding, setAdding] = useState(false);
-  const createdId = useRef<string | null>(null);
+  const created = useRef<{ id: string; at: number } | null>(null);
   const linkedAdd = new URLSearchParams(url.search).get("add") === "1";
 
   useEffect(() => { scroll.current?.scrollTo({ top: 0 }); }, [url.search]);
@@ -49,7 +49,9 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
   }, [resource.data, query.page, view.page, url]);
 
   useEffect(() => {
-    const id = createdId.current;
+    // If the refresh after a save fails, a later one must not move the user to the new row.
+    if (created.current && Date.now() - created.current.at > 30_000) created.current = null;
+    const id = created.current?.id;
     if (!id || !resource.data?.some((category) => category.id === id)) return;
     const target = url.parsed.success && revealCategory(resource.data, query, id);
     if (target) {
@@ -61,7 +63,7 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
       scroll.current?.querySelector(`[data-category-id="${CSS.escape(id)}"]`)
         ?.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
-    createdId.current = null;
+    created.current = null;
   }, [query, resource.data, url]);
 
   function sort(key: CategorySortKey) {
@@ -211,7 +213,7 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
           refreshList={() => router.refresh()}
           onCreated={(category) => {
             closeAdd();
-            createdId.current = category.id;
+            created.current = { id: category.id, at: Date.now() };
             toast.success("เพิ่มหมวดหมู่เรียบร้อยแล้ว", {
               description: category.name,
               action: { label: "ดูหมวดหมู่", onClick: () => router.push(categoryDetailHref(category.id)) },
