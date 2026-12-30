@@ -11,8 +11,20 @@ export function guideOutline(body: GuideBlock[]): { id: string; text: string }[]
   return body.filter((b): b is Extract<GuideBlock, { type: "heading" }> => b.type === "heading").map((b, i) => ({ id: headingId(i), text: b.text }));
 }
 
-/** Renders one Guide body. Same component in the Help Center article and the drawer, so they cannot drift (AC-020). */
-export function GuideBody({ body, dense = false }: { body: GuideBlock[]; dense?: boolean }) {
+/**
+ * Renders one Guide body. Same component in the Help Center article and the drawer, so they cannot drift (AC-020).
+ * `afterStep` puts extra content under one step's text; it counts from 0 through every steps block. Used for
+ * the step screenshots a super admin sees.
+ */
+export function GuideBody({
+  body,
+  dense = false,
+  afterStep,
+}: {
+  body: GuideBlock[];
+  dense?: boolean;
+  afterStep?: (stepIndex: number) => React.ReactNode;
+}) {
   // Index of each heading among headings, computed up front so ids match guideOutline().
   const headingIndexAt = body.map((_, i) => body.slice(0, i + 1).filter((b) => b.type === "heading").length - 1);
   return (
@@ -38,7 +50,8 @@ export function GuideBody({ body, dense = false }: { body: GuideBlock[]; dense?:
                 ))}
               </ul>
             );
-          case "steps":
+          case "steps": {
+            const firstStep = body.slice(0, i).reduce((count, b) => count + (b.type === "steps" ? b.items.length : 0), 0);
             return (
               <ol key={i} className="space-y-2">
                 {block.items.map((step, n) => (
@@ -46,14 +59,24 @@ export function GuideBody({ body, dense = false }: { body: GuideBlock[]; dense?:
                     <span aria-hidden="true" className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary text-2xs font-bold text-primary-foreground">
                       {n + 1}
                     </span>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="font-semibold leading-6">{step.title}</p>
-                      {step.text && <p className="text-muted-foreground">{step.text}</p>}
+                      {step.text && (
+                        <div className="space-y-1 leading-6 text-muted-foreground">
+                          {step.text.split(/\n{2,}/).map((paragraph, p) => (
+                            <p key={p} className="whitespace-pre-line">
+                              {paragraph}
+                            </p>
+                          ))}
+                        </div>
+                      )}
+                      {afterStep?.(firstStep + n)}
                     </div>
                   </li>
                 ))}
               </ol>
             );
+          }
           case "note": {
             const Icon = block.tone === "warning" ? AlertTriangle : Info;
             return (

@@ -43,9 +43,16 @@ export interface Guide {
   guideId: string;
   /** Stable public locator for direct/shared URLs. Never replaces guideId. */
   publicSlug: string;
+  /** The Guide's id in the source manual ("MEDIA-HOW-001"). Shown with the title only: links and search do not use it. */
+  manualCode?: string | null;
   contentType: ContentType;
   lifecycleStatus: LifecycleStatus;
   locales: Partial<Record<Locale, GuideLocale>>;
+}
+
+/** A Guide's title as shown to a reader: after its manual code when it has one. */
+export function titleWithCode(manualCode: string | null | undefined, title: string): string {
+  return manualCode ? `${manualCode} · ${title}` : title;
 }
 
 /** Traceability from a Workspace Use Case to the Guides that explain it (many-to-many). */

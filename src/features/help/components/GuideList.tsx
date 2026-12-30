@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { formatDate, t } from "../copy";
 import { guideHref } from "../navigation";
 import type { GuideCard } from "../repository";
-import type { Locale } from "../types";
+import { titleWithCode, type Locale } from "../types";
 import { ContentTypeIcon, GuideTags } from "./GuideMeta";
 
 /** One Guide as a list row. Used by Search, Browse, Article related lists and Home. */
@@ -36,7 +36,7 @@ export function GuideRow({
       <div className="min-w-0 flex-1">
         <GuideTags card={card} locale={locale} />
         <p className={cn("mt-1.5 font-semibold text-foreground group-hover:text-primary", compact ? "text-sm" : "text-[15px]")} lang={card.shownLocale}>
-          {card.title}
+          {titleWithCode(card.manualCode, card.title)}
         </p>
         <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground" lang={card.shownLocale}>
           {card.summary}

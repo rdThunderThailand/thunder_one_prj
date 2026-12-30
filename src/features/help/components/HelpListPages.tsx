@@ -2,7 +2,8 @@ import Link from "next/link";
 import { CONTENT_TYPE_LABEL, WORKSPACE_LABEL, guideCount, t } from "../copy";
 import { helpHref } from "../navigation";
 import { localeHrefs, type HelpParams } from "../params";
-import { browseGuides, facets, helpData, recommendedGuides, searchGuides } from "../repository";
+import { browseGuides, facets, recommendedGuides, searchGuides } from "../repository";
+import { getHelpContent } from "../services/help-content";
 import { FilterPanel } from "./FilterPanel";
 import { GuideList } from "./GuideList";
 import { HelpPageShell } from "./HelpPageShell";
@@ -23,9 +24,10 @@ function Breadcrumb({ locale, from, current }: { locale: HelpParams["locale"]; f
 }
 
 /** HLP-002 / HLP-006 — Search Results and No Results (F02, AC-004, AC-005). */
-export function HelpSearchPage({ params }: { params: HelpParams }) {
+export async function HelpSearchPage({ params }: { params: HelpParams }) {
   const { locale, from, q, workspace, type } = params;
   const filters = { workspace, contentType: type };
+  const { data: helpData } = await getHelpContent();
 
   // Empty query → Browse/Recommended instead of a fabricated answer (F02).
   if (!q) {
@@ -73,9 +75,10 @@ export function HelpSearchPage({ params }: { params: HelpParams }) {
 }
 
 /** HLP-005 — Browse / Category Results (F01, AC-006, AC-022). */
-export function HelpBrowsePage({ params }: { params: HelpParams }) {
+export async function HelpBrowsePage({ params }: { params: HelpParams }) {
   const { locale, from, workspace, type } = params;
   const filters = { workspace, contentType: type };
+  const { data: helpData } = await getHelpContent();
   const cards = browseGuides(helpData, locale, filters);
   const title = type ? CONTENT_TYPE_LABEL[type] : workspace ? WORKSPACE_LABEL[workspace][locale] : t("allGuides", locale);
   const subtitle = type && workspace ? WORKSPACE_LABEL[workspace][locale] : null;

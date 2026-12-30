@@ -26,7 +26,7 @@ import { RETURN_STORAGE_KEY, guideHref, helpHref } from "../navigation";
 import { browseGuides, deliverGuide, helpData, resolveContext, searchGuides, type GuideCard, type GuideDelivery } from "../repository";
 import { findScreenByKey, helpContextFromPathname } from "../screens";
 import type { HelpSupportConfig } from "../support";
-import { CONTENT_TYPES, DEFAULT_LOCALE, type GuideBlock, type HelpContext, type Locale } from "../types";
+import { CONTENT_TYPES, DEFAULT_LOCALE, titleWithCode, type GuideBlock, type HelpContext, type Locale } from "../types";
 import { GuideBody } from "./GuideBody";
 import { LocaleOnlyTag } from "./GuideMeta";
 import { HelpUnavailable } from "./HelpStates";
@@ -347,9 +347,9 @@ function GuideReader({ delivery, reading, locale, from, onLeave }: {
         <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
         <span>{CONTENT_TYPE_LABEL[guide.contentType]}</span>
         <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
-        <span className="font-semibold text-foreground">{content.title}</span>
+        <span className="font-semibold text-foreground">{titleWithCode(guide.manualCode, content.title)}</span>
       </nav>
-      <h3 className="mt-3 text-2xl font-extrabold leading-8 tracking-tight">{content.title}</h3>
+      <h3 className="mt-3 text-2xl font-extrabold leading-8 tracking-tight">{titleWithCode(guide.manualCode, content.title)}</h3>
       <p className="mt-1 text-[13px] leading-6 text-foreground/80">{content.summary}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-2xs font-semibold text-muted-foreground">
@@ -637,7 +637,7 @@ function TroubleRows({ cards, locale, onOpen }: { cards: GuideCard[]; locale: Lo
 function RowText({ card }: { card: GuideCard }) {
   return (
     <span className="min-w-0 flex-1">
-      <span className="block truncate text-sm font-semibold group-hover:text-primary" lang={card.shownLocale}>{card.title}</span>
+      <span className="block truncate text-sm font-semibold group-hover:text-primary" lang={card.shownLocale}>{titleWithCode(card.manualCode, card.title)}</span>
       <span className="block truncate text-xs text-muted-foreground" lang={card.shownLocale}>{card.summary}</span>
     </span>
   );

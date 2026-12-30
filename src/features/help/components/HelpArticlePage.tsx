@@ -3,23 +3,39 @@ import { LanguageIcon as Languages } from "@/components/ui/icons";
 import { CONTENT_TYPE_LABEL, LOCALE_NAME, WORKSPACE_LABEL, formatDate, t } from "../copy";
 import { guideHref, helpHref } from "../navigation";
 import type { HelpParams } from "../params";
-import { deliverGuide, guideWorkspaces, helpData, relatedGuides, type GuideDelivery } from "../repository";
-import { LOCALES, type Locale } from "../types";
+import { mediaKey } from "../admin-preview";
+import type { HelpAdminMedia } from "../admin-types";
+import { deliverGuide, guideWorkspaces, helpData, relatedGuides, type GuideDelivery, type HelpData } from "../repository";
+import { getHelpContent } from "../services/help-content";
+import { LOCALES, titleWithCode, type LifecycleStatus, type Locale } from "../types";
 import { GuideBody, guideOutline } from "./GuideBody";
 import { GuideList } from "./GuideList";
 import { ContentTypeIcon, ContentTypeTag, WorkspaceTag } from "./GuideMeta";
 import { HelpPageShell, SupportLink } from "./HelpPageShell";
+import { HelpPreviewStepImages } from "./HelpPreviewMedia";
 import { ArticleUnavailable } from "./HelpStates";
+import { HelpStatusBadge } from "./HelpStatusBadge";
 
-export function articleTitle(slug: string, locale: Locale): string | null {
-  const d = deliverGuide(helpData, slug, locale);
-  return d.kind === "ok" ? d.content.title : d.kind === "locale-unavailable" ? d.otherTitle : null;
+/**
+ * The Guide this reader gets for a slug. A super admin's content comes from the database, while the drawer still
+ * links the public content, so a slug the preview does not have falls back to the public one.
+ */
+async function resolveArticle(slug: string, locale: Locale) {
+  const { data, preview } = await getHelpContent();
+  const delivery = deliverGuide(data, slug, locale);
+  if (preview && delivery.kind === "unavailable") return { data: helpData, preview: null, delivery: deliverGuide(helpData, slug, locale) };
+  return { data, preview, delivery };
+}
+
+export async function articleTitle(slug: string, locale: Locale): Promise<string | null> {
+  const { delivery: d } = await resolveArticle(slug, locale);
+  return d.kind === "ok" ? titleWithCode(d.guide.manualCode, d.content.title) : d.kind === "locale-unavailable" ? d.otherTitle : null;
 }
 
 /** HLP-003 — one Guide, public and shareable, no login (F03, AC-007, AC-009, AC-010, AC-019). */
-export function HelpArticlePage({ slug, params }: { slug: string; params: HelpParams }) {
+export async function HelpArticlePage({ slug, params }: { slug: string; params: HelpParams }) {
   const { locale, from } = params;
-  const delivery = deliverGuide(helpData, slug, locale);
+  const { data, preview, delivery } = await resolveArticle(slug, locale);
   const hrefs = Object.fromEntries(LOCALES.map((l) => [l, guideHref(slug, { lang: l, from })])) as Record<Locale, string>;
 
   return (
@@ -29,7 +45,14 @@ export function HelpArticlePage({ slug, params }: { slug: string; params: HelpPa
       ) : delivery.kind === "locale-unavailable" ? (
         <TranslationUnavailable delivery={delivery} slug={slug} locale={locale} from={from} />
       ) : (
-        <Article delivery={delivery} locale={locale} from={from} />
+        <Article
+          data={data}
+          status={preview?.status[delivery.guide.guideId]}
+          media={preview?.media[mediaKey(delivery.guide.guideId, locale)] ?? []}
+          delivery={delivery}
+          locale={locale}
+          from={from}
+        />
       )}
     </HelpPageShell>
   );
@@ -59,12 +82,28 @@ function TranslationUnavailable({ delivery, slug, locale, from }: { delivery: Ex
   );
 }
 
-function Article({ delivery, locale, from }: { delivery: Extract<GuideDelivery, { kind: "ok" }>; locale: Locale; from: string | null }) {
+function Article({
+  data,
+  status,
+  media,
+  delivery,
+  locale,
+  from,
+}: {
+  data: HelpData;
+  /** Real lifecycle status and media rows, both from the super admin preview only. */
+  status: LifecycleStatus | undefined;
+  media: HelpAdminMedia[];
+  delivery: Extract<GuideDelivery, { kind: "ok" }>;
+  locale: Locale;
+  from: string | null;
+}) {
   const { guide, content } = delivery;
-  const workspaces = guideWorkspaces(helpData, guide.guideId).filter((w) => w !== "general");
+  const title = titleWithCode(guide.manualCode, content.title);
+  const workspaces = guideWorkspaces(data, guide.guideId).filter((w) => w !== "general");
   const primaryWorkspace = workspaces[0] ?? null;
   const outline = guideOutline(content.body);
-  const { related, troubleshooting } = relatedGuides(helpData, guide.guideId, locale);
+  const { related, troubleshooting } = relatedGuides(data, guide.guideId, locale);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -90,7 +129,7 @@ function Article({ delivery, locale, from }: { delivery: Extract<GuideDelivery, 
             </Link>
           </li>
           <li aria-hidden="true">/</li>
-          <li aria-current="page" className="max-w-[16rem] truncate font-medium text-foreground">{content.title}</li>
+          <li aria-current="page" className="max-w-[16rem] truncate font-medium text-foreground">{title}</li>
         </ol>
       </nav>
 
@@ -102,8 +141,9 @@ function Article({ delivery, locale, from }: { delivery: Extract<GuideDelivery, 
               <div className="flex flex-wrap items-center gap-1.5">
                 {workspaces.map((w) => <WorkspaceTag key={w} workspace={w} locale={locale} />)}
                 <ContentTypeTag type={guide.contentType} />
+                {status && status !== "PUBLISHED" && <HelpStatusBadge status={status} />}
               </div>
-              <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">{content.title}</h1>
+              <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>
               <p className="mt-2 text-sm text-muted-foreground">{content.summary}</p>
               <p className="mt-3 text-2xs text-muted-foreground">
                 {t("updated", locale, { date: formatDate(content.updatedAt, locale) })}
@@ -112,7 +152,15 @@ function Article({ delivery, locale, from }: { delivery: Extract<GuideDelivery, 
             </div>
           </div>
           <hr className="my-6 border-border" />
-          <GuideBody body={content.body} />
+          <GuideBody
+            body={content.body}
+            afterStep={(stepIndex) => (
+              <HelpPreviewStepImages
+                images={media.filter((m) => m.kind === "step_image" && m.step_index === stepIndex)}
+                locale={locale}
+              />
+            )}
+          />
         </article>
 
         <aside className="space-y-6">
