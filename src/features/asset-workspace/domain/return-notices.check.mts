@@ -37,4 +37,15 @@ assert.equal(recall.href, "/asset-workspace/my-assets?recall=b2");
 assert.deepEqual(returnNoticeItems(answers, true).map((item) => item.href),
   ["/asset-workspace/assets?recall=b2", declined.href, "/asset-workspace/assets"]);
 
+// Asset names come first, the date last. An older Core sends no names.
+const named = returnNoticeItems(returnNoticesSchema.parse({
+  waiting: [{ ...notices.waiting[0], count: 3, assets: [{ name: "Laptop" }, { name: "Monitor" }] }],
+  received: [],
+  recalls: [{ ...answers.recalls[0], assets: [{ name: "Laptop" }, { name: "Monitor" }] }],
+  declined: [{ ...answers.declined[0], assets: [{ name: "Phone" }] }],
+}), false).map((item) => item.dateNote);
+assert.match(named[0], /^Laptop, Monitor และอีก 1 รายการ · 29/);
+assert.match(named[1], /^ขอให้คุณส่งคืน 2 รายการ: Laptop, Monitor · 29/);
+assert.match(named[2], /^Phone · เหตุผล: ยังใช้อยู่ · 28/);
+
 console.log("return-notices checks passed");
