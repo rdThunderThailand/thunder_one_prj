@@ -50,6 +50,11 @@ assert.deepEqual(names(view({ status: "Active", sort: "assets", direction: "desc
 assert.equal(view({ q: "missing", page: 100 }).page, 1);
 assert.deepEqual(names(view({ status: "Active" })), ["Computer", "Display", "Furniture", "Laptop", "Network Equipment"],
   "no chosen sort lists names A–Z");
+for (const [patch, sorts] of [[{}, false], [{ parent: "top-level" }, false], [{ status: "Active" }, true], [{ q: "o" }, true],
+  [{ q: "o", parent: electronics.id }, false]] as const) {
+  assert.equal(view(patch).parentSort, sorts, "sorting by parent needs rows with different parents");
+}
+assert.deepEqual(names(view({ sort: "parent", direction: "desc" })), names(view()), "an unusable parent sort reads as the default order");
 
 assert.deepEqual([view().mainCount, view().assetTotal, view().openChildren], [2, 680, 0], "root counts are not added to their children's");
 assert.deepEqual([deep.mainCount, deep.assetTotal, deep.openChildren], [2, 680, 4]);

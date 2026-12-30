@@ -102,7 +102,7 @@ export function CategoryChildrenSection({ categories }: { categories: CategoryCh
                     {child.assetCount > 0 ? (
                       <Link
                         href={categoryAssetsHref(child.id)}
-                        className={`${link} font-semibold text-accent-foreground underline`}
+                        className={`${link} px-1 py-2 -mr-1 font-semibold text-accent-foreground underline`}
                         aria-label={TH.assetsOf(child.name, child.assetCount)}
                       >
                         {TH_DETAIL.items(child.assetCount)}

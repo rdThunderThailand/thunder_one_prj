@@ -59,7 +59,7 @@ for (const [status, data] of [
   assert.equal(attempts, 1, "uncertain creates are never retried automatically");
 }
 const network = await createAssetCategory(context, input, signal, async () => { throw new Error("private timeout details"); });
-assert.ok(!network.ok && network.uncertain && !network.message.includes("private timeout details"));
+assert.ok(!network.ok && network.uncertain && !JSON.stringify(network).includes("private timeout details"));
 const cancelled = new AbortController();
 cancelled.abort();
 const notDispatched = await createAssetCategory(context, input, cancelled.signal, async () => {

@@ -7,6 +7,7 @@ import type { useCategoryListData } from "../../hooks/use-category-list-data";
 import { AddCategoryLoading } from "./AddCategoryLoading";
 import { CategoryFields } from "./CategoryFields";
 import { CategoryFormDialog } from "./CategoryFormDialog";
+import { TH } from "./category-th";
 
 export function AddCategoryDialog({ context, list, onClose, onCreated, onRestoreFocus, refreshList, onCheckList }: {
   context: string;
@@ -30,9 +31,9 @@ export function AddCategoryDialog({ context, list, onClose, onCreated, onRestore
       : status === 403
         ? "คุณไม่มีสิทธิ์เพิ่มหมวดหมู่ หรือองค์กรที่ใช้งานเปลี่ยนไป"
         : list.error
-          ? "โหลดหมวดหมู่หลักไม่สำเร็จ กรุณาลองอีกครั้ง"
+          ? "โหลดหมวดหมู่หลักไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"
           : failure && (flow.fields.code || !Object.values(flow.fields).some(Boolean))
-            ? "เพิ่มหมวดหมู่ไม่สำเร็จ ข้อมูลที่กรอกไว้ยังอยู่ กรุณาลองอีกครั้ง"
+            ? "เพิ่มหมวดหมู่ไม่สำเร็จ ข้อมูลที่กรอกไว้ยังอยู่ กรุณาลองใหม่อีกครั้ง"
             : null;
 
   async function submit() {
@@ -50,7 +51,7 @@ export function AddCategoryDialog({ context, list, onClose, onCreated, onRestore
       noticeAction={status === 401 ? (
         <Link className="font-medium underline underline-offset-2" href="/login">เข้าสู่ระบบ</Link>
       ) : list.error && status !== 403 && (
-        <Button type="button" variant="outline" size="sm" onClick={list.retry}>ลองอีกครั้ง</Button>
+        <Button type="button" variant="outline" size="sm" onClick={list.retry}>{TH.retry}</Button>
       )}
       onSubmit={submit}
       onClose={onClose}

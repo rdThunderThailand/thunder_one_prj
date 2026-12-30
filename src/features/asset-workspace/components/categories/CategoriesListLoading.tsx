@@ -4,14 +4,14 @@ import { CategoriesFrame } from "./CategoriesFrame";
 import { TH } from "./category-th";
 
 // Columns and padding follow CategoriesTable, so the rows arrive without a jump.
-const grid = "grid grid-cols-[minmax(0,1fr)_6rem_7rem] items-center border-b border-border @min-2xl/categories-results:grid-cols-[minmax(0,46fr)_minmax(0,24fr)_minmax(0,14fr)_minmax(0,16fr)]";
+const grid = "grid grid-cols-[minmax(0,1fr)_5rem_5.75rem] items-center border-b border-border @min-2xl/categories-results:grid-cols-[minmax(0,46fr)_minmax(0,24fr)_minmax(0,14fr)_minmax(0,16fr)]";
 const wide = "hidden @min-2xl/categories-results:block";
 const names = ["w-40", "w-45", "w-42", "w-52", "w-35", "w-32", "w-28", "w-34", "w-29", "w-22", "w-44"];
 
 export function CategoriesTableLoading() {
   return (
     <div role="status" aria-label={TH.loading} className="@container/categories-results min-w-0 shrink-0 motion-reduce:[&_.animate-pulse]:animate-none">
-      <div aria-hidden="true" className="min-w-96">
+      <div aria-hidden="true" className="min-w-80">
         <div data-category-controls className={`${grid} h-10 bg-background`}>
           <Skeleton className="ml-5 h-3 w-28 max-w-full bg-t1-gray-300" />
           <Skeleton className={`mx-3 h-3 w-22 bg-t1-gray-300 ${wide}`} />

@@ -52,6 +52,7 @@ Feature paths below are relative to `src/features/asset-workspace/`.
 ## Category behavior
 
 - The list's level filter offers all, top level or one parent; a parent selects its direct children. Count links include every descendant level.
+- Sorting by parent is offered only with a search or status filter and no level filter; otherwise every row in a group has the same parent.
 - An open list or detail page reads its data again every 5 minutes, as the status bar says. A failed refresh keeps the data and its
   time. A read that overlaps a status change is dropped, because it may hold the old status.
 - Core returns rolled-up `assetCount` and this category's `ownAssetCount`. Deactivation confirmation

@@ -36,7 +36,10 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
   const created = useRef<{ id: string; at: number } | null>(null);
   const linkedAdd = new URLSearchParams(url.search).get("add") === "1";
 
-  useEffect(() => { scroll.current?.scrollTo({ top: 0 }); }, [url.search]);
+  // Not when a branch opens or closes: the row the user pressed must stay in view.
+  useEffect(() => {
+    scroll.current?.scrollTo({ top: 0 });
+  }, [query.q, query.status, query.parent, query.sort, query.direction, query.page, query.pageSize]);
 
   useEffect(() => {
     if (resource.data && url.parsed.success && query.page !== view.page) {
@@ -61,6 +64,17 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
     }
     created.current = null;
   }, [query, resource.data, url]);
+
+  // The pressed button disappears, so the results take the focus.
+  function clearFilters() {
+    url.clear();
+    scroll.current?.focus({ preventScroll: true });
+  }
+
+  function retry() {
+    resource.retry();
+    scroll.current?.focus({ preventScroll: true });
+  }
 
   function sort(key: CategorySortKey) {
     url.set({ sort: key, direction: query.sort === key && query.direction === "asc" ? "desc" : "asc" });
@@ -127,7 +141,7 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
           totals={state === "noMatch" ? TH.noMatchCount : resource.data && TH.totals(view.mainCount, view.assetTotal)}
           disabled={resource.pending || Boolean(resource.error)}
           onChange={url.set}
-          onClear={view.filtered && !state ? url.clear : undefined}
+          onClear={view.filtered && !state ? clearFilters : undefined}
         />
       )}
       <Card
@@ -146,14 +160,20 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
         >
           {loading && <CategoriesTableLoading />}
           {(state === "noMatch" || (!state && !loading)) && (
-            <CategoriesTable rows={view.rows} query={query} onSort={sort} onToggle={toggle} />
+            <CategoriesTable
+              rows={view.rows}
+              query={query}
+              parentSort={view.parentSort}
+              onSort={sort}
+              onToggle={toggle}
+            />
           )}
           {state && (
             <CategoriesListState
               kind={state}
               addButton={addAction(stateButton)}
-              onRetry={resource.retry}
-              onClear={url.clear}
+              onRetry={retry}
+              onClear={clearFilters}
             />
           )}
         </div>

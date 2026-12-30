@@ -39,7 +39,7 @@ function failure(status: number, code: string, uncertain: boolean): CategoryStat
       : status === 401 ? "เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง"
         : status === 403 ? "คุณไม่มีสิทธิ์เปลี่ยนสถานะหมวดหมู่ หรือองค์กรที่ใช้งานเปลี่ยนไป"
           : status === 404 ? "ไม่พบหมวดหมู่นี้แล้ว"
-            : "เปลี่ยนสถานะไม่สำเร็จ กรุณาลองอีกครั้ง";
+            : "เปลี่ยนสถานะไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
   return { ok: false, status, code, uncertain, message };
 }
 

@@ -1,22 +1,10 @@
-import { useRef } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
-import { nextHistoryOp, type SequencerState } from "@/hooks/use-list-url-state";
+import { useSearchParams } from "next/navigation";
 import { CATEGORY_QUERY_KEYS, readCategoryListSearch } from "../services/category-list-query";
+import { useCategoryUrlWrite } from "./use-category-url-write";
 
 export function useCategoryListUrl() {
-  const pathname = usePathname();
   const params = useSearchParams();
-  const sequencer = useRef<SequencerState>({ mounted: true, inSearchRun: false });
-
-  function write(search: URLSearchParams, replace = false) {
-    const current = window.location.search.slice(1);
-    const next = search.toString();
-    if (current === next) return;
-    const history = nextHistoryOp(current, next, sequencer.current);
-    sequencer.current = replace ? { mounted: true, inSearchRun: false } : history.state;
-    const target = next ? `${pathname}?${next}` : pathname;
-    window.history[replace || history.op === "replace" ? "replaceState" : "pushState"](null, "", target);
-  }
+  const write = useCategoryUrlWrite();
 
   function set(updates: Record<string, string | undefined>, replace = false) {
     const search = new URLSearchParams(window.location.search);

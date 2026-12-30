@@ -36,11 +36,20 @@ export function CategoryAssetsTab({ context, url, seeds }: {
   const data = list.data && list.dataKey === resource.key ? list.data : null;
   const loading = !data && list.pending;
   const rows = data?.rows.length;
+  // The pressed button disappears, so the results take the focus.
+  function clearFilters() {
+    url.clear();
+    scroll.current?.focus({ preventScroll: true });
+  }
+  function retry() {
+    list.retry();
+    scroll.current?.focus({ preventScroll: true });
+  }
   const clear = (
     <Button
       variant="outline"
       className={stateButton}
-      onClick={url.clear}
+      onClick={clearFilters}
     >
       {TH.clear}
     </Button>
@@ -61,7 +70,7 @@ export function CategoryAssetsTab({ context, url, seeds }: {
     content = (
       <CategoryErrorState
         title={TH_ASSETS_TAB.loadFailed}
-        onRetry={list.retry}
+        onRetry={retry}
       />
     );
   } else if (!rows) {
@@ -83,7 +92,7 @@ export function CategoryAssetsTab({ context, url, seeds }: {
           total={data?.total ?? null}
           disabled={!filters.data}
           onChange={url.set}
-          onClear={filtered && rows !== 0 ? url.clear : undefined}
+          onClear={filtered && rows !== 0 ? clearFilters : undefined}
         />
       )}
       {filters.error && !filters.data && !denied && (
