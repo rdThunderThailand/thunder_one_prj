@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
-import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/lovable/button";
 import { PlusIcon } from "@/components/ui/icons";
@@ -13,11 +12,13 @@ import { useCategoryListUrl } from "../../hooks/use-category-list-url";
 import type { SectionSeed } from "../../services/assets-list-seed";
 import { AccessDeniedState, EmptyState } from "../states/states";
 import { ErrorState } from "../states/ErrorState";
+import { thError } from "../assets-list/assets-th";
 import { CategoriesFilters } from "./CategoriesFilters";
 import { CategoriesPagination } from "./CategoriesPagination";
 import { CategoriesTable } from "./CategoriesTable";
-import { CategoriesWorkspace } from "./CategoriesWorkspace";
+import { CategoriesFrame } from "./CategoriesFrame";
 import { CategoriesPaginationLoading, CategoriesTableLoading } from "./CategoriesListLoading";
+import { TH } from "./category-th";
 
 const defaults: CategoryListQuery = { q: "", sort: "default", direction: "asc", page: 1, pageSize: 10, expanded: [] };
 
@@ -50,10 +51,10 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
   }
 
   const add = (
-    <Button asChild size="sm" variant="primary" className="max-sm:h-10">
+    <Button asChild size="sm" variant="primary" className="h-9 max-sm:h-10">
       <Link href="/asset-workspace/categories/new">
         <PlusIcon aria-hidden="true" className="size-4" />
-        Add Category
+        {TH.add}
       </Link>
     </Button>
   );
@@ -62,10 +63,10 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
   if (!url.parsed.success) {
     content = (
       <EmptyState
-        title="These category filters are invalid"
-        body="Clear the filters to return to the category list."
+        title={TH.invalidTitle}
+        body={TH.invalidHint}
         action={
-          <Button variant="outline" size="sm" onClick={url.clear}>Clear filters</Button>
+          <Button variant="outline" size="sm" onClick={url.clear}>{TH.clear}</Button>
         }
       />
     );
@@ -74,26 +75,33 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
   } else if (resource.error?.status === 401) {
     content = (
       <EmptyState
-        title="Sign in to view categories"
-        body={resource.error.message}
+        title={TH.signInTitle}
+        body={thError(401)}
         action={
           <Button asChild variant="outline" size="sm">
-            <Link href="/login">Sign in</Link>
+            <Link href="/login">{TH.signIn}</Link>
           </Button>
         }
       />
     );
   } else if (denied) {
-    content = <AccessDeniedState body={resource.error?.message} />;
+    content = <AccessDeniedState title={TH.denied} body={thError(403)} />;
   } else if (resource.error) {
-    content = <ErrorState title="Couldn't load categories" body={resource.error.message} onRetry={resource.retry} />;
+    content = (
+      <ErrorState
+        title={TH.loadFailed}
+        body={TH.loadFailedHint}
+        onRetry={resource.retry}
+        retryLabel={TH.retry}
+      />
+    );
   } else if (!view.rows.length) {
     content = (
       <EmptyState
-        title={view.filtered ? "No categories match these filters" : "No categories yet"}
-        body={view.filtered ? "Try another name, status, or parent category." : "Add a category to start organizing your assets."}
+        title={view.filtered ? TH.noMatchTitle : TH.emptyTitle}
+        body={view.filtered ? TH.noMatchHint : TH.emptyHint}
         action={view.filtered ? (
-          <Button variant="outline" size="sm" onClick={url.clear}>Clear filters</Button>
+          <Button variant="outline" size="sm" onClick={url.clear}>{TH.clear}</Button>
         ) : add}
       />
     );
@@ -102,35 +110,34 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
   }
 
   return (
-    <CategoriesWorkspace>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader title="Categories" subtitle="Organize and manage asset categories." />
+    <CategoriesFrame updatedAt={resource.updatedAt}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* The shell header already shows the title. */}
+        <h1 className="sr-only">{TH.title}</h1>
+        <p className="min-w-0 flex-1 text-xs text-muted-foreground">{TH.subtitle}</p>
         {!denied && resource.error?.status !== 401 && add}
       </div>
       {!denied && resource.error?.status !== 401 && (
         <CategoriesFilters
           query={query}
           parents={view.parentOptions}
+          totals={resource.data && TH.totals(view.mainCount, view.assetTotal)}
           disabled={resource.pending || Boolean(resource.error)}
           onChange={url.set}
+          onClear={view.filtered ? url.clear : undefined}
         />
-      )}
-      {view.filtered && url.parsed.success && !resource.pending && !resource.error && (
-        <Button variant="ghost" size="sm" className="self-start" onClick={url.clear}>
-          Clear filters
-        </Button>
       )}
       <Card
         data-category-results
         role="region"
-        aria-label="Categories list"
+        aria-label={TH.list}
         aria-busy={resource.pending}
         className="@container/categories-results flex min-w-0 flex-col overflow-hidden focus-within:border-foreground/20 focus-within:shadow-float motion-reduce:transition-none group-data-[bounded=true]/categories-workspace:min-h-0 group-data-[bounded=true]/categories-workspace:flex-1 group-data-[bounded=true]/categories-workspace:shrink"
       >
         <div
           ref={scroll}
           role="region"
-          aria-label="Category results"
+          aria-label={TH.results}
           tabIndex={0}
           className="relative min-w-0 overflow-x-auto overscroll-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring group-data-[bounded=true]/categories-workspace:min-h-0 group-data-[bounded=true]/categories-workspace:flex-1 group-data-[bounded=true]/categories-workspace:overflow-auto"
         >
@@ -141,13 +148,18 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
         {resource.pending && url.parsed.success && <CategoriesPaginationLoading />}
         {!resource.pending && !resource.error && url.parsed.success && resource.data && (
           <CategoriesPagination
-            {...view}
+            page={view.page}
+            pageSize={view.pageSize}
+            total={view.total}
+            totalPages={view.totalPages}
             rows={view.rows.length}
+            unit="แถว"
+            note={view.filtered ? undefined : TH.openRows(view.mainCount, view.openChildren)}
             onPage={(page) => url.set({ page: String(page) })}
             onPageSize={(size) => url.set({ pageSize: String(size) })}
           />
         )}
       </Card>
-    </CategoriesWorkspace>
+    </CategoriesFrame>
   );
 }

@@ -51,6 +51,12 @@ assert.equal(view({ q: "missing", page: 100 }).page, 1);
 assert.deepEqual(names(view({ status: "Active" })), ["Computer", "Display", "Furniture", "Laptop", "Network Equipment"],
   "no chosen sort lists names A–Z");
 
+assert.deepEqual([view().mainCount, view().assetTotal, view().openChildren], [2, 680, 0], "root counts are not added to their children's");
+assert.deepEqual([deep.mainCount, deep.assetTotal, deep.openChildren], [2, 680, 4]);
+assert.equal(view({ expanded: [electronics.id], pageSize: 2, page: 2 }).openChildren, 3, "open rows are counted across pages");
+const narrowed = view({ q: "laptop" });
+assert.deepEqual([narrowed.mainCount, narrowed.assetTotal, narrowed.openChildren], [2, 680, 0], "filters never change the organization's totals");
+
 const many = Array.from({ length: 24 }, (_, index) => category(index + 20, `Item ${index}`));
 const paged = categoryListView(many, { ...defaults, page: 2 });
 assert.equal(paged.total, 24);

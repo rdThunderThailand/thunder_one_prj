@@ -75,6 +75,10 @@ export function categoryListView(categories: readonly AssetCategory[], query: Ca
   return {
     rows: rows.slice((page - 1) * query.pageSize, page * query.pageSize),
     total, totalPages, page, pageSize: query.pageSize, filtered,
+    // Whole organization, whatever the filters. A root's count already includes its descendants.
+    mainCount: roots.length,
+    assetTotal: roots.reduce((sum, root) => sum + root.assetCount, 0),
+    openChildren: rows.filter((row) => row.depth > 0).length,
     parentOptions: categories.filter((category) => category.childCount > 0)
       .sort((left, right) => names.compare(left.name, right.name)),
   };

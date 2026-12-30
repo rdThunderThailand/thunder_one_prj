@@ -1,20 +1,20 @@
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { CategoriesWorkspace } from "./CategoriesWorkspace";
+import { CategoriesFrame } from "./CategoriesFrame";
+import { TH } from "./category-th";
 
 export function CategoriesTableLoading() {
   return (
-    <div role="status" aria-label="Loading categories" className="@container/categories-results min-w-0 motion-reduce:[&_.animate-pulse]:animate-none">
+    <div role="status" aria-label={TH.loading} className="@container/categories-results min-w-0 motion-reduce:[&_.animate-pulse]:animate-none">
       <div aria-hidden="true" className="min-w-96">
-        <div data-category-controls className="grid h-10 grid-cols-[minmax(0,1fr)_5rem_6rem] items-center gap-3 border-b border-border bg-muted px-3 @min-2xl/categories-results:grid-cols-[minmax(0,2.5fr)_minmax(0,1.75fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <div data-category-controls className="grid h-10 grid-cols-[minmax(0,1fr)_6rem_7rem] items-center gap-3 border-b border-border bg-background px-3 @min-2xl/categories-results:grid-cols-[minmax(0,46fr)_minmax(0,24fr)_minmax(0,14fr)_minmax(0,16fr)]">
           <Skeleton className="h-4 w-28 max-w-full" />
           <Skeleton className="hidden h-4 w-28 max-w-full @min-2xl/categories-results:block" />
           <Skeleton className="h-4 w-12" />
           <Skeleton className="h-4 w-12" />
         </div>
         {Array.from({ length: 8 }, (_, index) => (
-          <div key={index} className="grid h-11 grid-cols-[minmax(0,1fr)_5rem_6rem] items-center gap-3 border-b border-border px-3 @min-2xl/categories-results:grid-cols-[minmax(0,2.5fr)_minmax(0,1.75fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <div key={index} className="grid h-12 grid-cols-[minmax(0,1fr)_6rem_7rem] items-center gap-3 border-b border-border px-3 @min-2xl/categories-results:grid-cols-[minmax(0,46fr)_minmax(0,24fr)_minmax(0,14fr)_minmax(0,16fr)]">
             <div className="flex min-w-0 items-center gap-2">
               <Skeleton className="size-5 shrink-0" />
               <div className="min-w-0 flex-1 space-y-1">
@@ -46,19 +46,19 @@ export function CategoriesPaginationLoading() {
 
 export function CategoriesListLoading() {
   return (
-    <CategoriesWorkspace>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader title="Categories" subtitle="Organize and manage asset categories." />
-        <Skeleton className="h-8 w-32 motion-reduce:animate-none max-sm:h-10" />
+    <CategoriesFrame>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* The shell header already shows the title. */}
+        <h1 className="sr-only">{TH.title}</h1>
+        <p className="min-w-0 flex-1 text-xs text-muted-foreground">{TH.subtitle}</p>
+        <Skeleton className="h-9 w-32 motion-reduce:animate-none max-sm:h-10" />
       </div>
       <Card aria-hidden="true" className="@container/category-filters min-w-0 p-3 motion-reduce:[&_.animate-pulse]:animate-none">
-        <div className="grid min-w-0 items-end gap-3 @min-2xl/category-filters:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1.5fr)]">
-          {[0, 1, 2].map((field) => (
-            <div key={field} className="space-y-1">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-10 w-full rounded-control" />
-            </div>
-          ))}
+        <div className="grid min-w-0 grid-cols-2 items-center gap-2.5 @min-3xl/category-filters:flex">
+          <Skeleton className="col-span-2 h-9 min-w-0 flex-1 rounded-control max-sm:h-10 @min-3xl/category-filters:max-w-80" />
+          <Skeleton className="h-9 rounded-md max-sm:h-10 @min-3xl/category-filters:w-42" />
+          <Skeleton className="h-9 rounded-md max-sm:h-10 @min-3xl/category-filters:w-42" />
+          <Skeleton className="col-span-2 h-9 w-56 max-w-full rounded-md @min-3xl/category-filters:ml-auto" />
         </div>
       </Card>
       <Card data-category-results className="flex min-w-0 flex-col overflow-hidden group-data-[bounded=true]/categories-workspace:min-h-0 group-data-[bounded=true]/categories-workspace:flex-1 group-data-[bounded=true]/categories-workspace:shrink">
@@ -67,6 +67,6 @@ export function CategoriesListLoading() {
         </div>
         <CategoriesPaginationLoading />
       </Card>
-    </CategoriesWorkspace>
+    </CategoriesFrame>
   );
 }

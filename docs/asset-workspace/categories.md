@@ -41,7 +41,7 @@ Feature paths below are relative to `src/features/asset-workspace/`.
 
 | Batch | Behavior | Main code |
 | --- | --- | --- |
-| 01 — List | Search, status/parent filters, hierarchy, sibling sorting and pagination; URL state | `components/categories/CategoriesListView.tsx`, `domain/category-list.ts` |
+| 01 — List | Thai UI. Search, status and level (`ระดับ`) filters, hierarchy, totals, sibling sorting and pagination; URL state. The shell header shows the title | `components/categories/CategoriesListView.tsx`, `domain/category-list.ts` |
 | 02 — Add | Name, optional creation-only code, active parent, description and serial rule | `components/categories/AddCategoryView.tsx`, `hooks/use-category-create.ts` |
 | 03 — Detail | Information/rules cards, searchable/paged direct children and status actions | `components/categories/CategoryDetailView.tsx`, `hooks/use-category-detail.ts` |
 | 04 — Edit | Changed-fields-only PATCH, safe parent choices and retained-input recovery | `components/categories/EditCategoryView.tsx`, `hooks/use-category-edit.ts` |
@@ -52,7 +52,8 @@ Feature paths below are relative to `src/features/asset-workspace/`.
 
 ## Category behavior
 
-- List parent filtering selects direct children. Count links include every descendant level.
+- The list's level filter offers all, top level or one parent; a parent selects its direct children. Count links include every descendant level.
+- An open list reads its data again every 5 minutes, as the status bar says. A failed refresh keeps the rows and their time.
 - Core returns rolled-up `assetCount` and this category's `ownAssetCount`. Deactivation confirmation
   uses **ownAssetCount**; deactivation never moves assets or changes children.
 - Name is required, up to 255 characters after trimming; description allows 500. Create accepts an
