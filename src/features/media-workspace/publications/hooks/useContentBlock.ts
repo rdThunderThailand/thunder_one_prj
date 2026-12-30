@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { isSignedOut } from "@/lib/api/api-error";
 import type { MediaAsset } from "@/types/domain";
+import { useTranscodeStatus } from "../../assets/use-transcode-status";
 import { loadContentFiles } from "../components/edit/load-program-stage";
 import { contentBlock, findContentProblems, type ContentBlock, type ContentProblem } from "../content-problems";
 import type { Tr } from "../delivery-copy";
 import type { ProgramContent } from "../program-edit";
+import { MAX_POLLED } from "../../assets/use-live-assets";
 import { useScreenRefresh } from "./useScreenRefresh";
 
 type CheckedContent = Pick<ProgramContent, "type" | "playlistId" | "compositionId"> & {
@@ -58,6 +60,9 @@ export function useContentBlock(params: {
   const hasProblems = problems.length > 0;
   const recheck = useCallback(() => setRefresh((count) => count + 1), []);
   useScreenRefresh(hasProblems, recheck);
+  // Looked at again as soon as a conversion ends, so Publish unlocks without the 30 s wait.
+  const converting = problems.flatMap((problem) => (problem.kind === "processing" ? problem.ids : []));
+  const transcodes = useTranscodeStatus(converting.slice(0, MAX_POLLED), recheck);
   useEffect(() => {
     if (!hasProblems) return;
     window.addEventListener("focus", recheck);
@@ -71,7 +76,7 @@ export function useContentBlock(params: {
   };
 
   return {
-    block: type ? contentBlock(problems, { type, playlistId, compositionId }, tr, retry) : null,
+    block: type ? contentBlock(problems, { type, playlistId, compositionId }, tr, retry, transcodes) : null,
     isLoading: isEnabled && !!key && checked?.key !== key,
   };
 }

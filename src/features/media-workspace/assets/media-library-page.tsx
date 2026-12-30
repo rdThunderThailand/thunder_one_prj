@@ -36,6 +36,7 @@ import type { ContentFolder, MediaAsset } from "@/types/domain";
 import { AssetCard, assetLabel } from "./components/AssetCard";
 import { DeleteAssetsDialog, TrashAssetsDialog } from "./components/AssetUsageDialogs";
 import { useAssetUsage } from "./useAssetUsage";
+import { useLiveAssets } from "./use-live-assets";
 import { LibraryEmpty, LibraryGridSkeleton, LibraryPagination, LibrarySummary, LibrarySummarySkeleton } from "../content-library/LibraryChrome";
 import { LibrarySelectionBar, LibraryShell } from "../content-library/LibraryShell";
 import { LibraryToolbar, type AssetKindFilter } from "./components/LibraryToolbar";
@@ -99,6 +100,7 @@ export function MediaLibraryPage() {
   const previews = usePreviewUrls(previewIds);
   // Trash only: which cards have aired and so cannot be permanently deleted (ADR 0091 Decision 5).
   const { usage: trashUsage } = useAssetUsage(previewIds, isTrash);
+  const live = useLiveAssets(visibleAssets);
   const batchItems = (pendingBatch?.ids ?? []).map((id) => ({ id, label: assetLabel(assets.find((asset) => asset.id === id) ?? { id }) }));
   const askBatch = (mode: "trash" | "delete", ids: string[]) => { setPendingBatch({ mode, ids }); setBatchOpen(true); };
 
@@ -257,8 +259,8 @@ export function MediaLibraryPage() {
           <LibraryEmpty title={EMPTY_COPY[emptyType][0]} hint={EMPTY_COPY[emptyType][1]} />
         ) : (
           <div className={cn("grid gap-3", isGrid ? "sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" : "grid-cols-1")}>
-            {visibleAssets.map((asset) => (
-              <AssetCard key={asset.id} asset={asset} trash={isTrash} folders={folders} hasHistory={trashUsage?.[asset.id]?.history === true} onRefresh={() => void refresh()} previewUrl={previews.urls[asset.id]} thumbnailUrl={previews.thumbnailUrls[asset.id]} selected={selectedIds.has(asset.id)} onSelect={(checked) => toggleSelected(asset.id, checked)} view={isGrid ? "grid" : "list"} />
+            {live.assets.map((asset) => (
+              <AssetCard key={asset.id} asset={asset} transcode={live.transcodes[asset.id]} trash={isTrash} folders={folders} hasHistory={trashUsage?.[asset.id]?.history === true} onRefresh={() => void refresh()} previewUrl={previews.urls[asset.id]} thumbnailUrl={previews.thumbnailUrls[asset.id]} selected={selectedIds.has(asset.id)} onSelect={(checked) => toggleSelected(asset.id, checked)} view={isGrid ? "grid" : "list"} />
             ))}
           </div>
         )}

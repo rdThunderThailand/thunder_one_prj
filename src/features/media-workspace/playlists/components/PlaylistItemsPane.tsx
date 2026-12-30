@@ -11,6 +11,8 @@ import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { mediaKindLabel } from "@/lib/media-kind";
 import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import type { MediaAsset } from "@/types/domain";
+import { ReadinessBadge } from "../../assets/components/ReadinessBadge";
+import { useLiveAssets } from "../../assets/use-live-assets";
 import { LibrarySelectionBar } from "../../content-library/LibraryShell";
 import { useConfirmDialog } from "../../content-library/useConfirmDialog";
 import { formatDuration, hasUnknownLength } from "../duration";
@@ -56,7 +58,9 @@ export function PlaylistItemsPane({
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const previews = usePreviewUrls(useMemo(() => [...new Set(items.map((i) => i.mediaAssetId))], [items]));
   const indexByKey = useMemo(() => new Map(items.map((item, index) => [item.key, index])), [items]);
-  const assetById = useMemo(() => Object.fromEntries(assets.map((a) => [a.id, a])), [assets]);
+  const used = useMemo(() => assets.filter((a) => items.some((i) => i.mediaAssetId === a.id)), [assets, items]);
+  const { assets: liveAssets, transcodes } = useLiveAssets(used);
+  const assetById = useMemo(() => Object.fromEntries(liveAssets.map((a) => [a.id, a])), [liveAssets]);
   const startSeconds = useMemo(() => itemStartSeconds(items, assets, playback), [assets, items, playback]);
   const total = formatDuration(totalItemsDurationSeconds(items, assets, playback));
   const lastRemoveAt = lastRemoveAtWhenAllSet(items);
@@ -175,6 +179,7 @@ export function PlaylistItemsPane({
                   <span className="block text-xs text-muted-foreground">
                     {isInTrash(item, assets) ? <span className="text-error">In Trash</span> : kindLabel} · {seconds != null ? formatDuration(seconds) : "—"}
                   </span>
+                  {asset && <ReadinessBadge asset={asset} transcode={transcodes[asset.id]} className="mt-0.5 px-1.5 py-0 text-2xs" />}
                   {isUnknownLength && (
                     <span className="block text-xs text-error">
                       {(item.kind ?? asset?.kind) === "image" ? "ยังไม่ได้ใส่ Duration" : "ไม่รู้ความยาวคลิป ใส่ Duration"}
