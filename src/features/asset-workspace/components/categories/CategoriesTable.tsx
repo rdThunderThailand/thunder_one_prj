@@ -25,7 +25,7 @@ export function CategoriesTable({ rows, query, onSort, onToggle }: {
   onToggle: (id: string) => void;
 }) {
   return (
-    <table className="w-full min-w-96 table-fixed border-separate border-spacing-0 text-left text-xs leading-relaxed">
+    <table className={`w-full table-fixed border-separate border-spacing-0 text-left text-xs leading-relaxed ${rows.length ? "min-w-96" : ""}`}>
       <caption className="sr-only">{TH.caption}</caption>
       <thead
         data-category-controls

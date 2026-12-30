@@ -56,6 +56,7 @@ Feature paths below are relative to `src/features/asset-workspace/`.
   time. A read that overlaps a status change is dropped, because it may hold the old status.
 - Core returns rolled-up `assetCount` and this category's `ownAssetCount`. Deactivation confirmation
   shows **assetCount** and says that children keep their status; deactivation never moves assets or changes children.
+- Empty, error, no-result and no-access messages use `CategoryState.tsx`, centred in the card. An empty or failed list hides its filters.
 - Activate and Deactivate both ask first, in Thai. After an error the window closes and the message on the page takes the focus.
 - Name is required, up to 255 characters after trimming. Description allows 500. The dialog lets Core generate the code and
   create the category Active. Code is immutable. Status has its own endpoint.

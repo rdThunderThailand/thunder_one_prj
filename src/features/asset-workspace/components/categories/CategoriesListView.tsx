@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/Card";
@@ -13,14 +12,13 @@ import { categoryDetailHref } from "../../domain/category-detail";
 import { useCategoryListData } from "../../hooks/use-category-list-data";
 import { useCategoryListUrl } from "../../hooks/use-category-list-url";
 import type { SectionSeed } from "../../services/assets-list-seed";
-import { AccessDeniedState, EmptyState } from "../states/states";
-import { ErrorState } from "../states/ErrorState";
-import { thError } from "../assets-list/assets-th";
 import { CategoriesFilters } from "./CategoriesFilters";
 import { CategoriesPagination } from "./CategoriesPagination";
 import { CategoriesTable } from "./CategoriesTable";
 import { CategoriesFrame } from "./CategoriesFrame";
-import { CategoriesPaginationLoading, CategoriesTableLoading } from "./CategoriesListLoading";
+import { CategoriesControlsLoading, CategoriesPaginationLoading, CategoriesTableLoading } from "./CategoriesListLoading";
+import { CategoriesListState, type CategoriesListStateKind } from "./CategoriesListState";
+import { stateButton } from "./CategoryState";
 import { TH } from "./category-th";
 import { AddCategoryDialog } from "./AddCategoryDialog";
 
@@ -32,10 +30,8 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
   const resource = useCategoryListData(context, seed);
   const query = url.parsed.success ? url.parsed.data : defaults;
   const view = useMemo(() => categoryListView(resource.data ?? [], query), [resource.data, query]);
-  const denied = resource.error?.status === 403;
   const scroll = useRef<HTMLDivElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
-  const addOpener = useRef<HTMLButtonElement>(null);
   const [adding, setAdding] = useState(false);
   const created = useRef<{ id: string; at: number } | null>(null);
   const linkedAdd = new URLSearchParams(url.search).get("add") === "1";
@@ -84,19 +80,17 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
     if (search.has("add")) url.set({ add: undefined, page: search.get("page") ?? undefined }, true);
   }
 
-  function addAction(primary = false) {
+  // Only one add button is on the page at a time.
+  function addAction(className: string) {
     return (
       <Button
-        ref={primary ? addButton : undefined}
+        ref={addButton}
         type="button"
         size="sm"
         variant="primary"
-        className="h-9 max-sm:h-10"
+        className={className}
         aria-haspopup="dialog"
-        onClick={(event) => {
-          addOpener.current = event.currentTarget;
-          setAdding(true);
-        }}
+        onClick={() => setAdding(true)}
       >
         <PlusIcon aria-hidden="true" className="size-4" />
         {TH.add}
@@ -104,72 +98,36 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
     );
   }
 
-  let content;
-  if (!url.parsed.success) {
-    content = (
-      <EmptyState
-        title={TH.invalidTitle}
-        body={TH.invalidHint}
-        action={
-          <Button variant="outline" size="sm" onClick={url.clear}>{TH.clear}</Button>
-        }
-      />
-    );
-  } else if (resource.pending) {
-    content = <CategoriesTableLoading />;
-  } else if (resource.error?.status === 401) {
-    content = (
-      <EmptyState
-        title={TH.signInTitle}
-        body={thError(401)}
-        action={
-          <Button asChild variant="outline" size="sm">
-            <Link href="/login">{TH.signIn}</Link>
-          </Button>
-        }
-      />
-    );
-  } else if (denied) {
-    content = <AccessDeniedState title={TH.denied} body={thError(403)} />;
-  } else if (resource.error) {
-    content = (
-      <ErrorState
-        title={TH.loadFailed}
-        body={TH.loadFailedHint}
-        onRetry={resource.retry}
-        retryLabel={TH.retry}
-      />
-    );
-  } else if (!view.rows.length) {
-    content = (
-      <EmptyState
-        title={view.filtered ? TH.noMatchTitle : TH.emptyTitle}
-        body={view.filtered ? TH.noMatchHint : TH.emptyHint}
-        action={view.filtered ? (
-          <Button variant="outline" size="sm" onClick={url.clear}>{TH.clear}</Button>
-        ) : addAction()}
-      />
-    );
-  } else {
-    content = <CategoriesTable rows={view.rows} query={query} onSort={sort} onToggle={toggle} />;
-  }
+  let state: CategoriesListStateKind | null = null;
+  if (resource.error?.status === 401) state = "signedOut";
+  else if (resource.error?.status === 403) state = "denied";
+  else if (!url.parsed.success) state = "invalid";
+  else if (resource.pending) state = null;
+  else if (resource.error) state = "error";
+  else if (!view.rows.length) state = view.filtered ? "noMatch" : "empty";
+  const loading = resource.pending && !state;
+  // As designed, the other states fill the page and hide the controls.
+  const controls = !loading && (!state || state === "invalid" || state === "noMatch");
 
   return (
     <CategoriesFrame updatedAt={resource.updatedAt}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* The shell header already shows the title. */}
-        <h1 className="sr-only">{TH.title}</h1>
-        <p className="min-w-0 flex-1 text-xs text-muted-foreground">{TH.subtitle}</p>
-        {!denied && resource.error?.status !== 401 && addAction(true)}
-      </div>
-      {!denied && resource.error?.status !== 401 && (
+      {/* The shell header already shows the title. */}
+      <h1 className="sr-only">{TH.title}</h1>
+      {loading && <CategoriesControlsLoading />}
+      {controls && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 flex-1 text-xs text-muted-foreground">{TH.subtitle}</p>
+          {addAction("h-9 max-sm:h-10")}
+        </div>
+      )}
+      {controls && (
         <CategoriesFilters
           query={query}
           parents={view.parentOptions}
-          totals={resource.data && TH.totals(view.mainCount, view.assetTotal)}
+          totals={state === "noMatch" ? TH.noMatchCount : resource.data && TH.totals(view.mainCount, view.assetTotal)}
           disabled={resource.pending || Boolean(resource.error)}
           onChange={url.set}
-          onClear={view.filtered ? url.clear : undefined}
+          onClear={view.filtered && !state ? url.clear : undefined}
         />
       )}
       <Card
@@ -184,14 +142,23 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
           role="region"
           aria-label={TH.results}
           tabIndex={0}
-          className="relative min-w-0 overflow-x-auto overscroll-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring group-data-[bounded=true]/categories-workspace:min-h-0 group-data-[bounded=true]/categories-workspace:flex-1 group-data-[bounded=true]/categories-workspace:overflow-auto"
+          className="relative flex min-w-0 flex-col overflow-x-auto overscroll-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring group-data-[bounded=true]/categories-workspace:min-h-0 group-data-[bounded=true]/categories-workspace:flex-1 group-data-[bounded=true]/categories-workspace:overflow-auto"
         >
-          {(resource.pending && url.parsed.success) || (view.rows.length && !resource.error && url.parsed.success) ? content : (
-            <div className="p-4">{content}</div>
+          {loading && <CategoriesTableLoading />}
+          {(state === "noMatch" || (!state && !loading)) && (
+            <CategoriesTable rows={view.rows} query={query} onSort={sort} onToggle={toggle} />
+          )}
+          {state && (
+            <CategoriesListState
+              kind={state}
+              addButton={addAction(stateButton)}
+              onRetry={resource.retry}
+              onClear={url.clear}
+            />
           )}
         </div>
-        {resource.pending && url.parsed.success && <CategoriesPaginationLoading />}
-        {!resource.pending && !resource.error && url.parsed.success && resource.data && (
+        {loading && <CategoriesPaginationLoading />}
+        {!state && !loading && (
           <CategoriesPagination
             page={view.page}
             pageSize={view.pageSize}
@@ -220,10 +187,7 @@ export function CategoriesListView({ context, seed }: { context: string; seed?: 
             });
             router.refresh();
           }}
-          onRestoreFocus={() => {
-            const opener = addOpener.current;
-            (opener?.isConnected ? opener : addButton.current)?.focus({ preventScroll: true });
-          }}
+          onRestoreFocus={() => addButton.current?.focus({ preventScroll: true })}
           onCheckList={(name) => {
             closeAdd();
             url.set({ q: name.trim(), status: undefined, parent: undefined }, true);

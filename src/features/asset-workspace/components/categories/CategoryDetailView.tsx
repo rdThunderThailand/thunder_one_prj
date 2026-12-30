@@ -12,9 +12,6 @@ import type { AssetCategoryDetail, CategoryStatus } from "../../domain/asset-cat
 import { useCategoryAssetsUrl } from "../../hooks/use-category-assets-url";
 import { useCategoryDetail } from "../../hooks/use-category-detail";
 import type { CategoryDetailFirstData } from "../../services/category-first-data";
-import { thError } from "../assets-list/assets-th";
-import { AccessDeniedState, EmptyState } from "../states/states";
-import { ErrorState } from "../states/ErrorState";
 import { CategoriesFrame } from "./CategoriesFrame";
 import { CategoryAssetsTab } from "./CategoryAssetsTab";
 import { CategoryChildrenSection } from "./CategoryChildrenSection";
@@ -22,6 +19,7 @@ import { CategoryDetailHeader } from "./CategoryDetailHeader";
 import { CategoryDetailLoading } from "./CategoryDetailLoading";
 import { CategoryNotFound } from "./CategoryNotFound";
 import { CategoryOverviewCards } from "./CategoryOverviewCards";
+import { CategoryBlockedState, CategoryErrorState, stateButton } from "./CategoryState";
 import { EditCategoryDialog } from "./EditCategoryDialog";
 import { TH, TH_DETAIL, TH_STATUS_CHANGE } from "./category-th";
 
@@ -61,36 +59,15 @@ export function CategoryDetailView({ context, categoryId, firstData }: {
   }
   const missing = detail.error?.status === 400 || detail.error?.status === 404;
   const back = (
-    <Button asChild variant="outline" size="sm">
+    <Button asChild variant="outline" className={stateButton}>
       <Link href={listHref}>{TH_DETAIL.back}</Link>
     </Button>
   );
   let state;
   if (missing) state = <CategoryNotFound listHref={listHref} />;
-  else if (detail.error?.status === 401) {
-    state = (
-      <EmptyState
-        title={TH.signInTitle}
-        body={thError(401)}
-        action={
-          <Button asChild variant="outline" size="sm">
-            <Link href="/login">{TH.signIn}</Link>
-          </Button>
-        }
-      />
-    );
-  } else if (detail.error?.status === 403) {
-    state = <AccessDeniedState title={TH.denied} body={thError(403)} action={back} />;
-  } else if (detail.error) {
-    state = (
-      <ErrorState
-        title={TH.loadFailed}
-        body={TH.loadFailedHint}
-        onRetry={detail.retry}
-        retryLabel={TH.retry}
-      />
-    );
-  }
+  else if (detail.error?.status === 401) state = <CategoryBlockedState status={401} heading="h1" />;
+  else if (detail.error?.status === 403) state = <CategoryBlockedState status={403} heading="h1" action={back} />;
+  else if (detail.error) state = <CategoryErrorState heading="h1" title={TH.loadFailed} onRetry={detail.retry} />;
 
   if (!category && !detail.error) return <CategoryDetailLoading assets={url.tab === "assets"} />;
 
@@ -154,7 +131,7 @@ export function CategoryDetailView({ context, categoryId, firstData }: {
         className="flex min-w-0 flex-col group-data-[bounded=true]/categories-workspace:min-h-0 group-data-[bounded=true]/categories-workspace:flex-1 group-data-[bounded=true]/categories-workspace:shrink"
       >
         {state ? (
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{missing ? state : <Card>{state}</Card>}</div>
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto"><Card className="flex shrink-0 grow flex-col">{state}</Card></div>
         ) : category && (
           <Tabs
             variant="underline"

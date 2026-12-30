@@ -1,12 +1,10 @@
 import { useEffect, useRef } from "react";
-import Link from "next/link";
+import { BoxIcon, SearchIcon } from "@/components/ui/icons";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/lovable/button";
 import { useCategoryAssetsData } from "../../hooks/use-category-assets-data";
 import type { useCategoryAssetsUrl } from "../../hooks/use-category-assets-url";
 import type { CategoryAssetsSeeds } from "../../services/category-first-data";
-import { AccessDeniedState, EmptyState } from "../states/states";
-import { ErrorState } from "../states/ErrorState";
 import { AssetsSectionError } from "../assets-list/AssetsSectionError";
 import { TH_RETRY, thError } from "../assets-list/assets-th";
 import { ASSET_PAGE_SIZES } from "../../services/assets-list-query";
@@ -14,6 +12,7 @@ import { CategoriesPagination } from "./CategoriesPagination";
 import { CategoryAssetsFilters } from "./CategoryAssetsFilters";
 import { CategoryAssetsTable } from "./CategoryAssetsTable";
 import { CategoryAssetsPaginationLoading, CategoryAssetsRowsLoading } from "./CategoryAssetsLoading";
+import { CategoryBlockedState, CategoryErrorState, CategoryState, stateButton } from "./CategoryState";
 import { TH, TH_ASSETS_TAB } from "./category-th";
 
 export function CategoryAssetsTab({ context, url, seeds }: {
@@ -36,44 +35,40 @@ export function CategoryAssetsTab({ context, url, seeds }: {
   // A failed refresh keeps the rows it could not replace.
   const data = list.data && list.dataKey === resource.key ? list.data : null;
   const loading = !data && list.pending;
-  const clear = <Button variant="outline" size="sm" onClick={url.clear}>{TH.clear}</Button>;
+  const rows = data?.rows.length;
+  const clear = (
+    <Button
+      variant="outline"
+      className={stateButton}
+      onClick={url.clear}
+    >
+      {TH.clear}
+    </Button>
+  );
   let content;
   if (!query || list.error?.status === 400) {
     content = (
-      <EmptyState
+      <CategoryState
+        icon={SearchIcon}
         title={TH.invalidTitle}
         body={thError(400)}
         action={clear}
       />
     );
-  } else if (denied?.status === 401) {
-    content = (
-      <EmptyState
-        title={TH.signInTitle}
-        body={thError(401)}
-        action={
-          <Button asChild variant="outline" size="sm">
-            <Link href="/login">{TH.signIn}</Link>
-          </Button>
-        }
-      />
-    );
-  } else if (denied) content = <AccessDeniedState title={TH.denied} body={thError(403)} />;
+  } else if (denied) content = <CategoryBlockedState status={denied.status === 401 ? 401 : 403} />;
   else if (loading) content = <CategoryAssetsRowsLoading />;
   else if (!data) {
     content = (
-      <ErrorState
+      <CategoryErrorState
         title={TH_ASSETS_TAB.loadFailed}
-        body={TH.loadFailedHint}
         onRetry={list.retry}
-        retryLabel={TH.retry}
       />
     );
-  } else if (!data.rows.length) {
+  } else if (!rows) {
     content = (
-      <EmptyState
+      <CategoryState
+        icon={filtered ? SearchIcon : BoxIcon}
         title={filtered ? TH_ASSETS_TAB.noMatch : TH_ASSETS_TAB.empty}
-        body=""
         action={filtered ? clear : undefined}
       />
     );
@@ -88,7 +83,7 @@ export function CategoryAssetsTab({ context, url, seeds }: {
           total={data?.total ?? null}
           disabled={!filters.data}
           onChange={url.set}
-          onClear={filtered ? url.clear : undefined}
+          onClear={filtered && rows !== 0 ? url.clear : undefined}
         />
       )}
       {filters.error && !filters.data && !denied && (
@@ -104,19 +99,19 @@ export function CategoryAssetsTab({ context, url, seeds }: {
         role="region"
         aria-label={TH_ASSETS_TAB.results}
         aria-busy={list.pending}
-        className="@container/assets-results flex min-w-0 flex-col overflow-hidden group-data-[bounded=true]/categories-workspace:min-h-0"
+        className={`@container/assets-results flex min-w-0 flex-col overflow-hidden group-data-[bounded=true]/categories-workspace:min-h-0 ${rows || loading ? "" : "grow"}`}
       >
         <div
           ref={scroll}
           tabIndex={0}
           role="region"
           aria-label={TH_ASSETS_TAB.results}
-          className="min-w-0 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring group-data-[bounded=true]/categories-workspace:min-h-0 group-data-[bounded=true]/categories-workspace:flex-1 group-data-[bounded=true]/categories-workspace:overflow-auto"
+          className="flex min-w-0 flex-col overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring group-data-[bounded=true]/categories-workspace:min-h-0 group-data-[bounded=true]/categories-workspace:flex-1 group-data-[bounded=true]/categories-workspace:overflow-auto"
         >
           {content}
         </div>
         {loading && !denied && query && <CategoryAssetsPaginationLoading />}
-        {!denied && data && query && (
+        {!denied && data && query && rows !== 0 && (
           <div className="@container/categories-results shrink-0">
             <CategoriesPagination
               page={data.page}
