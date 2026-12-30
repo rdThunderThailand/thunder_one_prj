@@ -14,8 +14,11 @@ export function CategoriesWorkspace({ children }: { children: ReactNode }) {
     function fit() {
       if (!workspace || !main) return;
       const top = workspace.getBoundingClientRect().top + main.scrollTop + window.scrollY;
-      const bottomPadding = Number.parseFloat(getComputedStyle(main).paddingBottom) || 0;
-      const height = Math.floor((window.visualViewport?.height ?? window.innerHeight) - top - bottomPadding);
+      // Inside CategoriesFrame the space below is the status bar and the gap above it, not the padding of `main`.
+      const statusBar = workspace.closest("[data-category-frame]")?.querySelector<HTMLElement>(":scope > footer");
+      const below = getComputedStyle(statusBar ? workspace.parentElement! : main).paddingBottom;
+      const reserved = (Number.parseFloat(below) || 0) + (statusBar?.offsetHeight ?? 0);
+      const height = Math.floor((window.visualViewport?.height ?? window.innerHeight) - top - reserved);
       const blocks = Array.from(workspace.children) as HTMLElement[];
       const fixed = blocks.filter((block) => !block.hasAttribute("data-category-results"))
         .reduce((sum, block) => sum + block.offsetHeight, 0);

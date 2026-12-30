@@ -77,7 +77,6 @@ export function CategoryAssetsTab({ context, category, url, seeds }: {
             total={list.data.total}
             totalPages={Math.max(1, list.data.totalPages)}
             rows={list.data.rows.length}
-            noun="assets"
             sizes={ASSET_PAGE_SIZES}
             onPage={(page) => url.set({ page: String(page) })}
             onPageSize={(size) => url.set({ pageSize: String(size) })}
