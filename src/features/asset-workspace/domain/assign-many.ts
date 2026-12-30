@@ -2,9 +2,17 @@ import { z } from "zod";
 import { assetAssignBlock, type AssignTarget } from "./assignment-assign.ts";
 import type { AssetListRow } from "../services/assets-list-types.ts";
 
+/** Why Core refuses to transfer an asset. Only transfers send it. */
+const TRANSFER_REFUSALS = ["status", "condition", "same_holder", "waiting_transfer", "waiting_return"] as const;
+export type TransferRefusal = (typeof TRANSFER_REFUSALS)[number];
+
 /** `lifecycleStatus` is what Core has now; null when the asset is gone. */
 const blockedSchema = z.object({
-  blocked: z.array(z.object({ assetId: z.string(), code: z.string(), lifecycleStatus: z.string().nullable() })).min(1),
+  blocked: z.array(z.object({
+    assetId: z.string(), code: z.string(), lifecycleStatus: z.string().nullable(),
+    // A reason this app does not know yet must not hide which assets were refused.
+    reason: z.enum(TRANSFER_REFUSALS).nullable().optional().catch(null),
+  })).min(1),
 });
 export type BlockedAsset = z.infer<typeof blockedSchema>["blocked"][number];
 

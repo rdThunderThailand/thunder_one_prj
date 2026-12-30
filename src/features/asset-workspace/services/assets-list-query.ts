@@ -20,6 +20,7 @@ const querySchema = z.object({
   import_batch_id: z.uuid().optional(),
   return_requested: z.literal("true").optional(),
   return_recalled: z.literal("true").optional(),
+  transfer_requested: z.literal("true").optional(),
   sort: z.enum(ASSET_SORT_KEYS).default("created_at"),
 }).strict().refine((value) => !value.custody_id || Boolean(value.custody_type), {
   message: "A custody identifier requires a custody type.",

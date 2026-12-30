@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isTransferBlockedBy, type AssetCondition } from "./asset-condition.ts";
+import type { TransferRequest } from "./asset-transfer-request.ts";
 import type { StatusTone } from "./status-tone.ts";
 
 // A holder asks to return an asset, or confirms an Asset Admin's recall, and the Asset Admin receives it (Thunder_Core docs/api/asset-workspace-returns.md).
@@ -33,10 +34,11 @@ export type ReturnRequestDetail = z.infer<typeof returnRequestDetailSchema>;
 
 export type ReturnState = ReturnRequest["state"];
 
-type Row = { status: string; custody: { type: string } | null; return_request: ReturnRequest | null };
+type Row = { status: string; custody: { type: string } | null; return_request: ReturnRequest | null; transfer_request: TransferRequest | null };
 
-/** The holder can ask only for an Assigned asset that is not waiting already. */
-export const canRequestReturn = (row: Row) => row.status === "Assigned" && row.custody?.type === "person" && !row.return_request;
+/** The holder can ask only for an Assigned asset that is not waiting already, for a return or a transfer. */
+export const canRequestReturn = (row: Row) =>
+  row.status === "Assigned" && row.custody?.type === "person" && !row.return_request && !row.transfer_request;
 
 /** The state every row shares, `none` when no row waits. `mixed`: they differ, so no return action fits them all. */
 export function waitingRows(rows: readonly Pick<Row, "return_request">[]): "none" | "mixed" | "too-many" | ReturnState {

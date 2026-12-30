@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { returnRequestDetailSchema } from "../domain/asset-return-request.ts";
+import { transferRequestSchema } from "../domain/asset-transfer-request.ts";
 
 // Core v2 Asset Profile contract after PR #327. Missing new fields are a contract error.
 const reference = z.object({ id: z.string(), name: z.string().nullable() });
@@ -36,6 +37,7 @@ export const assetDetailSchema = z.object({
     expiryStatus: z.enum(["Active", "Expiring Soon", "Expired"]),
   }).nullable().default(null),
   returnRequest: returnRequestDetailSchema.nullable().optional(),
+  transferRequest: transferRequestSchema.nullable().optional(),
 });
 export type AssetDetail = z.infer<typeof assetDetailSchema>;
 

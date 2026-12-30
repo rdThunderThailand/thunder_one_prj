@@ -13,12 +13,14 @@ assert.equal(request.state, "awaiting_receipt");
 assert.equal(request.recalled, false);
 const person = { type: "person" };
 const row = (status: string, waiting: boolean | ReturnState = false, custody: { type: string } | null = person) =>
-  ({ status, custody, return_request: waiting ? { ...request, state: waiting === true ? "awaiting_receipt" as const : waiting } : null });
+  ({ status, custody, return_request: waiting ? { ...request, state: waiting === true ? "awaiting_receipt" as const : waiting } : null, transfer_request: null });
 
 assert.equal(canRequestReturn(row("Assigned")), true);
 assert.equal(canRequestReturn(row("Assigned", true)), false);
 assert.equal(canRequestReturn(row("In Maintenance")), false);
 assert.equal(canRequestReturn(row("Assigned", false, { type: "org_unit" })), false);
+
+assert.equal(canRequestReturn({ ...row("Assigned"), transfer_request: { batchId: "t1", requestedAt: "", requestedBy: { id: "p1", name: "Somchai" }, to: { id: "p2", name: "Suda" }, count: 1 } }), false);
 
 assert.equal(waitingRows([]), "none");
 assert.equal(waitingRows([row("Assigned")]), "none");

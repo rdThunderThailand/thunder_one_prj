@@ -22,6 +22,10 @@ assert.deepEqual(body, {
 
 const blocked = [{ assetId: "b", code: "STALE", lifecycleStatus: "Assigned" }, { assetId: "c", code: "NOT_FOUND", lifecycleStatus: null }];
 assert.deepEqual(readBlocked({ blocked }), blocked);
+// Transfers also say why; a reason from a newer Core counts as none and keeps the asset in the list.
+const refused = { assetId: "d", code: "INVALID_STATE", lifecycleStatus: "Assigned" };
+assert.deepEqual(readBlocked({ blocked: [{ ...refused, reason: "same_holder" }, { ...refused, reason: null }, { ...refused, reason: "new" }] })
+  .map((asset) => asset.reason), ["same_holder", null, null]);
 assert.deepEqual(readBlocked(undefined), []);
 assert.deepEqual(readBlocked({ blocked: [] }), []);
 

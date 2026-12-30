@@ -2,6 +2,7 @@
 // The reads are not awaited: the page is sent first and each section streams in when it is ready.
 // Every failure is `null`: the browser then loads that section and shows its own message.
 import { categoryFolders, custodianFolders, locationFolders, type FolderSeeds } from "../domain/asset-folders";
+import { transferWaitingCountSchema } from "../domain/asset-transfer-request";
 import { getWarrantyCounts } from "./asset-overview-api";
 import { getAssetSummaryReport, getCustodyReport, getLocationReport, type ReportResult } from "./asset-reports-api";
 import { assetServerReader } from "./asset-server-read";
@@ -33,9 +34,11 @@ export interface AssetsFirstData { listDefaults?: AssetListDefaults; seeds: Asse
 
 export async function startAssetsFirstData(token: string, tenantId: string, params: AssetSearchParams): Promise<AssetsFirstData> {
   const read = await assetServerReader(token, tenantId);
+  const readMine = await assetServerReader(token, tenantId, "me");
   const at = Date.now();
   const summary = { key: SUMMARY_KEY, at, data: read("/summary", assetSummarySchema) };
   const filters = { key: FILTERS_KEY, at, data: read("/filters", assetFiltersSchema) };
+  const transferRequests = readMine("/transfer-notices", transferWaitingCountSchema);
   // The org's page size and sort start the list when the URL names none; any failure keeps the built-in defaults.
   const saved = await getWorkspacePreferences();
   const listDefaults = saved ? { pageSize: saved.pageSize, sort: saved.sort } : undefined;
@@ -43,5 +46,5 @@ export async function startAssetsFirstData(token: string, tenantId: string, para
   const key = query ? assetListQueryString(query) : null;
   const list = key === null ? null : { key, at, data: read(`/list?${key}`, assetListSchema) };
   const warranty = countsRead(getWarrantyCounts(token, tenantId));
-  return { listDefaults, seeds: { list, summary, filters, folders: startFolderCounts(token, tenantId), warranty } };
+  return { listDefaults, seeds: { list, summary, filters, folders: startFolderCounts(token, tenantId), warranty, transferRequests } };
 }

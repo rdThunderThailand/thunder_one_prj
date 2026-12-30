@@ -6,7 +6,7 @@ const row = (status: string, condition: string | null, custody: boolean) => ({
   location_id: null, location_name: null, status, condition,
   custody: custody ? { type: "person" as const, id: "p1", name: "Somchai" } : null,
   purchase_date: null, created_at: "", updated_at: "", status_since: "", thumbnail_url: null, category_icon: null, current_warranty: null,
-  return_request: null,
+  return_request: null, transfer_request: null,
 });
 const href = (outcome: ReturnType<typeof selectionOutcome>) => ("href" in outcome ? outcome.href : outcome.alternative?.href);
 
@@ -43,5 +43,11 @@ const recalled = { ...waiting, return_request: { ...waiting.return_request, reca
 assert.ok(!("href" in selectionOutcome(recalled, "transfer")));
 assert.ok(statusMenu(recalled).every((item) => item.reason));
 assert.ok(statusMenu(recalled).some((item) => item.reason === "Waiting for the holder"));
+// A waiting transfer refuses another transfer, also as the offer after a refused Assign. The location and the condition can still change.
+const transferring = { ...row("Assigned", "Good", true), transfer_request: { batchId: "t1", requestedAt: "", requestedBy: { id: "p1", name: "Somchai" }, to: { id: "p2", name: "Suda" }, count: 1 } };
+assert.equal(href(selectionOutcome(transferring, "transfer")), "/asset-workspace/assets/a1");
+assert.equal(href(selectionOutcome(transferring, "assign")), "/asset-workspace/assets/a1");
+assert.ok("href" in selectionOutcome(transferring, "move-location"));
+assert.deepEqual(statusMenu(transferring), statusMenu(row("Assigned", "Good", true)));
 assert.equal(singleOnlyHint("status"), "Select only one asset to update its status");
 console.log("selection-actions ok");

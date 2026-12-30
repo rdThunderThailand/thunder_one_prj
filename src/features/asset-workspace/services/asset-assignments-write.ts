@@ -3,6 +3,7 @@ import { assetDetailSchema, type AssetDetail } from "./asset-profile-contract.ts
 import { assignmentEventsPageSchema } from "./asset-assignments-contract.ts";
 import { assetListSchema } from "./assets-list-types.ts";
 import { readBlocked, type BlockedAsset } from "../domain/assign-many.ts";
+import { transferRequestDetailSchema } from "../domain/asset-transfer-request.ts";
 import type { requestAssetWorkspace } from "./asset-workspace-api";
 import type { ProfileReadResult } from "./asset-profile-api";
 
@@ -100,6 +101,23 @@ export const recallAssets = (context: string, body: unknown, signal: AbortSignal
 
 export const cancelRecalls = (context: string, body: unknown, signal: AbortSignal, transport: Transport = transportDefault) =>
   postMany("/recall/cancel", z.object({ cancelledCount: manyCount }).transform((data) => data.cancelledCount), context, body, signal, transport);
+
+const transferredCount = z.object({ transferredCount: manyCount }).transform((data) => data.transferredCount);
+const transferRequestPath = (batchId: string) => `/transfer-requests/${encodeURIComponent(batchId)}`;
+
+/** Many assets to one new holder, at once. */
+export const transferAssets = (context: string, body: unknown, signal: AbortSignal, transport: Transport = transportDefault) =>
+  postMany("/transfer", transferredCount, context, body, signal, transport);
+
+/** One request that waits for approval. `NOT_FOUND`: already approved, rejected or cancelled. */
+export const getTransferRequest = (context: string, batchId: string, signal: AbortSignal, transport: Transport = transportDefault) =>
+  read(transferRequestPath(batchId), transferRequestDetailSchema, context, signal, transport);
+
+export const approveTransferRequest = (context: string, batchId: string, signal: AbortSignal, transport: Transport = transportDefault) =>
+  postMany(`${transferRequestPath(batchId)}/approve`, transferredCount, context, undefined, signal, transport);
+
+export const rejectTransferRequest = (context: string, batchId: string, body: unknown, signal: AbortSignal, transport: Transport = transportDefault) =>
+  postMany(`${transferRequestPath(batchId)}/reject`, z.object({ rejectedCount: manyCount }).transform((data) => data.rejectedCount), context, body, signal, transport);
 
 export type LifecycleResult = { ok: true; data: AssetDetail; historyId: string } | Extract<AssignResult, { ok: false }>;
 const lifecycleResponse = z.object({ asset: assetDetailSchema, historyId: z.guid() });
