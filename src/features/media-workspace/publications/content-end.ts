@@ -28,5 +28,15 @@ export function contentEnd(schedule: PublicationSchedule, endsAt: string | null,
   return { at: `${formatDmy(date)} ${time}`, isBeforeStart };
 }
 
+/** `schedule` as the screens play it: it stops when the content runs out, and airs nothing when that is before its next
+ *  airing. */
+export function untilContentEnds(schedule: PublicationSchedule, endsAt: string | null, now: Date = new Date()): PublicationSchedule {
+  const end = contentEnd(schedule, endsAt, now);
+  if (!end || !endsAt) return schedule;
+  // Never before the start: Core refuses a range that ends first.
+  const airsNothing = end.isBeforeStart || Date.parse(endsAt) < Date.parse(schedule.starts_at);
+  return { ...schedule, ends_at: airsNothing ? schedule.starts_at : endsAt };
+}
+
 /** The one line the Programs list and Detail say in place of "no end date". */
 export const contentEndLine = (end: ContentEnd, tr: Tr): string => tr(`จบเมื่อสื่อหมด ${end.at}`, `Ends when media runs out, ${end.at}`);

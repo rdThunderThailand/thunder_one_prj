@@ -25,7 +25,7 @@ import {
   savePublicationSchedule,
   updatePublishedPublication,
 } from "../services/publications-api";
-import type { PublicationDetail, ScheduleConflict } from "../types";
+import type { PublicationDetail, PublicationSchedule, ScheduleConflict } from "../types";
 
 /** Owns the Edit page's one state object (ADR 0080): load, dirty tracking, save and publish. */
 export function useProgramEdit(id: string) {
@@ -94,9 +94,9 @@ export function useProgramEdit(id: string) {
     [state, baseline, channels],
   );
 
-  const checkConflicts = useCallback(async (): Promise<ScheduleConflict[]> => {
+  const checkConflicts = useCallback(async (schedule: PublicationSchedule | null): Promise<ScheduleConflict[]> => {
     if (!state) return [];
-    return checkEditConflicts(id, state, fetchChannels, checkScheduleConflicts);
+    return checkEditConflicts(id, { ...state, schedule }, fetchChannels, checkScheduleConflicts);
   }, [id, state]);
 
   /** Runs a write; resolves `null` on success, otherwise the failure (also kept in `failure`). */

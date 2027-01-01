@@ -81,7 +81,7 @@ export function ProgramStep({
               title={tr("เล่นเมื่อไหร่", "When to play")}
             >
               <ScheduleStep
-                overlaps={readOverlaps(conflicts, summary.schedule, summary.reached, undefined, tr)}
+                overlaps={readOverlaps(conflicts, summary.airedSchedule, summary.reached, undefined, tr)}
                 checkingConflicts={checkingConflicts}
                 conflictsError={conflictsError}
                 syncPhase={syncPhase}

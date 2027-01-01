@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/Dialog";
 import type { ChannelListItem } from "../../../channels/types";
+import { untilContentEnds } from "../../content-end";
 import { trFor } from "../../delivery-copy";
 import { editOverlapLines } from "../../edit-overlaps";
 import { checkScheduleConflicts } from "../../services/publications-api";
@@ -21,9 +22,10 @@ import type { Priority, PublicationSchedule, ScheduleConflict } from "../../type
 import type { ProgramContent } from "../../program-edit";
 import { SplitSyncGroupNotice } from "../SplitSyncGroupNotice";
 import { SyncPhaseNotice } from "../SyncPhaseNotice";
+import { loadContentEndsAt } from "./load-program-stage";
 import { useProgramZoneDurations } from "./useProgramZoneDurations";
 
-type ConflictState = { status: "checking" } | { status: "failed" } | { status: "done"; list: ScheduleConflict[] };
+type ConflictState = { status: "checking" } | { status: "failed" } | { status: "done"; list: ScheduleConflict[]; aired: PublicationSchedule | null };
 
 function ConfirmBody({
   publicationId,
@@ -46,7 +48,7 @@ function ConfirmBody({
   priority: Priority;
   content: ProgramContent;
   isFirstPublish: boolean;
-  checkConflicts: () => Promise<ScheduleConflict[]>;
+  checkConflicts: (schedule: PublicationSchedule | null) => Promise<ScheduleConflict[]>;
   removedTargets: string[];
   contentNotes: string[];
   channels: readonly ChannelListItem[];
@@ -60,17 +62,22 @@ function ConfirmBody({
   const [conflicts, setConflicts] = useState<ConflictState>({ status: "checking" });
   const [phase, setPhase] = useState<SyncPhaseRows>({ status: "idle" });
   const layoutZones = useProgramZoneDurations(content);
-  const overlaps = conflicts.status === "done" ? editOverlapLines(conflicts.list, schedule, reachedChannels(channels, selection), tr) : [];
+  const overlaps = conflicts.status === "done" ? editOverlapLines(conflicts.list, conflicts.aired, reachedChannels(channels, selection), tr) : [];
 
   useEffect(() => {
     let alive = true;
-    checkConflicts()
-      .then((list) => {
+    const check = async () => {
+      // The Program stops when its content runs out, so later Programs do not overlap it.
+      const aired = schedule && untilContentEnds(schedule, await loadContentEndsAt(content));
+      return { aired, list: await checkConflicts(aired) };
+    };
+    check()
+      .then(({ aired, list }) => {
         if (!alive) return undefined;
-        setConflicts({ status: "done", list });
-        if (!schedule) return undefined;
+        setConflicts({ status: "done", list, aired });
+        if (!schedule || !aired) return undefined;
         // After the conflict list, so a failed first call shows its own line and no second one.
-        const self = { publicationId, channels, selection, schedule, priority, isLayout: content.type === "composition" };
+        const self = { publicationId, channels, selection, schedule, endsAt: aired.ends_at, priority, isLayout: content.type === "composition" };
         if (reachesSyncGroup(channels, selection)) setPhase({ status: "checking" });
         return runSyncPhaseCheck(self, list, checkScheduleConflicts)
           .then((rows) => {
@@ -182,7 +189,7 @@ export function PublishChangesDialog({
   priority: Priority;
   content: ProgramContent;
   isFirstPublish: boolean;
-  checkConflicts: () => Promise<ScheduleConflict[]>;
+  checkConflicts: (schedule: PublicationSchedule | null) => Promise<ScheduleConflict[]>;
   removedTargets: string[];
   contentNotes: string[];
   channels: readonly ChannelListItem[];
