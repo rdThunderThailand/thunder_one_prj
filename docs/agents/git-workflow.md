@@ -81,5 +81,7 @@ merging):
   force-push, no deletion.
 - Required status check `check` on both rulesets. It is the `CI` workflow (`.github/workflows/ci.yml`, #431):
   `pnpm install --frozen-lockfile`, `tsc --noEmit`, `eslint .`, `next build` on every PR into `dev` or `main`.
+  They run as parallel jobs and `check` is green only when all of them are; require `check` alone, the other
+  job names come from the commands and may change.
   Until the rulesets require it, a red `check` is not enforced; do not merge on red. `*.check.mts` are not
   in CI; run the ones your change touches locally.
