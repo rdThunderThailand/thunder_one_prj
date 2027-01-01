@@ -12,26 +12,41 @@ permissions:
   contents: read
 
 jobs:
-  # Required status check name for the `dev` and `main` rulesets (#432): `check`.
-  # Same four commands as step 1 of docs/agents/versioning.md. `*.check.mts` run locally (#431).
-  check:
+  # Covers step 1 of docs/agents/versioning.md. `*.check.mts` run locally (#431).
+  part:
+    name: ${{ matrix.run }}
+    strategy:
+      matrix:
+        run:
+          - next typegen && pnpm exec tsc --noEmit
+          # Two halves of `eslint .`: a folder and everything else, so no file can fall between them.
+          - eslint src/features/asset-workspace --concurrency auto
+          - eslint . --ignore-pattern "src/features/asset-workspace/**" --concurrency auto
+          - next build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       NEXT_TELEMETRY_DISABLED: "1"
+      # The tsc part checks the same files as the build would, route types included (next.config.ts).
+      SKIP_BUILD_TYPECHECK: "1"
     steps:
       - uses: actions/checkout@v7
       # The repo pins neither pnpm nor Node (no `packageManager`, `engines` or `.nvmrc`); these match
       # the lockfile (v9, written by pnpm 10) and the maintainers' machines.
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 10
+      # No pnpm cache: a new PR always started cold, and saving it cost as much as the download.
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec tsc --noEmit
-      - run: pnpm exec eslint .
+      - run: npm install -g pnpm@10 && pnpm install --frozen-lockfile
       # No env vars on purpose: every variable the build reads falls back to "" (src/config/env.ts).
-      - run: pnpm exec next build
+      - run: pnpm exec ${{ matrix.run }}
+
+  # Required status check name for the `dev` and `main` rulesets (#432): `check`.
+  # `always()` because a skipped required check counts as passed.
+  check:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.part.result }}" = success

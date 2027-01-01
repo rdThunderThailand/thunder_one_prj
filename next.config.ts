@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
   env: {
     ASSET_WORKSPACE_MVP: (process.env.VERCEL_TARGET_ENV ?? process.env.VERCEL_ENV) === "production" ? "0" : "1",
   },
+  // Only CI sets this: its tsc job checks the same files in parallel. Vercel and local builds still type-check.
+  typescript: { ignoreBuildErrors: process.env.SKIP_BUILD_TYPECHECK === "1" },
   experimental: {
     // Turbopack's dev filesystem cache is on by default since Next 16.1 and
     // has no size cap or eviction, so `.next/dev/cache` grows unbounded over
