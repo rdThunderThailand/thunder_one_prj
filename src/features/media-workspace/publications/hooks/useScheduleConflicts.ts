@@ -61,7 +61,11 @@ export function useScheduleConflicts(channels: ChannelListItem[], assets: MediaA
       };
     }
 
-    if (isContentLoading) return;
+    if (isContentLoading) {
+      // Stays "checking" until the answer, or the step says "no overlap" while the check below is still waiting.
+      const checkingTimer = setTimeout(() => setCheckingConflicts(true), 0);
+      return () => clearTimeout(checkingTimer);
+    }
 
     const timer = setTimeout(() => {
       setCheckingConflicts(true);
