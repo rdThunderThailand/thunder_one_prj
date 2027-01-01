@@ -5,6 +5,7 @@ import { loadCompositionPreview, type StagePreview } from "@/features/media-work
 import { playlistItemToPreview, playlistPreviewStage } from "@/features/media-workspace/preview/playlist-preview";
 import type { PlaybackPreviewItem } from "@/features/media-workspace/preview/preview-clock";
 import type { MediaAsset } from "@/types/domain";
+import { contentEndsAt } from "../../content-end";
 import type { ProgramContent } from "../../program-edit";
 
 type StageSource = Pick<ProgramContent, "type" | "playlistId" | "compositionId">;
@@ -31,6 +32,14 @@ export async function loadProgramStage(content: StageSource): Promise<{ preview:
   const assets = await Promise.all(ids.map((id) => fetchMediaAsset(id)));
   return { preview, assets };
 }
+
+/** When the content runs out by itself. Content that could not be read counts as never: the overlap check then covers the
+ *  whole Schedule. */
+export const loadContentEndsAt = (content: StageSource): Promise<string | null> =>
+  loadPreview(content).then(
+    ({ zones }) => contentEndsAt(zones),
+    () => null,
+  );
 
 /** One file as Core has it now; `null` when it was deleted for good, `undefined` when it could not be read. */
 const readFile = (id: string): Promise<MediaAsset | null | undefined> =>

@@ -3,7 +3,7 @@ import { useAppLocale } from "@/lib/use-app-locale";
 import { decodeMetadata } from "@/features/media-workspace/playlists";
 import type { ChannelListItem } from "../../channels/types";
 import { toChannelItems } from "../channels-logic";
-import { contentEnd, contentEndsAt } from "../content-end";
+import { contentEnd, contentEndsAt, untilContentEnds } from "../content-end";
 import { compositionZonePlayback } from "../content-info";
 import { acceptedAssetKind, canSelectAsset } from "../content-selection";
 import { trFor } from "../delivery-copy";
@@ -88,7 +88,8 @@ export function useDraftSummary(channels: ChannelListItem[], assets: MediaAsset[
   const end = ended && lastAiring(ended);
   const shown = stored ?? (end ? ended : null);
   // Every item has a Remove on time, so the Program ends with its content (ADR 0139 §7).
-  const emptied = stored && stage.preview ? contentEnd(stored, contentEndsAt(stage.preview.zones)) : null;
+  const emptiesAt = stage.preview ? contentEndsAt(stage.preview.zones) : null;
+  const emptied = stored ? contentEnd(stored, emptiesAt) : null;
 
   return {
     name: basicInfo.name,
@@ -114,6 +115,8 @@ export function useDraftSummary(channels: ChannelListItem[], assets: MediaAsset[
     reached,
     screens: { total: reachedItems.length, offline: reachedItems.filter((channel) => channel.status === "offline").map((channel) => channel.name) },
     schedule: stored,
+    /** `schedule` cut where the content runs out: overlaps are read and drawn against it. Whole when it never airs. */
+    airedSchedule: stored && !emptied?.isBeforeStart ? untilContentEnds(stored, emptiesAt) : stored,
     /** Also for a schedule that is over; `schedule` is null then. */
     scheduleText: shown ? scheduleText(shown, emptied, tr) : null,
     contentEnd: emptied,

@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { classifyApiError } from "@/lib/api/api-error";
+import type { MediaAsset } from "@/types/domain";
 import type { ChannelListItem } from "../../channels/types";
+import { contentEndsAt, untilContentEnds } from "../content-end";
 import { targetsFromSelection } from "../draft-mapping";
 import { targetDeviceIds } from "../program-edit";
 import { draftToSchedule, isDraftValid } from "../schedule-preset";
@@ -10,9 +12,11 @@ import { checkScheduleConflicts } from "../services/publications-api";
 import { usePublicationDraftStore } from "../store/usePublicationDraftStore";
 import { reachesSyncGroup, runSyncPhaseCheck, type SyncPhaseRows } from "../sync-phase";
 import type { Priority, PublicationSchedule, ScheduleConflict } from "../types";
+import { usePublicationStagePreview } from "./usePublicationStagePreview";
 
-/** The Programs that overlap the draft, read again whenever its targets, Schedule or priority change. */
-export function useScheduleConflicts(channels: ChannelListItem[]) {
+/** The Programs that overlap the draft, read again whenever its targets, Schedule, content end or priority change. */
+export function useScheduleConflicts(channels: ChannelListItem[], assets: MediaAsset[]) {
+  const step = usePublicationDraftStore((s) => s.step);
   const publicationId = usePublicationDraftStore((s) => s.publicationId);
   const basicInfo = usePublicationDraftStore((s) => s.basicInfo);
   const channelIds = usePublicationDraftStore((s) => s.channelIds);
@@ -29,7 +33,13 @@ export function useScheduleConflicts(channels: ChannelListItem[]) {
   const channelIdsStr = channelIds.join(",");
   // The stored shape is the one thing a conflict depends on: any field of any preset
   // (month days, dates, Continuous times) that changes it re-triggers the check.
-  const scheduleKey = isDraftValid(schedule) ? JSON.stringify(draftToSchedule(schedule)) : "";
+  const stored = isDraftValid(schedule) ? draftToSchedule(schedule) : null;
+  const scheduleKey = stored ? JSON.stringify(stored) : "";
+  // Read again on every step, as the steps do for their own summary, so both count the same content end.
+  const { preview, loading } = usePublicationStagePreview(assets, channelIds.length + groupIds.length > 0, step);
+  // Asked only once the content end is known: until then an answer could hold Programs that start after it.
+  const isContentLoading = loading && scheduleKey !== "";
+  const endsAt = stored && preview ? untilContentEnds(stored, contentEndsAt(preview.zones)).ends_at : (stored?.ends_at ?? null);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,6 +61,8 @@ export function useScheduleConflicts(channels: ChannelListItem[]) {
       };
     }
 
+    if (isContentLoading) return;
+
     const timer = setTimeout(() => {
       setCheckingConflicts(true);
       // A new round: earlier phase lines are stale until it answers.
@@ -61,7 +73,7 @@ export function useScheduleConflicts(channels: ChannelListItem[]) {
         // Same Group expansion as the edit page: a Group-only Draft still reaches Players (ADR 0080).
         device_ids: targetDeviceIds(channels, targetsFromSelection(channelIds, groupIds, groupNamesById, channels)),
         starts_at: payload.starts_at,
-        ends_at: payload.ends_at,
+        ends_at: endsAt,
         recurrence: payload.recurrence,
         timezone: payload.timezone,
         priority: basicInfo.priorityId as Priority,
@@ -76,6 +88,7 @@ export function useScheduleConflicts(channels: ChannelListItem[]) {
               channels,
               selection: { channelIds, groupIds },
               schedule: payload,
+              endsAt,
               priority: basicInfo.priorityId as Priority,
               isLayout: basicInfo.publicationType === "composition",
             };
@@ -111,9 +124,11 @@ export function useScheduleConflicts(channels: ChannelListItem[]) {
     groupIds,
     groupNamesById,
     scheduleKey,
+    endsAt,
+    isContentLoading,
     basicInfo.priorityId,
     basicInfo.publicationType,
   ]);
 
-  return { conflicts, checkingConflicts, conflictsError, syncPhase };
+  return { conflicts, checkingConflicts: checkingConflicts || isContentLoading, conflictsError, syncPhase };
 }
