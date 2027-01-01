@@ -77,7 +77,7 @@ export function ReviewStep({
   const groupNamesById = usePublicationDraftStore((state) => state.groupNamesById);
   const summary = useDraftSummary(channels, assets);
   const { stage, zones } = summary;
-  const overlaps = readOverlaps(conflicts, summary.schedule, summary.reached, undefined, tr);
+  const overlaps = readOverlaps(conflicts, summary.airedSchedule, summary.reached, undefined, tr);
 
   const geometry = useMemo(() => summarizeGeometryFit(channels, channelIds, aspectRatio), [channels, channelIds, aspectRatio]);
   const geometryStatus: EligibilityStatus =
@@ -156,7 +156,7 @@ export function ReviewStep({
             <ReviewTimeline
               name={summary.name}
               priority={summary.priority.id as Priority}
-              schedule={summary.schedule}
+              schedule={summary.airedSchedule}
               conflicts={conflicts}
               overlaps={overlaps}
               isChecked={!checkingConflicts && !conflictsError}

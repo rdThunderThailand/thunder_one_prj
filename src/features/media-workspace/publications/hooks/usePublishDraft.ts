@@ -58,7 +58,7 @@ export function usePublishDraft() {
   const isMuted = usePublicationDraftStore((s) => s.isMuted);
 
   const draft = { publicationId, idempotencyKey, step, furthestStep, basicInfo, assetItems, playlistId, compositionId, channelIds, groupIds, groupNamesById, schedule, isMuted };
-  const { conflicts, checkingConflicts, conflictsError, syncPhase } = useScheduleConflicts(channels);
+  const { conflicts, checkingConflicts, conflictsError, syncPhase } = useScheduleConflicts(channels, assets);
   const eligibility = computeEligibility({
     program: programGateInputFromDraft(draft, channels),
     // Step 2 (Prepare Content) owns the name/type gate after the ver02 re-cut (ADR 0072 §2).

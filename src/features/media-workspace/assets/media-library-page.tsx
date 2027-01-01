@@ -72,7 +72,7 @@ export function MediaLibraryPage() {
   const [batchOpen, setBatchOpen] = useState(false);
   const [createFolderOpen, setCreateFolderOpen] = useState(false);
   const [addLiveOpen, setAddLiveOpen] = useState(false);
-  // Summary cards describe the library, not the Trash — keep the last non-trash fetch.
+  // Summary cards describe the library, not the Trash, so the Trash view loads both.
   const [libraryAssets, setLibraryAssets] = useState<MediaAsset[]>([]);
 
   const folderId = collection !== "all" && collection !== "uncategorized" && collection !== "trash" ? collection : undefined;
@@ -114,14 +114,15 @@ export function MediaLibraryPage() {
     setLoading(true);
     setError(null);
     try {
-      const [nextAssets, nextFolders] = await Promise.all([
+      const [nextAssets, nextFolders, nextLibrary] = await Promise.all([
         fetchMediaAssets({ trash: isTrashView }),
         fetchContentFolders("asset"),
+        isTrashView ? fetchMediaAssets() : null,
       ]);
       if (requestId !== latestRefresh.current) return;
       setAssets(nextAssets);
       setFolders(nextFolders);
-      if (!isTrashView) setLibraryAssets(nextAssets);
+      setLibraryAssets(nextLibrary ?? nextAssets);
     } catch (reason) {
       if (requestId === latestRefresh.current) setError(classifyApiError(reason, "Unable to load Media Library").message);
     } finally {

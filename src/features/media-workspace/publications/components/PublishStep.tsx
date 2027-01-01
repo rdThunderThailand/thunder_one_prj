@@ -76,7 +76,7 @@ export function PublishStep({
           schedule: scheduleDraft,
           now,
         }, tr);
-  const overlaps = readOverlaps(conflicts, summary.schedule, summary.reached, now, tr);
+  const overlaps = readOverlaps(conflicts, summary.airedSchedule, summary.reached, now, tr);
   const reach: ScreenReach = { ...summary.screens, lost: overlaps.lost };
   const next = summary.schedule && nextAiring(summary.schedule, now);
   const caution = publishCaution(next, reach, summary.contentEnd, tr);

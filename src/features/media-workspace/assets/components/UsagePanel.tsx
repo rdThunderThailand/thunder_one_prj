@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/Badge";
-import { isInUse } from "../asset-usage";
+import { usageSummary } from "../asset-usage";
 import { useAssetUsage } from "../useAssetUsage";
 import { UsageGroups } from "./UsageLists";
 
@@ -22,7 +22,7 @@ export function UsagePanel({ assetId }: { assetId: string }) {
           </p>
         )}
         {failed && <p className="rounded-lg bg-muted p-3 text-ui leading-5 text-muted-foreground">Usage could not be loaded.</p>}
-        {current && (isInUse(current) ? <UsageGroups usage={current} /> : <p className="rounded-lg bg-muted p-3 text-ui leading-5 text-muted-foreground">Not used anywhere.</p>)}
+        {current && (usageSummary(current) ? <UsageGroups usage={current} /> : <p className="rounded-lg bg-muted p-3 text-ui leading-5 text-muted-foreground">Not used anywhere.</p>)}
         {current && current.coverOf.length > 0 && (
           <p className="text-ui text-muted-foreground">Cover of {current.coverOf.map((playlist) => playlist.name).join(", ")}.</p>
         )}

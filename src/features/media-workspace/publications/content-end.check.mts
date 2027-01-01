@@ -4,7 +4,8 @@
  *     node src/features/media-workspace/publications/content-end.check.mts
  */
 import assert from "node:assert/strict";
-import { contentEnd, contentEndsAt } from "./content-end.ts";
+import { contentEnd, contentEndsAt, untilContentEnds } from "./content-end.ts";
+import { buildDayTimeline } from "./day-timeline.ts";
 import { scheduleLines } from "./detail-copy.ts";
 import type { PublicationSchedule } from "./types/index.ts";
 
@@ -32,6 +33,23 @@ const mondays: PublicationSchedule = { ...open, starts_at: iso("2026-12-14", "00
 assert.equal(contentEnd(mondays, late, now)?.isBeforeStart, true);
 assert.equal(contentEnd(mondays, iso("2026-12-21", "09:00"), now)?.isBeforeStart, true);
 assert.equal(contentEnd(mondays, iso("2026-12-21", "11:00"), now)?.isBeforeStart, false);
+
+// Overlaps count only until the content runs out.
+const airedEnd = (schedule: PublicationSchedule, endsAt: string | null) => untilContentEnds(schedule, endsAt, now).ends_at;
+assert.equal(airedEnd(open, late), late);
+assert.equal(airedEnd(open, null), null);
+assert.equal(airedEnd({ ...open, ends_at: iso("2026-12-17", "11:00") }, late), iso("2026-12-17", "11:00")); // the schedule ends first
+assert.equal(airedEnd({ ...open, ends_at: iso("2026-12-18", "11:00") }, late), late);
+// Gone before it airs: an empty range, never one that ends before it starts.
+assert.equal(airedEnd({ ...open, starts_at: iso("2026-12-20", "10:00") }, late), iso("2026-12-20", "10:00"));
+assert.equal(airedEnd({ ...open, ends_at: iso("2026-12-17", "10:15") }, iso("2026-12-17", "09:00")), open.starts_at); // already over
+assert.equal(airedEnd({ ...open, ends_at: iso("2026-12-17", "18:00") }, iso("2026-12-17", "09:00")), open.starts_at);
+assert.equal(airedEnd(mondays, late), mondays.starts_at);
+// The bar of step 4 stops there too, on the last day of a repeating Program as well.
+const bar = (schedule: PublicationSchedule, endsAt: string) =>
+  buildDayTimeline({ name: "p", priority: "normal", schedule: untilContentEnds(schedule, endsAt, now) }, [], now)?.self.hours;
+assert.equal(bar({ ...open, ends_at: iso("2026-12-17", "18:00") }, late), "10:00 – 12:01");
+assert.equal(bar(mondays, iso("2026-12-21", "11:30")), "10:00 – 11:30");
 
 // Detail: the end replaces "no end date", and follows a later end date.
 assert.equal(scheduleLines(open, "th", late).range, "ตั้งแต่ 17/12/2026 10:00 · จบเมื่อสื่อหมด 17/12/2026 12:01");
