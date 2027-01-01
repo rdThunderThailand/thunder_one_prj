@@ -17,6 +17,8 @@ export type SyncPhaseSelf = {
   channels: readonly ChannelListItem[];
   selection: TargetSelection;
   schedule: PublicationSchedule;
+  /** When it stops playing: the Schedule's end, or earlier when its content runs out (`untilContentEnds`). */
+  endsAt: string | null;
   priority: Priority;
   isLayout: boolean;
 };
@@ -89,7 +91,7 @@ export async function runSyncPhaseCheck(
       publication_id: self.publicationId,
       device_ids: deviceIds,
       starts_at: self.schedule.starts_at,
-      ends_at: self.schedule.ends_at,
+      ends_at: self.endsAt,
       recurrence: self.schedule.recurrence,
       timezone: self.schedule.timezone,
       priority: self.priority,

@@ -31,6 +31,7 @@ const self = (over: Partial<SyncPhaseSelf> = {}): SyncPhaseSelf => ({
   channels,
   selection: { channelIds: ["c3"], groupIds: [] },
   schedule: schedule("08:00"),
+  endsAt: null,
   priority: "normal",
   isLayout: false,
   ...over,
@@ -142,6 +143,10 @@ assert.deepEqual(merged.map((r) => [r.publication_id, r.device_ids]), [["A", ["d
 calls.length = 0;
 await runSyncPhaseCheck(self(), null, fake as never);
 assert.deepEqual(calls, [["d3"], ["d1", "d2"]]);
+// The Schedule has no end, but the content runs out: Core is asked up to that time.
+const ends: (string | null)[] = [];
+await runSyncPhaseCheck(self({ endsAt: "2026-12-10T04:30:00Z" }), null, (async (payload: { ends_at: string | null }) => (ends.push(payload.ends_at), [])) as never);
+assert.deepEqual(ends, ["2026-12-10T04:30:00Z", "2026-12-10T04:30:00Z"]);
 await assert.rejects(runSyncPhaseCheck(self(), [], (async () => Promise.reject(new Error("x"))) as never));
 calls.length = 0;
 const indep = channels.map((c) => ({ ...c, groups: [{ ...G, playback_mode: "independent" }] }) as ChannelListItem);

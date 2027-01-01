@@ -99,6 +99,9 @@ export type AssetUsage = {
   }>;
   /** Playlists using the Asset as cover — informational, never a blocker. */
   coverOf: AssetUsageRef[];
+  /** In Trash, so not Usage, but they hold the Asset again once recovered. Absent from an older Core. */
+  trashedPlaylists?: AssetUsageRef[];
+  trashedLayouts?: AssetUsageRef[];
   /** Broadcast history: a Publish Job snapshot or playback log names the Asset. */
   history: boolean;
 };

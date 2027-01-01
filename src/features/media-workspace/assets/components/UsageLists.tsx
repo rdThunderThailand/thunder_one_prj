@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import type { AssetDeleteBlockers, AssetUsage, AssetUsageRef } from "@/types/domain";
-import { blockerSummary, usageSummary } from "../asset-usage";
+import { blockerSummary, trashHolders, usageSummary } from "../asset-usage";
 
 const HREF = {
   playlist: (id: string) => `/media-workspace/playlists/${id}`,
@@ -33,8 +33,9 @@ function refs(items: AssetUsageRef[]) {
   return items.map((item) => item.name).join(", ");
 }
 
-/** The three Usage groups of one Asset (Media Detail panel and the Trash warning). */
+/** The Usage groups of one Asset, and what holds it from Trash (Media Detail panel and the Trash warning). */
 export function UsageGroups({ usage }: { usage: AssetUsage }) {
+  const inTrash = trashHolders(usage);
   return (
     <div className="space-y-3">
       {usage.playlists.length > 0 && (
@@ -67,11 +68,21 @@ export function UsageGroups({ usage }: { usage: AssetUsage }) {
           ))}
         </Group>
       )}
+      {inTrash.length > 0 && (
+        <Group title="In Trash">
+          {inTrash.map((item) => (
+            <li key={item.id} className="flex items-center gap-1.5">
+              <span className="min-w-0 truncate">{item.name}</span>
+              <span className="shrink-0 text-muted-foreground">{item.noun}</span>
+            </li>
+          ))}
+        </Group>
+      )}
     </div>
   );
 }
 
-/** One collapsible row per in-use Asset: label, summary, expandable groups. Scrolls after max-h-64 so a long Trash list stays inside the dialog. */
+/** One collapsible row per held Asset: label, summary, expandable groups. Scrolls after max-h-64 so a long Trash list stays inside the dialog. */
 export function UsageEntries({ entries }: { entries: Array<{ id: string; label: string; usage: AssetUsage }> }) {
   return (
     <div className="max-h-64 space-y-1.5 overflow-y-auto">
