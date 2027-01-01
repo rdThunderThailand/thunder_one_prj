@@ -2,6 +2,8 @@
 
 import { MuteIcon } from "@/components/ui/icons";
 import type { MediaAsset } from "@/types/domain";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../publications/delivery-copy";
 import { PreviewSurface } from "./PreviewSurface";
 import { previewFrameAt, type PlaybackPreviewZone, type ZoneSchedule } from "./preview-clock";
 
@@ -20,6 +22,7 @@ export function PreviewZones({
   loadState: "idle" | "loading" | "ready" | "error";
   background?: string;
 }) {
+  const tr = trFor(useAppLocale());
   return zones.map((zone, zoneIndex) => {
     const frame = previewFrameAt(schedules[zoneIndex], zone.items, timeSeconds);
     const zoneTimeSeconds = frame.ended
@@ -77,7 +80,7 @@ export function PreviewZones({
         {zone.playback?.zoneMuted && (
           <span
             role="img"
-            aria-label="This Zone is set to mute"
+            aria-label={tr("Zone นี้ตั้งปิดเสียงไว้", "This Zone is set to mute")}
             className="pointer-events-none absolute right-1.5 top-1.5 rounded bg-foreground/60 p-1 text-primary-foreground"
           >
             <MuteIcon className="h-3 w-3" />

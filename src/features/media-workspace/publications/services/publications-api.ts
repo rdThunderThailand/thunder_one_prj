@@ -1,6 +1,7 @@
 import { requestApi } from "@/lib/api/media-api";
 import { hasEnded } from "../overlap-outcome";
 import { buildPublicationListQuery } from "../publication-list-query";
+import { withEndedWhenNoRoundLeft } from "../publication-status";
 
 // Shared media endpoints live in the lib layer; re-exported so existing call sites
 // keep importing from this service.
@@ -95,7 +96,7 @@ export async function fetchPublications(
     { publications?: PublicationListItem[] } | PublicationListItem[]
   >("GET", `/media/publications${query}`);
   if (Array.isArray(data)) {
-    return data;
+    return data.map(withEndedWhenNoRoundLeft);
   }
   if (
     data &&
@@ -103,7 +104,7 @@ export async function fetchPublications(
     "publications" in data &&
     Array.isArray(data.publications)
   ) {
-    return data.publications;
+    return data.publications.map(withEndedWhenNoRoundLeft);
   }
   return [];
 }
@@ -113,14 +114,15 @@ export async function fetchPublications(
 export async function fetchPublicationsPage(
   params: PublicationListParams
 ): Promise<PublicationsPage> {
-  return requestApi<PublicationsPage>(
+  const page = await requestApi<PublicationsPage>(
     "GET",
     `/media/publications${buildPublicationListQuery(params)}`
   );
+  return { ...page, publications: page.publications.map(withEndedWhenNoRoundLeft) };
 }
 
 export async function fetchPublication(id: string): Promise<PublicationDetail> {
-  return requestApi<PublicationDetail>("GET", `/media/publications/${id}`);
+  return withEndedWhenNoRoundLeft(await requestApi<PublicationDetail>("GET", `/media/publications/${id}`));
 }
 
 export async function deletePublication(id: string): Promise<void> {
@@ -159,8 +161,8 @@ export function droppedGroupsMessage(
 export async function savePublicationContent(
   id: string,
   items: ContentItem[]
-): Promise<{ playlist_id: string; item_count: number }> {
-  return requestApi<{ playlist_id: string; item_count: number }>(
+): Promise<{ playlist_id: string; item_count: number; revision: number }> {
+  return requestApi<{ playlist_id: string; item_count: number; revision: number }>(
     "PUT",
     `/media/publications/${id}/content`,
     { items }

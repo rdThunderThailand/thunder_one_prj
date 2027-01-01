@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/lovable/select";
 import { LibrarySearch } from "../../content-library/LibraryShell";
 import { LibraryViewToggle } from "../../assets/components/LibraryToolbar";
-import { CONTENT_TYPES, type ContentType, type Sort, type SortKey } from "../list-filtering";
+import { CONTENT_TYPE_LABEL, CONTENT_TYPES, type ContentType, type Sort, type SortKey } from "../list-filtering";
 import type { PlaylistDisplayStatus } from "../status-display";
 
 export type FilterState = {
@@ -14,7 +14,6 @@ export type FilterState = {
   type: ContentType | "all";
 };
 
-const TYPE_LABELS: Record<ContentType, string> = { video: "Video", image: "Image", mixed: "Mixed" };
 
 const STATUS_OPTIONS: { value: PlaylistDisplayStatus | "all"; label: string }[] = [
   { value: "all", label: "All Status" },
@@ -58,7 +57,7 @@ export function PlaylistsFilters({
         <SelectTrigger className={triggerClass} aria-label="Type"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="all" className="text-xs">All Types</SelectItem>
-          {CONTENT_TYPES.map((t) => <SelectItem key={t} value={t} className="text-xs">{TYPE_LABELS[t]}</SelectItem>)}
+          {CONTENT_TYPES.map((t) => <SelectItem key={t} value={t} className="text-xs">{CONTENT_TYPE_LABEL[t]}</SelectItem>)}
         </SelectContent>
       </Select>
       {onClearAll && (

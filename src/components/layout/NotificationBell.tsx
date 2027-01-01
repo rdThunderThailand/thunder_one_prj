@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Bell as LucideBell } from "lucide-react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
   BellIcon as Bell,
@@ -93,7 +94,13 @@ async function fetchFeed(): Promise<FeedState> {
   }
 }
 
-export function NotificationBell({ variant }: { variant: "default" | "media" }) {
+interface NotificationBellProps {
+  variant: "default" | "media" | "shell";
+  /** The comparison route has no session to load notifications with; it shows the frame's dot. */
+  showSampleUnreadDot?: boolean;
+}
+
+export function NotificationBell({ variant, showSampleUnreadDot = false }: NotificationBellProps) {
   const [feed, setFeed] = useState<FeedState>({ status: "loading" });
   const [open, setOpen] = useState(false);
   // Ids that were unread at the moment the dropdown opened — still shown
@@ -145,7 +152,9 @@ export function NotificationBell({ variant }: { variant: "default" | "media" }) 
   const buttonClass =
     variant === "media"
       ? "relative grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
-      : "relative grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-t1-gray-50 hover:text-foreground";
+      : variant === "shell"
+        ? "relative grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+        : "relative grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-t1-gray-50 hover:text-foreground";
 
   return (
     <div className="relative">
@@ -157,8 +166,21 @@ export function NotificationBell({ variant }: { variant: "default" | "media" }) 
         aria-expanded={open}
         onClick={toggle}
       >
-        {variant === "media" ? <Bell className="h-4 w-4" /> : <BellIcon className="h-5 w-5" />}
-        {unread.length > 0 && (
+        {variant === "shell" ? (
+          <LucideBell
+            aria-hidden="true"
+            strokeWidth={2}
+            className="size-4"
+          />
+        ) : variant === "media" ? (
+          <Bell className="h-4 w-4" />
+        ) : (
+          <BellIcon className="h-5 w-5" />
+        )}
+        {variant === "shell" && (unread.length > 0 || showSampleUnreadDot) && (
+          <span className="absolute right-2 top-2 size-1 rounded-full bg-error" />
+        )}
+        {variant !== "shell" && unread.length > 0 && (
           <span
             className={`absolute flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-2xs font-medium text-error-foreground ${
               "-right-0.5 -top-0.5"

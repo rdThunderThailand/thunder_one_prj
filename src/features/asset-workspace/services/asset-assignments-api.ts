@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { assignmentHistoryPageSchema, currentAssignmentsPageSchema } from "./asset-assignments-contract.ts";
+import { assignmentHistoryPageSchema } from "./asset-assignments-contract.ts";
 import { assetFiltersSchema } from "./assets-list-types.ts";
-import { currentAssignmentQueryString, type CurrentAssignmentQuery } from "../domain/assignment-current.ts";
 import { assignmentHistoryQueryString, type AssignmentHistoryQuery } from "../domain/assignment-history.ts";
 
 type AssignmentAuth = { tenantId: string; token: string };
@@ -31,13 +30,6 @@ async function read<T>(path: string, auth: AssignmentAuth, schema: z.ZodType<T>,
   } catch { return { ok: false, code: "CONNECTION_FAILED" }; }
 }
 
-export async function getCurrentAssignments(auth: AssignmentAuth, query: CurrentAssignmentQuery, requester = request) {
-  const result = await read(`assignments?${currentAssignmentQueryString(query)}`, auth, currentAssignmentsPageSchema, requester);
-  if (!result.ok) return result;
-  const { data, ...page } = result.data;
-  if (page.page !== query.page || page.pageSize !== query.pageSize) return { ok: false as const, code: "INVALID_RESPONSE" };
-  return { ok: true as const, data: { rows: data, ...page } };
-}
 export function getAssignmentFilters(auth: AssignmentAuth, requester = request) {
   return read("assets/filters", auth, assetFiltersSchema, requester);
 }

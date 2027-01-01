@@ -33,4 +33,8 @@ for (const value of [false, null, "true", 1]) assert.equal(canPlayYouTubeLive({ 
 assert.deepEqual(read({ web_v1: true, zz_future: { a: 1 }, multi_zone_v1: "yes", max_video_zones: null }), ["✓ YouTube live"]);
 assert.deepEqual(read({ multi_zone_v1: false, max_video_zones: 1, web_v1: true }), ["✗ หลาย Zone", "✓ YouTube live"]);
 
+for (const line of playerCapabilityLines({ multi_zone_v1: true, max_video_zones: 2 }, (_, en) => en)) {
+  assert.doesNotMatch(line.label, /[ก-๙]/);
+}
+
 console.log("player-capabilities.check: ok");

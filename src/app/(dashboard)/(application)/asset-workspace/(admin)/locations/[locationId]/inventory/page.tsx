@@ -35,7 +35,7 @@ export default async function LocationInventoryTab({
   const tile = (value: number | string | null) => (known ? value : null);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <LocationTabHeader
         title="Inventory Sessions"
         count={known ? all.data!.total : null}

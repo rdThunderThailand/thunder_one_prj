@@ -72,6 +72,7 @@ decision: ask first.
 | `ready`, Baseline or Main | เผยแพร่ได้แล้ว ไม่ต้องทำอะไรเพิ่ม | Ready to publish. No action needed. |
 | `processing` | กำลังแปลงไฟล์ เผยแพร่ได้เมื่อแปลงเสร็จ | Converting. You can publish when it finishes. |
 | `failed`, `unsupported_profile` | ใช้ไฟล์นี้กับจอไม่ได้ กรุณา export เป็น MP4 (H.264 Baseline) แล้วอัปโหลดใหม่ | This file can't be used on screens. Export it as MP4 (H.264 Baseline) and upload again. |
+| `failed`, `unsupported_profile`, over 30 minutes | วิดีโอยาวเกิน 30 นาที ระบบแปลงไฟล์ให้ไม่ได้ กรุณาตัดให้สั้นลง หรือ export เป็น MP4 (H.264 Baseline) แล้วอัปโหลดใหม่ | This video is over 30 minutes, too long to convert. Shorten it or export it as MP4 (H.264 Baseline), then upload again. |
 | `failed`, `unreadable` | อ่านไฟล์นี้ไม่ได้ กรุณา export ใหม่แล้วอัปโหลดอีกครั้ง | We couldn't read this file. Export it again and re-upload. |
 | Image, or video with no verdict | no line | no line |
 

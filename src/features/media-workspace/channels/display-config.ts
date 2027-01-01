@@ -18,6 +18,11 @@ export const ARRANGEMENT_OPTIONS: readonly ArrangementOption[] = [
   { key: "2x2", rows: 2, cols: 2, label: "Grid (2 × 2)" },
 ];
 
+export function arrangementLabelTh({ rows, cols }: ArrangementOption): string {
+  const shape = rows === 1 ? "แนวนอน" : cols === 1 ? "แนวตั้ง" : "ตาราง";
+  return `${shape} (${rows} × ${cols})`;
+}
+
 export function arrangementByKey(key: string): ArrangementOption {
   return ARRANGEMENT_OPTIONS.find((option) => option.key === key) ?? ARRANGEMENT_OPTIONS[1]!;
 }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ASSET_STATUSES } from "../domain/asset-status.ts";
+import { ASSET_STATUSES, type AssetStatus } from "../domain/asset-status.ts";
 import { ASSET_CONDITIONS } from "../domain/asset-condition.ts";
 
 const referenceSchema = z.object({ id: z.string(), name: z.string().nullable() });
@@ -43,18 +43,18 @@ export const assetListSchema = z.object({
   totalPages: z.number().int().nonnegative(),
 }).transform(({ data, ...pagination }) => ({ rows: data, ...pagination }));
 
+const statusCountsSchema = z.array(z.object({
+  status: z.enum(ASSET_STATUSES),
+  count: z.number().int().nonnegative(),
+})).length(ASSET_STATUSES.length).refine((entries) => new Set(entries.map((entry) => entry.status)).size === ASSET_STATUSES.length)
+  .transform((entries): Partial<Record<AssetStatus, number>> => Object.fromEntries(entries.map((entry) => [entry.status, entry.count])));
+
 export const assetSummarySchema = z.object({
-  byStatus: z.array(z.object({
-    status: z.enum(ASSET_STATUSES),
-    count: z.number().int().nonnegative(),
-  })).length(ASSET_STATUSES.length).refine((entries) => new Set(entries.map((entry) => entry.status)).size === ASSET_STATUSES.length),
+  byStatus: statusCountsSchema,
   unmapped: z.number().int().nonnegative(),
-}).transform(({ byStatus, unmapped }) => {
-  const total = byStatus.reduce((sum, entry) => sum + entry.count, unmapped);
-  return { total, unmapped, byStatus: byStatus.map((entry) => ({
-    ...entry, percent: total === 0 ? 0 : entry.count / total * 100,
-  })) };
-});
+  // Only adds the change from last month, so a missing or malformed one must not fail the counts.
+  lastMonth: z.object({ byStatus: statusCountsSchema }).nullish().catch(null),
+}).transform(({ byStatus, unmapped, lastMonth }) => ({ counts: byStatus, unmapped, lastMonth: lastMonth?.byStatus ?? null }));
 
 export const assetFiltersSchema = z.object({
   categories: z.array(referenceSchema),

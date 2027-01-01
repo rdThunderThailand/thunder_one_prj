@@ -142,7 +142,11 @@ assert.equal(channelTypeLabel(fixtures[2]!), "Multi-screen");
 const summary = summarizeChannels(fixtures);
 // health: online, offline, online, null — a Player-less Draft counts only in `total`.
 assert.deepEqual(summary, { total: 4, online: 2, warning: 0, offline: 1 });
-assert.deepEqual(findChannelAttention(fixtures).map(({ device }) => device.id), ["device-siam-south"]);
+assert.deepEqual(findChannelAttention(fixtures).map(({ device }) => device?.id), ["device-siam-south"]);
+const orphaned: ChannelListItem = { ...fixtures[3]!, id: "channel-active-no-player", lifecycle: "active" };
+const playerless = [...fixtures, orphaned, { ...orphaned, id: "channel-draft-no-player", lifecycle: "draft" as const }];
+assert.deepEqual(findChannelAttention(playerless).map(({ channel }) => channel.id), ["channel-active-no-player", "channel-active-dooh"]);
+assert.deepEqual(filterChannels(playerless, { ...allFilters, search: "attention" }).map((channel) => channel.id), ["channel-active-dooh", "channel-active-no-player"]);
 assert.deepEqual(filterChannels(fixtures, { ...allFilters, search: "offline" }).map((channel) => channel.id), ["channel-active-dooh"]);
 assert.deepEqual(filterChannels(fixtures, { ...allFilters, search: "attention" }).map((channel) => channel.id), ["channel-active-dooh"]);
 assert.deepEqual(filterChannels(fixtures, { ...allFilters, status: "no_player" }).map((channel) => channel.id), ["channel-inactive-in-store"]);

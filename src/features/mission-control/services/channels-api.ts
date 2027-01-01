@@ -17,6 +17,7 @@ type ChannelHealth = "online" | "warning" | "offline" | null;
 export interface ChannelHealthSummary {
   total: number;
   online: number;
+  offline: number;
 }
 
 export async function getChannelHealthSummary(token: string): Promise<ChannelHealthSummary | null> {
@@ -28,6 +29,7 @@ export async function getChannelHealthSummary(token: string): Promise<ChannelHea
       : null;
   if (channels === null) return null;
 
-  const online = channels.filter((channel) => (channel as { health?: ChannelHealth })?.health === "online").length;
-  return { total: channels.length, online };
+  const count = (health: ChannelHealth) =>
+    channels.filter((channel) => (channel as { health?: ChannelHealth })?.health === health).length;
+  return { total: channels.length, online: count("online"), offline: count("offline") };
 }

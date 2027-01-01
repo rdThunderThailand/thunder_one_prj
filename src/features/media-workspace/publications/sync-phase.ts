@@ -1,5 +1,5 @@
 import type { ChannelListItem } from "../channels/types/index.ts";
-import type { Tr } from "./delivery-copy.ts";
+import { thai, type Tr } from "./delivery-copy.ts";
 import { scheduleToDraft, type ScheduleDraft } from "./schedule-preset.ts";
 import { formatZoneSeconds } from "./split-sync-groups.ts";
 import { reachedChannels, type TargetSelection } from "./target-picker.ts";
@@ -17,6 +17,8 @@ export type SyncPhaseSelf = {
   channels: readonly ChannelListItem[];
   selection: TargetSelection;
   schedule: PublicationSchedule;
+  /** When it stops playing: the Schedule's end, or earlier when its content runs out (`untilContentEnds`). */
+  endsAt: string | null;
   priority: Priority;
   isLayout: boolean;
 };
@@ -27,13 +29,14 @@ export type SyncPhaseRows =
   | { status: "failed" }
   | { status: "done"; self: SyncPhaseSelf; rows: ScheduleConflict[] };
 
-export const SYNC_PHASE_FAILED = "ตรวจสอบจังหวะการเล่นของจอในกลุ่มซิงค์ไม่สำเร็จ — เผยแพร่ได้ตามปกติ";
-export const SYNC_PHASE_CHECKING = "กำลังตรวจสอบจังหวะการเล่นของจอในกลุ่มซิงค์…";
+/** Thai, then English: `tr(...SYNC_PHASE_FAILED)`. */
+export const SYNC_PHASE_FAILED = [
+  "ตรวจสอบจังหวะการเล่นของจอในกลุ่มซิงค์ไม่สำเร็จ — เผยแพร่ได้ตามปกติ",
+  "Could not check whether sync Group screens play in step. You can still publish.",
+] as const;
+export const SYNC_PHASE_CHECKING = ["กำลังตรวจสอบจังหวะการเล่นของจอในกลุ่มซิงค์…", "Checking whether sync Group screens play in step…"] as const;
 
 const MAX_LINES = 3;
-
-// The wizard is Thai only; the publish confirmations pass their own `tr`.
-const thai: Tr = (th) => th;
 
 type Member = { channel: ChannelListItem; deviceId: string };
 type SyncGroup = { name: string; members: Member[] };
@@ -88,7 +91,7 @@ export async function runSyncPhaseCheck(
       publication_id: self.publicationId,
       device_ids: deviceIds,
       starts_at: self.schedule.starts_at,
-      ends_at: self.schedule.ends_at,
+      ends_at: self.endsAt,
       recurrence: self.schedule.recurrence,
       timezone: self.schedule.timezone,
       priority: self.priority,

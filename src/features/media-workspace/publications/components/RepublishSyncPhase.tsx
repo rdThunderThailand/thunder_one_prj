@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { fetchChannels } from "../../channels/services/channels-api";
+import { contentEndsAt, untilContentEnds } from "../content-end";
 import { compositionZoneDurations } from "../content-info";
 import { detailToEditState } from "../program-edit";
 import { checkScheduleConflicts } from "../services/publications-api";
@@ -24,26 +25,29 @@ export function RepublishSyncPhase({ detail }: { detail: PublicationDetail }) {
     const schedule = detail.schedule;
     if (!schedule) return;
     let alive = true;
-    const zones = loadProgramStage(detailToEditState(detail).content)
-      .then(({ preview, assets }) =>
-        compositionZoneDurations(preview, Object.fromEntries(assets.map((asset) => [asset.id, asset]))).map((zone) => zone.seconds),
-      )
-      .catch(() => null);
+    const content = loadProgramStage(detailToEditState(detail).content)
+      .then(({ preview, assets }) => ({
+        zoneSeconds: compositionZoneDurations(preview, Object.fromEntries(assets.map((asset) => [asset.id, asset]))).map((zone) => zone.seconds),
+        endsAt: contentEndsAt(preview.zones),
+      }))
+      .catch(() => ({ zoneSeconds: null, endsAt: null }));
     fetchChannels()
-      .then((channels) => {
+      .then(async (channels) => {
+        const selection = selectionFromTargets(detail.publication_targets ?? []);
+        // Say it is checking as soon as the Channels show a synchronized Group; the stage keeps loading meanwhile.
+        if (alive && reachesSyncGroup(channels, selection)) setState({ phase: { status: "checking" }, zoneSeconds: null });
+        const { zoneSeconds, endsAt } = await content;
         const self = {
           publicationId: detail.id,
           channels,
-          selection: selectionFromTargets(detail.publication_targets ?? []),
+          selection,
           schedule,
+          endsAt: untilContentEnds(schedule, endsAt).ends_at,
           priority: detail.priority,
           isLayout: detail.publication_type === "composition",
         };
-        // Say it is checking as soon as the Channels show a synchronized Group; the stage keeps loading meanwhile.
-        if (alive && reachesSyncGroup(channels, self.selection)) setState({ phase: { status: "checking" }, zoneSeconds: null });
-        return Promise.all([runSyncPhaseCheck(self, null, checkScheduleConflicts), zones]).then(([rows, zoneSeconds]) => {
-          if (alive) setState({ phase: { status: "done", self, rows }, zoneSeconds });
-        });
+        const rows = await runSyncPhaseCheck(self, null, checkScheduleConflicts);
+        if (alive) setState({ phase: { status: "done", self, rows }, zoneSeconds });
       })
       .catch(() => {
         if (alive) setState({ phase: { status: "failed" }, zoneSeconds: null });

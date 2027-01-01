@@ -7,26 +7,23 @@ export const ASSIGN_EVIDENCE_MAX = 5;
 export type AssignTarget = { type: "person" | "org_unit"; id: string; name: string; secondary: string | null };
 type AssetLike = { id: string; lifecycleStatus: string; condition: string | null; custody: { type: "person" | "org_unit"; id: string; name: string | null } | null };
 
-/** FE 02: the list route starts with Select Asset; the profile route already knows the asset. */
+/** Without a chosen asset the flow starts with Select Asset; the profile route already knows the asset. */
 export function assignSteps(selectAsset: boolean) {
   return [...(selectAsset ? ["Select Asset"] : []), "Assign Details", "Review", "Done"];
 }
 
-export function assignOrigin(from: string | undefined, assetId: string | null) {
-  if (from === "assignments" || !assetId) return { href: "/asset-workspace/assignments", label: "Assignments" };
-  return { href: `/asset-workspace/assets/${encodeURIComponent(assetId)}`, label: "Asset Profile" };
+export function assignOrigin(assetId: string | null) {
+  if (!assetId) return { href: "/asset-workspace/assets", label: "Assets" };
+  return { href: profileHref(assetId), label: "Asset Profile" };
 }
 
-/** Profile and actions opened from Assignments live under `/assignments/{id}` so the sidebar keeps Assignments active. */
-export function profileHref(assetId: string, fromAssignments: boolean) {
-  return `/asset-workspace/${fromAssignments ? "assignments" : "assets"}/${encodeURIComponent(assetId)}`;
+export function profileHref(assetId: string) {
+  return `/asset-workspace/assets/${encodeURIComponent(assetId)}`;
 }
 
-export function actionHref(assetId: string, action: "assign" | "transfer" | "return", fromAssignments: boolean) {
-  return `${profileHref(assetId, fromAssignments)}/${action}`;
+export function actionHref(assetId: string, action: "assign" | "transfer" | "return") {
+  return `${profileHref(assetId)}/${action}`;
 }
-
-export const inAssignments = (pathname: string) => /^\/asset-workspace\/assignments(\/|$)/.test(pathname);
 
 export function assetAssignBlock(asset: AssetLike): CustodyBlock | null {
   return assignBlock({

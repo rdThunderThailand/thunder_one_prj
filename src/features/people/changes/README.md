@@ -4,37 +4,25 @@ Change-request roster + approve/reject detail panel (`/people/changes`) — HR M
 "การเปลี่ยนแปลง" page. Nests under `people/` per
 `docs/adr/0034-feature-folders-nest-under-app.md`.
 
-> R&D placeholder — mock data, no backend yet.
+Real data from Thunder_Core's People P4 routes (`GET/PATCH /api/core/v1/tenants/:id/changes/**`). The People
+Service serves the same data at `/people/v1/...`; the path switches when the BFF calls Core through the gateway
+(ClickUp CU-14ynqxzj21u and the gateway 1/2 card).
 
+- `app/(dashboard)/(application)/people/changes/page.tsx` — Server Component: loads up to 100 requests and maps
+  them with `core-mapper.ts`.
+- `services/change-requests-api.ts` — `getChangeRequests` (server-only, `coreGet`, fails open to `null`),
+  `decideChangeRequest` (client-safe, `requestApi` via `/api/proxy`).
+- `core-mapper.ts` — Core request → `ChangeRow`; tiles and tabs from Core's tenant-wide `counts`.
 - `components/`
-  - `ChangesPage` — owns `activeTab`, `selectedId`, and `statusOverrides` (one approve/reject
-    override per change id) state; everything else below is presentational. Defaults `selectedId`
-    to `"c-1"` (ณิชา รัตนกุล), matching the reference mockup's initial screenshot.
-  - `ChangesHeader` — title + Export/Create-change actions, both inert
-  - `ChangesStatTilesRow` — 5 tiles (total + one per status)
-  - `ChangesTabs` — **real**, client-side filtering by resolved status (an approved/rejected row
-    moves tabs immediately) — same pattern as `people/personnel`'s `PersonnelTabs`
-  - `ChangesFilterBar` — search + type/unit/date/status filters + view toggle, all inert, same
-    convention as `people/personnel`'s `PersonnelFilterBar`
-  - `ChangeTableControls` — decorative pagination, single page (8 rows), same as
-    `people/personnel`'s `PersonnelTableControls`
-  - `ChangeTable` — **real row selection** (click opens the row in `ChangeDetailPanel`, same
-    "select, don't navigate" pattern as `people/org-structure`'s chart nodes and
-    `people/new-hires`'s table). Exports `statusBadge`, reused by the detail panel so both stay in
-    sync on label/color.
-  - `ChangeDetailPanel` — **real, working Approve/Reject** — client-local state only, not persisted
-    or reflected in this page's stat tiles/tabs, same discipline as
-    `asset-intelligence/departments`'s `RequestsPage`. The buttons only render while
-    `resolvedStatus === "pending-approval"`; approving sets the override to `"completed"`,
-    rejecting to `"cancelled"`. Its other two tabs (กระบวนการอนุมัติ/ประวัติการดำเนินการ) share the
-    same "no data for this tab" placeholder used across this App wherever a mockup didn't show that
-    tab's content.
-- `mock-data.ts` — `changeTabs`/`changeStatTiles` carry the mockup's own header counts (8/3/3/1/1/0)
-  as static labels; they do **not** update when a row is approved/rejected (same "mockup number vs.
-  small sample" gap documented in `people/personnel`'s mock-data.ts). Only `"c-1"`'s row has a
-  `note` and a full `before`/`after` snapshot — the mockup's own verified detail-panel example;
-  every other row's panel falls back to a plain `fromValue → toValue` line — see the type's own
-  comment.
+  - `ChangesPage` — owns `activeTab` and `selectedId`; shows `LoadFailure` when the fetch failed.
+  - `ChangeDetailPanel` — **real Approve/Reject** on a request waiting for approval: writes the decision to Core
+    and refreshes the page. Core allows it for tenant admins only (a manager gets Core's 403 message as a toast).
+    Approving records the decision; Core does not apply the new value to the member (People P4 v1).
+  - `ChangeTable`, `ChangesStatTilesRow`, `ChangesTabs`, `ChangeTableControls` — presentational.
+  - `ChangesHeader`, `ChangesFilterBar` — inert, as before.
 
-**Not built yet**: every dropdown filter, search, sort, pagination, row checkbox/actions,
-Export/Create Change, and the detail panel's other two tabs.
+Core has no before/after snapshot (unit, team, manager) for a request, so the panel shows `from → to`. Salary
+changes are not change requests in Core (compensation is super-admin data).
+
+**Not built yet**: creating a change request, the filters, search, sort, pagination past 100 requests, row
+actions, Export, and the detail panel's other two tabs.

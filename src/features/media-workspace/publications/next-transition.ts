@@ -1,6 +1,7 @@
 import type { DraftFields } from "./store/usePublicationDraftStore";
 // Explicit .ts extension so the .check.mts beside this file can load it under
 // Node's ESM resolver, which does no extension guessing.
+import { thai, type Tr } from "./delivery-copy.ts";
 import { validateStep, type WizardStepId } from "./step-validation.ts";
 
 /**
@@ -22,9 +23,10 @@ export type NextOutcome =
 export async function attemptNext(
   step: WizardStepId,
   state: DraftFields,
-  persist: () => Promise<unknown>
+  persist: () => Promise<unknown>,
+  tr: Tr = thai
 ): Promise<NextOutcome> {
-  const result = validateStep(step, state);
+  const result = validateStep(step, state, tr);
   if (!result.valid) return { kind: "invalid", errors: result.errors };
 
   try {

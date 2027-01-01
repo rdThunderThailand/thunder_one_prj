@@ -98,7 +98,7 @@ export function WarrantyFlowView({ context, assetId, warrantyId, from, firstData
   const flow = useWarrantyFlow(context, assetId, warrantyId, firstData);
   const select = useWarrantySelect(context, flow.first, !assetId);
   const id = assetId ?? flow.picked?.id ?? null;
-  const profile = id ? profileHref(id, false) : null;
+  const profile = id ? profileHref(id) : null;
   const back = from === "profile" && profile ? profile : WARRANTY_TAB;
   const title = flow.edit ? EDIT_WARRANTY_TITLE : ADD_WARRANTY_TITLE;
   const steps = warrantySteps(!assetId);

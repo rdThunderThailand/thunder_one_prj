@@ -5,6 +5,7 @@
 
 import { useMemo, useState } from "react";
 import { MediaThumb } from "@/components/ui/MediaThumb";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { formatDuration } from "@/features/media-workspace/playlists/duration";
 import { mediaKindLabel } from "@/lib/media-kind";
@@ -90,16 +91,22 @@ function PlaylistTimelineStrip({ items, assets, schedule, frame, onSeek }: {
         {items.map((item, index) => {
           const asset = assetById[item.mediaAssetId];
           const seconds = item.durationSeconds ?? asset?.duration_seconds ?? null;
-          const active = frame?.item?.mediaAssetId === item.mediaAssetId;
+          // ADR 0103: a Playlist may repeat an Asset, so its place in the list is what tells rows apart.
+          const active = frame?.itemIndex === index;
           return (
             <button
-              key={item.mediaAssetId}
+              key={index}
               type="button"
               onClick={() => onSeek(schedule.starts[schedule.order.indexOf(index)] ?? 0)}
               className="w-36 shrink-0 text-left"
             >
               <span className={`relative block aspect-video overflow-hidden rounded-lg border-2 bg-t1-black ${active ? "border-primary" : "border-transparent hover:border-primary-foreground/30"}`}>
-                <MediaThumb url={previews.urls[item.mediaAssetId]} kind={asset?.kind} alt={item.label ?? ""} className="h-full w-full rounded-none" />
+                <MediaThumb
+                  {...mediaThumbUrls(previews, item.mediaAssetId)}
+                  kind={asset?.kind}
+                  alt={item.label ?? ""}
+                  className="h-full w-full rounded-none"
+                />
                 <span className="absolute left-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded bg-overlay px-1 text-2xs font-bold text-primary-foreground">{index + 1}</span>
               </span>
               <span className="mt-1.5 block truncate text-ui font-semibold text-primary-foreground">{item.label ?? "Untitled item"}</span>

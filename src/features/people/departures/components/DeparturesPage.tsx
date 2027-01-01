@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { departureRows, type DepartureTab } from "../mock-data";
+import { LoadFailure } from "@/features/people/shared";
+import { departureStatTiles, departureTabs, matchesTab } from "../core-mapper";
+import type { DepartureCounts, DepartureRow, DepartureTab } from "../types";
 import { DepartureDetailPanel } from "./DepartureDetailPanel";
 import { DepartureTable } from "./DepartureTable";
 import { DepartureTableControls } from "./DepartureTableControls";
@@ -10,34 +12,48 @@ import { DeparturesHeader } from "./DeparturesHeader";
 import { DeparturesStatTilesRow } from "./DeparturesStatTilesRow";
 import { DeparturesTabs } from "./DeparturesTabs";
 
-// HR Manager — departures roster + offboarding detail panel
-// (`/people/departures`). Defaults to "d-1" (สมชาย วงศ์ดี) selected,
-// matching the reference mockup's initial screenshot.
-export function DeparturesPage() {
-  const [activeTab, setActiveTab] = useState<DepartureTab["id"]>("all");
-  const [selectedId, setSelectedId] = useState<string | null>("d-1");
+const NO_COUNTS: DepartureCounts = { total: 0, inProgress: 0, dueSoon: 0, completed: 0, cancelled: 0 };
 
-  const rows = useMemo(
-    () => (activeTab === "all" ? departureRows : departureRows.filter((row) => row.status === activeTab)),
-    [activeTab]
-  );
+interface DeparturesPageProps {
+  /** Core's offboarding cases (`GET /tenants/:id/offboardings`, see ../core-mapper.ts). `null` when the fetch
+   *  failed or no tenant/session was resolved — same "explicit error state, not fake content" discipline as
+   *  people/personnel. */
+  rows: DepartureRow[] | null;
+  counts: DepartureCounts | null;
+  /** For the step and close calls. `null` makes the panel read-only. */
+  tenantId: string | null;
+}
+
+// HR Manager — departures roster + offboarding detail panel (`/people/departures`). Tabs filter the loaded
+// cases client-side; tiles and tab counts are Core's tenant-wide counts.
+export function DeparturesPage({ rows, counts, tenantId }: DeparturesPageProps) {
+  const [activeTab, setActiveTab] = useState<DepartureTab["id"]>("all");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const tally = counts ?? NO_COUNTS;
+
+  const visibleRows = useMemo(() => (rows ?? []).filter((row) => matchesTab(row, activeTab)), [rows, activeTab]);
+  const selected = rows?.find((row) => row.id === selectedId) ?? null;
 
   return (
     <div className="flex flex-col gap-6">
       <DeparturesHeader />
-      <DeparturesStatTilesRow />
-      <DeparturesTabs active={activeTab} onChange={setActiveTab} />
+      <DeparturesStatTilesRow tiles={departureStatTiles(tally)} />
+      <DeparturesTabs tabs={departureTabs(tally)} active={activeTab} onChange={setActiveTab} />
       <DeparturesFilterBar />
-      <DepartureTableControls />
+      <DepartureTableControls shown={visibleRows.length} total={tally.total} />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <div className="lg:col-span-3">
-          <DepartureTable rows={rows} selectedId={selectedId} onSelect={setSelectedId} />
+      {rows === null ? (
+        <LoadFailure message="ไม่สามารถโหลดข้อมูลการออกจากองค์กรได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง" />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+          <div className="lg:col-span-3">
+            <DepartureTable rows={visibleRows} selectedId={selectedId} onSelect={setSelectedId} />
+          </div>
+          <div className="lg:col-span-2">
+            <DepartureDetailPanel departure={selected} tenantId={tenantId} onClose={() => setSelectedId(null)} />
+          </div>
         </div>
-        <div className="lg:col-span-2">
-          <DepartureDetailPanel selectedId={selectedId} onClose={() => setSelectedId(null)} />
-        </div>
-      </div>
+      )}
     </div>
   );
 }

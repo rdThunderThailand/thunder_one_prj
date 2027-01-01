@@ -1,3 +1,5 @@
+import type { Tr } from "../../../lib/shell-tr.ts";
+
 export interface PlayerCapabilityLine {
   key: string;
   label: string;
@@ -12,12 +14,15 @@ export function canPlayYouTubeLive(capabilities: Record<string, unknown> | undef
 /** What a Player can and cannot play, in words. Zones and Video wall appear only when the Player
  *  reported them: an absent key blocks no publish, so it must not read as "cannot". YouTube live
  *  is always listed, because there an absent key does block. Keys unknown to this build are skipped. */
-export function playerCapabilityLines(capabilities: Record<string, unknown> | undefined): PlayerCapabilityLine[] {
+export function playerCapabilityLines(
+  capabilities: Record<string, unknown> | undefined,
+  tr: Tr = (th) => th,
+): PlayerCapabilityLine[] {
   const { multi_zone_v1: multiZone, video_wall_v1: videoWall, max_video_zones: videoZones } = capabilities ?? {};
   const lines: PlayerCapabilityLine[] = [];
   if (typeof multiZone === "boolean") {
-    const limit = multiZone && typeof videoZones === "number" ? ` (วิดีโอได้ ${videoZones} Zone)` : "";
-    lines.push({ key: "multi_zone_v1", label: `หลาย Zone${limit}`, supported: multiZone });
+    const limit = multiZone && typeof videoZones === "number" ? tr(` (วิดีโอได้ ${videoZones} Zone)`, ` (video in up to ${videoZones})`) : "";
+    lines.push({ key: "multi_zone_v1", label: `${tr("หลาย Zone", "Multiple Zones")}${limit}`, supported: multiZone });
   }
   if (typeof videoWall === "boolean") {
     lines.push({ key: "video_wall_v1", label: "Video wall", supported: videoWall });
@@ -25,7 +30,7 @@ export function playerCapabilityLines(capabilities: Record<string, unknown> | un
   const youTubeLive = canPlayYouTubeLive(capabilities);
   lines.push({
     key: "web_v1",
-    label: youTubeLive ? "YouTube live" : "YouTube live — ต้องอัปเดต player",
+    label: youTubeLive ? "YouTube live" : tr("YouTube live — ต้องอัปเดต player", "YouTube live — update the Player"),
     supported: youTubeLive,
   });
   return lines;

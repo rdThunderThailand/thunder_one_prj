@@ -99,6 +99,6 @@ Terminology line updated: the Program list page and Edit page say Program. (Done
 
 - **Publishing badge mixes delivery into lifecycle** — accepted as display-only; offline devices are not waited for (ADR 0080).
 - Badge filters depend on the clock (Live ⇄ Scheduled between airings); counts can shift between two page loads.
-- **Live ignores priority**: a Live Program suppressed by a higher-priority overlap (ADR 0068) is not on screen but still shows Live. Revisit with Now & Next's effective-output rule if operators trip over it.
+- **Live ignores priority**: a Live Program suppressed by a higher-priority overlap (ADR 0068) is not on screen but still shows Live. Since 2026-12-29 the page and the list say so next to the badge (ADR 0138 amendment); the badge itself stays.
 - BE-1 list read grows (thumbnail + delivery per row); needs `EXPLAIN` on the largest tenant before merge.
 - Editing a Playlist's `play_mode` from a Program leaves other Programs on that Playlist with unpublished changes until their own Publish Changes (ADR 0078).

@@ -4,7 +4,7 @@ Channel registry for business-facing publishing destinations. A Channel represen
 
 ## Implemented routes
 
-- `/media-workspace/channels` — Channel list, operational summary, filters, row actions, and a detail rail. Creating a Channel is the `components/create-wizard/` modal (`CreateChannelModal`: info → setup → review, with player picker and output mapping), opened from this page; there is no separate create route.
+- `/media-workspace/channels` — Channel list, operational summary, filters, row actions, and a detail rail whose Now playing refreshes every minute (`use-now-next-rows.ts`, ADR 0143). Creating a Channel is the `components/create-wizard/` modal (`CreateChannelModal`: info → setup → review, with player picker and output mapping), opened from this page; there is no separate create route.
 - `/media-workspace/channels/[channelId]/edit` — edit editor for an existing Channel (`ChannelEditorPage`), including Groups membership, display structure/config, and Deactivate / Delete-draft actions (`ChannelLifecycleActions`; there is no Activate button by design, per `docs/adr/0037-channel-status-derived-from-publications.md`).
 - Channel Groups have their own route and feature: `/media-workspace/channel-groups` (`features/media-workspace/channel-groups`); this feature only reads and sets a Channel's group membership.
 

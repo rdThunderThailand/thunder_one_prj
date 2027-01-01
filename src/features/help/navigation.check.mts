@@ -30,6 +30,8 @@ const cases: [string, string | null][] = [
   ["/asset-workspace/assets/register", "asset.asset-register"],
   ["/asset-workspace/assets/import", "asset.asset-import"],
   ["/asset-workspace/assets/scan", "asset.asset-scan"],
+  ["/asset-workspace/assets/assign", "asset.asset-assign"],
+  ["/asset-workspace/assets/assignment-history", "asset.assignments"],
   [`/asset-workspace/assets/${uuid}`, "asset.asset-profile"],
   [`/asset-workspace/inventory/${uuid}`, "asset.inventory-session"],
   [`/asset-workspace/categories/${uuid}`, "asset.category-detail"],

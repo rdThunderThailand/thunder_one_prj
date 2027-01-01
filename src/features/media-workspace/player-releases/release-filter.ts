@@ -3,9 +3,9 @@ export type ReleaseStatus = "not_approved" | "approved" | "withdrawn";
 type Filterable = { display_name: string; version: string; admitted: { status: "ready" | "revoked" } | null };
 
 export const STATUS_LABELS: Record<ReleaseStatus, string> = {
-  not_approved: "Not approved",
-  approved: "Approved",
-  withdrawn: "Withdrawn",
+  not_approved: "ยังไม่อนุมัติ",
+  approved: "อนุมัติแล้ว",
+  withdrawn: "ถอนแล้ว",
 };
 
 /** ADR 0028 §11 amendment 3 item 1: Withdrawn is hidden until asked for. */

@@ -8,6 +8,11 @@ Status: accepted (2026-11-25, owner decisions in chat, including the wording tab
 #464 (architecture review round 2); ADR 0099 (channel activation guards); ADR 0122 (channel delete
 refusals); ADR 0003 (`Already modified:` revision conflict).
 
+**Amended 2026-12-22 (CU-14ynqxzq9j5):** the table now holds every line in Thai and English, and the text
+follows the shell language (`src/lib/shell-tr.ts`). Where this ADR says "Thai", read "the shell language".
+An error that stays on screen is kept through `keepApiError` and worded on each render, so it follows a switch.
+`refusal-english.check.mts` fails when an English line still has Thai in it.
+
 ## Context
 
 Core sends no error code. Every refusal reaches the frontend as `{error: "<message>"}`, and

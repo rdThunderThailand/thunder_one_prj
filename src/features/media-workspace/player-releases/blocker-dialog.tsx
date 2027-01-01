@@ -6,9 +6,9 @@ import { pilotChecks, type FleetDevice, type PilotBlocker } from "./device-state
 
 /** ADR 0028 §11 item 3: why a device cannot be added, as a checklist of every guard. */
 const CHECK_STYLE = {
-  pass: { Icon: CheckCircleIcon, tone: "text-success", row: "bg-success-muted", word: "Passed" },
-  fail: { Icon: XCircleIcon, tone: "text-error", row: "bg-error-muted", word: "Failed" },
-  unknown: { Icon: InfoIcon, tone: "text-muted-foreground", row: "bg-muted", word: "Not known" },
+  pass: { Icon: CheckCircleIcon, tone: "text-success", row: "bg-success-muted", word: "ผ่าน" },
+  fail: { Icon: XCircleIcon, tone: "text-error", row: "bg-error-muted", word: "ไม่ผ่าน" },
+  unknown: { Icon: InfoIcon, tone: "text-muted-foreground", row: "bg-muted", word: "ไม่ทราบ" },
 } as const;
 
 export function BlockerDialog({ device, blocker }: { device: FleetDevice; blocker: PilotBlocker }) {
@@ -23,10 +23,10 @@ export function BlockerDialog({ device, blocker }: { device: FleetDevice; blocke
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {device.name} cannot be added
+            เพิ่ม {device.name} ไม่ได้
           </DialogTitle>
           <DialogDescription>
-            Blocked by: {blocker.reason}
+            สาเหตุ: {blocker.reason}
           </DialogDescription>
         </DialogHeader>
         <ul className="grid gap-2">

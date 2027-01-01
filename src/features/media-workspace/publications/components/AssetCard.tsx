@@ -4,8 +4,13 @@ import Image from "next/image";
 import { CheckIcon, ListIcon, PlayIcon } from "@/components/ui/icons";
 import { LazyVideo } from "@/components/ui/LazyVideo";
 import { isVideoUrl } from "@/lib/media-kind";
+import { trFor } from "../delivery-copy";
 import type { MediaAsset } from "../types";
+import { ReadinessBadge } from "@/features/media-workspace/assets/components/ReadinessBadge";
+import { isRefusal, playbackReadiness, readinessMessage } from "@/features/media-workspace/assets/upload/playback-readiness";
+import { useAppLocale } from "@/lib/use-app-locale";
 import type { PlaylistListItem } from "@/features/media-workspace/playlists";
+import type { TranscodeStatus } from "@/types/domain";
 
 type AssetCardBaseProps = {
   previewUrl?: string;
@@ -17,10 +22,12 @@ type AssetCardBaseProps = {
 };
 
 type AssetCardProps =
-  | (AssetCardBaseProps & { kind: "asset"; asset: MediaAsset })
+  | (AssetCardBaseProps & { kind: "asset"; asset: MediaAsset; transcode?: TranscodeStatus })
   | (AssetCardBaseProps & { kind: "playlist"; playlist: PlaylistListItem });
 
 export function AssetCard(props: AssetCardProps) {
+  const locale = useAppLocale();
+  const tr = trFor(locale);
   const { previewUrl, thumbnailUrl, selected, onSelect, disabled, aspect = "square" } = props;
 
   if (props.kind === "playlist") {
@@ -30,7 +37,7 @@ export function AssetCard(props: AssetCardProps) {
         type="button"
         onClick={onSelect}
         disabled={disabled}
-        title={disabled ? "ประเภทเนื้อหานี้ไม่ตรงกับประเภทของ Publication นี้" : undefined}
+        title={disabled ? tr("ประเภทเนื้อหานี้ไม่ตรงกับประเภทของ Program นี้", "This content does not match the type of this Program") : undefined}
         className={`group relative flex flex-col overflow-hidden rounded-xl border text-left transition-colors ${
           selected
             ? "border-primary ring-2 ring-primary"
@@ -81,7 +88,7 @@ export function AssetCard(props: AssetCardProps) {
         <div className="flex flex-col gap-1 p-2">
           <p className="truncate text-xs font-medium text-foreground">{playlist.name}</p>
           <p className="text-ui text-muted-foreground">
-            {playlist.item_count} items
+            {tr(`${playlist.item_count} รายการ`, `${playlist.item_count} items`)}
             {playlist.created_at ? ` · ${new Date(playlist.created_at).toLocaleDateString()}` : ""}
           </p>
           <span className="inline-flex w-fit items-center rounded-full bg-accent px-1.5 py-0.5 text-2xs font-medium text-primary">
@@ -92,28 +99,34 @@ export function AssetCard(props: AssetCardProps) {
     );
   }
 
-  const { asset } = props;
+  const { asset, transcode } = props;
   const filename = asset.file?.original_filename ?? asset.title ?? asset.id;
   const isVideo =
     asset.kind === "video" ||
     (!asset.kind && asset.file?.mime_type?.startsWith("video/"));
-  const kindLabel = asset.kind === "web" ? "YouTube live" : isVideo ? "Video" : "Image";
+  const kindLabel = asset.kind === "web" ? "YouTube live" : isVideo ? tr("วิดีโอ", "Video") : tr("ภาพ", "Image");
   const dimensions =
     asset.width && asset.height ? `${asset.width} x ${asset.height}` : "—";
   const durationLabel = asset.duration_seconds
     ? `${Math.round(asset.duration_seconds)}s`
     : undefined;
+  const readiness = playbackReadiness(asset);
+  // A refused file keeps full contrast, so its badge can be read.
+  const isRefused = isRefusal(readiness);
+  const disabledReason = readiness && isRefused
+    ? readinessMessage(readiness, locale)
+    : tr("ชนิดไฟล์ไม่ตรงกับประเภทของ Program นี้", "This file does not match the type of this Program");
   return (
     <button
       type="button"
       onClick={onSelect}
       disabled={disabled}
-      title={disabled ? "ชนิดไฟล์ไม่ตรงกับประเภทของ Publication นี้" : undefined}
+      title={disabled ? disabledReason : undefined}
       className={`group relative flex flex-col overflow-hidden rounded-xl border text-left transition-colors ${
         selected
           ? "border-primary ring-2 ring-primary"
           : "border-border hover:border-border"
-      } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
+      } ${disabled ? "cursor-not-allowed" : ""} ${disabled && !isRefused ? "opacity-50" : ""}`}
     >
       <div className={`relative w-full overflow-hidden bg-muted flex items-center justify-center ${aspect === "video" ? "aspect-video" : "aspect-square"}`}>
         {isVideo && thumbnailUrl ? (
@@ -153,6 +166,7 @@ export function AssetCard(props: AssetCardProps) {
             {durationLabel}
           </span>
         )}
+        <ReadinessBadge asset={asset} transcode={transcode} className="absolute right-1.5 top-1.5 py-0" />
         <span
           className={`absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 ${
             selected

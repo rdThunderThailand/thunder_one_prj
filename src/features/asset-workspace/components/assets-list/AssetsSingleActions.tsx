@@ -1,128 +1,118 @@
-"use client";
-
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { useState } from "react";
 import { Button } from "@/components/ui/lovable/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/lovable/dialog";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/lovable/dropdown-menu";
 import {
-  AssignmentIcon, ChevronDownIcon, DisposeIcon, LocationIcon, RefreshIcon, RetireIcon, TransferIcon,
+  CheckSquareIcon, ChevronDownIcon, DisposeIcon, FolderIcon, LocationIcon, RefreshIcon, RetireIcon, TransferIcon, UserPlusIcon,
 } from "@/components/ui/icons";
+import { assetReturnBlock } from "../../domain/assignment-return";
 import type { AssetListRow } from "../../services/assets-list-types";
 import { DisabledHint } from "../asset-profile/ProfileControls";
-import { selectionOutcome, singleOnlyHint, statusMenu, type SelectionAction } from "./selection-actions";
+import { TH, TH_ROW_MENU } from "./assets-th";
+import { selectionOutcome, statusMenu, type SelectionAction } from "./selection-actions";
 
-const BUTTONS = [
-  { action: "assign", label: "Assign", Icon: AssignmentIcon },
-  { action: "transfer", label: "Transfer", Icon: TransferIcon },
-  { action: "move-location", label: "Move Location", Icon: LocationIcon },
-] as const;
 const STATUS_ICONS = { "change-status": RefreshIcon, retire: RetireIcon, dispose: DisposeIcon } as const;
-const BUTTON_CLASS = "px-2 max-sm:h-10";
+const BUTTON_CLASS = "h-7.5 gap-1.25 rounded-sm px-2.5 text-2xs leading-4.5 font-normal max-sm:h-10";
+const ICON_CLASS = "size-3.5 text-primary";
 
-type Blocked = { title: string; body: string; alternative: { label: string; href: string } | null };
-
-/** One selected asset: open its action page, or explain why it can't. Two or more: greyed out with a hint. */
-export function AssetsSingleActions({ row, count }: { row: AssetListRow | null; count: number }) {
-  const [blocked, setBlocked] = useState<Blocked | null>(null);
-
-  if (!row || count !== 1) {
+/** `href`: the page that runs the action. Without one the button is disabled and `reason` says why. */
+function ActionButton({ href, reason, children }: { href?: string | null; reason: string; children: ReactNode }) {
+  if (href) {
     return (
-      <>
-        {BUTTONS.map(({ action, label, Icon }) => (
-          <DisabledHint key={action} below reason={singleOnlyHint(action)}>
-            <Button disabled variant="outline" size="sm" className={BUTTON_CLASS}>
-              <Icon aria-hidden="true" className="size-4" />
-              {label}
-            </Button>
-          </DisabledHint>
-        ))}
-        <DisabledHint below reason={singleOnlyHint("status")}>
-          <Button disabled variant="outline" size="sm" className={BUTTON_CLASS}>
-            Update Status
-            <ChevronDownIcon aria-hidden="true" className="size-3" />
-          </Button>
-        </DisabledHint>
-      </>
+      <Button asChild variant="outline" size="sm" className={BUTTON_CLASS}>
+        <Link href={href}>{children}</Link>
+      </Button>
     );
   }
+  return (
+    <DisabledHint below reason={reason}>
+      <Button disabled variant="outline" size="sm" className={BUTTON_CLASS}>{children}</Button>
+    </DisabledHint>
+  );
+}
 
-  function open(action: SelectionAction) {
-    const outcome = selectionOutcome(row!, action);
-    if (!("href" in outcome)) setBlocked(outcome);
+/** The PO's actions, in the PO's order. They run for one asset; there is no backend for several at once yet. */
+export function AssetsSingleActions({ row }: { row: AssetListRow | null }) {
+  const reason = row ? TH.notForThisAsset : TH.singleOnly;
+  function pageOf(action: SelectionAction) {
+    const outcome = row && selectionOutcome(row, action);
+    return outcome && "href" in outcome ? outcome.href : null;
   }
+  const returnable = row && !assetReturnBlock({ lifecycleStatus: row.status, custody: row.custody });
 
   return (
     <>
-      {BUTTONS.map(({ action, label, Icon }) => {
-        const outcome = selectionOutcome(row, action);
-        const content = (
-          <>
-            <Icon aria-hidden="true" className="size-4" />
-            {label}
-          </>
-        );
-        return "href" in outcome ? (
-          <Button key={action} asChild variant="outline" size="sm" className={BUTTON_CLASS}>
-            <Link href={outcome.href}>{content}</Link>
-          </Button>
-        ) : (
-          <Button key={action} variant="outline" size="sm" className={BUTTON_CLASS} onClick={() => open(action)}>
-            {content}
-          </Button>
-        );
-      })}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className={BUTTON_CLASS}>
-            Update Status
-            <ChevronDownIcon aria-hidden="true" className="size-3" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          {statusMenu(row).map(({ action, label, reason, href }) => {
-            const Icon = STATUS_ICONS[action];
-            return reason ? (
-              <DropdownMenuItem key={action} disabled>
-                <Icon aria-hidden="true" />
-                {label}
-                <span className="ml-auto rounded-control bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground">{reason}</span>
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem key={action} asChild>
-                <Link href={href}>
-                  <Icon aria-hidden="true" />
-                  {label}
-                </Link>
-              </DropdownMenuItem>
-            );
-          })}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {blocked && (
-        <Dialog open onOpenChange={(next) => { if (!next) setBlocked(null); }}>
-          <DialogContent className="rounded-card bg-card p-0 sm:max-w-sm sm:rounded-card [&>button]:size-8">
-            <DialogHeader className="p-4 pb-2 text-left">
-              <DialogTitle className="pr-6">{blocked.title}</DialogTitle>
-              <DialogDescription>{blocked.body}</DialogDescription>
-            </DialogHeader>
-            <p className="mx-4 rounded-control bg-muted/60 px-3 py-2 text-xs text-foreground">
-              <span className="font-medium">{row.name}</span>
-              <span className="text-muted-foreground"> · {row.asset_code} · {row.status}</span>
-            </p>
-            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-border p-4">
-              <Button variant="outline" size="sm" onClick={() => setBlocked(null)}>Close</Button>
-              {blocked.alternative && (
-                <Button asChild variant="primary" size="sm">
-                  <Link href={blocked.alternative.href}>{blocked.alternative.label}</Link>
-                </Button>
-              )}
-            </div>
-          </DialogContent>
-        </Dialog>
+      <ActionButton href={pageOf("assign")} reason={reason}>
+        <UserPlusIcon aria-hidden="true" className={ICON_CLASS} />
+        {TH_ROW_MENU.actions.assign}
+      </ActionButton>
+      <ActionButton href={returnable ? `/asset-workspace/assets/${encodeURIComponent(row.id)}/return` : null} reason={reason}>
+        {TH.returnSelected}
+      </ActionButton>
+      <ActionButton href={pageOf("transfer")} reason={reason}>
+        <TransferIcon aria-hidden="true" className={ICON_CLASS} />
+        {TH_ROW_MENU.actions.transfer}
+      </ActionButton>
+      <ActionButton href={pageOf("move-location")} reason={reason}>
+        <LocationIcon aria-hidden="true" className={ICON_CLASS} />
+        {TH_ROW_MENU.actions["move-location"]}
+      </ActionButton>
+      {row ? <StatusMenu row={row} /> : (
+        <ActionButton reason={reason}>
+          <StatusLabel />
+        </ActionButton>
       )}
+      <ActionButton reason={TH.notAvailableYet}>
+        <CheckSquareIcon aria-hidden="true" className={ICON_CLASS} />
+        {TH.addToInventory}
+      </ActionButton>
+      <ActionButton reason={TH.notAvailableYet}>
+        <FolderIcon aria-hidden="true" className="size-3.5" />
+        {TH.addToFolder}
+      </ActionButton>
     </>
+  );
+}
+
+function StatusLabel() {
+  return (
+    <>
+      <RefreshIcon aria-hidden="true" className={ICON_CLASS} />
+      {TH.updateStatus}
+      <ChevronDownIcon aria-hidden="true" className="size-3" />
+    </>
+  );
+}
+
+function StatusMenu({ row }: { row: AssetListRow }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" className={BUTTON_CLASS}>
+          <StatusLabel />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        {statusMenu(row).map(({ action, label, reason, href }) => {
+          const Icon = STATUS_ICONS[action];
+          return reason ? (
+            <DropdownMenuItem key={action} disabled>
+              <Icon aria-hidden="true" />
+              {TH_ROW_MENU.actions[action] ?? label}
+              <span className="ml-auto rounded-control bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground">{TH_ROW_MENU.reasons[reason] ?? reason}</span>
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem key={action} asChild>
+              <Link href={href}>
+                <Icon aria-hidden="true" />
+                {TH_ROW_MENU.actions[action] ?? label}
+              </Link>
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

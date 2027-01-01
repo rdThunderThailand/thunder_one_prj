@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { MobileNavigation } from "@/components/layout/MobileNavigation";
+import { DashboardFrame } from "@/components/layout/DashboardFrame";
 import { ShortcutPlatformProvider } from "@/components/layout/ShortcutPlatform";
-import { Topbar } from "@/components/layout/Topbar";
 import { resolveRoleLabel, resolveRole } from "@/config/rbac";
 import { resolveAssetWorkspaceRole } from "@/config/asset-workspace-access";
 import { env } from "@/config/env";
+import { resolveAllowedAppIds } from "@/config/tenant-access";
 import { canSwitchTenant, getSession } from "@/features/auth/services/get-session";
 import { headers } from "next/headers";
 import { getAppLocale } from "@/lib/app-locale.server";
@@ -42,37 +42,34 @@ export default async function DashboardLayout({
   const locale = await getAppLocale(session.preferredLanguage);
   // ⌘ on Apple devices, Ctrl elsewhere, for every shortcut hint in the shell (lib/keyboard-shortcut).
   const shortcutPlatform = platformFromHeaders(await headers());
+  const allowedAppIds = resolveAllowedAppIds(session);
+  // en-CA writes dates as yyyy-mm-dd.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
 
   return (
     <ShortcutPlatformProvider platform={shortcutPlatform}>
-      <div className="flex h-full">
-        <MobileNavigation sidebarProps={{
-          tenantId,
-          tenantName,
-          availableTenants: canSwitchTenant(session) ? availableTenants : [],
-          assetWorkspaceRole,
-        }}>
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <Topbar
-              userName={userName}
-              roleLabel={roleLabel}
-              avatarUrl={avatarUrl}
-              locale={locale}
-              helpSupport={{
-                contactUrl: env.helpSupportUrl || undefined,
-                chatUrl: env.helpSupportChatUrl || undefined,
-                email: env.helpSupportEmail || undefined,
-                phone: env.helpSupportPhone || undefined,
-                hours: env.helpSupportHours || undefined,
-                statusUrl: env.helpStatusUrl || undefined,
-              }}
-            />
-            <main className="flex-1 min-w-0 overflow-y-auto bg-t1-gray-50 px-4 py-4 md:px-6 md:py-6">
-              {children}
-            </main>
-          </div>
-        </MobileNavigation>
-      </div>
+      <DashboardFrame
+        userName={userName}
+        roleLabel={roleLabel}
+        avatarUrl={avatarUrl}
+        locale={locale}
+        tenantId={tenantId}
+        tenantName={tenantName}
+        availableTenants={canSwitchTenant(session) ? availableTenants : []}
+        assetWorkspaceRole={assetWorkspaceRole}
+        allowedAppIds={allowedAppIds && [...allowedAppIds]}
+        today={today}
+        helpSupport={{
+          contactUrl: env.helpSupportUrl || undefined,
+          chatUrl: env.helpSupportChatUrl || undefined,
+          email: env.helpSupportEmail || undefined,
+          phone: env.helpSupportPhone || undefined,
+          hours: env.helpSupportHours || undefined,
+          statusUrl: env.helpStatusUrl || undefined,
+        }}
+      >
+        {children}
+      </DashboardFrame>
     </ShortcutPlatformProvider>
   );
 }

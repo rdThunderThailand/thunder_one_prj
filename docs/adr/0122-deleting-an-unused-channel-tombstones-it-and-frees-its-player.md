@@ -87,6 +87,10 @@ Gaps found on the way:
    returns the blocking Programs with the Channel detail. The editor shows a persistent notice naming
    them (linked), disables the picker, Deactivate and Delete, and repeats the list in their tooltips.
    Swapping a Player under a live Program is not supported (see options).
+   **Amended 2026-12-22:** the picker stays open when the Channel has no Player. Since Core ADR 0038
+   (Thunder_Core#615) an Active Channel loses its Player when that screen is deleted, and binding a new one
+   is the way back. Deactivate and Delete stay locked. A new screen gets a live Program only after a
+   re-publish, so Program Detail lists the Channel in its drift card (ADR 0049 §11) until that is done.
 6. **The wizard can save a Channel without a Player.** With no Player picked, the last button reads
    Save as Draft and sends `as_draft: true`; with a Player it still creates an Active Channel.
 7. **Feedback** follows [ADR 0123](0123-success-is-a-toast-failure-stays-inline-decisions-are-dialogs.md).

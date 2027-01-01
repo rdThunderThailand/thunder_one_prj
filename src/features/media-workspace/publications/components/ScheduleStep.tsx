@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../delivery-copy";
 import type { ContentEnd } from "../content-end";
-import { scheduleText, timezoneText } from "../program-text";
+import { countText, scheduleText, timezoneText } from "../program-text";
 import { draftToSchedule, scheduleToDraft, todayIn, validateDraftNow } from "../schedule-preset";
 import { SYNC_PHASE_FAILED, syncPhaseMismatches, type SyncPhaseRows } from "../sync-phase";
 import type { OverlapReading } from "../overlap-reading";
@@ -36,13 +38,14 @@ export function ScheduleStep({
   ownZoneSeconds = null,
   contentEnd = null,
 }: ScheduleStepProps) {
+  const tr = trFor(useAppLocale());
   const schedule = usePublicationDraftStore((s) => s.schedule);
   const setSchedule = usePublicationDraftStore((s) => s.setSchedule);
   const programName = usePublicationDraftStore((s) => s.basicInfo.name);
   const [today] = useState(() => todayIn(schedule.timezone));
   const [editing, setEditing] = useState(false);
 
-  const messages = Object.values(validateDraftNow(schedule));
+  const messages = Object.values(validateDraftNow(schedule, false, tr));
   const isInvalid = messages.length > 0;
 
   const phaseCount =
@@ -60,8 +63,8 @@ export function ScheduleStep({
         </ul>
       ) : (
         <ScheduleFacts
-          text={scheduleText(draftToSchedule(schedule), contentEnd)}
-          timezone={timezoneText(schedule.timezone)}
+          text={scheduleText(draftToSchedule(schedule), contentEnd, tr)}
+          timezone={timezoneText(schedule.timezone, tr)}
         />
       )}
 
@@ -69,26 +72,29 @@ export function ScheduleStep({
         variant={isInvalid && showErrors ? "default" : "outline"}
         onClick={() => setEditing(true)}
       >
-        แก้เวลา
+        {tr("แก้เวลา", "Edit schedule")}
       </Button>
 
       {checkingConflicts ? (
-        <p className="text-sm text-muted-foreground">กำลังตรวจว่าเวลาทับกับ Program อื่นหรือไม่…</p>
+        <p className="text-sm text-muted-foreground">{tr("กำลังตรวจว่าเวลาทับกับ Program อื่นหรือไม่…", "Checking whether other Programs overlap…")}</p>
       ) : conflictsError ? (
-        <p className="text-sm text-muted-foreground">ตรวจไม่ได้ว่าเวลาทับกับ Program อื่นหรือไม่ ยังเผยแพร่ได้</p>
+        <p className="text-sm text-muted-foreground">{tr("ตรวจไม่ได้ว่าเวลาทับกับ Program อื่นหรือไม่ ยังเผยแพร่ได้", "Could not check whether other Programs overlap. You can still publish.")}</p>
       ) : (
         <OverlapNotice
           overlaps={overlaps}
-          ending="ดูรายชื่อได้ในขั้นตรวจสอบ"
+          ending={tr("ดูรายชื่อได้ในขั้นตรวจสอบ", "See the list in Review.")}
         />
       )}
 
       {phaseCount > 0 && (
         <div className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-warning">
-          {`มี ${phaseCount} Program ที่ทำให้จอในกลุ่มซิงค์เล่นไม่ตรงจังหวะ ดูรายละเอียดได้ในขั้นตรวจสอบ`}
+          {tr(
+            `มี ${phaseCount} Program ที่ทำให้จอในกลุ่มซิงค์เล่นไม่ตรงจังหวะ ดูรายละเอียดได้ในขั้นตรวจสอบ`,
+            `${countText(phaseCount, "Program", tr)} can put screens in a sync Group out of step. See the details in Review.`,
+          )}
         </div>
       )}
-      {syncPhase.status === "failed" && <p className="text-sm text-muted-foreground">{SYNC_PHASE_FAILED}</p>}
+      {syncPhase.status === "failed" && <p className="text-sm text-muted-foreground">{tr(...SYNC_PHASE_FAILED)}</p>}
 
       {editing && (
         <EditScheduleModal
@@ -96,7 +102,7 @@ export function ScheduleStep({
           initialDraft={schedule}
           playlistId={null}
           hidePlaybackPattern
-          programName={programName || "Your Program"}
+          programName={programName || tr("Program ของคุณ", "Your Program")}
           onClose={() => setEditing(false)}
           // Back through the stored shape, as a Save → re-open does, so a same-day Continuous
           // reads One-time here exactly as it will everywhere else (ADR 0083 §3).

@@ -25,7 +25,7 @@ const HEADERS = ["Date & Time", "Activity", "Asset / Reference", "User", "Detail
 function Kpi({ counts }: { counts: Activity["counts"] }) {
   const of = (n: number) => `${share(n, counts.total)} of all activities`;
   return (
-    <Card className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
+    <Card className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-4">
       <KpiTile
         icon={<FileTextIcon />}
         iconClass="text-primary"
@@ -124,7 +124,7 @@ export function SessionActivityView({ data, users }: {
   const filtered = Boolean(url.get("q") || url.get("type") || url.get("actorId") || url.get("from") || url.get("to"));
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {data && <Kpi counts={data.counts} />}
       <div className="flex flex-wrap items-center gap-2">
         <ReportFilterBar

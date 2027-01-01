@@ -61,7 +61,8 @@ The other screens of the App:
 | Screen | Route under `/asset-workspace` | Code |
 | --- | --- | --- |
 | Overview | `/` | `components/overview/` |
-| Assignments | `/assignments` | `components/assignments/`; see the [Assignments handoff](assignments.md) |
+| Assign Asset | `/assets/assign` | `components/assignments/`; see the [Assignments handoff](assignments.md) |
+| Assignment History | `/assets/assignment-history` | `components/assets-history/` |
 | Categories | `/categories` | `components/categories/`; see the [Categories handoff](categories.md) |
 | Locations | `/locations` | `components/locations/` |
 | Inventory | `/inventory` | `components/inventory/` |

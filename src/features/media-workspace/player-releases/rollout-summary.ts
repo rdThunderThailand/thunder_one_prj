@@ -12,6 +12,6 @@ export function failureBudget(failed: number, timedOut: number, limit: number) {
 
 /** Plain-language reason Core paused the rollout on its own, or null for a manual pause or no pause. */
 export function pauseReasonText(reason: string | null): string | null {
-  if (reason === "failure_limit") return "Paused automatically: too many devices failed to update.";
+  if (reason === "failure_limit") return "ระบบพักเอง เพราะเครื่องที่อัปเดตไม่สำเร็จถึงจำนวนที่กำหนดไว้";
   return null;
 }

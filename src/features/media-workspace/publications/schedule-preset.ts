@@ -1,6 +1,7 @@
 import { DEFAULT_TIMEZONE, END_OF_DAY, shiftYmd, utcToZonedParts, zonedToUtcIso } from "./schedule.ts";
 import { hasAiringLeft } from "./schedule-airing.ts";
 import type { AppLocale } from "@/lib/app-locale";
+import { thai, type Tr } from "./delivery-copy.ts";
 import type { PublicationSchedule } from "./types/index.ts";
 
 /**
@@ -153,17 +154,17 @@ export function scheduleToDraft(schedule: PublicationSchedule | null, today: str
 
 export type DraftErrors = Partial<Record<"days" | "dates" | "monthDays" | "startDate" | "endDate" | "time", string>>;
 
-const PAST_START = "วันเริ่มต้องเป็นวันนี้หรือหลังจากวันนี้";
+const pastStart = (tr: Tr) => tr("วันเริ่มต้องเป็นวันนี้หรือหลังจากวันนี้", "The start date must be today or later");
 
-function validateContinuous(draft: ScheduleDraft, today: string, nowTime: string, isStartLocked: boolean): DraftErrors {
+function validateContinuous(draft: ScheduleDraft, today: string, nowTime: string, isStartLocked: boolean, tr: Tr): DraftErrors {
   const errors: DraftErrors = {};
-  if (!draft.startDate) errors.startDate = "กรุณาเลือกวันเริ่ม";
-  else if (!isStartLocked && draft.startDate < today) errors.startDate = PAST_START;
+  if (!draft.startDate) errors.startDate = tr("กรุณาเลือกวันเริ่ม", "Choose a start date");
+  else if (!isStartLocked && draft.startDate < today) errors.startDate = pastStart(tr);
   if (!draft.endDate) return errors;
   const startKey = `${draft.startDate} ${draft.startTime}`;
   const endKey = `${draft.endDate} ${draft.endTime}`;
-  if (endKey <= startKey) errors.endDate = "วันและเวลาสิ้นสุดต้องอยู่หลังวันและเวลาเริ่ม";
-  else if (endKey <= `${today} ${nowTime}`) errors.endDate = "วันและเวลาสิ้นสุดผ่านไปแล้ว";
+  if (endKey <= startKey) errors.endDate = tr("วันและเวลาสิ้นสุดต้องอยู่หลังวันและเวลาเริ่ม", "The end must be after the start");
+  else if (endKey <= `${today} ${nowTime}`) errors.endDate = tr("วันและเวลาสิ้นสุดผ่านไปแล้ว", "The end date and time have already passed");
   return errors;
 }
 
@@ -172,40 +173,40 @@ function validateContinuous(draft: ScheduleDraft, today: string, nowTime: string
  * `nowTime` ("HH:MM", same zone) also catches an end earlier today (#222). A start before today is
  * rejected unless `isStartLocked` — a Live Program keeps its past start and edits only its end (ADR 0090).
  */
-export function validateDraft(draft: ScheduleDraft, today: string, nowTime = "00:00", isStartLocked = false): DraftErrors {
+export function validateDraft(draft: ScheduleDraft, today: string, nowTime = "00:00", isStartLocked = false, tr: Tr = thai): DraftErrors {
   const errors: DraftErrors = {};
-  if (draft.mode === "continuous") return validateContinuous(draft, today, nowTime, isStartLocked);
+  if (draft.mode === "continuous") return validateContinuous(draft, today, nowTime, isStartLocked, tr);
   const stored = toStoredSchedule(draft);
   const now = new Date(zonedToUtcIso(today, nowTime, draft.timezone));
-  if (!draft.allDay && !(draft.dailyStart < draft.dailyEnd)) errors.time = "เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม";
+  if (!draft.allDay && !(draft.dailyStart < draft.dailyEnd)) errors.time = tr("เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม", "The end time must be after the start time");
   if (draft.mode === "weekly" || draft.mode === "monthly") {
-    if (draft.mode === "weekly" && draft.days.length === 0) errors.days = "กรุณาเลือกวันในสัปดาห์อย่างน้อย 1 วัน";
-    if (draft.mode === "monthly" && draft.monthDays.length === 0) errors.monthDays = "กรุณาเลือกวันที่ในเดือนอย่างน้อย 1 วัน";
-    if (!draft.startDate) errors.startDate = "กรุณาเลือกวันเริ่ม";
-    else if (!isStartLocked && draft.startDate < today) errors.startDate = PAST_START;
-    if (draft.endDate && draft.endDate < draft.startDate) errors.endDate = "วันสิ้นสุดต้องเป็นวันเริ่มหรือหลังจากวันเริ่ม";
-    else if (draft.endDate && draft.endDate < today) errors.endDate = "วันสิ้นสุดผ่านไปแล้ว";
+    if (draft.mode === "weekly" && draft.days.length === 0) errors.days = tr("กรุณาเลือกวันในสัปดาห์อย่างน้อย 1 วัน", "Choose at least 1 day of the week");
+    if (draft.mode === "monthly" && draft.monthDays.length === 0) errors.monthDays = tr("กรุณาเลือกวันที่ในเดือนอย่างน้อย 1 วัน", "Choose at least 1 day of the month");
+    if (!draft.startDate) errors.startDate = tr("กรุณาเลือกวันเริ่ม", "Choose a start date");
+    else if (!isStartLocked && draft.startDate < today) errors.startDate = pastStart(tr);
+    if (draft.endDate && draft.endDate < draft.startDate) errors.endDate = tr("วันสิ้นสุดต้องเป็นวันเริ่มหรือหลังจากวันเริ่ม", "The end date must be on or after the start date");
+    else if (draft.endDate && draft.endDate < today) errors.endDate = tr("วันสิ้นสุดผ่านไปแล้ว", "The end date has already passed");
   }
   if (draft.mode === "dates") {
-    if (draft.dates.length === 0) errors.dates = "กรุณาเลือกวันที่อย่างน้อย 1 วัน";
-    if (draft.dates.length > MAX_DATES) errors.dates = `เลือกวันที่ได้สูงสุด ${MAX_DATES} วัน`;
-    if (draft.dates.length > 0 && draft.dates.every((d) => d < today)) errors.dates = "กรุณาเลือกวันนี้หรือวันหลังจากวันนี้อย่างน้อย 1 วัน";
+    if (draft.dates.length === 0) errors.dates = tr("กรุณาเลือกวันที่อย่างน้อย 1 วัน", "Choose at least 1 date");
+    if (draft.dates.length > MAX_DATES) errors.dates = tr(`เลือกวันที่ได้สูงสุด ${MAX_DATES} วัน`, `Choose up to ${MAX_DATES} dates`);
+    if (draft.dates.length > 0 && draft.dates.every((d) => d < today)) errors.dates = tr("กรุณาเลือกวันนี้หรือวันหลังจากวันนี้อย่างน้อย 1 วัน", "Choose at least 1 date that is today or later");
   }
-  if (draft.mode === "one-time" && !draft.startDate) errors.startDate = "กรุณาเลือกวันที่";
-  else if (draft.mode === "one-time" && draft.startDate < today) errors.startDate = "กรุณาเลือกวันนี้หรือวันหลังจากวันนี้";
+  if (draft.mode === "one-time" && !draft.startDate) errors.startDate = tr("กรุณาเลือกวันที่", "Choose a date");
+  else if (draft.mode === "one-time" && draft.startDate < today) errors.startDate = tr("กรุณาเลือกวันนี้หรือวันหลังจากวันนี้", "Choose today or a later date");
   else if (draft.mode === "one-time" && stored !== null && !hasAiringLeft(stored, now)) {
-    errors.time = "ช่วงเวลาเล่นของวันนี้ผ่านไปแล้ว";
+    errors.time = tr("ช่วงเวลาเล่นของวันนี้ผ่านไปแล้ว", "Today's airing time has already passed");
   }
   if (draft.mode !== "one-time" && Object.keys(errors).length === 0 && stored !== null && !hasAiringLeft(stored, now)) {
-    errors[draft.mode === "dates" ? "dates" : "endDate"] = "ช่วงเวลาเล่นสุดท้ายผ่านไปแล้ว กรุณาแก้วันหรือเวลาสิ้นสุด";
+    errors[draft.mode === "dates" ? "dates" : "endDate"] = tr("ช่วงเวลาเล่นสุดท้ายผ่านไปแล้ว กรุณาแก้วันหรือเวลาสิ้นสุด", "The last airing time has already passed. Change the end date or time.");
   }
   return errors;
 }
 
 /** `validateDraft` against the current moment in the draft's own zone. */
-export function validateDraftNow(draft: ScheduleDraft, isStartLocked = false): DraftErrors {
+export function validateDraftNow(draft: ScheduleDraft, isStartLocked = false, tr: Tr = thai): DraftErrors {
   const now = nowIn(draft.timezone);
-  return validateDraft(draft, now.date, now.time, isStartLocked);
+  return validateDraft(draft, now.date, now.time, isStartLocked, tr);
 }
 
 export const isDraftValid = (draft: ScheduleDraft) => Object.keys(validateDraftNow(draft)).length === 0;

@@ -17,7 +17,13 @@ export function useChannelNames(): ChannelNames | null {
         const byDevice = new Map<string, ScreenChannel[]>();
         for (const channel of channels) {
           if (!channel.player) continue;
-          const entry = { id: channel.id, channel: channel.name, player: channel.player.name };
+          const entry = {
+            id: channel.id,
+            channel: channel.name,
+            player: channel.player.name,
+            isActive: channel.lifecycle === "active",
+            groupIds: channel.groups?.map((group) => group.id) ?? [],
+          };
           byDevice.set(channel.player.id, [...(byDevice.get(channel.player.id) ?? []), entry]);
         }
         setNames(byDevice);

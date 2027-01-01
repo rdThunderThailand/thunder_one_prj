@@ -204,10 +204,13 @@ export function PlaylistEditorPage({ playlistId }: { playlistId?: string | null 
       {publishDialog && (
         <PublishChangesDialog
           contentLabel="playlist"
+          items={present.items}
+          library={assets}
           programs={affected.programs}
           onConfirm={publishDialog === "list" ? undefined : publishPlaylistChanges}
           hasRemoveOnNote={publishDialog === "saved-dates"}
           fixAction={unknownLength.keys.length ? { label: "ไปที่สื่อ", run: () => { setPublishDialog(null); unknownLength.focusFirst(); } } : undefined}
+          onGoToFile={(id) => { setPublishDialog(null); unknownLength.focusFirst(present.items.find((i) => i.mediaAssetId === id)?.key); }}
           onPublished={affected.reload}
           onClose={() => setPublishDialog(null)}
         />

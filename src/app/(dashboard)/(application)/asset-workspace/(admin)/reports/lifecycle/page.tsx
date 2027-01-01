@@ -46,7 +46,7 @@ export default async function ReportsLifecyclePage({ searchParams }: { searchPar
         summary: (
           <>
             <LifecycleKpis data={report} />
-            <div className="grid gap-3 lg:grid-cols-2">
+            <div className="grid gap-4 lg:grid-cols-2">
               <Widget title="Asset Age Distribution">
                 <ReportBody data={report}>
                   {(r) =>

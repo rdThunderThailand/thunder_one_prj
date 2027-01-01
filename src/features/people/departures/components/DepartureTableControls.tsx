@@ -1,10 +1,8 @@
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
-import { departurePageSize, departureTotalCount } from "../mock-data";
 
-// Decorative — no real pagination backend exists yet. Only one page button,
-// same as people/new-hires's NewHireTableControls (7 rows already fit on one
-// page).
-export function DepartureTableControls() {
+// Decorative — the page loads up to 100 cases in one request (Core's maximum),
+// so there is one page. `shown` is the rows in the active tab, `total` all cases.
+export function DepartureTableControls({ shown, total }: { shown: number; total: number }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <span
@@ -13,7 +11,7 @@ export function DepartureTableControls() {
       >
         แสดง
         <span className="flex items-center gap-1 rounded-lg border border-border px-2 py-1">
-          {departurePageSize}
+          100
           <ChevronDownIcon className="h-3 w-3" />
         </span>
         รายการ
@@ -21,7 +19,7 @@ export function DepartureTableControls() {
 
       <div className="flex items-center gap-4">
         <span className="text-sm text-t1-gray-400">
-          1-{departureTotalCount} จาก {departureTotalCount} รายการ
+          {shown === 0 ? 0 : 1}-{shown} จาก {total} รายการ
         </span>
         <div className="flex items-center gap-1">
           <button

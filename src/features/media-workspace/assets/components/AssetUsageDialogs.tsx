@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/lovable/alert-dialog";
 import { permanentlyDeleteMediaAsset } from "@/lib/api/media-api";
 import type { AssetDeleteBlockers } from "@/types/domain";
-import { isDeleteBlocked, isInUse, trashUsageLoadingCopy } from "../asset-usage";
+import { isDeleteBlocked, isInUse, trashUsageLoadingCopy, usageSummary } from "../asset-usage";
 import { useAssetUsage } from "../useAssetUsage";
 import { BlockedEntries, UsageEntries } from "./UsageLists";
 
@@ -31,7 +31,7 @@ export function TrashUsageNotice({ items }: { items: AssetRef[] }) {
   const { usage, loading, failed } = useAssetUsage(items.map((item) => item.id));
   const entries = items.flatMap((item) => {
     const itemUsage = usage?.[item.id];
-    return itemUsage && isInUse(itemUsage) ? [{ id: item.id, label: item.label, usage: itemUsage }] : [];
+    return itemUsage && usageSummary(itemUsage) ? [{ id: item.id, label: item.label, usage: itemUsage }] : [];
   });
   return (
     <div role="status" aria-busy={loading}>
@@ -43,10 +43,14 @@ export function TrashUsageNotice({ items }: { items: AssetRef[] }) {
         <p className="text-xs text-muted-foreground">Not used anywhere.</p>
       ) : (
         <div className="space-y-2">
-          <p className="rounded-lg bg-warning-muted p-3 text-xs leading-5 text-warning">
-            Screens keep playing a file in Trash until it is removed from the Playlists and Layouts below. Programs that use it cannot publish
-            changes until it is removed or recovered.
-          </p>
+          {entries.some((entry) => isInUse(entry.usage)) ? (
+            <p className="rounded-lg bg-warning-muted p-3 text-xs leading-5 text-warning">
+              Screens keep playing a file in Trash until it is removed from the Playlists and Layouts below. Programs that use it cannot publish
+              changes until it is removed or recovered.
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">Used only by Playlists or Layouts in Trash. They still hold it if you recover them.</p>
+          )}
           <UsageEntries entries={entries} />
         </div>
       )}
@@ -76,7 +80,9 @@ export function TrashAssetsDialog({
         <TrashUsageNotice items={items} />
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>Move to Trash</AlertDialogAction>
+          <AlertDialogAction className={buttonVariants({ variant: "destructive" })} onClick={onConfirm}>
+            Move to Trash
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

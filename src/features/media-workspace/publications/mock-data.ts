@@ -34,22 +34,23 @@ export type PriorityId = "low" | "normal" | "high" | "urgent";
 export interface PriorityOption {
   id: PriorityId;
   label: string;
+  labelEn: string;
   color: string;
 }
 
 export const priorities: PriorityOption[] = [
-  { id: "low", label: "ต่ำ", color: "bg-border" },
-  { id: "normal", label: "ปกติ", color: "bg-success" },
-  { id: "high", label: "สูง", color: "bg-warning" },
-  { id: "urgent", label: "ด่วน", color: "bg-error" },
+  { id: "low", label: "ต่ำ", labelEn: "Low", color: "bg-border" },
+  { id: "normal", label: "ปกติ", labelEn: "Normal", color: "bg-success" },
+  { id: "high", label: "สูง", labelEn: "High", color: "bg-warning" },
+  { id: "urgent", label: "ด่วน", labelEn: "Urgent", color: "bg-error" },
 ];
 
 export const wizardSteps = [
-  { step: 1, label: "เลือกสื่อ" },
-  { step: 2, label: "เตรียมสื่อ" },
-  { step: 3, label: "ตั้งค่า Program" },
-  { step: 4, label: "ตรวจสอบ" },
-  { step: 5, label: "เผยแพร่" },
+  { step: 1, label: "เลือกสื่อ", labelEn: "Choose content" },
+  { step: 2, label: "เตรียมสื่อ", labelEn: "Prepare content" },
+  { step: 3, label: "ตั้งค่า Program", labelEn: "Set up Program" },
+  { step: 4, label: "ตรวจสอบ", labelEn: "Review" },
+  { step: 5, label: "เผยแพร่", labelEn: "Publish" },
 ];
 
 export const contentTabs = [

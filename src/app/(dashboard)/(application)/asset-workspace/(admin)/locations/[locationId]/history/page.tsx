@@ -34,7 +34,7 @@ export default async function LocationHistoryTab({
   const latest = all.data?.rows[0];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <LocationTabHeader
         title="History"
         count={count(all)}

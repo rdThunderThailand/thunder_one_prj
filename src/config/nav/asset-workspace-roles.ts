@@ -15,7 +15,6 @@ const ADMIN_SECTIONS: NavSection[] = [
     label: "Asset Management",
     items: [
       { label: "Assets", href: `${BASE}/assets` },
-      { label: "Assignments", href: `${BASE}/assignments` },
       { label: "Inventory", href: `${BASE}/inventory` },
     ],
   },
@@ -36,7 +35,7 @@ const ADMIN_SECTIONS: NavSection[] = [
   },
 ];
 
-const MANAGER_ITEMS: ReadonlySet<string> = new Set(["Assets", "Assignments", "Inventory", "Reports"]);
+const MANAGER_ITEMS: ReadonlySet<string> = new Set(["Assets", "Inventory", "Reports"]);
 
 // Employee links under the pinned Home, in the persona map §3 order.
 const EMPLOYEE_LINKS: NavItem[] = [

@@ -37,6 +37,10 @@ const nextConfig: NextConfig = {
       { source: "/thunder-care", destination: "/thunder-care/work-orders", permanent: false },
       { source: "/media-workspace/compositions", destination: "/media-workspace/layouts", permanent: false },
       { source: "/media-workspace/compositions/create", destination: "/media-workspace/layouts/create", permanent: false },
+      // ADR 0145: the Player update page has tabs instead of four pages. `?release=` on the old group page passes through.
+      { source: "/media-workspace/player-releases/all-devices", destination: "/media-workspace/player-releases", permanent: false },
+      { source: "/media-workspace/player-releases/pilot", destination: "/media-workspace/player-releases?tab=auto", permanent: false },
+      { source: "/media-workspace/player-releases/rollout", destination: "/media-workspace/player-releases?tab=auto", permanent: false },
       // ADR 0081: the old Publication routes. Order matters — `manage` before the catch-all.
       { source: "/media-workspace/publications/manage", destination: "/media-workspace/program", permanent: true },
       { source: "/media-workspace/publications", destination: "/media-workspace/now-next", permanent: true },

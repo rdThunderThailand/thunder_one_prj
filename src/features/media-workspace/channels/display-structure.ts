@@ -1,3 +1,4 @@
+import type { Tr } from "../../../lib/shell-tr.ts";
 import type { ChannelHealth, ChannelListItem } from "./types/index.ts";
 
 export interface StructureScreenNode {
@@ -21,6 +22,7 @@ function screenLabel(index: number): string {
  *  Player's own reported resolution when the canvas is unset. */
 export function structureNodes(
   channel: Pick<ChannelListItem, "player" | "health" | "display_config" | "expected_resolution">,
+  tr: Tr = (_, en) => en,
 ): StructureTree {
   const player = channel.player
     ? { name: channel.player.name, code: channel.player.code, health: channel.health }
@@ -44,7 +46,7 @@ export function structureNodes(
       {
         key: "1",
         label: "Screen",
-        resolution: channel.expected_resolution ?? channel.player?.resolution ?? "Not set",
+        resolution: channel.expected_resolution ?? channel.player?.resolution ?? tr("ยังไม่ได้ตั้ง", "Not set"),
         output: null,
       },
     ],

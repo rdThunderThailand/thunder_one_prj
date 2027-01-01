@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { classifyApiError, type ClassifiedError } from "@/lib/api/api-error";
+import { keepApiError, type KeptError } from "@/lib/api/api-error";
+import { useAppLocale } from "@/lib/use-app-locale";
 import { IN_USE_LEAD, programLinks } from "../../in-use/in-use-links";
 import { InUseRefusal } from "../../in-use/InUseRefusal";
 import { deleteChannel, fetchChannel } from "../services/channels-api";
 import { deleteDialogLines, deleteSuccessMessage } from "../delete-dialog-copy";
+import { trFor } from "../../publications/delivery-copy";
 import type { ChannelDetail } from "../types";
 
 /**
@@ -35,7 +37,9 @@ export function DeleteChannelDialog({
   onDeleted: () => void;
 }) {
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<ClassifiedError | null>(null);
+  const tr = trFor(useAppLocale());
+  const [failure, setFailure] = useState<KeptError | null>(null);
+  const error = failure?.say(tr);
   const [detail, setDetail] = useState<ChannelDetail | null>(null);
 
   useEffect(() => {
@@ -54,21 +58,21 @@ export function DeleteChannelDialog({
   }, [open, channelId]);
 
   const close = () => {
-    setError(null);
+    setFailure(null);
     setDetail(null);
     onClose();
   };
 
   const confirm = async () => {
     setPending(true);
-    setError(null);
+    setFailure(null);
     try {
       const { mode } = await deleteChannel(channelId, revision);
-      toast.success(deleteSuccessMessage(mode, playerName));
+      toast.success(deleteSuccessMessage(mode, playerName, tr));
       close();
       onDeleted();
     } catch (caught) {
-      setError(classifyApiError(caught, "ลบ Channel นี้ไม่สำเร็จ กรุณาลองใหม่"));
+      setFailure(keepApiError(caught, ["ลบ Channel นี้ไม่สำเร็จ กรุณาลองใหม่", "Could not delete this Channel. Please try again."]));
     } finally {
       setPending(false);
     }
@@ -78,27 +82,27 @@ export function DeleteChannelDialog({
     <Modal
       open={open}
       onClose={close}
-      title={`Delete "${channelName}"?`}
+      title={tr(`ลบ "${channelName}"?`, `Delete "${channelName}"?`)}
       footer={
         <>
           <Button type="button" variant="outline" disabled={pending} onClick={close}>
-            Cancel
+            {tr("ยกเลิก", "Cancel")}
           </Button>
-          <Button type="button" disabled={pending} onClick={() => void confirm()}>
-            {pending ? "Deleting…" : "Delete Channel"}
+          <Button type="button" variant="destructive" disabled={pending} onClick={() => void confirm()}>
+            {pending ? tr("กำลังลบ…", "Deleting…") : tr("ลบ Channel", "Delete Channel")}
           </Button>
         </>
       }
     >
-      {deleteDialogLines(detail, playerName).map((line) => (
+      {deleteDialogLines(detail, playerName, tr).map((line) => (
         <p key={line}>{line}</p>
       ))}
-      <p>This can&apos;t be undone.</p>
+      <p>{tr("ลบแล้วกู้คืนไม่ได้", "This can't be undone.")}</p>
       {error &&
         (error.reason === "in-use" ? (
           <InUseRefusal
             message={error.message}
-            lead={IN_USE_LEAD.channel}
+            lead={tr(IN_USE_LEAD.channel, "The Programs below still use this Channel. End them or move them first.")}
             load={() => fetchChannel(channelId).then((d) => programLinks(d.blocking_programs))}
             className="mt-3 text-sm text-error"
           />

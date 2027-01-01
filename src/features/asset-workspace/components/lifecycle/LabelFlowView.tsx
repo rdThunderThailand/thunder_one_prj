@@ -41,10 +41,8 @@ function LabelError({ labels }: { labels: AssetLabelsFlow }) {
   );
 }
 
-export function LabelFlowView({ context, assetId, from }: { context: string; assetId: string; from?: string }) {
-  const fromAssignments = from === "assignments";
-  const href = profileHref(assetId, fromAssignments);
-  const listHref = fromAssignments ? "/asset-workspace/assignments" : "/asset-workspace/assets";
+export function LabelFlowView({ context, assetId }: { context: string; assetId: string }) {
+  const href = profileHref(assetId);
   const detail = useProfileRead(`${context}:${assetId}:label-detail`, (signal) => getAssetDetail(context, assetId, signal));
   const files = useProfileRead(`${context}:${assetId}:label-files`, (signal) => getAssetFiles(context, assetId, signal));
   const labels = useAssetLabels(context, `label-page:${assetId}`);
@@ -95,7 +93,7 @@ export function LabelFlowView({ context, assetId, from }: { context: string; ass
   return (
     <AssignFlowWorkspace>
       <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <Link className="hover:underline" href={listHref}>{fromAssignments ? "Assignments" : "Assets"}</Link>
+        <Link className="hover:underline" href="/asset-workspace/assets">Assets</Link>
         <ChevronRightIcon aria-hidden="true" className="size-3 shrink-0" />
         <Link className="min-w-0 wrap-anywhere hover:underline" href={href}>{name}</Link>
         <ChevronRightIcon aria-hidden="true" className="size-3 shrink-0" />

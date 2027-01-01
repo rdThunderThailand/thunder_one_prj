@@ -1,53 +1,32 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { UsersIcon, XIcon } from "@/components/ui/icons";
-import type { ResolvedChangeRow } from "../mock-data";
+import { ApiError } from "@/lib/api/api-error";
+import { decideChangeRequest } from "../services/change-requests-api";
+import type { ChangeRow } from "../types";
 import { statusBadge } from "./ChangeTable";
 
 const DETAIL_TABS = ["ภาพรวม", "กระบวนการอนุมัติ", "ประวัติการดำเนินการ"] as const;
 
 interface ChangeDetailPanelProps {
-  change: ResolvedChangeRow | null;
-  onApprove: (id: string) => void;
-  onReject: (id: string) => void;
+  change: ChangeRow | null;
+  /** `null` hides approve/reject (no tenant/session resolved). */
+  tenantId: string | null;
   onClose: () => void;
 }
 
-function SnapshotBlock({ title, snapshot }: { title: string; snapshot: { unit: string; team: string; manager: string; position: string } }) {
-  return (
-    <div>
-      <h3 className="mb-2 text-sm font-semibold text-foreground">{title}</h3>
-      <dl className="space-y-1.5 text-sm">
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-muted-foreground">หน่วยงาน</dt>
-          <dd className="text-foreground">{snapshot.unit}</dd>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-muted-foreground">ทีม</dt>
-          <dd className="text-foreground">{snapshot.team}</dd>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-muted-foreground">ผู้จัดการ</dt>
-          <dd className="text-foreground">{snapshot.manager}</dd>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-muted-foreground">ตำแหน่ง</dt>
-          <dd className="text-foreground">{snapshot.position}</dd>
-        </div>
-      </dl>
-    </div>
-  );
-}
-
-// Approve/Reject is real, client-local state (owned by ChangesPage, one
-// override per change id) — same "real button, not persisted, not reflected
-// in this page's stat tiles/tabs" discipline as
-// asset-intelligence/departments's RequestsPage.
-export function ChangeDetailPanel({ change, onApprove, onReject, onClose }: ChangeDetailPanelProps) {
+// Approve/Reject write the decision to Core (`PATCH .../changes/:id`, tenant admin only: Core answers 403 for a
+// manager) and refresh the Server Component, so the table, tiles and tabs show Core's answer. Approving records
+// the decision; Core does not apply the new value to the member (People P4 v1).
+export function ChangeDetailPanel({ change, tenantId, onClose }: ChangeDetailPanelProps) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<(typeof DETAIL_TABS)[number]>(DETAIL_TABS[0]);
+  const [busy, setBusy] = useState(false);
 
   if (!change) {
     return (
@@ -58,7 +37,22 @@ export function ChangeDetailPanel({ change, onApprove, onReject, onClose }: Chan
     );
   }
 
-  const badge = statusBadge[change.resolvedStatus];
+  const badge = statusBadge[change.status];
+  const changeId = change.id;
+
+  async function decide(action: "approve" | "reject") {
+    if (!tenantId) return;
+    setBusy(true);
+    try {
+      await decideChangeRequest(tenantId, changeId, action);
+      toast.success(action === "approve" ? "อนุมัติการเปลี่ยนแปลงแล้ว" : "ปฏิเสธการเปลี่ยนแปลงแล้ว");
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <Card className="flex h-full flex-col p-4">
@@ -119,18 +113,25 @@ export function ChangeDetailPanel({ change, onApprove, onReject, onClose }: Chan
                 <dt className="text-muted-foreground">วันที่มีผล</dt>
                 <dd className="text-foreground">{change.effectiveDateLabel}</dd>
               </div>
-              {!change.before && (
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="shrink-0 text-muted-foreground">รายละเอียด</dt>
-                  <dd className="text-right text-foreground">
-                    {change.fromValue} → {change.toValue}
-                  </dd>
-                </div>
-              )}
+              <div className="flex items-center justify-between gap-3">
+                <dt className="shrink-0 text-muted-foreground">รายละเอียด</dt>
+                <dd className="text-right text-foreground">
+                  {change.fromValue} → {change.toValue}
+                </dd>
+              </div>
               <div className="flex items-start justify-between gap-3">
                 <dt className="shrink-0 text-muted-foreground">เหตุผล</dt>
                 <dd className="text-right text-foreground">{change.reason}</dd>
               </div>
+              {change.decidedByName && (
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="shrink-0 text-muted-foreground">ผู้ตัดสินใจ</dt>
+                  <dd className="text-right text-foreground">
+                    {change.decidedByName}
+                    {change.decisionNote && ` · ${change.decisionNote}`}
+                  </dd>
+                </div>
+              )}
               {change.note && (
                 <div className="flex items-start justify-between gap-3">
                   <dt className="shrink-0 text-muted-foreground">หมายเหตุ</dt>
@@ -139,13 +140,6 @@ export function ChangeDetailPanel({ change, onApprove, onReject, onClose }: Chan
               )}
             </dl>
           </div>
-
-          {change.before && change.after && (
-            <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2">
-              <SnapshotBlock title="ข้อมูลก่อนเปลี่ยนแปลง" snapshot={change.before} />
-              <SnapshotBlock title="ข้อมูลหลังเปลี่ยนแปลง" snapshot={change.after} />
-            </div>
-          )}
 
           <div className="mt-auto border-t border-border pt-4">
             <div className="flex items-center justify-between text-sm">
@@ -159,19 +153,21 @@ export function ChangeDetailPanel({ change, onApprove, onReject, onClose }: Chan
               </div>
             </div>
 
-            {change.resolvedStatus === "pending-approval" && (
+            {change.status === "pending-approval" && tenantId && (
               <div className="mt-3 flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => onReject(change.id)}
-                  className="flex-1 rounded-lg border border-error/30 py-2 text-sm font-medium text-error hover:bg-error-muted"
+                  disabled={busy}
+                  onClick={() => decide("reject")}
+                  className="flex-1 rounded-lg border border-error/30 py-2 text-sm font-medium text-error hover:bg-error-muted disabled:opacity-50"
                 >
                   ปฏิเสธ
                 </button>
                 <button
                   type="button"
-                  onClick={() => onApprove(change.id)}
-                  className="flex-1 rounded-lg bg-primary py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+                  disabled={busy}
+                  onClick={() => decide("approve")}
+                  className="flex-1 rounded-lg bg-primary py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                 >
                   อนุมัติ
                 </button>

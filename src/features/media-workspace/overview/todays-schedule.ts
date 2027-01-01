@@ -7,22 +7,42 @@
 // targets Channels and Devices at once. The check file is the only proof those branches work.
 
 import type { PublicationListItem } from "@/features/media-workspace/publications";
+import { airsOn } from "../publications/schedule-airing.ts";
+import { END_OF_DAY, utcToZonedParts } from "../publications/schedule.ts";
 
 /** ADR 0031 permits a Schedule in any zone; rows written before that default to Bangkok. */
 const FALLBACK_TIMEZONE = "Asia/Bangkok";
 
-function isSameDay(iso: string, timeZone: string, now: Date) {
-  const format = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
-  return format.format(new Date(iso)) === format.format(now);
+const ALL_DAY = "All day";
+
+/** When the row airs today, read in the Schedule's own zone: "HH:MM", "All day", or null when it does not. */
+export function scheduleTime(row: PublicationListItem, now = new Date()): string | null {
+  if (!row.starts_at) return null;
+  const timezone = row.timezone ?? FALLBACK_TIMEZONE;
+  const today = utcToZonedParts(now.toISOString(), timezone).date;
+  const start = utcToZonedParts(row.starts_at, timezone);
+  const rule = row.recurrence;
+  // A Core that does not send the recurrence yet: only the start is known.
+  if (!rule) return start.date === today ? start.time : null;
+  if (!airsOn({ starts_at: row.starts_at, ends_at: row.ends_at ?? null, timezone, recurrence: rule }, today)) return null;
+  if ("freq" in rule) return rule.daily_start === "00:00" && rule.daily_end >= END_OF_DAY ? ALL_DAY : rule.daily_start;
+  if (start.date === today && start.time !== "00:00") return start.time;
+  const endsToday = row.ends_at && utcToZonedParts(row.ends_at, timezone).date === today;
+  return endsToday ? "00:00" : ALL_DAY;
 }
 
-/** The panel's rows: Publications whose Schedule starts today **in the Schedule's own zone**,
- *  earliest first. A Publication with no Schedule has no start and never appears. */
+/** How many rows the panel draws; it counts the rest under them. */
+export const SCHEDULE_PANEL_ROWS = 6;
+
+/** Publications that air today **in the Schedule's own zone**, earliest first. All-day ones
+ *  come last ("A" sorts after digits), so they never push a timed one out of the rows the panel draws. */
 export function todaysSchedule(rows: PublicationListItem[], now = new Date()) {
   return rows
-    .filter((row) => row.starts_at && isSameDay(row.starts_at, row.timezone ?? FALLBACK_TIMEZONE, now))
-    .sort((a, b) => Date.parse(a.starts_at!) - Date.parse(b.starts_at!))
-    .slice(0, 6);
+    .flatMap((row) => {
+      const time = scheduleTime(row, now);
+      return time ? [{ row, time }] : [];
+    })
+    .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
 }
 
 /** `X Channels · Y Devices`, the vocabulary the Program cards on the same page already use.
@@ -36,14 +56,4 @@ export function targetSummary(summary: PublicationListItem["target_summary"]) {
 
 export function scheduleDotClass(row: PublicationListItem) {
   return row.effective_status === "active" ? "bg-success" : "bg-primary";
-}
-
-/** The row's clock, read in the Schedule's own zone. */
-export function scheduleTime(row: PublicationListItem) {
-  return new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: row.timezone ?? FALLBACK_TIMEZONE,
-  }).format(new Date(row.starts_at!));
 }

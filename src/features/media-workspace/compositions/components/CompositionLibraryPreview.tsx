@@ -1,6 +1,7 @@
 "use client";
 
 import { ImageIcon } from "@/components/ui/icons";
+import { LazyVideo } from "@/components/ui/LazyVideo";
 import type { PreviewUrls } from "@/lib/api/media-api";
 import { isVideoUrl } from "@/lib/media-kind";
 import { parseResolution } from "../../layouts/geometry";
@@ -12,7 +13,7 @@ export function CompositionLibraryPreview({ zones, previews, referenceResolution
     const url = zone.firstAssetId ? previews.thumbnailUrls[zone.firstAssetId] ?? previews.urls[zone.firstAssetId] : undefined;
     const isVideo = url ? isVideoUrl(url) : false;
     return <div key={zone.position} className="absolute overflow-hidden border border-t1-white/70 bg-muted" style={{ left: `${zone.x}%`, top: `${zone.y}%`, width: `${zone.width}%`, height: `${zone.height}%` }}>{url && (isVideo
-      ? <video src={url} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+      ? <LazyVideo src={url} className="h-full w-full object-cover" />
       : <img src={url} alt="" onError={(event) => { event.currentTarget.hidden = true; }} className="h-full w-full object-cover" />)}</div>;
   })}</div>;
 }

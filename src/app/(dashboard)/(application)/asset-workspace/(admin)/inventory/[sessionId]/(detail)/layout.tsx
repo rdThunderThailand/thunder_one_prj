@@ -32,20 +32,16 @@ export default async function SessionDetailLayout({ children, params }: {
 
   if (session === "not-found") {
     return (
-      <div className="p-6">
-        <NotFoundState
-          title="Session not found"
-          body="This inventory session doesn't exist or isn't assigned to you."
-          action={back}
-        />
-      </div>
+      <NotFoundState
+        title="Session not found"
+        body="This inventory session doesn't exist or isn't assigned to you."
+        action={back}
+      />
     );
   }
   if (!session) {
     return (
-      <div className="p-6">
-        <ErrorState />
-      </div>
+      <ErrorState />
     );
   }
   if (session.status === "Draft") redirect(`${LIST}/${session.id}/setup`);
@@ -56,7 +52,7 @@ export default async function SessionDetailLayout({ children, params }: {
   const subtitle = [session.scopeLabel, due !== "—" ? due : null].filter(Boolean);
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4">
       <nav
         aria-label="Breadcrumb"
         className="flex items-center gap-1.5 text-sm text-muted-foreground"

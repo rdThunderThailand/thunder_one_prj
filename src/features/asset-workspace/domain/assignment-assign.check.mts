@@ -1,19 +1,15 @@
 import assert from "node:assert/strict";
-import { actionHref, inAssignments, profileHref, assetAssignBlock, assignBody, assignOrigin, assignSteps, evidenceKind } from "./assignment-assign.ts";
+import { actionHref, profileHref, assetAssignBlock, assignBody, assignOrigin, assignSteps, evidenceKind } from "./assignment-assign.ts";
 
-assert.equal(actionHref("a 1", "transfer", true), "/asset-workspace/assignments/a%201/transfer");
-assert.equal(actionHref("a1", "return", false), "/asset-workspace/assets/a1/return");
-assert.equal(profileHref("a 1", true), "/asset-workspace/assignments/a%201");
-assert.equal(profileHref("a1", false), "/asset-workspace/assets/a1");
-assert.ok(inAssignments("/asset-workspace/assignments/a1") && inAssignments("/asset-workspace/assignments"));
-assert.ok(!inAssignments("/asset-workspace/assets/a1") && !inAssignments("/asset-workspace/assignmentsx"));
+assert.equal(actionHref("a 1", "transfer"), "/asset-workspace/assets/a%201/transfer");
+assert.equal(actionHref("a1", "return"), "/asset-workspace/assets/a1/return");
+assert.equal(profileHref("a 1"), "/asset-workspace/assets/a%201");
 
 assert.deepEqual(assignSteps(true), ["Select Asset", "Assign Details", "Review", "Done"]);
 assert.deepEqual(assignSteps(false), ["Assign Details", "Review", "Done"]);
 
-assert.equal(assignOrigin("assignments", "a1").href, "/asset-workspace/assignments");
-assert.equal(assignOrigin(undefined, "a 1").href, "/asset-workspace/assets/a%201");
-assert.equal(assignOrigin(undefined, null).href, "/asset-workspace/assignments");
+assert.deepEqual(assignOrigin("a 1"), { href: "/asset-workspace/assets/a%201", label: "Asset Profile" });
+assert.deepEqual(assignOrigin(null), { href: "/asset-workspace/assets", label: "Assets" });
 
 const asset = { id: "a", lifecycleStatus: "Available", condition: "Good", custody: null };
 assert.equal(assetAssignBlock(asset), null);

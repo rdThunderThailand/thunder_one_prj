@@ -12,6 +12,7 @@ import {
   validateDraft,
   windowLabel,
 } from "./schedule-preset.ts";
+import type { Tr } from "./delivery-copy.ts";
 import type { PublicationSchedule } from "./types/index.ts";
 
 const TZ = "Asia/Bangkok"; // UTC+7, no DST
@@ -151,3 +152,10 @@ assert.equal(windowLabel({ ...weeklyDraft, allDay: true }, "th"), "ทั้ง�
 assert.equal(windowLabel({ ...weeklyDraft, allDay: true }, "en"), "All day (00:00 – 24:00)");
 
 console.log("schedule-preset: ok");
+
+// The messages follow `tr`; without it they stay Thai for the wizard.
+const english: Tr = (_th, en) => en;
+const noDates = { ...weeklyDraft, mode: "dates" as const, dates: [] };
+assert.equal(validateDraft(noDates, TODAY).dates, "กรุณาเลือกวันที่อย่างน้อย 1 วัน");
+assert.equal(validateDraft(noDates, TODAY, "00:00", false, english).dates, "Choose at least 1 date");
+assert.equal(validateDraft({ ...continuousDraft, startDate: "" }, TODAY, "00:00", false, english).startDate, "Choose a start date");

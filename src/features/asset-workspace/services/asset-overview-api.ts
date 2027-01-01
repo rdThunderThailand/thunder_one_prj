@@ -2,11 +2,18 @@
 // like asset-list-api.ts: the token comes from the session cookie and is passed in. Each call
 // fails open to `null` so one missing endpoint shows that widget's error state, not a broken page.
 //
-// All six are Core v2 reads under `/api/core/v2/tenants/{id}/asset-workspace/`: `assets/summary`, `assets/list`,
-// `categories`, `locations` and `warranties/expiring` are on `develop`; `activity` is not yet.
+// All are Core v2 reads under `/api/core/v2/tenants/{id}/asset-workspace/`: `assets/summary`, `assets/list`, `categories`,
+// `locations`, `activity`, `warranties`, `warranties/expiring` and `reports/warranty-expiry`.
 import { env } from "@/config/env";
 import type { AssetStatus } from "../domain/asset-status";
-import { ATTENTION_LIMIT, ATTENTION_WARRANTY_DAYS, type AttentionRow, type BreakdownInput } from "../domain/overview";
+import {
+  ATTENTION_LIMIT,
+  ATTENTION_WARRANTY_DAYS,
+  expiredSince,
+  type AttentionRow,
+  type BreakdownInput,
+  type WarrantyCounts,
+} from "../domain/overview";
 
 async function coreGet<T>(path: string, token: string): Promise<T | null> {
   try {
@@ -91,6 +98,22 @@ export async function getExpiringWarranties(token: string, tenantId: string): Pr
     token,
   );
   return data && data.map((a) => attentionRow(a, "Warranty expiring", a.endDate));
+}
+
+/** `reports/warranty-expiry`: assets per warranty status, Disposed not counted. */
+export async function getWarrantyCounts(token: string, tenantId: string): Promise<WarrantyCounts | null> {
+  const data = await coreGet<{ byStatus: WarrantyCounts }>(`/tenants/${tenantId}/asset-workspace/reports/warranty-expiry`, token);
+  return data && data.byStatus;
+}
+
+/** `warranties`: current warranties that ended within the last 30 days. This read has no location. */
+export async function getExpiredWarranties(token: string, tenantId: string): Promise<AttentionRow[] | null> {
+  const query = new URLSearchParams({ status: "Expired", end_from: expiredSince(), pageSize: String(ATTENTION_LIMIT) });
+  const page = await coreGet<{ data: (Omit<AssetRef, "id" | "location"> & { assetId: string; endDate: string })[] }>(
+    `/tenants/${tenantId}/asset-workspace/warranties?${query}`,
+    token,
+  );
+  return page && page.data.map((a) => attentionRow({ ...a, id: a.assetId, location: null }, "Warranty expired", a.endDate));
 }
 
 /** `assets/list`: assets In Maintenance, longest first. */

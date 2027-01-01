@@ -13,6 +13,7 @@ import type { PlaylistListItem } from "@/features/media-workspace/playlists";
 import type { PlaybackPreviewZone } from "@/features/media-workspace/preview/PlaybackPreviewModal";
 import { compositionZonePreview, type StagePreview } from "@/features/media-workspace/preview/composition-preview";
 import type { PlaylistPreviewPlayback } from "@/features/media-workspace/preview/playlist-preview";
+import type { PreviewUrls } from "@/lib/api/media-api";
 import type { MediaAsset, PlaylistItem } from "@/types/domain";
 import { contentStill, type ContentStill } from "../content-preview";
 import type { ZoneBindingDraft } from "../zone-bindings";
@@ -30,7 +31,6 @@ export function useCompositionPreview({
   assets,
   playlists,
   previews,
-  previewThumbnails,
   playlistPreviewAssetIds,
   playlistItemsById,
   playlistPlaybackById,
@@ -40,8 +40,7 @@ export function useCompositionPreview({
   bindings: ZoneBindingDraft[];
   assets: MediaAsset[];
   playlists: PlaylistListItem[];
-  previews: Record<string, string | undefined>;
-  previewThumbnails: Record<string, string | undefined>;
+  previews: PreviewUrls;
   playlistPreviewAssetIds: Record<string, string>;
   playlistItemsById: Record<string, PlaylistItem[]>;
   playlistPlaybackById: Record<string, PlaylistPreviewPlayback>;
@@ -59,19 +58,19 @@ export function useCompositionPreview({
       if (!assetId) continue;
       // ADR 0064 §1: the editing canvas is a still, but it should still show the crop the
       // Zone will actually play with, not always a generic cover crop.
-      const still = contentStill(assetsById[assetId], previews[assetId], previewThumbnails[assetId], binding.playback.mediaFit);
+      const still = contentStill(assetsById[assetId], previews.urls[assetId], previews.thumbnailUrls[assetId], binding.playback.mediaFit);
       if (still) next[binding.layoutZoneId] = still;
     }
     return next;
-  }, [assetsById, bindings, playlistPreviewAssetIds, previews, previewThumbnails]);
+  }, [assetsById, bindings, playlistPreviewAssetIds, previews]);
 
   const playlistPreviews = useMemo<Record<string, ContentStill>>(
     () => Object.fromEntries(playlists.flatMap((playlist) => {
       const assetId = playlistPreviewAssetIds[playlist.id];
-      const still = assetId ? contentStill(assetsById[assetId], previews[assetId], previewThumbnails[assetId]) : undefined;
+      const still = assetId ? contentStill(assetsById[assetId], previews.urls[assetId], previews.thumbnailUrls[assetId]) : undefined;
       return still ? [[playlist.id, still]] : [];
     })),
-    [assetsById, playlistPreviewAssetIds, playlists, previews, previewThumbnails],
+    [assetsById, playlistPreviewAssetIds, playlists, previews],
   );
 
   const playbackPreviewZones = useMemo<PlaybackPreviewZone[]>(() => {

@@ -14,9 +14,11 @@ import {
 } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { formatAgo } from "../delivery-copy";
+import { programBarText, type ProgramBar } from "../delivery-download";
 import type { DeliveryHeadline as Headline, StepTone } from "../delivery-headline";
 import { TONE_BORDER, TONE_DOT, TONE_SOFT, TONE_TEXT } from "../delivery-tone";
 import { detailCopy } from "../detail-copy";
+import { DownloadBar } from "./DownloadBar";
 
 const ICONS: Record<Headline["icon"], Icon> = {
   check: CheckIcon,
@@ -48,6 +50,7 @@ const STEP_TEXT: Record<StepTone, string> = {
 /** The answer first: one sentence about all screens, what to do about it, and the three steps (ADR 0138 decisions 3, 4). */
 export function DeliveryHeadline({
   headline,
+  bar,
   checkedAt,
   isStale,
   now,
@@ -57,6 +60,7 @@ export function DeliveryHeadline({
   onDuplicate,
 }: {
   headline: Headline;
+  bar: ProgramBar | null;
   checkedAt: Date | null;
   isStale: boolean;
   now: Date;
@@ -67,6 +71,7 @@ export function DeliveryHeadline({
 }) {
   const copy = detailCopy(locale);
   const Glyph = ICONS[headline.icon];
+  const barText = bar && programBarText(bar, locale);
   const ago = checkedAt ? formatAgo(checkedAt.toISOString(), now, locale) : null;
 
   return (
@@ -98,6 +103,20 @@ export function DeliveryHeadline({
           </Button>
         )}
       </div>
+
+      {bar && barText && (
+        <div className="mt-4">
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
+            <span className="text-sm font-semibold text-foreground">{barText.label}</span>
+            {barText.note && <span className="text-xs text-muted-foreground">{barText.note}</span>}
+          </div>
+          <DownloadBar
+            value={bar.percent}
+            className="h-2"
+            aria-label={barText.label}
+          />
+        </div>
+      )}
 
       <ol className="mt-5 grid grid-cols-1 gap-3 empty:hidden sm:grid-cols-3">
         {headline.steps.map((step) => (

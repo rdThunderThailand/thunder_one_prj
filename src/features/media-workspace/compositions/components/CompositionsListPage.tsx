@@ -78,13 +78,14 @@ export function CompositionsListPage() {
 
   useEffect(() => {
     let alive = true;
-    fetchCompositionLibrary({
+    const inTrash = collection === "trash";
+    const rows = fetchCompositionLibrary({
       search: filters.query || undefined,
       status: filters.status === "all" ? undefined : filters.status,
       kind: filters.kind === "all" ? undefined : filters.kind,
       folderId: collection !== "all" && collection !== "uncategorized" && collection !== "trash" ? collection : undefined,
       uncategorized: collection === "uncategorized",
-      trash: collection === "trash",
+      trash: inTrash,
       content: filters.content === "all" ? undefined : filters.content,
       usage: filters.usage === "all" ? undefined : filters.usage,
       referenceResolution: filters.referenceResolution || undefined,
@@ -93,9 +94,12 @@ export function CompositionsListPage() {
       dir: sort.dir,
       page,
       pageSize: perPage,
-    }).then((data) => {
+    });
+    // Summary cards describe the whole library, not a folder or the Trash, as on Playlists and Media Library.
+    const all = collection === "all" ? rows : fetchCompositionLibrary({ pageSize: 1 });
+    Promise.all([rows, all]).then(([data, { summary }]) => {
       if (!alive) return;
-      setLibrary(data);
+      setLibrary({ ...data, summary });
       setError(null);
     }).catch((reason) => alive && setError(classifyApiError(reason, "โหลด Layouts ไม่สำเร็จ")));
     return () => { alive = false; };
@@ -255,7 +259,13 @@ export function CompositionsListPage() {
         }
       />
       {summary ? (
-        <CompositionsSummary summary={summary} onNeedsContent={() => changeFilters({ ...filters, content: "incomplete" })} />
+        <CompositionsSummary
+          summary={summary}
+          onNeedsContent={() => {
+            changeCollection("all");
+            changeFilters({ ...filters, content: "incomplete" });
+          }}
+        />
       ) : (
         <SummarySkeleton count={4} />
       )}
@@ -289,7 +299,7 @@ export function CompositionsListPage() {
         )}
       >
         {library?.isLegacyResponse && (
-          <p className="mb-3 rounded-lg bg-warning-muted p-3 text-2xs text-warning">Layouts Library filters and summary need the Core read-model rollout.</p>
+          <p className="mb-3 rounded-lg bg-warning-muted p-3 text-2xs text-warning">Filters and summary are not available right now.</p>
         )}
         {actionError && <p role="alert" className="mb-3 text-2xs text-error">{actionError}</p>}
         {error && <ListError message={error.message} onRetry={reload} retrying={false} />}

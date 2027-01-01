@@ -11,7 +11,15 @@ const querySchema = z.object({
   page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20),
   tab: z.literal("history").default("history"),
 }).refine((query) => !query.date_from || !query.date_to || query.date_from <= query.date_to);
-export type AssignmentHistoryQuery = Omit<z.infer<typeof querySchema>, "tab">;
+// Separate from the keys above: the older history tab and the asset profile must keep ignoring these two,
+// which the Assignments page already uses for its Current tab.
+const CUSTODY_KEYS = ["custody_type", "custody_id"] as const;
+export const CUSTODIAN_HISTORY_KEYS = [...HISTORY_FILTER_KEYS, ...CUSTODY_KEYS] as const;
+const custodySchema = z.object({
+  custody_type: z.enum(["person", "org_unit"]).optional(),
+  custody_id: z.guid().optional(),
+}).refine((query) => !query.custody_id || Boolean(query.custody_type));
+export type AssignmentHistoryQuery = Omit<z.infer<typeof querySchema>, "tab"> & z.infer<typeof custodySchema>;
 
 export function readAssignmentHistoryQuery(input: AssignmentSearchParams) {
   if (queryKeys.some((key) => Array.isArray(input[key]))) return { ok: false as const };
@@ -25,9 +33,18 @@ export function readAssignmentHistoryQuery(input: AssignmentSearchParams) {
   return { ok: true as const, tab, query, filtered: HISTORY_FILTER_KEYS.some((key) => Boolean(query[key])) };
 }
 
+/** The history query plus the custodian who gave or received the asset. Only the Assignment History page reads it. */
+export function readCustodianHistoryQuery(input: AssignmentSearchParams) {
+  const history = readAssignmentHistoryQuery(input);
+  const custody = custodySchema.safeParse(Object.fromEntries(CUSTODY_KEYS.map((key) => [key, input[key] || undefined])));
+  if (!history.ok || !custody.success) return { ok: false as const };
+  const query: AssignmentHistoryQuery = { ...history.query, ...custody.data };
+  return { ok: true as const, query, filtered: history.filtered || Boolean(query.custody_type) };
+}
+
 export function assignmentHistoryQueryString(query: AssignmentHistoryQuery) {
   const params = new URLSearchParams();
-  for (const key of [...HISTORY_FILTER_KEYS, "page", "pageSize"] as const) {
+  for (const key of [...CUSTODIAN_HISTORY_KEYS, "page", "pageSize"] as const) {
     const value = query[key];
     if (value !== undefined && value !== "") params.set(key, String(value));
   }

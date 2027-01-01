@@ -66,13 +66,11 @@ function DisposeFooter({ flow, href }: { flow: DisposeFlow; href: string }) {
   );
 }
 
-export function DisposeFlowView({ context, assetId, from, firstData }: {
-  context: string; assetId: string; from?: string; firstData?: ActionFirstData;
+export function DisposeFlowView({ context, assetId, firstData }: {
+  context: string; assetId: string; firstData?: ActionFirstData;
 }) {
-  const fromAssignments = from === "assignments";
-  const href = profileHref(assetId, fromAssignments);
+  const href = profileHref(assetId);
   const flow = useDisposeFlow(context, assetId, href, firstData);
-  const listHref = fromAssignments ? "/asset-workspace/assignments" : "/asset-workspace/assets";
   const name = flow.asset ? `${flow.asset.name} (${flow.asset.assetTag})` : "Asset Profile";
   const waiting = !flow.detail.result || !flow.options.result;
   const showForm = Boolean(flow.asset && flow.options.result?.ok && !flow.block);
@@ -91,7 +89,7 @@ export function DisposeFlowView({ context, assetId, from, firstData }: {
   return (
     <AssignFlowWorkspace>
       <nav aria-label="Breadcrumb" inert={saving || undefined} className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <Link className="hover:underline" href={listHref}>{fromAssignments ? "Assignments" : "Assets"}</Link>
+        <Link className="hover:underline" href="/asset-workspace/assets">Assets</Link>
         <ChevronRightIcon aria-hidden="true" className="size-3 shrink-0" />
         <Link className="min-w-0 wrap-anywhere hover:underline" href={href}>{name}</Link>
         <ChevronRightIcon aria-hidden="true" className="size-3 shrink-0" />

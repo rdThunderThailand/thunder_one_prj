@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/ui/Avatar";
-import { ChevronDownIcon, LockIcon, LogoutIcon, SettingsIcon, UserIcon } from "@/components/ui/icons";
+import { CheckIcon, ChevronDownIcon, GlobeIcon, LockIcon, LogoutIcon, SettingsIcon, UserIcon } from "@/components/ui/icons";
+import { APP_LOCALES } from "@/lib/app-locale";
+import { LANGUAGE_NAME, type LanguageChoice } from "./LanguageSwitch";
 
 interface UserMenuProps {
   userName: string;
@@ -13,14 +15,17 @@ interface UserMenuProps {
   avatarUrl?: string | null;
   /** Media Workspace's Topbar (docs/adr/0075 §4) uses the smaller, token-colored
    *  treatment from the Lovable reference instead of the shell's default sizing. */
-  variant?: "default" | "compact";
+  variant?: "default" | "compact" | "shell";
+  /** Platform shell only: its header has no language switch, so the choice lives in this menu. */
+  language?: LanguageChoice;
 }
 
-export function UserMenu({ userName, roleLabel, avatarUrl = null, variant = "default" }: UserMenuProps) {
+export function UserMenu({ userName, roleLabel, avatarUrl = null, variant = "default", language }: UserMenuProps) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const compact = variant === "compact";
+  const shell = variant === "shell";
 
   async function handleLogout() {
     setIsSigningOut(true);
@@ -43,27 +48,31 @@ export function UserMenu({ userName, roleLabel, avatarUrl = null, variant = "def
         aria-haspopup="menu"
         aria-expanded={isOpen}
         className={
-          compact
+          shell
+            ? "flex items-center gap-2 rounded-lg hover:bg-muted"
+            : compact
             ? "flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-accent"
             : "flex items-center gap-3 rounded-lg px-1.5 py-1 hover:bg-t1-gray-50"
         }
       >
         {/* 2026-09-19: 44px -> 32px, matching the design reference's own
             avatar size exactly (measured 32x32). */}
-        <Avatar name={userName} src={avatarUrl} size={32} className="shadow-sm" />
+        <Avatar name={userName} src={avatarUrl} size={32} className={shell ? "bg-foreground! text-background!" : "shadow-sm"} />
         {/* 2026-09-19: matched to the design reference's user-block
             typography direction (bold name, small light role label) — was
             text-base (16px) and a bespoke 12.8px, both noticeably larger
             than the reference's own (very compact) 10px/8px. */}
-        <span className="hidden text-left leading-tight lg:block">
-          <span className={compact ? "block max-w-36 truncate text-xs font-semibold text-foreground" : "block text-2xs font-bold text-foreground"}>
+        <span className={shell ? "-mt-px hidden text-left leading-tight lg:block" : "hidden text-left leading-tight lg:block"}>
+          <span className={shell ? "figma-user-name block max-w-36 truncate text-foreground" : compact ? "block max-w-36 truncate text-xs font-semibold text-foreground" : "block text-2xs font-bold text-foreground"}>
             {userName}
           </span>
           {roleLabel && (
-            <span className={compact ? "block text-2xs text-muted-foreground" : "block text-3xs text-muted-foreground"}>{roleLabel}</span>
+            <span className={shell ? "figma-user-role block max-w-36 truncate text-muted-foreground" : compact ? "block text-2xs text-muted-foreground" : "block text-3xs text-muted-foreground"}>{roleLabel}</span>
           )}
         </span>
-        <ChevronDownIcon className={compact ? "hidden h-3.5 w-3.5 text-muted-foreground lg:block" : "hidden h-4 w-4 text-muted-foreground lg:block"} />
+        {!shell && (
+          <ChevronDownIcon className={compact ? "hidden h-3.5 w-3.5 text-muted-foreground lg:block" : "hidden h-4 w-4 text-muted-foreground lg:block"} />
+        )}
       </button>
 
       {isOpen && (
@@ -109,6 +118,29 @@ export function UserMenu({ userName, roleLabel, avatarUrl = null, variant = "def
               <SettingsIcon className="h-4 w-4 text-t1-gray-400" />
               การตั้งค่าส่วนบุคคล
             </Link>
+            {language && (
+              <div
+                role="group"
+                aria-label="ภาษา"
+                className="mt-1 border-t border-border pt-1"
+              >
+                {APP_LOCALES.map((locale) => (
+                  <button
+                    key={locale}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={locale === language.locale}
+                    lang={locale}
+                    onClick={() => language.choose(locale)}
+                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-foreground hover:bg-t1-gray-50"
+                  >
+                    <GlobeIcon className="h-4 w-4 text-t1-gray-400" />
+                    <span className="flex-1">{LANGUAGE_NAME[locale]}</span>
+                    {locale === language.locale && <CheckIcon className="h-4 w-4 text-primary" />}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="my-1 border-t border-border" />
             <button
               type="button"

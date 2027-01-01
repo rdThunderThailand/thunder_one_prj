@@ -214,6 +214,11 @@ assert.deepEqual(
   { state: "failed", readiness: "unsupported_profile" },
   "the conversion gave up"
 );
+assert.equal(
+  settleConverting({ ...converting, registration: { duration_seconds: 1860 } }, "failed").readiness,
+  "too_long",
+  "a video over the limit says so"
+);
 assert.equal(settleConverting(converting, "processing"), converting, "still converting");
 
 console.log("upload-queue: all checks passed");

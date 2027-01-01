@@ -36,7 +36,7 @@ function Kpi({ counts, expected }: { counts: Findings["counts"]; expected: numbe
   const unexpected = INVENTORY_RESULT_TONE.Unexpected;
   const mismatch = INVENTORY_RESULT_TONE.Mismatch;
   return (
-    <Card className="grid gap-3 p-4 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+    <Card className="grid gap-4 p-4 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
       <KpiTile
         icon={<WarningTriangleIcon />}
         {...toneTile("red")}
@@ -44,7 +44,7 @@ function Kpi({ counts, expected }: { counts: Findings["counts"]; expected: numbe
         label="Total Discrepancies"
         note={`${share(counts.total, expected)} of expected assets`}
       />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 min-[90rem]:grid-cols-4">
         <KpiTile
           icon={<XCircleIcon />}
           {...toneTile(notFound)}
@@ -94,7 +94,7 @@ export function SessionDiscrepanciesView({ sessionId, expected, data, canReconci
   const opts = (list: { id: string; name: string | null }[]) => list.map((x) => ({ value: x.id, label: x.name ?? "Unnamed" }));
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {c && <Kpi counts={c} expected={expected} />}
       <div className="flex flex-wrap items-center gap-2">
         <ReportFilterBar

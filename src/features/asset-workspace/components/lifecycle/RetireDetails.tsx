@@ -16,12 +16,12 @@ function FieldError({ id, message }: { id: string; message: string | null }) {
   return message ? <p id={id} className="text-xs text-error">{message}</p> : null;
 }
 
-function RetireBlocked({ asset, fromAssignments, action }: {
-  asset: AssetDetail; fromAssignments: boolean; action: "return" | "change-status";
+function RetireBlocked({ asset, action }: {
+  asset: AssetDetail; action: "return" | "change-status";
 }) {
   const href = action === "return"
-    ? actionHref(asset.id, "return", fromAssignments)
-    : `${profileHref(asset.id, fromAssignments)}/change-status`;
+    ? actionHref(asset.id, "return")
+    : `${profileHref(asset.id)}/change-status`;
   return (
     <div role="status" className="flex items-start gap-2 rounded-control border border-primary/15 bg-accent/60 p-3 text-xs">
       <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent-foreground" />
@@ -42,7 +42,7 @@ function RetireBlocked({ asset, fromAssignments, action }: {
   );
 }
 
-export function RetireDetails({ flow, asset, fromAssignments }: { flow: RetireFlow; asset: AssetDetail; fromAssignments: boolean }) {
+export function RetireDetails({ flow, asset }: { flow: RetireFlow; asset: AssetDetail }) {
   const { draft, errors, eligibility } = flow;
   const [touched, setTouched] = useState({ condition: false, reason: false });
   const conditionError = touched.condition ? errors.condition : null;
@@ -73,7 +73,7 @@ export function RetireDetails({ flow, asset, fromAssignments }: { flow: RetireFl
           </div>
         </div>
         {eligibility?.kind === "blocked" && (
-          <RetireBlocked asset={asset} fromAssignments={fromAssignments} action={eligibility.action} />
+          <RetireBlocked asset={asset} action={eligibility.action} />
         )}
       </div>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">

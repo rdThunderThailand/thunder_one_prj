@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/Card";
 import { CalendarIcon, CheckIcon, ClockIcon, UsersIcon } from "@/components/ui/icons";
-import { departureStatTiles, type DepartureStatTile } from "../mock-data";
+import type { DepartureStatTile } from "../types";
 
 const iconFor: Record<DepartureStatTile["icon"], ReactNode> = {
   users: <UsersIcon className="h-4 w-4" />,
@@ -11,10 +11,10 @@ const iconFor: Record<DepartureStatTile["icon"], ReactNode> = {
   cancelled: <ClockIcon className="h-4 w-4" />,
 };
 
-export function DeparturesStatTilesRow() {
+export function DeparturesStatTilesRow({ tiles }: { tiles: DepartureStatTile[] }) {
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-      {departureStatTiles.map((tile) => (
+      {tiles.map((tile) => (
         <Card key={tile.id} className="flex flex-col gap-2 p-4">
           <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tile.iconTone}`}>
             {iconFor[tile.icon]}

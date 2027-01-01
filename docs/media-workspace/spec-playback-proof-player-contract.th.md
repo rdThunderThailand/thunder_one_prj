@@ -1,5 +1,7 @@
 # Player spec — Playback Proof (ภาษาไทย)
 
+> **มีฉบับใหม่ รอทีม Player ยืนยัน (24 ธ.ค. 2026):** `docs/media-workspace/player/spec-download-progress-player-contract.md` ข้อ A ใช้แทนเรื่องจังหวะส่งและกติกา 4xx ส่วนอื่นยังใช้ฉบับนี้
+
 สำหรับ: ทีม Player (Android / Windows) · ฉบับภาษาอังกฤษ: `spec-playback-proof-player-contract.md`
 (ถ้าสองฉบับขัดกัน ให้ยึดฉบับภาษาอังกฤษ) · เหตุผลเบื้องหลัง: `docs/adr/0089-playback-proof-records-player-reported-outcomes.md`
 

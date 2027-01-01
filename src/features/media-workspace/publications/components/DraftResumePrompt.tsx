@@ -11,6 +11,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/lovable/alert-dialog";
 import { Button } from "@/components/ui/Button";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../delivery-copy";
 
 export function DraftResumePrompt(props: {
   open: boolean;
@@ -28,6 +30,7 @@ export function DraftResumePrompt(props: {
   onContinue: () => void;
   onDiscard: () => void;
 }) {
+  const tr = trFor(useAppLocale());
   // ADR 0086 §9: the confirmation swaps in place so §4's focus trap holds; Back returns focus to Discard.
   const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false);
   const [isBackFromConfirm, setIsBackFromConfirm] = useState(false);
@@ -38,25 +41,25 @@ export function DraftResumePrompt(props: {
         <AlertDialogHeader>
           <AlertDialogTitle>
             {isConfirmingDiscard
-              ? "ทิ้งการแก้ไขที่ยังไม่บันทึก?"
+              ? tr("ทิ้งการแก้ไขที่ยังไม่บันทึก?", "Discard unsaved changes?")
               : props.hasServerDraft
-                ? "Program ก่อนหน้ายังมีการแก้ไขที่ไม่ได้บันทึก"
-                : "Program ก่อนหน้ายังไม่ได้บันทึก"}
+                ? tr("Program ก่อนหน้ายังมีการแก้ไขที่ไม่ได้บันทึก", "The previous Program has unsaved changes")
+                : tr("Program ก่อนหน้ายังไม่ได้บันทึก", "The previous Program is not saved yet")}
           </AlertDialogTitle>
           {isConfirmingDiscard ? (
             <AlertDialogDescription>
-              {`การแก้ไขที่ยังไม่บันทึกของ draft เดิมจะหายไปและกู้คืนไม่ได้ ส่วนที่บันทึกไว้แล้วไม่ถูกแตะ ${props.discardNextStep}`}
+              {tr(`การแก้ไขที่ยังไม่บันทึกของ draft เดิมจะหายไปและกู้คืนไม่ได้ ส่วนที่บันทึกไว้แล้วไม่ถูกแตะ ${props.discardNextStep}`, `Unsaved changes in the previous draft will be lost and cannot be restored. What is already saved stays as it is. ${props.discardNextStep}`)}
             </AlertDialogDescription>
           ) : (
             <AlertDialogDescription>
               {props.hasServerDraft
-                ? "เลือกว่าจะบันทึกหรือทิ้งการแก้ไขนั้นก่อนไปต่อ หรือกลับไปทำ draft เดิมต่อ"
-                : "การเริ่มใหม่จะทำให้ชื่อ คำอธิบาย และ tags ที่ยังไม่บันทึกสูญหาย ส่วน draft ที่เคยบันทึกยังอยู่ในหน้า Programs"}
+                ? tr("เลือกว่าจะบันทึกหรือทิ้งการแก้ไขนั้นก่อนไปต่อ หรือกลับไปทำ draft เดิมต่อ", "Save or discard those changes before you go on, or go back to the previous draft.")
+                : tr("การเริ่มใหม่จะทำให้ชื่อ คำอธิบาย และ tags ที่ยังไม่บันทึกสูญหาย ส่วน draft ที่เคยบันทึกยังอยู่ในหน้า Programs", "Starting again loses the unsaved name, description and tags. Drafts you saved before are still on the Programs page.")}
             </AlertDialogDescription>
           )}
           {!isConfirmingDiscard && props.dropsSchedule && (
             <AlertDialogDescription>
-              Schedule ที่แก้ไว้ใน draft เดิมยังไม่ถูกต้อง จะไม่ถูกบันทึก
+              {tr("Schedule ที่แก้ไว้ใน draft เดิมยังไม่ถูกต้อง จะไม่ถูกบันทึก", "The schedule in the previous draft is not valid yet, so it will not be saved.")}
             </AlertDialogDescription>
           )}
         </AlertDialogHeader>
@@ -73,7 +76,7 @@ export function DraftResumePrompt(props: {
                 setIsBackFromConfirm(true);
               }}
             >
-              Back
+              {tr("ย้อนกลับ", "Back")}
             </Button>
             <Button variant="destructive" onClick={props.onDiscard} disabled={!props.canDiscard}>
               {props.discardLabel}
@@ -83,12 +86,12 @@ export function DraftResumePrompt(props: {
           <AlertDialogFooter className="gap-2 sm:flex-col sm:space-x-0">
             {!props.conflict && (
               <Button className="w-full" onClick={props.onUse} disabled={props.busy || props.waiting}>
-                {props.busy ? "Saving…" : props.label}
+                {props.busy ? tr("กำลังบันทึก…", "Saving…") : props.label}
               </Button>
             )}
             <AlertDialogCancel asChild>
               <Button variant="outline" className="w-full" onClick={props.onContinue} disabled={props.busy}>
-                Continue the previous draft
+                {tr("ทำ draft เดิมต่อ", "Continue the previous draft")}
               </Button>
             </AlertDialogCancel>
             {props.hasServerDraft && (
@@ -99,7 +102,7 @@ export function DraftResumePrompt(props: {
                 onClick={() => setIsConfirmingDiscard(true)}
                 disabled={!props.canDiscard}
               >
-                Discard changes
+                {tr("ทิ้งการแก้ไข", "Discard changes")}
               </Button>
             )}
           </AlertDialogFooter>

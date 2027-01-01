@@ -3,6 +3,7 @@
 Status: proposed (2026-10-08, grilling session on the "Playback Proof — Key User Flow" board; scrutiny
 round 1 applied). Spec for the Player team: `docs/media-workspace/spec-playback-proof-player-contract.md`.
 Plan: `docs/media-workspace/plan-playback-proof.md`.
+**Amended by:** ADR 0144 (proposed): §6, the Player isolates the bad entry of a 4xx batch instead of dropping it.
 
 ## Context
 

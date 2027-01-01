@@ -16,7 +16,7 @@ import type { ChannelHealthSummary } from "./services/channels-api";
  *   `In Progress` status (maintenance / critical / ต้องซ่อม / installing —
  *   thunder_core_API's normalizeAssetStatus); there is no separate
  *   "attention" flag on a Core asset.
- * - `displaysTotal`/`displaysOnline` — Media Workspace channels by player
+ * - `displaysTotal`/`displaysOnline`/`displaysOffline` — Media Workspace channels by player
  *   health (`services/channels-api.ts`), same rollup as Media's Overview.
  *
  * Not here on purpose: Thunder Care request counts ("คำขอที่รออนุมัติ",
@@ -31,6 +31,8 @@ export interface HomeStats {
   assetsNeedingCare: number | null;
   displaysTotal: number | null;
   displaysOnline: number | null;
+  /** Health "offline" only; a channel without a known health is in neither count. */
+  displaysOffline: number | null;
 }
 
 /** "This calendar month" — matches the exact logic `PersonnelPage`/
@@ -64,5 +66,6 @@ export function computeHomeStats(
       : null,
     displaysTotal: channels ? channels.total : null,
     displaysOnline: channels ? channels.online : null,
+    displaysOffline: channels ? channels.offline : null,
   };
 }

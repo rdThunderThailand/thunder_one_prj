@@ -12,10 +12,12 @@ export function ErrorState({
   title = "Couldn't load this",
   body = "Something went wrong on our side. Try again in a moment.",
   onRetry,
+  retryLabel = "Retry",
 }: {
   title?: string;
   body?: string;
   onRetry?: () => void;
+  retryLabel?: string;
 }) {
   const router = useRouter();
 
@@ -31,7 +33,7 @@ export function ErrorState({
           onClick={onRetry ?? (() => router.refresh())}
         >
           <RefreshIcon className="h-3.5 w-3.5" />
-          Retry
+          {retryLabel}
         </Button>
       }
     />

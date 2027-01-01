@@ -58,7 +58,7 @@ export function AssetReportView({
   filters: AssetFilterOptions | null;
 }) {
   return (
-    <div className="@container space-y-3 p-6">
+    <div className="@container space-y-4">
       <PageHeader
         title="Reports"
         subtitle={subtitle}

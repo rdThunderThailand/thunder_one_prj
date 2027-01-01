@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useState, type ComponentType, type ReactNode } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -15,7 +14,7 @@ import { LIFECYCLE_STEP_TONE } from "../../domain/status-tone";
 import {
   LIFECYCLE_STEPS, lifecycleStepEntry, lifecycleSteps, profileWarranty, warrantyRemaining, type LifecycleStepState,
 } from "../../domain/asset-profile-display.mts";
-import { inAssignments, profileHref } from "../../domain/assignment-assign";
+import { profileHref } from "../../domain/assignment-assign";
 import { useProfileRead } from "../../hooks/use-asset-profile";
 import { getAssetStatusHistory, getAssetWarranties } from "../../services/asset-profile-api";
 import type { AssetDetail, AssetStatusChange } from "../../services/asset-profile-contract";
@@ -213,7 +212,7 @@ function WarrantyInformation({ context, asset, files, onChanged }: LifecycleProp
 
 /** Same availability as the More menu (`lifecycleMenu`); no button when neither action is open. */
 function Disposal({ asset, history }: { asset: AssetDetail; history: History }) {
-  const profile = profileHref(asset.id, inAssignments(usePathname()));
+  const profile = profileHref(asset.id);
   const open = lifecycleMenu(asset).find(({ action, reason }) => action !== "change-status" && !reason);
   const ActionIcon = open?.action === "dispose" ? DisposeIcon : RetireIcon;
   const disposed = history.rows?.find((row) => row.action === "dispose") ?? null;

@@ -1,6 +1,7 @@
 /** Run: node src/features/media-workspace/playlists/status-display.check.mts */
 import assert from "node:assert/strict";
 import { describePermanentDeleteRefusal, playlistDisplayStatus, playlistInUseLabel, statusBadge } from "./status-display.ts";
+import { publishedInLabel } from "../publish-changes/published-in-label.ts";
 
 assert.deepEqual(statusBadge("active"), { color: "green", label: "Active" });
 assert.deepEqual(statusBadge("draft"), { color: "zinc", label: "Draft" });
@@ -19,6 +20,11 @@ assert.equal(playlistDisplayStatus({ status: "draft", in_use_count: 3 } as { sta
 assert.equal(playlistInUseLabel({ in_use_count: 3 }), "ใช้ใน 3 Program");
 assert.equal(playlistInUseLabel({ in_use_count: 0 }), null);
 assert.equal(playlistInUseLabel({}), null);
+
+// The editor shows both: the tag counts Drafts too, the link only what Publish Changes updates.
+assert.equal(publishedInLabel(1), "เผยแพร่อยู่ใน 1 Program");
+assert.equal(publishedInLabel(1, (_th, en) => en), "Published in 1 Program");
+assert.equal(publishedInLabel(2, (_th, en) => en), "Published in 2 Programs");
 
 // ADR 0121, 0137: permanent delete names what holds the playlist.
 assert.equal(

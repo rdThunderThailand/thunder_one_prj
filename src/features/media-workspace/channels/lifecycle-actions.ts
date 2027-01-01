@@ -15,6 +15,14 @@ export function canBeProgramTarget(channel: Pick<ChannelListItem, "lifecycle">):
 }
 
 /**
+ * A Program in use locks the Player it plays on. A Channel whose screen was deleted has none left to
+ * protect, and binding a new one is the only way back (ADR 0122 rule 5, amended 2026-12-22).
+ */
+export function isPlayerLocked(channel: { player: unknown; blocking_programs: readonly BlockingProgram[] }): boolean {
+  return channel.player !== null && channel.blocking_programs.length > 0;
+}
+
+/**
  * Which lifecycle actions the card and the row menu offer, from the Channel's lifecycle (ADR 0122
  * rule 3, ADR 0129). Delete is open to every lifecycle; Core refuses a Channel that was ever
  * used, and the dialog shows that refusal (the list has no `blockingPrograms`, pass `[]` there).

@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { ImageIcon } from "@/components/ui/icons";
 import type { MediaAsset } from "@/types/domain";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../publications/delivery-copy";
 import type { StagePreview } from "./composition-preview";
 import { PreviewStage } from "./PreviewStage";
 
@@ -33,7 +35,8 @@ export function PreviewPanel({
   emptyMessage: string;
   seekRequest?: { seconds: number; id: number } | null;
 }) {
-  const placeholder = error ? "โหลด preview ไม่สำเร็จ" : loading ? "กำลังโหลด preview…" : emptyMessage;
+  const tr = trFor(useAppLocale());
+  const placeholder = error ? tr("โหลด preview ไม่สำเร็จ", "Could not load the preview") : loading ? tr("กำลังโหลด preview…", "Loading preview…") : emptyMessage;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">

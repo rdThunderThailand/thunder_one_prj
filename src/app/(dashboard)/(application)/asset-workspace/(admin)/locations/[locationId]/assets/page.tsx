@@ -23,7 +23,7 @@ export default async function LocationAssetsTab({
     : [null, null];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <LocationTabHeader
         title="Assets"
         count={rows?.total}

@@ -10,7 +10,7 @@ export default async function SettingsPage() {
   const [read, categories] = await Promise.all([getAssetSettings(), getSettingsCategoryOptions()]);
   if (!read.ok) {
     return (
-      <div className="p-6">
+      <div>
         {read.reason === "forbidden" ? (
           <AccessDeniedState
             title="Settings are for Asset Admins"

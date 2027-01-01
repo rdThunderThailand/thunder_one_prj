@@ -13,7 +13,7 @@ export default async function LocationChildrenTab({ params }: { params: Promise<
   const self = locations.find((l) => l.id === locationId);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <LocationTabHeader
         title="Child Locations"
         count={children.length}

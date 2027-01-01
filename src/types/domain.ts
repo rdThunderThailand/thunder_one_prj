@@ -52,7 +52,7 @@ export type ProbeVerdict = {
 /** ADR 0071: whether a converted, player-compatible file exists for this Asset.
  *  `probe_verdict` keeps describing the source; `present` says whether that finding is
  *  still unresolved or a compatible Rendition is now being served instead. */
-export type Rendition = { present: boolean };
+export type Rendition = { present: boolean; file_size_bytes?: number | null };
 
 export type MediaAsset = {
   id: string;
@@ -99,6 +99,9 @@ export type AssetUsage = {
   }>;
   /** Playlists using the Asset as cover — informational, never a blocker. */
   coverOf: AssetUsageRef[];
+  /** In Trash, so not Usage, but they hold the Asset again once recovered. Absent from an older Core. */
+  trashedPlaylists?: AssetUsageRef[];
+  trashedLayouts?: AssetUsageRef[];
   /** Broadcast history: a Publish Job snapshot or playback log names the Asset. */
   history: boolean;
 };
@@ -197,7 +200,7 @@ export type PlaylistListItem = {
   /** Distinct `media_assets.kind` values held by the playlist's items — Thunder_Core
    *  migration 20260902160000. Optional for the same deploy-ordering reason; absent or
    *  empty renders the list's Type column as "—". */
-  item_kinds?: ("video" | "image")[];
+  item_kinds?: ("video" | "image" | "web")[];
   /** Against the tenant's one shared vocabulary (`media_core.tags`), not
    *  `metadata.info.tags` — Thunder_Core #41 / ADR 0060 §8. Optional for the same
    *  deploy-ordering reason; absent renders as no chips. */

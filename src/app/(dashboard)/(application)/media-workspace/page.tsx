@@ -15,7 +15,7 @@ export default async function OverviewPage() {
           <>
             {isSuperAdmin && (
               <Link href="/media-workspace/player-releases" className="inline-flex h-9 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                Player releases
+                อัปเดต Player
               </Link>
             )}
             <button

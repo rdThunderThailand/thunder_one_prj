@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/lovable/button";
@@ -12,7 +12,7 @@ import {
   DisposeIcon, DownloadIcon, MoreIcon, PlusIcon, PrintIcon, RefreshIcon, RetireIcon, ReturnIcon, TransferIcon,
 } from "@/components/ui/icons";
 import { lifecycleMenu } from "../../domain/asset-lifecycle-actions";
-import { actionHref, inAssignments, profileHref } from "../../domain/assignment-assign";
+import { actionHref, profileHref } from "../../domain/assignment-assign";
 import { profileAssignmentActions } from "../../domain/assignment-profile";
 import type { AssetDetail } from "../../services/asset-profile-contract";
 import { startAssetExport } from "../lifecycle/export-handoff";
@@ -41,7 +41,6 @@ export function ProfileCustodyActions({ asset, placement }: {
   asset: AssetDetail; placement: "header" | "rail" | "assignment";
 }) {
   const eligibility = profileAssignmentActions(asset);
-  const fromAssignments = inAssignments(usePathname());
   const actions = eligibility.assign ? ["assign"] as const : ["transfer", "return"] as const;
   return (
     <div className={placement === "rail" ? "grid gap-2 [&>span]:w-full" : "flex flex-wrap items-start gap-2"}>
@@ -64,7 +63,7 @@ export function ProfileCustodyActions({ asset, placement }: {
           </DisabledHint>
         ) : (
           <Button key={action} asChild variant={variant} size="sm" className={className}>
-            <Link href={actionHref(asset.id, action, fromAssignments)}>{content}</Link>
+            <Link href={actionHref(asset.id, action)}>{content}</Link>
           </Button>
         );
       })}
@@ -75,7 +74,7 @@ export function ProfileCustodyActions({ asset, placement }: {
 // `context` stays in the props: AssetProfileView passes it and is outside this batch's paths.
 export function ProfileActions({ asset }: { context: string; asset: AssetDetail }) {
   const router = useRouter();
-  const profile = profileHref(asset.id, inAssignments(usePathname()));
+  const profile = profileHref(asset.id);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <ProfileCustodyActions asset={asset} placement="header" />

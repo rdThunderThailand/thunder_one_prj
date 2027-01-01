@@ -5,9 +5,11 @@ import { MediaThumb } from "@/components/ui/MediaThumb";
 import { SearchIcon } from "@/components/ui/icons";
 import { usePreviewUrls } from "@/hooks/usePreviewUrls";
 import { MEDIA_KIND_LABEL } from "@/lib/media-kind";
-import { assetCoverUrl } from "@/lib/youtube";
-import type { ContentFolder, MediaAsset, Tag } from "@/types/domain";
+import { mediaThumbUrls } from "@/lib/media-thumb-urls";
+import type { ContentFolder, MediaAsset, Tag, TranscodeStatus } from "@/types/domain";
 import { ASSET_SORT_OPTIONS, DEFAULT_ASSET_SORT, sortAssets, type AssetSortKey } from "../../assets/asset-sort";
+import { ReadinessBadge } from "../../assets/components/ReadinessBadge";
+import { isRefusal, playbackReadiness } from "../../assets/upload/playback-readiness";
 import { FolderFilter } from "../../content-library/FolderFilter";
 import { folderPath } from "../../content-library/folder-tree";
 import { pickerFolderMatcher, selectionSpansFolders } from "../../publications/picker-folder";
@@ -31,6 +33,7 @@ export type AssetPickerFilters = {
 
 export function AssetPicker({
   assets,
+  transcodes,
   loading,
   selectedIds,
   onToggle,
@@ -41,6 +44,8 @@ export function AssetPicker({
   onFiltersChange,
 }: {
   assets: MediaAsset[];
+  /** Conversion progress by Asset id, for the badge. */
+  transcodes?: Record<string, TranscodeStatus>;
   loading: boolean;
   selectedIds: string[];
   onToggle: (asset: MediaAsset) => void;
@@ -70,8 +75,10 @@ export function AssetPicker({
     });
     return sortAssets(matches, sort);
   }, [assets, filters, folderKey, folders, sort]);
-  const shownSelected = filtered.filter((a) => selectedIds.includes(a.id)).length;
-  const isAllShownSelected = filtered.length > 0 && shownSelected === filtered.length;
+  // A refused file can never be published, so it is shown but not offered.
+  const selectable = filtered.filter((a) => !isRefusal(playbackReadiness(a)));
+  const shownSelected = selectable.filter((a) => selectedIds.includes(a.id)).length;
+  const isAllShownSelected = selectable.length > 0 && shownSelected === selectable.length;
 
   // Only rows that have scrolled near the viewport are signed — a 500-asset library would
   // otherwise queue five slow batches before the first thumbnail paints.
@@ -115,8 +122,8 @@ export function AssetPicker({
                 type="checkbox"
                 checked={isAllShownSelected}
                 ref={(el) => { if (el) el.indeterminate = shownSelected > 0 && !isAllShownSelected; }}
-                disabled={loading || filtered.length === 0}
-                onChange={() => onSelectMany(filtered.map((a) => a.id), !isAllShownSelected)}
+                disabled={loading || selectable.length === 0}
+                onChange={() => onSelectMany(selectable.map((a) => a.id), !isAllShownSelected)}
                 className="h-4 w-4 accent-primary"
               />
               Select all
@@ -144,29 +151,32 @@ export function AssetPicker({
           {filtered.map((asset) => {
             const selected = selectedIds.includes(asset.id);
             const label = asset.title ?? asset.file?.original_filename ?? asset.id;
+            const isRefused = isRefusal(playbackReadiness(asset));
             return (
               <button
                 key={asset.id}
                 ref={watch}
                 data-asset-id={asset.id}
                 type="button"
+                disabled={isRefused}
                 onClick={() => onToggle(asset)}
                 aria-pressed={selected}
-                className={`flex w-full items-center gap-3 border-b border-border p-3 text-left transition-colors last:border-b-0 ${
+                className={`flex w-full items-center gap-3 border-b border-border p-3 text-left transition-colors last:border-b-0 disabled:cursor-not-allowed ${
                   selected
                     ? "border-primary bg-accent"
-                    : "border-border hover:bg-muted"
+                    : "border-border enabled:hover:bg-muted"
                 }`}
               >
                 <input
                   type="checkbox"
                   checked={selected}
                   readOnly
+                  disabled={isRefused}
                   aria-label={`Select ${label}`}
                   className="h-4 w-4 shrink-0 accent-primary"
                 />
                 <MediaThumb
-                  url={assetCoverUrl(asset, previews.urls[asset.id])}
+                  {...mediaThumbUrls(previews, asset.id, asset)}
                   kind={asset.kind}
                   mimeType={asset.file?.mime_type}
                   alt={label}
@@ -179,6 +189,7 @@ export function AssetPicker({
                     {showFolderPath && ` · ${folderPath(folders ?? [], asset.folder_id)}`}
                   </span>
                 </span>
+                <ReadinessBadge asset={asset} transcode={transcodes?.[asset.id]} className="shrink-0" />
               </button>
             );
           })}

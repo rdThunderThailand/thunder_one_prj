@@ -5,12 +5,20 @@ import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/Dialog";
 import { MenuIcon, XIcon } from "@/components/ui/icons";
+import { cn } from "@/lib/utils";
 import { Sidebar } from "./Sidebar";
 
-export function MobileNavigation({ sidebarProps, children }: {
-  sidebarProps: ComponentProps<typeof Sidebar>;
+type MobileNavigationProps = {
+  /** Added to the drawer, which is portalled out of the caller's subtree. */
+  drawerClassName?: string;
   children: ReactNode;
-}) {
+} & (
+  | { sidebarProps: ComponentProps<typeof Sidebar>; renderSidebar?: undefined }
+  /** Replaces the App Sidebar in both places (the platform shell). */
+  | { sidebarProps?: undefined; renderSidebar: (isMobile: boolean) => ReactNode }
+);
+
+export function MobileNavigation({ sidebarProps, renderSidebar, drawerClassName, children }: MobileNavigationProps) {
   const pathname = usePathname();
   const [openPath, setOpenPath] = useState<string | null>(null);
   if (openPath !== null && openPath !== pathname) setOpenPath(null);
@@ -25,13 +33,16 @@ export function MobileNavigation({ sidebarProps, children }: {
   return (
     <Dialog open={openPath === pathname} onOpenChange={(open) => setOpenPath(open ? pathname : null)}>
       <div className="hidden h-full shrink-0 md:block">
-        <Sidebar {...sidebarProps} />
+        {renderSidebar ? renderSidebar(false) : <Sidebar {...sidebarProps} />}
       </div>
       <DialogContent
         aria-describedby={undefined}
         showCloseButton={false}
         overlayClassName="data-[state=closed]:animate-none!"
-        className="inset-y-0 left-0 top-0 flex h-dvh w-72 max-w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 data-[state=open]:animate-none data-[state=closed]:animate-none! sm:rounded-none"
+        className={cn(
+          "inset-y-0 left-0 top-0 flex h-dvh w-72 max-w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 data-[state=open]:animate-none data-[state=closed]:animate-none! sm:rounded-none",
+          drawerClassName,
+        )}
       >
         <DialogTitle className="sr-only">Workspace navigation</DialogTitle>
         <DialogClose asChild>
@@ -45,7 +56,14 @@ export function MobileNavigation({ sidebarProps, children }: {
             if (event.target instanceof Element && event.target.closest("a[href]")) setOpenPath(null);
           }}
         >
-          <Sidebar {...sidebarProps} isMobile />
+          {renderSidebar ? (
+            renderSidebar(true)
+          ) : (
+            <Sidebar
+              {...sidebarProps}
+              isMobile
+            />
+          )}
         </div>
       </DialogContent>
       {children}

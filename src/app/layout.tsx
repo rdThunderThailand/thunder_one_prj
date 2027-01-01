@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Manrope, Noto_Sans_Thai } from "next/font/google";
+import { Anuphan, Geist_Mono, Manrope, Noto_Sans_Thai } from "next/font/google";
 import { Toaster } from "sonner";
 import { getAppLocale } from "@/lib/app-locale.server";
 import "./globals.css";
@@ -19,6 +19,12 @@ const manrope = Manrope({
 const notoSansThai = Noto_Sans_Thai({
   variable: "--font-noto-sans-thai",
   subsets: ["thai"],
+});
+
+// Platform shell POC: the Figma file sets its Thai text styles in Anuphan (features/platform-shell).
+const anuphan = Anuphan({
+  variable: "--font-anuphan",
+  subsets: ["latin", "thai"],
 });
 
 const SITE_NAME = "ThunderOne";
@@ -78,7 +84,7 @@ export default async function RootLayout({
     <html
       // The user's language (lib/app-locale): the cookie, seeded at login from preferred_language.
       lang={await getAppLocale()}
-      className={`${manrope.variable} ${notoSansThai.variable} ${geistMono.variable} h-full`}
+      className={`${manrope.variable} ${notoSansThai.variable} ${anuphan.variable} ${geistMono.variable} h-full`}
     >
       <body className="h-full flex flex-col">
         {children}

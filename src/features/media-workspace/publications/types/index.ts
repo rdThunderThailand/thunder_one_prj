@@ -61,6 +61,8 @@ export type PublicationListItem = {
    * `timezone` is what "today" must be evaluated in (docs/adr/0065 §3). */
   starts_at?: string | null;
   ends_at?: string | null;
+  /** The same Schedule's rule; null without a Schedule, absent from an older Core. */
+  recurrence?: Recurrence | null;
   /** When the media runs out, every item having a Remove on time (ADR 0139); absent from an older Core. */
   content_ends_at?: string | null;
   timezone?: string | null;
@@ -110,6 +112,19 @@ export type PublicationListDelivery = {
   /** Online screens that have not started yet. A Core before ADR 0104 amendment 2 does not send it. */
   waiting?: number;
   failed: number;
+  /** Online screens that show another Program now, null when there are none; absent on an older Core. */
+  outranked?: DeliveryOutranked | null;
+};
+
+export type DeliveryOutranked = {
+  screens: number;
+  /** How many of them are in `waiting` too. */
+  waiting: number;
+  /** False when at least one of them was taken by a Program that is only as important, but newer. */
+  is_more_important: boolean;
+  /** Null when the screens show different Programs. */
+  name: string | null;
+  closes_at: string | null;
 };
 
 export const LIST_SORTS = ["updated_desc", "name_asc", "starts_desc", "created_desc"] as const;
@@ -187,6 +202,20 @@ export type PublicationDeliveryTarget = {
   player_status_at?: string | null;
   storage_free_bytes?: number | null;
   storage_total_bytes?: number | null;
+  /** What the Player has downloaded of this Program, as it sent it; null or absent when it reports none (ADR 0141). */
+  download?: { files_done?: unknown; files_total?: unknown; bytes_done?: unknown; bytes_total?: unknown } | null;
+  /** The Program this screen shows instead, null when it shows this one; absent on an older Core. `status` cannot say it: a
+   *  Player answers "playing" once and never takes it back. */
+  outranked_by?: OutrankedBy | null;
+};
+
+export type OutrankedBy = {
+  publication_id: string;
+  name: string;
+  /** False when it is only as important, but newer: a screen does not share its time with a Layout. */
+  is_more_important: boolean;
+  /** When its hours close; null when it airs all day. */
+  closes_at: string | null;
 };
 
 export type PublicationDetail = {

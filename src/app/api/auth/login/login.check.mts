@@ -103,7 +103,7 @@ const Form = load("src/features/auth/components/LoginForm.tsx", {
   } },
   "react/jsx-runtime": { jsx, jsxs: jsx },
   "@/components/ui/Button": { Button: "button" },
-  "@/components/ui/Input": { Input: "input" },
+  "@/components/ui/TextField": { TextField: "input" },
   "../services/auth.service": { ...service, login: async (value: typeof credentials) => {
     if (formFailure) throw formFailure;
     return login(value);

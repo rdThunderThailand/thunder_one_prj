@@ -30,7 +30,7 @@ export default async function LocationAttachmentsTab({
   const context = session !== "forbidden" && session.tenantId && session.userId ? `${session.tenantId}:${session.userId}` : null;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <LocationTabHeader
         title="Attachments"
         count={known ? all.data!.total : null}

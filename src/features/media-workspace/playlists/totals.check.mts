@@ -31,4 +31,11 @@ const complete = computePlaylistTotals(
 assert.equal(complete.isPartial, false);
 assert.equal(complete.sizeLabel, "1.3 MB");
 
+// A converted video counts as what the screens download; without that size, as its upload.
+const file = { file_size_bytes: 1_048_576 };
+const size = (rendition: MediaAsset["rendition"]) => computePlaylistTotals(items.slice(0, 1), { "a-1": { id: "a-1", file, rendition } }).sizeLabel;
+assert.equal(size({ present: true, file_size_bytes: 35 * 1_048_576 }), "35.0 MB");
+assert.equal(size({ present: true }), "1.0 MB");
+assert.equal(size({ present: false, file_size_bytes: null }), "1.0 MB");
+
 console.log("totals.check.mts — all assertions passed");

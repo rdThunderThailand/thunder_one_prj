@@ -1,7 +1,7 @@
 import { rejectUploadReason } from "../../publications/upload-limits.ts";
 import type { RegistrationDraft, UploadTarget } from "../../publications/services/upload-api.ts";
 import type { ProbeVerdict } from "@/types/domain";
-import { playbackReadiness, type PlaybackReadiness } from "./playback-readiness.ts";
+import { conversionRefusal, playbackReadiness, type PlaybackReadiness } from "./playback-readiness.ts";
 
 /** Structural subset of `File` — lets the pure queue logic run under `node` in the
  *  `.check.mts` without a File polyfill; a real File satisfies this. */
@@ -136,7 +136,9 @@ export type UploadOutcome =
  *  High or HEVC source, so a `failed` Asset here is that refusal. */
 export function settleConverting(item: UploadItem, status: string): UploadItem {
   if (status === "ready") return { ...item, readiness: "ready" };
-  if (status === "failed") return { ...item, state: "failed", readiness: "unsupported_profile" };
+  if (status === "failed") {
+    return { ...item, state: "failed", readiness: conversionRefusal(item.registration?.duration_seconds) };
+  }
   return item;
 }
 

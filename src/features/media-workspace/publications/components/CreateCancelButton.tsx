@@ -14,16 +14,19 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/lovable/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/Button";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../delivery-copy";
 import { createExitPlan } from "../create-exit";
 import { useIsDraftDirty, usePublicationDraftStore } from "../store/usePublicationDraftStore";
 
 /** ADR 0124: clears only the local draft — nothing is sent to or deleted from the server. */
 export function CreateCancelButton({ disabled }: { disabled: boolean }) {
+  const tr = trFor(useAppLocale());
   const router = useRouter();
   const isDirty = useIsDraftDirty();
   const hasServerDraft = usePublicationDraftStore((s) => Boolean(s.publicationId));
   const [isConfirming, setIsConfirming] = useState(false);
-  const plan = createExitPlan({ isDirty, hasServerDraft });
+  const plan = createExitPlan({ isDirty, hasServerDraft }, tr);
 
   const leave = () => {
     usePublicationDraftStore.getState().cancelDraft();
@@ -39,7 +42,7 @@ export function CreateCancelButton({ disabled }: { disabled: boolean }) {
         disabled={disabled}
         onClick={() => (plan.confirm ? setIsConfirming(true) : leave())}
       >
-        ยกเลิก
+        {tr("ยกเลิก", "Cancel")}
       </Button>
       <AlertDialog
         open={isConfirming}
@@ -47,16 +50,16 @@ export function CreateCancelButton({ disabled }: { disabled: boolean }) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ทิ้งการเปลี่ยนแปลงแล้วออก?</AlertDialogTitle>
+            <AlertDialogTitle>{tr("ทิ้งการเปลี่ยนแปลงแล้วออก?", "Discard changes and leave?")}</AlertDialogTitle>
             <AlertDialogDescription>{plan.confirm}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>อยู่ต่อ</AlertDialogCancel>
+            <AlertDialogCancel>{tr("อยู่ต่อ", "Stay")}</AlertDialogCancel>
             <AlertDialogAction
               className={buttonVariants({ variant: "destructive" })}
               onClick={leave}
             >
-              ทิ้งแล้วออก
+              {tr("ทิ้งแล้วออก", "Discard and leave")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

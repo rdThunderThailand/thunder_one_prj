@@ -1,4 +1,6 @@
 import { CheckIcon } from "@/components/ui/icons";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../delivery-copy";
 import { wizardSteps } from "../mock-data";
 import { getStepState, isStepSelectable } from "../stepper-state";
 
@@ -11,6 +13,7 @@ export function PublicationStepper({
   furthestStep: number;
   onStepSelect: (step: number) => void;
 }) {
+  const tr = trFor(useAppLocale());
   return (
     <div className="flex items-start">
       {wizardSteps.map((item, index) => {
@@ -37,7 +40,7 @@ export function PublicationStepper({
               state === "active" ? "text-foreground" : "text-muted-foreground"
             }`}
           >
-            {item.label}
+            {tr(item.label, item.labelEn)}
           </span>
         );
         return (

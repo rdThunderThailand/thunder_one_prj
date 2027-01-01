@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
+import type { AppLocale } from "@/lib/app-locale";
 
 const DEFAULT_PER_PAGE_OPTIONS = [10, 25, 50];
 
@@ -27,6 +28,7 @@ export function Pagination({
   rangeStart,
   rangeEnd,
   itemLabel,
+  locale = "en",
   perPageOptions = DEFAULT_PER_PAGE_OPTIONS,
   onPageChange,
   onPerPageChange,
@@ -38,23 +40,26 @@ export function Pagination({
   rangeStart: number;
   rangeEnd: number;
   itemLabel: string;
+  /** Pages that follow the TH/EN switch pass it; the others stay English. */
+  locale?: AppLocale;
   perPageOptions?: number[];
   onPageChange: (page: number) => void;
   onPerPageChange: (perPage: number) => void;
 }) {
+  const tr = (th: string, en: string) => (locale === "th" ? th : en);
   const arrow =
     "flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground disabled:opacity-40 hover:bg-t1-gray-50";
 
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
       <p className="text-muted-foreground">
-        Showing {rangeStart} to {rangeEnd} of {totalItems} {itemLabel}
+        {tr(`แสดง ${rangeStart} ถึง ${rangeEnd} จาก ${totalItems} ${itemLabel}`, `Showing ${rangeStart} to ${rangeEnd} of ${totalItems} ${itemLabel}`)}
       </p>
 
       <div className="flex items-center gap-2">
         <button
           type="button"
-          aria-label="Previous page"
+          aria-label={tr("หน้าก่อน", "Previous page")}
           className={arrow}
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
@@ -86,7 +91,7 @@ export function Pagination({
 
         <button
           type="button"
-          aria-label="Next page"
+          aria-label={tr("หน้าถัดไป", "Next page")}
           className={arrow}
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
@@ -95,14 +100,14 @@ export function Pagination({
         </button>
 
         <select
-          aria-label="Rows per page"
+          aria-label={tr("จำนวนแถวต่อหน้า", "Rows per page")}
           value={perPage}
           onChange={(e) => onPerPageChange(Number(e.target.value))}
           className="h-8 rounded-lg border border-border bg-card px-2 text-sm outline-none focus:border-primary"
         >
           {perPageOptions.map((n) => (
             <option key={n} value={n}>
-              {n} / page
+              {n} / {tr("หน้า", "page")}
             </option>
           ))}
         </select>

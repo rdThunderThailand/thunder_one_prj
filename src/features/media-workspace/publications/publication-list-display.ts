@@ -1,8 +1,9 @@
 import type { AppLocale } from "@/lib/app-locale";
 import { contentEnd, contentEndLine } from "./content-end.ts";
 import { formatStart, trFor } from "./delivery-copy.ts";
+import { othersText, showsText } from "./outranking.ts";
 import { isPastSettleWindow, type ScreenTone } from "./delivery-progress.ts";
-import { lastAiringDay } from "./schedule-airing.ts";
+import { hasAiredSince, lastAiringDay } from "./schedule-airing.ts";
 import { DEFAULT_TIMEZONE, formatDmy, utcToZonedParts } from "./schedule.ts";
 import type { PublicationDisplayStatus, PublicationListItem } from "./types";
 
@@ -114,7 +115,11 @@ export function deliveryView(item: PublicationListItem, locale: AppLocale, now: 
   }
   if (status === "scheduled") {
     const when = item.next_airing_at ?? item.starts_at;
-    const isAgain = Boolean(item.starts_at) && Date.parse(item.starts_at!) <= now.getTime();
+    const { starts_at, ends_at = null, recurrence } = item;
+    // A Core that does not send the recurrence yet: only the start is known.
+    const isAgain = Boolean(starts_at) && (recurrence
+      ? hasAiredSince({ starts_at: starts_at!, ends_at, timezone: item.timezone || DEFAULT_TIMEZONE, recurrence }, item.activated_at, now)
+      : Date.parse(starts_at!) <= now.getTime());
     const at = when ? formatStart(when, item.timezone || DEFAULT_TIMEZONE, locale) : null;
     return {
       tone: "info",
@@ -127,41 +132,54 @@ export function deliveryView(item: PublicationListItem, locale: AppLocale, now: 
       ? { tone: "warning", title: tr("ยืนยันไม่ได้ว่ากำลังเล่นอยู่", "Cannot confirm it is playing"), detail: lost }
       : { tone: "warning", title: tr("รอจอกลับมาออนไลน์", "Waiting for the screens to come back online"), detail: tr("จะเริ่มเล่นเอง ไม่ต้อง Publish ใหม่", "It starts by itself, no need to Publish again") };
   }
-  if (status === "publishing") {
-    const isPartlyPlaying = reported > 0 && offline === 0;
+  // Online screens that another Program has; `waiting` still counts the ones of them that never started.
+  const outranked = item.delivery?.outranked;
+  const taken = outranked?.screens ?? 0;
+  const waiting = (item.delivery?.waiting ?? 0) - (outranked?.waiting ?? 0);
+  const playing = total - offline - waiting - taken;
+  if (outranked && playing === 0 && waiting === 0) {
+    const { name, closes_at, is_more_important } = outranked;
+    const shows = name ? showsText({ name, closes_at }, item.timezone || DEFAULT_TIMEZONE, locale, now)
+      : is_more_important ? tr("จอเล่น Program ที่สำคัญกว่า", "The screens show more important Programs")
+        : tr("จอเล่น Program อื่น", "The screens show other Programs");
+    return { tone: "info", title: tr("ยังไม่ได้เล่นตอนนี้", "Not playing right now"), detail: lost ? `${shows} · ${lost}` : shows };
+  }
+  const others = [outranked && othersText(taken, outranked.is_more_important, locale), lost].filter(Boolean).join(" · ") || null;
+  if (status === "publishing" || playing === 0) {
+    const isPartlyPlaying = !outranked && reported > 0 && offline === 0;
     if (!isPartlyPlaying && isPastSettleWindow(item.activated_at, item.opened_at, now)) {
       const unconfirmed = tr("ยังไม่ยืนยันว่าเล่นเกิน 10 นาทีแล้ว", "Not confirmed playing after 10 minutes");
       return {
         tone: "warning",
         title: tr("ใช้เวลานานกว่าปกติ", "Taking longer than usual"),
-        detail: lost ? `${unconfirmed} · ${lost}` : unconfirmed,
+        detail: others ? `${unconfirmed} · ${others}` : unconfirmed,
       };
     }
     return isPartlyPlaying
       ? { tone: "in-progress", title: tr(`เล่นอยู่ ${reported} จาก ${total} จอ`, `Playing on ${reported} of ${total} screens`), detail: tr(`อีก ${total - reported} จอยังไม่เริ่มเล่น`, `${total - reported} not started yet`) }
-      : { tone: "in-progress", title: tr("กำลังส่งไปที่จอ", "Sending to the screens"), detail: lost };
+      : { tone: "in-progress", title: tr("กำลังส่งไปที่จอ", "Sending to the screens"), detail: others };
   }
   // Live with nothing failed: one online screen is enough for Live (ADR 0104 amendment 2), so the screens that
   // have not started yet are counted apart. An older Core sends no `waiting` and is Live only when there are none.
-  const waiting = item.delivery?.waiting ?? 0;
-  const playing = total - offline - waiting;
   if (waiting > 0) {
     const notYet = tr(`อีก ${waiting} จอยังไม่เริ่มเล่น`, `${waiting} not started yet`);
     return {
       tone: "in-progress",
       title: tr(`เล่นอยู่ ${playing} จาก ${total} จอ`, `Playing on ${playing} of ${total} screens`),
-      detail: lost ? `${notYet} · ${lost}` : notYet,
+      detail: others ? `${notYet} · ${others}` : notYet,
     };
   }
-  return offline === 0
+  return others === null
     ? { tone: "success", title: total === 1 ? tr("เล่นอยู่บนจอ", "Playing on the screen") : tr(`เล่นอยู่ครบทั้ง ${total} จอ`, `Playing on all ${total} screens`), detail: null }
-    : { tone: "warning", title: tr(`เล่นอยู่ ${playing} จาก ${total} จอ`, `Playing on ${playing} of ${total} screens`), detail: lost };
+    : { tone: lost ? "warning" : "info", title: tr(`เล่นอยู่ ${playing} จาก ${total} จอ`, `Playing on ${playing} of ${total} screens`), detail: others };
 }
 
-/** True while an online screen of this row has not started yet, i.e. the row is about to change. */
+/** True while an online screen of this row has not started yet, i.e. the row is about to change. One that another Program
+ *  has is not: it starts when that one's hours close. */
 export const isSending = ({ display_status, delivery }: PublicationListItem): boolean =>
   delivery != null &&
-  ((display_status === "publishing" && delivery.offline < delivery.total) || (display_status === "live" && (delivery.waiting ?? 0) > 0));
+  ((display_status === "publishing" && delivery.offline + (delivery.outranked?.screens ?? 0) < delivery.total) ||
+    (display_status === "live" && (delivery.waiting ?? 0) > (delivery.outranked?.waiting ?? 0)));
 
 /** Slower than Detail's 10 s: one read covers every Program of the tenant, not one. */
 const SENDING_POLL_MS = 15_000;

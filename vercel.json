@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["sin1"],
-  "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in main|staging|dev) ;; *) exit 0;; esac; git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':!docs' ':!.claude' ':!.agents' ':!*.md'"
+  "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in main|staging|dev) ;; *) exit 0;; esac; [ \"$VERCEL_GIT_PREVIOUS_SHA\" = \"$VERCEL_GIT_COMMIT_SHA\" ] && exit 1; git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':!docs' ':!.claude' ':!.agents' ':!*.md'"
 }

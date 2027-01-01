@@ -6,6 +6,10 @@ Status: proposed (2026-12-16; owner decisions in a two-round grilling session, d
 targets the UI offers Retry for)
 **Keeps:** ADR 0080 (display status and its rules), ADR 0089 (evidence only, no rate)
 **Plan:** `docs/media-workspace/program/plan-detail-after-publish.md`
+**Amended by:** ADR 0134 (2026-12-23): each screen's row also shows its Channel Capture
+**Amended by:** ADR 0141 (proposed): §4 and §13, a progress bar counted in bytes while a screen downloads
+
+**Amended:** 2026-12-29, the amendment at the end: a screen that shows another Program is not Playing
 
 ## Context
 
@@ -49,11 +53,13 @@ Evidence available today, with no Core change:
    | Missed | the Program ended, and the screen had not | warning |
    | Unconfirmed | offline, window open, and it had confirmed `playing` | warning |
    | Waiting to reconnect | offline otherwise | warning |
+   | Taken (added 2026-12-29) | online, window open, and Core says the screen shows another Program | info |
    | Ready | online, has the files, window not open | info |
    | File not playing | Playing, but the newest Playback Proof entry of at least one file is `failed` | error |
    | Playing | online, `playing`, window open | success |
    | Starting | online, `delivered`, window open | in-progress |
-   | Downloading / Waiting | online, `downloading` / `pending` | in-progress |
+   | Downloading / Waiting | online, `downloading` / `pending` with the window open | in-progress |
+   | Not due yet (added 2026-12-24) | online, `pending`, window not open: Core gives the job out only inside its hours | info |
 
    Playing also shows the last media and time from Playback Proof when there is one, else the time the
    screen confirmed. A missing entry never lowers the status; a `failed` entry does, until a later play of
@@ -121,3 +127,36 @@ on the 10-second poll.
   confirmation time.
 - Publish still waits for each screen's next poll, about a minute. Waking the players on publish is a
   separate Thunder_Core change with its own ADR there.
+
+## Amendment (2026-12-29): a screen that shows another Program is not Playing
+
+Decided by the owner.
+
+**Problem.** A Player answers `playing` once per Job and never takes it back, so decision 2 read Playing while a more
+important Program had the screen. On Staging "zz-1217-st-tmr" said "เล่นอยู่บนจอ" while Screen 04 showed the Urgent
+"zz-1229-bar". On production 4 of 80 rows were wrong at 13:22 that day. Now & Next was right: it computes the output.
+
+**Decision.** Thunder_Core says it, by the rules a Player is served by, and the pages only read it:
+
+- `media_publication_get`: each target has `outranked_by` = `{ publication_id, name, is_more_important, closes_at }` or null.
+- `media_publications_list`: `delivery.outranked` = `{ screens, waiting, is_more_important, name, closes_at }` or null. It
+  counts online screens that did not fail; `waiting` is the part of `delivery.waiting` among them. The other counts keep
+  their meaning, so an older web reads them as before.
+- `closes_at` is when the other Program's hours close. It does not promise that this Program is next. It is null for one that
+  airs all day.
+- `is_more_important` is false when the other Program is only as important, but newer: a Layout does not share a screen
+  (ADR 0068). The text then does not say "สำคัญกว่า".
+
+| | Before | After |
+|---|---|---|
+| every screen taken | เล่นอยู่บนจอ | ยังไม่ได้เล่นตอนนี้ · จอเล่น “A” ถึง 13:40 |
+| some screens taken | เล่นอยู่ครบทั้ง 4 จอ | เล่นอยู่ 3 จาก 4 จอ · อีก 1 จอเล่น Program ที่สำคัญกว่า |
+
+A taken screen is neither a problem nor on its way: it is not polled fast, not "taking longer than usual", and not in the
+progress bar. The badge stays Live (decision 5). The Programs list follows the same rule.
+
+This replaces the web's own reading, which asked `POST /media/publications/conflicts` only while no screen had ever
+played it for ten minutes, and so never for a screen that had.
+
+**Rejected.** The web asking for conflicts on every open page: it does not reach the list, costs one more request, and misses
+the Layout rule. The Player withdrawing `playing`: it needs a new build on every screen.

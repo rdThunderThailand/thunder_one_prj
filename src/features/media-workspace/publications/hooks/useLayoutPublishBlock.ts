@@ -24,7 +24,7 @@ export type LayoutPublishGate = {
 export function useLayoutPublishBlock(
   compositionId: string | null,
   wizardStep?: number,
-  /** Words `reason`; Thai when omitted (the wizard). */
+  /** Words `reason`; Thai when omitted. */
   tr?: Tr,
 ): LayoutPublishGate {
   const [loaded, setLoaded] = useState<{ id: string; status: CompositionStatus; allBound: boolean } | null>(null);

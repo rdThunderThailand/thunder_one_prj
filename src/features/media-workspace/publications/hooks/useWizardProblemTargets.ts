@@ -43,6 +43,7 @@ export function useWizardProblemTargets(channels: ChannelListItem[] | null = nul
   return {
     targets,
     unlistedIds,
+    hasProblems: targets.length > 0 || unlistedIds.length > 0,
     remove: (id: string) => setChannelIds(channelIds.filter((existing) => existing !== id)),
     removeUnlisted: () => setChannelIds(channelIds.filter((existing) => !unlistedIds.includes(existing))),
   };

@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { MonitorIcon } from "@/components/ui/icons";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { windowLabel } from "../../../calendar/calendar-day";
+import { trFor } from "../../delivery-copy";
 import type { NowNextOccurrence, NowNextPriority, NowNextRow } from "../../now-next";
 import { formatClock } from "../../now-next-view";
 import { timelinePosition, timelineTicks, timelineWindow } from "../../now-next-layout";
@@ -17,7 +20,10 @@ export const PRIORITY_STYLES: Record<NowNextPriority, { label: string; block: st
 function Block({ occurrence, asOf, timeZone }: { occurrence: NowNextOccurrence; asOf: string; timeZone: string }) {
   const position = timelinePosition(occurrence.opens_at, occurrence.closes_at, asOf, HORIZON);
   const [first] = occurrence.publications;
-  const range = `${formatClock(occurrence.opens_at, timeZone)}–${formatClock(occurrence.closes_at, timeZone)}`;
+  const tr = trFor(useAppLocale());
+  const range = occurrence.closes_at
+    ? windowLabel(occurrence.opens_at, occurrence.closes_at, timeZone, "–", tr("ทั้งวัน", "All day"))
+    : `${formatClock(occurrence.opens_at, timeZone)}–—`;
   const label = `${first?.name ?? "Program"} · ${range}`;
   return (
     <Link

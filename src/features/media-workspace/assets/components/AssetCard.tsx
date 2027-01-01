@@ -33,12 +33,16 @@ import { classifyApiError } from "@/lib/api/api-error";
 import { moveMediaAsset, restoreMediaAsset, trashMediaAsset } from "@/lib/api/media-api";
 import { cn } from "@/lib/utils";
 import { youTubeThumbnailUrl } from "@/lib/youtube";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { ReadinessBadge } from "@/features/media-workspace/assets/components/ReadinessBadge";
+import { playbackReadiness, readinessBadge } from "@/features/media-workspace/assets/upload/playback-readiness";
+import { formatBytes as formatFileSize } from "@/features/media-workspace/playlists/totals";
 import { DeleteAssetsDialog, TrashAssetsDialog } from "./AssetUsageDialogs";
-import type { ContentFolder, MediaAsset } from "@/types/domain";
+import type { ContentFolder, MediaAsset, TranscodeStatus } from "@/types/domain";
 
 export function formatBytes(bytes?: number) {
   if (!bytes) return "—";
-  return `${(bytes / 1024 / 1024).toFixed(bytes >= 10 * 1024 * 1024 ? 0 : 1)} MB`;
+  return formatFileSize(bytes);
 }
 
 export function formatResolution(asset: MediaAsset) {
@@ -136,8 +140,10 @@ export function AssetPreview({ asset, previewUrl, thumbnailUrl }: { asset: Media
   );
 }
 
-export function AssetCard({ asset, trash, folders, hasHistory = false, onRefresh, previewUrl, thumbnailUrl, selected, onSelect, view }: {
+export function AssetCard({ asset, transcode, trash, folders, hasHistory = false, onRefresh, previewUrl, thumbnailUrl, selected, onSelect, view }: {
   asset: MediaAsset;
+  /** Conversion progress for the badge, while the Asset is converting. */
+  transcode?: TranscodeStatus;
   trash: boolean;
   folders: ContentFolder[];
   /** Trash only: the Asset has aired, so Permanent delete would be refused. */
@@ -152,6 +158,7 @@ export function AssetCard({ asset, trash, folders, hasHistory = false, onRefresh
 }) {
   const label = assetLabel(asset);
   const href = `/media-workspace/assets/${asset.id}`;
+  const badge = readinessBadge(playbackReadiness(asset), useAppLocale(), transcode);
   const [confirm, setConfirm] = useState<"trash" | "delete" | null>(null);
   const items = [{ id: asset.id, label }];
   const moveToTrash = async () => {
@@ -173,8 +180,9 @@ export function AssetCard({ asset, trash, folders, hasHistory = false, onRefresh
       <div className="absolute left-2 top-2 z-10 opacity-0 transition-opacity group-hover:opacity-100 data-[selected=true]:opacity-100" data-selected={selected}>
         <Checkbox checked={selected} onCheckedChange={(value) => onSelect(value === true)} aria-label={`Select ${label}`} className="bg-card" />
       </div>
-      <Link href={href} aria-label={`View ${label}`} className="block">
+      <Link href={href} aria-label={badge ? `View ${label}, ${badge}` : `View ${label}`} className="relative block">
         <AssetPreview asset={asset} previewUrl={previewUrl} thumbnailUrl={thumbnailUrl} />
+        <ReadinessBadge asset={asset} transcode={transcode} className="absolute right-2 top-1.5 py-0" />
       </Link>
       <div className="flex items-start gap-2 p-2.5">
         <span className="mt-0.5 text-primary">{asset.kind === "web" ? <YouTubeLiveIcon className="h-3.5 w-3.5" /> : asset.kind === "video" ? <FileVideo className="h-3.5 w-3.5" /> : <ImageIcon className="h-3.5 w-3.5" />}</span>

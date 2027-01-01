@@ -65,8 +65,8 @@ export function PlaylistPlaybackSettings({
         </Field>
       </div>
       <p className="text-xs text-muted-foreground">
-        Play mode, repeat and start-from reach the player only for a Playlist published on its own —
-        a Composition Zone overrides them (ADR 0060 §3b).
+        Play mode, repeat and start-from apply only when this Playlist is published on its own.
+        In a Layout, the Zone&apos;s own settings are used instead.
       </p>
     </div>
   );

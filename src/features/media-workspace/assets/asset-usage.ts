@@ -13,9 +13,19 @@ const parts = (playlists: number, layouts: number, programs: number) =>
 export const isInUse = (usage?: AssetUsage) =>
   !!usage && usage.playlists.length + usage.layouts.length + usage.programs.length > 0;
 
-/** "2 Playlists · 1 Program" — empty string when nothing uses the Asset. */
-export const usageSummary = (usage: AssetUsage) =>
-  parts(usage.playlists.length, usage.layouts.length, usage.programs.length).join(" · ");
+/** Playlists and Layouts in Trash that still hold the Asset. */
+export const trashHolders = (usage: AssetUsage) => [
+  ...(usage.trashedPlaylists ?? []).map((item) => ({ ...item, noun: "Playlist" })),
+  ...(usage.trashedLayouts ?? []).map((item) => ({ ...item, noun: "Layout" })),
+];
+
+/** "2 Playlists · 1 Program · 1 in Trash" — empty string when nothing holds the Asset. */
+export const usageSummary = (usage: AssetUsage) => {
+  const inTrash = trashHolders(usage).length;
+  return [...parts(usage.playlists.length, usage.layouts.length, usage.programs.length), inTrash > 0 && `${inTrash} in Trash`]
+    .filter(Boolean)
+    .join(" · ");
+};
 
 /** Same shape for a refused Permanent delete. */
 export const blockerSummary = (blockers: AssetDeleteBlockers) =>

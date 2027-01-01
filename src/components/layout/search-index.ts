@@ -37,7 +37,7 @@ function fromNav(appName: string, nav: NavConfig): PageEntry[] {
 
 function buildIndex(): PageEntry[] {
   const all: PageEntry[] = [
-    ...shellNavItems.map((item) => ({ title: item.label, context: item.sublabel, href: item.href })),
+    ...shellNavItems.flatMap((item) => (item.href ? [{ title: item.label, context: item.sublabel, href: item.href }] : [])),
     ...APPS.map((app) => ({ title: app.tagline, context: "Workspace", href: app.basePath })),
     ...fromNav("Media Workspace", mediaWorkspaceNav),
     ...fromNav("People", peopleNav),

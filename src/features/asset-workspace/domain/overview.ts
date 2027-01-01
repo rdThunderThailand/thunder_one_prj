@@ -1,6 +1,7 @@
 // Overview widget rules (docs: E:\ThunderOne\docs\asset-ws-overview-fe-checklist.md §1).
 // Pure so the check file can run them without Next.
 import type { AssetStatus } from "./asset-status.ts";
+import type { WarrantyStatus } from "./report.ts";
 
 /** The KPI tiles. Disposed is out of the active register, so it has no tile and no share of Total. */
 const KPI_STATUSES = ["Available", "Assigned", "In Maintenance", "Retired"] as const satisfies readonly AssetStatus[];
@@ -25,6 +26,14 @@ export function kpiFromCounts(counts: StatusCounts, lastMonth: StatusCounts | nu
   return { total, totalDelta: lastMonth && total - kpiTotal(lastMonth), tiles };
 }
 
+export type WarrantyCounts = Partial<Record<WarrantyStatus, number>>;
+
+/** Warranty Status KPI (v4): covered = still running, so Expiring Soon (90 days) counts as covered. */
+export function warrantyKpi(counts: WarrantyCounts) {
+  const [active, expiring, expired, none] = (["Active", "Expiring Soon", "Expired", "No Warranty"] as const).map((s) => counts[s] ?? 0);
+  return { covered: active + expiring, total: active + expiring + expired + none, active, expiring, expired, none };
+}
+
 export interface BreakdownInput {
   id: string;
   label: string;
@@ -45,7 +54,12 @@ const BREAKDOWN_TOP = 6;
  * Top 6 by count, then Others (the rest), then Unassigned (Total minus everything counted).
  * Empty buckets are dropped. Category, Location and the Reports custody bars share this rule.
  */
-export function breakdown(items: BreakdownInput[], total: number, restLabel = "Unassigned"): BreakdownRow[] {
+export function breakdown(
+  items: BreakdownInput[],
+  total: number,
+  restLabel = "Unassigned",
+  othersLabel = "Others",
+): BreakdownRow[] {
   const sorted = items.filter((i) => i.count > 0).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
   const top = sorted.slice(0, BREAKDOWN_TOP);
   const others = sorted.slice(BREAKDOWN_TOP).reduce((sum, i) => sum + i.count, 0);
@@ -53,7 +67,7 @@ export function breakdown(items: BreakdownInput[], total: number, restLabel = "U
   const unassigned = Math.max(total - assigned, 0);
 
   const rows: BreakdownRow[] = top.map((i) => ({ id: i.id, label: i.label, count: i.count, percent: pct(i.count, total) }));
-  if (others > 0) rows.push({ id: null, label: "Others", count: others, percent: pct(others, total) });
+  if (others > 0) rows.push({ id: null, label: othersLabel, count: others, percent: pct(others, total) });
   if (unassigned > 0) rows.push({ id: null, label: restLabel, count: unassigned, percent: pct(unassigned, total) });
   return rows;
 }
@@ -67,10 +81,14 @@ export interface AttentionRow {
   assetTag: string | null;
   category: string | null;
   location: string | null;
-  reason: "Warranty expiring" | "In Maintenance";
+  reason: "Warranty expiring" | "Warranty expired" | "In Maintenance";
   /** Warranty: end date. In Maintenance: the day it entered the status. ISO date. */
   date: string;
 }
+
+/** The first date an ended warranty still needs attention: the same number of days back as the look-ahead (Asia/Bangkok). */
+export const expiredSince = (now = new Date()) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date(now.getTime() - ATTENTION_WARRANTY_DAYS * 86_400_000));
 
 /** Warranty and maintenance rows in one list, soonest/oldest date first, top 5. */
 export function attentionRows(warranty: AttentionRow[], maintenance: AttentionRow[]): AttentionRow[] {

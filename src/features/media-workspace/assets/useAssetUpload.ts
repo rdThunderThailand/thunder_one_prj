@@ -2,9 +2,12 @@
 
 import { useRef, useState } from "react";
 import type { MediaAsset } from "@/types/domain";
-import { classifyApiError } from "@/lib/api/api-error";
+import { keepApiError } from "@/lib/api/api-error";
 import { fetchMediaAsset } from "@/lib/api/media-api";
 import { uploadAndRegisterAsset } from "@/features/media-workspace/publications/services/upload-api";
+import type { Tr } from "@/lib/shell-tr";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "@/features/media-workspace/publications/delivery-copy";
 import { rejectUploadReason } from "@/features/media-workspace/publications/upload-limits";
 
 /** Shared upload pipeline for the file-picker "Upload Asset" button in both the
@@ -16,19 +19,20 @@ export function useAssetUpload(
   onUploaded: (asset: MediaAsset | null, isVideo: boolean) => void | Promise<void>,
   folderId?: string | null
 ) {
+  const tr = trFor(useAppLocale());
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  // Worded on render, so it follows the language switch.
+  const [failure, setFailure] = useState<{ say: (tr: Tr) => string | null } | null>(null);
 
   async function uploadFile(file: File) {
 
-    const rejection = rejectUploadReason(file);
-    if (rejection) {
-      setUploadError(rejection);
+    if (rejectUploadReason(file)) {
+      setFailure({ say: (tr) => rejectUploadReason(file, tr) });
       return;
     }
 
-    setUploadError(null);
+    setFailure(null);
     setUploadPct(0);
     try {
       const isVideoFile = file.type.startsWith("video/");
@@ -40,7 +44,8 @@ export function useAssetUpload(
         : null;
       await onUploaded(asset, isVideoFile);
     } catch (err) {
-      setUploadError(classifyApiError(err, "Upload failed").message);
+      const kept = keepApiError(err, ["อัปโหลดไม่สำเร็จ", "Upload failed"]);
+      setFailure({ say: (tr) => kept.say(tr).message });
     } finally {
       setUploadPct(null);
     }
@@ -52,5 +57,5 @@ export function useAssetUpload(
     if (file) void uploadFile(file);
   }
 
-  return { fileInputRef, uploadPct, uploadError, handleFilePicked, uploadFile };
+  return { fileInputRef, uploadPct, uploadError: failure?.say(tr) ?? null, handleFilePicked, uploadFile };
 }

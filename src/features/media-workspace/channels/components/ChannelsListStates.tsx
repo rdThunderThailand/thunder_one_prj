@@ -1,6 +1,8 @@
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { ClassifiedError } from "@/lib/api/api-error";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { trFor } from "../../publications/delivery-copy";
 
 export function TableSkeleton() {
   return (
@@ -26,10 +28,11 @@ export function LoadError({
   retrying: boolean;
   onRetry: () => void;
 }) {
+  const tr = trFor(useAppLocale());
   return (
     <Card className="border-error/30 p-8 text-center">
       <p className="text-sm font-semibold text-foreground">
-        Channels are unavailable
+        {tr("โหลด Channel ไม่ได้", "Channels are unavailable")}
       </p>
       <p className="mx-auto mt-2 max-w-xl text-sm text-error">
         {error.message}
@@ -40,7 +43,7 @@ export function LoadError({
         onClick={onRetry}
         className="mt-4 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {retrying ? "Retrying…" : "Retry"}
+        {retrying ? tr("กำลังลองใหม่…", "Retrying…") : tr("ลองใหม่", "Retry")}
       </button>
     </Card>
   );
@@ -55,15 +58,16 @@ export function ListEmpty({
   hasFilters: boolean;
   onClearFilters: () => void;
 }) {
+  const tr = trFor(useAppLocale());
   return (
     <div className="px-6 py-14 text-center">
       <p className="text-sm font-medium text-muted-foreground">
-        {isEmpty ? "No Channels yet" : "No Channels match these filters"}
+        {isEmpty ? tr("ยังไม่มี Channel", "No Channels yet") : tr("ไม่พบ Channel ที่ตรงกับตัวกรอง", "No Channels match these filters")}
       </p>
       <p className="mt-1 text-sm text-muted-foreground">
         {isEmpty
-          ? "Use Add Channel to create the first delivery endpoint."
-          : "Adjust the search or filters to widen the result set."}
+          ? tr("กด สร้าง Channel เพื่อเริ่มใช้งาน", "Use Create Channel to add your first one.")
+          : tr("ลองเปลี่ยนคำค้นหาหรือตัวกรอง", "Try a different search or filter.")}
       </p>
       {hasFilters && (
         <button
@@ -71,7 +75,7 @@ export function ListEmpty({
           onClick={onClearFilters}
           className="mt-4 text-sm font-semibold text-primary hover:text-primary"
         >
-          Clear filters
+          {tr("ล้างตัวกรอง", "Clear filters")}
         </button>
       )}
     </div>

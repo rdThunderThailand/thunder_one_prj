@@ -1,5 +1,5 @@
 import type { PublishCause } from "@/lib/api/api-error";
-import type { Tr } from "./delivery-copy.ts";
+import { thai, type Tr } from "./delivery-copy.ts";
 import { FOCUS_UNKNOWN_LENGTH } from "../playlists/duration.ts";
 
 /**
@@ -9,7 +9,8 @@ import { FOCUS_UNKNOWN_LENGTH } from "../playlists/duration.ts";
  */
 export type PublishFix =
   | { kind: "step"; step: 1 | 2 | 3; label: string }
-  | { kind: "link"; href: string; label: string };
+  | { kind: "link"; href: string; label: string }
+  | { kind: "retry"; onRetry: () => void; label: string };
 
 export type PublishFixContext = {
   /** "image" | "video" | "playlist" | "composition" — `publicationType` in the draft store. */
@@ -19,9 +20,6 @@ export type PublishFixContext = {
 };
 
 const CHANNELS_HREF = "/media-workspace/channels";
-
-// The wizard is Thai only; the Edit page passes its own `tr`.
-const thai: Tr = (th) => th;
 
 /** Where the Playlist or Layout that holds the content lives; image / video files live in step 2. */
 function contentFix(ctx: PublishFixContext, tr: Tr): PublishFix | null {
@@ -61,6 +59,8 @@ export function publishCauseFix(cause: PublishCause, ctx: PublishFixContext, tr:
     case "channels-no-web":
     case "no-screens":
       return { kind: "link", href: CHANNELS_HREF, label: tr("เปิดหน้า Channels", "Open Channels") };
+    case "signed-out":
+      return { kind: "link", href: "/login", label: tr("ล็อกอินใหม่", "Sign in again") };
   }
 }
 

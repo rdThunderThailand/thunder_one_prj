@@ -301,6 +301,8 @@ export function CompositionEditorPage({
       {publishDialog && (
         <PublishChangesDialog
           contentLabel="layout"
+          items={preview.playbackPreviewZones.flatMap((zone) => zone.items)}
+          library={data.assets}
           programs={affected.programs}
           onConfirm={publishDialog === "changes" ? publishCompositionChanges : undefined}
           onPublished={affected.reload}
@@ -322,7 +324,7 @@ export function CompositionEditorPage({
       <PlaybackPreviewDialog
         open={previewOpen} onClose={() => setPreviewOpen(false)}
         zones={preview.playbackPreviewZones} assets={data.assets}
-        aspectRatio={settings.aspectRatio} previewUrls={data.previews}
+        aspectRatio={settings.aspectRatio} previewUrls={data.previews.urls}
         geometryOptions={editorGeometryOptions(settings.referenceResolution)}
         referenceResolution={settings.referenceResolution}
         background={settings.background}

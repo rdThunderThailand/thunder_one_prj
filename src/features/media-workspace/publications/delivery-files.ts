@@ -1,4 +1,5 @@
 import type { FailureReason, PlaybackProofEntry } from "../playback-proof/playback-proof-api.ts";
+import { hasFiles } from "./delivery-download.ts";
 import type { PublicationDeliveryTarget } from "./types/index.ts";
 
 /** A file the Program plays, from its Playlist or Layout. */
@@ -52,7 +53,7 @@ export const lastPlayed = (index: ProofIndex | null, deviceId: string): ProofFil
  *  once it has them all; before that the distinct files of the Playlist or Layout count too. */
 export function fileCount(target: PublicationDeliveryTarget, known: ProgramFile[] | null): number | null {
   const reported = Object.keys(target.file_statuses ?? {}).length;
-  const hasAll = reported > 0 && (target.status === "delivered" || target.status === "playing");
+  const hasAll = reported > 0 && hasFiles(target);
   return (hasAll ? reported : Math.max(reported, known?.length ?? 0)) || null;
 }
 

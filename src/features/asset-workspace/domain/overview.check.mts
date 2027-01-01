@@ -1,6 +1,6 @@
 /** Run: node src/features/asset-workspace/domain/overview.check.mts */
 import assert from "node:assert/strict";
-import { attentionRows, breakdown, kpiFromCounts, type AttentionRow } from "./overview.ts";
+import { attentionRows, breakdown, expiredSince, kpiFromCounts, warrantyKpi, type AttentionRow } from "./overview.ts";
 
 // Total leaves Disposed out; percents are shares of that Total.
 const kpi = kpiFromCounts({ Available: 21, Assigned: 470, "In Maintenance": 5, Retired: 4, Disposed: 9 });
@@ -70,5 +70,18 @@ assert.deepEqual(
   merged.map((r) => r.assetId),
   ["m1", "m2", "m3", "m4", "w2"],
 );
+
+// Warranty KPI: Expiring Soon is still covered; the four lines add up to the total.
+assert.deepEqual(warrantyKpi({ Active: 112, "Expiring Soon": 24, Expired: 50 }), {
+  covered: 136,
+  total: 186,
+  active: 112,
+  expiring: 24,
+  expired: 50,
+  none: 0,
+});
+
+// 18:00 UTC is already the next day in Bangkok.
+assert.equal(expiredSince(new Date("2026-12-23T18:00:00Z")), "2026-11-24");
 
 console.log("overview.check: ok");

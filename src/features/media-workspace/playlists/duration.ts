@@ -30,3 +30,21 @@ export function hasUnknownLength(
 ): boolean {
   return item.durationSeconds == null && asset != null && asset.duration_seconds == null;
 }
+
+/** A Duration someone chose. Most saved items carry the clip's own length as their Duration (2,609 of 2,832 videos
+ *  on prod, 2026-12-25), so an equal number still means "follows the clip". */
+export function hasCustomDuration(
+  item: Pick<DraftItem, "durationSeconds">,
+  asset: { duration_seconds?: number | null } | undefined
+): boolean {
+  return item.durationSeconds != null && asset?.duration_seconds != null && item.durationSeconds !== asset.duration_seconds;
+}
+
+/** The line under a video's Duration. It does not say what fills the time after a short clip ends: the Windows Player
+ *  and the web preview do not do the same. */
+export function clipLengthNote(seconds: number | null, clipLength: number): string {
+  if (seconds === null || seconds === clipLength) return "ตามความยาวคลิป";
+  return seconds < clipLength
+    ? `คลิปยาว ${clipLength} วินาที จอจะตัดจบที่ ${seconds} วินาที`
+    : `คลิปยาว ${clipLength} วินาที สั้นกว่าเวลาที่ตั้งไว้`;
+}

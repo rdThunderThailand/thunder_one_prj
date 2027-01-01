@@ -12,7 +12,6 @@ const visible = (role: AssetWorkspaceRole) => [
 assert.deepEqual(visible("asset_admin"), [
   "Overview",
   "Assets",
-  "Assignments",
   "Inventory",
   "Categories",
   "Locations",
@@ -20,7 +19,7 @@ assert.deepEqual(visible("asset_admin"), [
   "Reports",
   "Settings",
 ]);
-assert.deepEqual(visible("manager"), ["Overview", "Assets", "Assignments", "Inventory", "Reports"]);
+assert.deepEqual(visible("manager"), ["Overview", "Assets", "Inventory", "Reports"]);
 assert.deepEqual(visible("employee"), ["Home", "My Assets", "My Tasks", "Scan Asset"]);
 // Every employee link has its page; admin and manager get none.
 assert.deepEqual(
@@ -45,7 +44,6 @@ assert.deepEqual(
   sectionsForRole("asset_admin").flatMap((section) => section.items.map((item) => item.href)),
   [
     "/asset-workspace/assets",
-    "/asset-workspace/assignments",
     "/asset-workspace/inventory",
     "/asset-workspace/categories",
     "/asset-workspace/locations",
@@ -57,6 +55,7 @@ assert.deepEqual(
 
 const all = sectionsForRole("asset_admin").flatMap((section) => section.items.map((item) => item.label));
 assert.ok(!all.includes("Transfers"), "Transfer is a controlled action, not a menu (02 §4.2)");
+assert.ok(!all.includes("Assignments"), "Assignments is part of Assets");
 assert.ok(!all.some((label) => /device|provisioning/i.test(label)), "Connected Devices are Phase 2 (02 §2.3)");
 
 console.log("asset-workspace-nav: ok");

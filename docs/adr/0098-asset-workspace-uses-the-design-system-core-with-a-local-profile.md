@@ -57,7 +57,7 @@ profile covers. This repo cannot add a profile to the design system repo (read-o
    | Concept | Glyph |
    |---|---|
    | Assets | `InboxOutlined` |
-   | Assignments | `SolutionOutlined` |
+   | Assign | `SolutionOutlined` |
    | Inventory | `AuditOutlined` |
    | Categories | `TagsOutlined` |
    | Locations | `EnvironmentOutlined` |

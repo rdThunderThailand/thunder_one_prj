@@ -1,5 +1,7 @@
 # Playback log: ส่งเป็นชุดพร้อมรอบ poll
 
+> **มีฉบับใหม่ รอทีม Player ยืนยัน (24 ธ.ค. 2026):** `docs/media-workspace/player/spec-download-progress-player-contract.md` ข้อ A ใช้แทนเอกสารนี้ทั้งฉบับ (ส่งทุก 5 นาที แทนทุกรอบ poll)
+
 **ถึง:** ทีม Player · **จาก:** ทีม Core · **วันที่:** 2026-11-12
 **API ที่เกี่ยว:** `POST /api/core/v1/media/player/playback` (ไม่มีการเปลี่ยนแปลงฝั่ง Core)
 

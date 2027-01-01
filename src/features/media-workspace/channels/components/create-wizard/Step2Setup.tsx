@@ -1,9 +1,12 @@
-import { RESOLUTIONS, parseResolution, resolutionLabel } from "@/features/media-workspace/playlists";
+import { parseResolution } from "@/features/media-workspace/playlists";
 import { Badge } from "@/components/ui/Badge";
 import { MonitorIcon } from "@/components/ui/icons";
-import { ARRANGEMENT_OPTIONS, arrangementByKey } from "../../display-config";
+import { trFor } from "@/features/media-workspace/publications/delivery-copy";
+import { useAppLocale } from "@/lib/use-app-locale";
+import { ARRANGEMENT_OPTIONS, arrangementByKey, arrangementLabelTh } from "../../display-config";
 import { canvasResolutionFor, withAutoMappedScreens, withoutPlayer, withPlayer, type CreateChannelDraft } from "../../create-wizard-state";
 import type { ChannelPlayerCandidate } from "../../player-candidates";
+import { ResolutionField, TotalResolution } from "../ResolutionField";
 import { OutputMappingTable } from "./OutputMappingTable";
 import { PlayerPickerField } from "./PlayerPickerField";
 
@@ -29,6 +32,7 @@ export function Step2Setup({
   onChange: (next: CreateChannelDraft) => void;
   onRefreshCandidates: () => void;
 }) {
+  const tr = trFor(useAppLocale());
   const canvas = canvasResolutionFor(draft);
   const selectedPlayer = candidates.find((c) => c.id === draft.playerId) ?? null;
   // #224: the preview follows the real arrangement and the canvas proportions, single-screen included.
@@ -41,8 +45,8 @@ export function Step2Setup({
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div>
-        <h3 className="text-sm font-semibold text-foreground">1. Display Configuration</h3>
-        <p className="mt-0.5 text-xs text-muted-foreground">Define the screen layout and resolution for this channel.</p>
+        <h3 className="text-sm font-semibold text-foreground">{tr("1. การตั้งค่าจอ", "1. Display Configuration")}</h3>
+        <p className="mt-0.5 text-xs text-muted-foreground">{tr("ตั้งรูปแบบและความละเอียดจอของ Channel นี้", "Define the screen layout and resolution for this channel.")}</p>
 
         <div className="mt-3 grid grid-cols-2 gap-3">
           {(["single", "multi"] as const).map((mode) => (
@@ -59,10 +63,10 @@ export function Step2Setup({
             >
               <MonitorIcon className={`h-5 w-5 ${draft.displayMode === mode ? "text-primary" : "text-muted-foreground"}`} />
               <span className="text-sm font-semibold text-foreground">
-                {mode === "single" ? "Single-screen" : "Multi-screen"}
+                {mode === "single" ? tr("จอเดียว", "Single-screen") : tr("หลายจอ", "Multi-screen")}
               </span>
               <span className="text-ui text-muted-foreground">
-                {mode === "single" ? "One screen with one output" : "Multiple screens combined"}
+                {mode === "single" ? tr("หนึ่งจอ หนึ่งช่องสัญญาณภาพ", "One screen with one output") : tr("หลายจอรวมเป็นภาพเดียว", "Multiple screens combined")}
               </span>
             </button>
           ))}
@@ -70,7 +74,7 @@ export function Step2Setup({
 
         {draft.displayMode === "multi" && (
           <label className="mt-4 flex flex-col gap-1.5 text-sm font-medium text-muted-foreground">
-            Arrangement
+            {tr("การจัดเรียง", "Arrangement")}
             <select
               value={draft.arrangementKey}
               onChange={(event) => onChange(withAutoMappedScreens({ ...draft, arrangementKey: event.target.value }))}
@@ -78,40 +82,23 @@ export function Step2Setup({
             >
               {ARRANGEMENT_OPTIONS.map((option) => (
                 <option key={option.key} value={option.key}>
-                  {option.label}
+                  {tr(arrangementLabelTh(option), option.label)}
                 </option>
               ))}
             </select>
           </label>
         )}
 
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-muted-foreground">
-            Screen Resolution {draft.displayMode === "multi" && "(per screen)"}
-            <select
-              value={draft.screenResolution}
-              onChange={(event) => onChange(withAutoMappedScreens({ ...draft, screenResolution: event.target.value }))}
-              className={fieldClasses}
-            >
-              {/* A Player can report a size outside the preset list (withPlayer); keep it selectable. */}
-              {!RESOLUTIONS.some((option) => option.value === draft.screenResolution) && (
-                <option value={draft.screenResolution}>{resolutionLabel(draft.screenResolution)}</option>
-              )}
-              {RESOLUTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {resolutionLabel(option.value)}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="mt-4 grid gap-3">
+          <ResolutionField draft={draft} player={selectedPlayer} fieldClasses={fieldClasses} onChange={onChange} />
           <div className="rounded-lg bg-muted px-3.5 py-2.5">
-            <p className="text-ui font-semibold uppercase tracking-wide text-muted-foreground">Total Resolution</p>
-            <p className="mt-0.5 text-sm font-semibold text-foreground">{resolutionLabel(canvas)}</p>
+            <p className="text-ui font-semibold uppercase tracking-wide text-muted-foreground">{tr("ความละเอียดรวม", "Total Resolution")}</p>
+            <p className="mt-0.5 text-sm font-semibold text-foreground"><TotalResolution draft={draft} canvas={canvas} /></p>
           </div>
         </div>
 
         <div>
-          <p className="mt-4 text-sm font-medium text-muted-foreground">Preview Layout</p>
+          <p className="mt-4 text-sm font-medium text-muted-foreground">{tr("ตัวอย่างการจัดจอ", "Preview Layout")}</p>
           <div
             className="mt-2 grid gap-px overflow-hidden rounded-lg border border-border bg-border"
             style={{
@@ -126,8 +113,8 @@ export function Step2Setup({
                 key={screen.index}
                 className="flex min-w-0 flex-col items-center justify-center bg-muted px-1 text-center"
               >
-                <p className="text-xs font-semibold text-muted-foreground">Display {screen.index}</p>
-                <p className="mt-0.5 truncate text-ui text-muted-foreground">{screen.resolution}</p>
+                <p className="text-xs font-semibold text-muted-foreground">{tr("จอ", "Display")} {screen.index}</p>
+                <p className="mt-0.5 truncate text-ui text-muted-foreground">{canvas ? screen.resolution : "—"}</p>
               </div>
             ))}
           </div>

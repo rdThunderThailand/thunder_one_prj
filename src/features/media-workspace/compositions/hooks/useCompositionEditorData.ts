@@ -9,7 +9,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { classifyApiError, type ClassifiedError } from "@/lib/api/api-error";
-import { fetchContentFolders, fetchMediaAssets, fetchPreviewUrls } from "@/lib/api/media-api";
+import { fetchContentFolders, fetchMediaAssets, fetchPreviewUrls, type PreviewUrls } from "@/lib/api/media-api";
 import { fetchLayouts } from "@/features/media-workspace/layouts/services/layouts-api";
 import type { LayoutListItem } from "@/features/media-workspace/layouts/types";
 import { decodeMetadata, fetchPlaylist, fetchPlaylists } from "@/features/media-workspace/playlists";
@@ -34,8 +34,7 @@ export function useCompositionEditorData() {
   /** Media folders, for the Insert to Zone folder filter; `folders` are the Composition folders. */
   const [assetFolders, setAssetFolders] = useState<ContentFolder[]>([]);
   const [playlistDurations, setPlaylistDurations] = useState<Record<string, number | undefined>>({});
-  const [previews, setPreviews] = useState<Record<string, string | undefined>>({});
-  const [previewThumbnails, setPreviewThumbnails] = useState<Record<string, string | undefined>>({});
+  const [previews, setPreviews] = useState<PreviewUrls>({ urls: {}, thumbnailUrls: {} });
   const [playlistPreviewAssetIds, setPlaylistPreviewAssetIds] = useState<Record<string, string>>({});
   const [playlistItemsById, setPlaylistItemsById] = useState<Record<string, PlaylistItem[]>>({});
   /** ADR 0062 §7: `default_transition`/`transition_duration`/`media_fit` for the preview come
@@ -116,8 +115,10 @@ export function useCompositionEditorData() {
     let alive = true;
     void fetchPreviewUrls(previewIds).then((map) => {
       if (!alive) return;
-      setPreviews((prev) => ({ ...prev, ...map.urls }));
-      setPreviewThumbnails((prev) => ({ ...prev, ...map.thumbnailUrls }));
+      setPreviews((prev) => ({
+        urls: { ...prev.urls, ...map.urls },
+        thumbnailUrls: { ...prev.thumbnailUrls, ...map.thumbnailUrls },
+      }));
     });
     return () => {
       alive = false;
@@ -128,7 +129,7 @@ export function useCompositionEditorData() {
   return {
     layouts, setLayouts,
     assets, playlists, folders, assetFolders,
-    playlistDurations, previews, previewThumbnails,
+    playlistDurations, previews,
     playlistPreviewAssetIds, playlistItemsById, playlistPlaybackById,
     absorbPlaylistDetails, hydratePlaylist,
     loadError,

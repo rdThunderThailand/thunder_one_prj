@@ -39,11 +39,12 @@ export function MediaThumb({ url: storedUrl, thumbnailUrl, kind, mimeType, alt, 
     (!kind && mimeType?.startsWith("video/")) ||
     (!kind && !mimeType && !!url && isVideoUrl(url));
 
-  // Track image load failure so a dead thumbnail URL falls through to the no-URL
-  // placeholder below — reuses the existing branch, no second placeholder needed.
-  const [imgFailed, setImgFailed] = useState(false);
+  // Track which image failed so a dead thumbnail URL falls through to the no-URL placeholder
+  // below, and a pane that then shows another asset in the same slot tries that one.
+  const [failedUrl, setFailedUrl] = useState<string>();
+  const imageUrl = isVideo && thumbnailUrl ? thumbnailUrl : url;
 
-  if (!url || imgFailed) {
+  if (!url || failedUrl === imageUrl) {
     // A YouTube live's cover 404s once the live ends; its icon says more than the word "web".
     if (kind === "web") {
       return (
@@ -69,7 +70,7 @@ export function MediaThumb({ url: storedUrl, thumbnailUrl, kind, mimeType, alt, 
           fill
           sizes="128px"
           className={fitClass}
-          onError={() => setImgFailed(true)}
+          onError={() => setFailedUrl(imageUrl)}
         />
       </div>
     );
@@ -87,7 +88,7 @@ export function MediaThumb({ url: storedUrl, thumbnailUrl, kind, mimeType, alt, 
         fill
         sizes="128px"
         className={fitClass}
-        onError={() => setImgFailed(true)}
+        onError={() => setFailedUrl(imageUrl)}
       />
     </div>
   );

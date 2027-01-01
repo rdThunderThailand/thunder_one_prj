@@ -8,6 +8,7 @@ import { shiftYmd } from "./schedule.ts";
 import {
   airsOn,
   describeSchedule,
+  hasAiredSince,
   hasAiringLeft,
   lastAiring,
   lastAiringDay,
@@ -40,6 +41,7 @@ const weekly: PublicationSchedule = {
 };
 assert.equal(describeSchedule(weekly).range, "01/10/2026 – 31/10/2026");
 assert.equal(describeSchedule(weekly).title, "Every day");
+assert.deepEqual(describeSchedule({ ...weekly, ends_at: "2026-10-01T17:00:00.000Z" }), { title: "One time", hours: "06:00 – 10:00", range: "01/10/2026", days: [] });
 assert.equal(describeSchedule(weekly).hours, "06:00 – 10:00");
 
 // Open-ended.
@@ -196,3 +198,15 @@ assert.equal(toStoredSchedule({ ...weeklyDraft, mode: "dates", dates: [] }), nul
 assert.ok(toStoredSchedule({ ...weeklyDraft, mode: "dates", dates: ["2026-10-05"], startDate: "" }));
 
 console.log("schedule-airing.check.mts: ok");
+
+// --- hasAiredSince: "plays again" needs a window that opened after it was published -------------------
+const nightly = { starts_at: "2026-12-14T17:00:00Z", ends_at: null, timezone: "Asia/Bangkok", recurrence: { freq: "weekly" as const, days: [0, 1, 2, 3, 4, 5, 6], daily_start: "22:00", daily_end: "22:05" } };
+const aired = (publishedAt: string | null, at: string, schedule: Parameters<typeof hasAiredSince>[0] = nightly) => hasAiredSince(schedule, publishedAt, new Date(at));
+assert.equal(aired("2026-12-15T02:00:00Z", "2026-12-15T14:59:00Z"), false, "first window not open yet");
+assert.equal(aired("2026-12-15T02:00:00Z", "2026-12-15T16:00:00Z"), true, "after tonight's window");
+assert.equal(aired("2026-12-15T15:30:00Z", "2026-12-15T16:00:00Z"), false, "published after tonight's window closed");
+assert.equal(aired("2026-12-15T15:30:00Z", "2026-12-17T02:00:00Z"), true, "the next night's window counts");
+assert.equal(aired(null, "2026-12-16T02:00:00Z"), true, "no publish time: read from the start");
+// 2026-12-15 is a Tuesday: a Mondays-only rule airs first on the 21st.
+assert.equal(aired("2026-12-15T02:00:00Z", "2026-12-18T02:00:00Z", { ...nightly, recurrence: { ...nightly.recurrence, days: [1] } }), false);
+assert.equal(aired(null, "2026-12-15T02:00:00Z", { ...nightly, recurrence: {} }), true, "a one-off airs from its start");

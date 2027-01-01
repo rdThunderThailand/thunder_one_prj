@@ -1,15 +1,16 @@
-import { changeTabs, type ChangeTab } from "../mock-data";
+import type { ChangeTab } from "../types";
 
 interface ChangesTabsProps {
+  tabs: ChangeTab[];
   active: ChangeTab["id"];
   onChange: (id: ChangeTab["id"]) => void;
 }
 
 // Real, client-side — same pattern as people/personnel's PersonnelTabs.
-export function ChangesTabs({ active, onChange }: ChangesTabsProps) {
+export function ChangesTabs({ tabs, active, onChange }: ChangesTabsProps) {
   return (
     <div className="flex flex-wrap items-center gap-1 border-b border-border">
-      {changeTabs.map((tab) => (
+      {tabs.map((tab) => (
         <button
           key={tab.id}
           type="button"

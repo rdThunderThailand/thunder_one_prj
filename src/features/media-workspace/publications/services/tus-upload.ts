@@ -1,7 +1,7 @@
 import { Upload } from "tus-js-client";
 import { UserFacingError } from "@/lib/api/api-error";
 import { resolveUploadMimeType } from "../upload-limits";
-import { REQUEST_TIMEOUT_MS, UPLOAD_TIMEOUT_ERROR, abortError, namedError, throwIfAborted } from "./upload-bounds";
+import { NO_ANSWER, REQUEST_TIMEOUT_MS, UPLOAD_TIMEOUT_ERROR, abortError, namedError, throwIfAborted } from "./upload-bounds";
 import type { UploadTarget } from "./upload-api";
 
 const STALL_TIMEOUT_MS = 60_000;
@@ -16,14 +16,14 @@ async function fetchStorageAccessToken(): Promise<string> {
     response = await fetch("/api/auth/storage-token", { cache: "no-store", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
   } catch (error) {
     if ((error as Error)?.name === "TimeoutError") {
-      throw namedError(UPLOAD_TIMEOUT_ERROR, "เซิร์ฟเวอร์ไม่ตอบกลับภายใน 45 วินาที");
+      throw namedError(UPLOAD_TIMEOUT_ERROR, NO_ANSWER);
     }
     // `fetch` rejects with a bare TypeError when the request never got a response; `classifyApiError`
     // reads the axios code `ERR_NETWORK` as a transport failure, and treats a bare TypeError as a bug.
     if (error instanceof TypeError) throw Object.assign(error, { code: "ERR_NETWORK" });
     throw error;
   }
-  if (!response.ok) throw new UserFacingError("เซสชันหมดอายุ — กรุณาเข้าสู่ระบบใหม่ก่อนอัปโหลด");
+  if (!response.ok) throw new UserFacingError(["เซสชันหมดอายุ — กรุณาเข้าสู่ระบบใหม่ก่อนอัปโหลด", "Your session has expired. Sign in again before you upload."]);
   const { access_token } = (await response.json()) as { access_token: string };
   return access_token;
 }
@@ -104,7 +104,7 @@ export async function uploadToStorage(
       onError: (error) => {
         settle();
         if (!isReservationGone(error)) return reject(error);
-        const expired = new UserFacingError("การอนุญาตอัปโหลดหมดอายุ — ระบบจะเริ่มไฟล์นี้ใหม่");
+        const expired = new UserFacingError(["การอนุญาตอัปโหลดหมดอายุ — ระบบจะเริ่มไฟล์นี้ใหม่", "The upload permission has expired. This file will start again."]);
         expired.name = EXPIRED_UPLOAD_ERROR;
         reject(expired);
       },
@@ -122,7 +122,7 @@ export async function uploadToStorage(
       if (Date.now() - lastProgressAt < STALL_TIMEOUT_MS) return;
       settle();
       void upload.abort();
-      reject(namedError(UPLOAD_STALLED_ERROR, "ไม่มีความคืบหน้านาน 60 วินาที"));
+      reject(namedError(UPLOAD_STALLED_ERROR, ["ไม่มีความคืบหน้านาน 60 วินาที", "No progress for 60 seconds"]));
     }, STALL_CHECK_INTERVAL_MS);
 
     // The stored upload URL is only safe to resume against the reservation it was created for.
